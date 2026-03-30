@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Gender } from "@/components/features/auth/register";
+import { Gender } from "@/lib/gender-constants";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { toast } from "sonner";

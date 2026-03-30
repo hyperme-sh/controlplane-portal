@@ -1,5 +1,5 @@
 
-import { NavLink, useLocation, useNavigate } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import {
     Sidebar,
     SidebarContent,
@@ -28,7 +28,6 @@ import { IconSettingsBolt, IconCurrencyEuro, IconNotification, IconLogs, IconBra
 import { useAuthContext } from '../providers/auth-provider';
 import { useMemo } from 'react';
 import { cn, getApiClient } from '@/lib/utils';
-import { toast } from 'sonner';
 import { useAppConfig } from '../providers/app-config-provider';
 
 const navLinks = [
@@ -63,8 +62,7 @@ type LinkType = typeof navLinks[number];
 export function DashboardSidebar() {
     const location = useLocation();
     const pathname = location.pathname;
-    const navigate = useNavigate();
-    const { user, accessToken } = useAuthContext();
+    const { user, accessToken, logoutKeycloak } = useAuthContext();
     const isTenant = user?.tenant_id;
     const { is_multi_tenant_enabled } = useAppConfig()
 
@@ -78,18 +76,13 @@ export function DashboardSidebar() {
 
     async function logout() {
         try {
-            await getApiClient(accessToken).account.logoutApiV1AccountLogoutGet();
-            toast.success("Logged out successfully.",
-                { richColors: true, position: "top-right", description: "Redirecting to login..." });
+            if (accessToken) {
+                await getApiClient(accessToken).account.logoutApiV1AccountLogoutGet();
+            }
         } catch (error) {
-            console.error("Logout failed:", error);
-            toast.error("Logout failed. Please try again.", { richColors: true, position: "top-right" });
-        } finally {
-            setTimeout(() => {
-                navigate("/login");
-            }, 1000); // Small delay to ensure toast is shown before navigation
-
+            console.error("API logout audit failed:", error);
         }
+        await logoutKeycloak();
     };
 
     const mainNavLinksToRender = useMemo(() => {

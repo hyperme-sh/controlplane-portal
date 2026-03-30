@@ -2,7 +2,7 @@ import { useTenants } from "@/components/providers/tenant-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader } from "@/components/ui/dialog";
 import z from "zod";
-import { Gender } from "@/components/features/auth/register";
+import { Gender } from "@/lib/gender-constants";
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -177,7 +177,9 @@ export function CreateNewTenantDialog({ open, onDismiss }: CreateNewTenantDialog
                                                 <Input
                                                     type="text"
                                                     placeholder="subdomain name"
-                                                    onInput={(e: React.ChangeEvent<HTMLInputElement>) => setSubdomain(e.target.value)}
+                                                    onInput={(e: React.FormEvent<HTMLInputElement>) =>
+                                                        setSubdomain(e.currentTarget.value)
+                                                    }
                                                     disabled={isChecking || isLoading}
                                                     {...field}
                                                 />
