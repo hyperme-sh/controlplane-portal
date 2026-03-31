@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@panopticon/sdk-auth": path.resolve(__dirname, "../sdk/auth/typescript"),
     },
   },
 });
