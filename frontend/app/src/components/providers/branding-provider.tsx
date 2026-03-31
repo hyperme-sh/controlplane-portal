@@ -1,9 +1,9 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { BrandingDto, UpdateBrandingDto } from "@/api";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { getApiClient } from "@/lib/utils";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 
 interface BrandingProviderState {
     branding?: BrandingDto

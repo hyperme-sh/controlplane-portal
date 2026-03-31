@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useUsers } from "@/components/providers/users-provider";
 import { UserEditDialog } from "@/components/features/users/user-edit-dialog";
 import { UserDeleteDialog } from "@/components/features/users/user-delete-dialog";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InfoIcon } from 'lucide-react'
 import { ManageUserRoles } from "@/components/shared/manage-user-roles";

@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { CreateStripeSettingDto, StripeSettingDto } from "@/api"
-import { useAuthContext } from "./auth-provider";
+import { useAuthContext } from "./use-auth-context";
 import { getApiClient } from "@/lib/utils";
 import { toast } from "sonner";
 import { FeatureDisabledNotice } from "@/components/shared/feature-disabled";
 import { useFeatureCheck } from "@/hooks/use-feature-check";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { NoPermissionToAccessResource } from "@/components/shared/no-permission-access-resource";
 
 

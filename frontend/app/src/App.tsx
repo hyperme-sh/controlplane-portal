@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router";
 import { DefaultLayout } from "@/components/layouts/default-layout";
 import { Login } from "@/components/features/auth/login";
+import { Loading } from "@/components/shared/loading";
 import { Dashboard } from "@/components/features/dashboard/dashboard";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
 import { Profile } from "@/components/features/profile/profile";
@@ -14,7 +15,19 @@ import { TenantsProvider } from "@/components/providers/tenant-provider";
 import { Tenants } from "@/components/features/tenant/tenant";
 import { SettingsProvider } from "@/components/providers/settings-provider";
 import { Settings } from "@/components/features/settings/settings";
-import { useAuthContext } from "./components/providers/auth-provider";
+import { useAuthContext } from "./components/providers/use-auth-context";
+
+function RootRedirect() {
+  const { isLoggedIn, keycloakReady } = useAuthContext();
+  if (!keycloakReady) {
+    return (
+      <main className="h-screen flex items-center justify-center">
+        <Loading variant="pulse" size="md" />
+      </main>
+    );
+  }
+  return <Navigate to={isLoggedIn ? "/dashboard" : "/login"} replace />;
+}
 import { AIChatProvider } from "@/components/providers/ai-chat-provider";
 import { PasswordResetRequest } from "@/components/features/auth/password-reset-request";
 import { PasswordResetConfirmation } from "@/components/features/auth/password_reset_confirmation";
@@ -33,7 +46,7 @@ import { AppSettings } from "@/components/features/settings/app-settings";
 import { AuditLogProvider } from "@/components/providers/audit-log-provider";
 import { AuditLogs } from "@/components/features/audit-logs/audit-logs";
 import { SettingsLayout } from "./components/features/settings/settings-layout";
-import { useAppConfig } from "./components/providers/app-config-provider";
+import { useAppConfig } from "./components/providers/use-app-config";
 import { useEffect } from "react";
 import { updateThemeConfiguration } from "./lib/utils";
 import { useTheme } from "@/components/providers/theme-provider"
@@ -48,8 +61,9 @@ function App() {
   }, [branding, theme]);
   return (
     <Routes>
+      <Route path="/" element={<RootRedirect />} />
       <Route element={<DefaultLayout />}>
-        <Route index path="login" element={<Login />} />
+        <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="forgot-password" element={<PasswordResetRequest />} />
         <Route path="password_reset_confirmation" element={<PasswordResetConfirmation />} />

@@ -1,10 +1,10 @@
 import { CreateSSOSettingsDto, SSOSettingsListDto, UpdateSSOSettingsDto } from "@/api";
 import { createContext, useContext, useState, useEffect } from "react"
-import { useAuthContext } from "./auth-provider";
+import { useAuthContext } from "./use-auth-context";
 import { getApiClient } from "@/lib/utils";
 import { toast } from "sonner";
 import { NoPermissionToAccessResource } from "../shared/no-permission-access-resource";
-import { useAppConfig } from "./app-config-provider";
+import { useAppConfig } from "./use-app-config";
 
 type ProviderType = SSOSettingsListDto["items"]
 interface SSOConfigurationContextProps {

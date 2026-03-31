@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDebounce } from "./use-debounce";
 import { getApiClient } from "@/lib/utils";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { ApiError, SubdomainAvailabilityDto } from "@/api";
 
 export function useSubdomainCheck() {

@@ -1,4 +1,4 @@
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { providerConfig } from "@/components/features/sso-configurations/sso-provider-configuration";
 import { Button } from "@/components/ui/button";
 import { IconBrandAuth0 } from "@tabler/icons-react";

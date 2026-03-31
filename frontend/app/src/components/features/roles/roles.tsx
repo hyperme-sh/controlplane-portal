@@ -6,7 +6,7 @@ import { CreateNewRoleDialog } from "@/components/features/roles/create-new-role
 import { RoleDeleteDialog } from "@/components/features/roles/role-delete-dialog";
 import { RoleEditDialog } from "@/components/features/roles/role-edit-dialog";
 import { RoleManagePermissionDialog } from "@/components/features/roles/role-manage-permission-dialog";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InfoIcon } from 'lucide-react'
 

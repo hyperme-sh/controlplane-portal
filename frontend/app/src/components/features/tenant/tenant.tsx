@@ -1,4 +1,4 @@
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { PageHeader } from "@/components/shared/page-header";
 import { useState } from "react";
 import { TenantTable } from "@/components/features/tenant/tenant-table";

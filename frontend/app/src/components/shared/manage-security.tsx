@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { getApiClient } from "@/lib/utils";
-import { useAuthContext } from "../providers/auth-provider";
+import { useAuthContext } from "../providers/use-auth-context";
 import { useEffect, useState } from "react";
 import { RegisteredPasskeyCredentialsDto } from "@/api";
 import {

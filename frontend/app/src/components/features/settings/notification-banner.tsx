@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { extractErrorMessage, getApiClient } from "@/lib/utils";
 import { NotificationBannerSettingDto } from "@/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +22,7 @@ import {
     Info,
 } from "lucide-react";
 import { ShowScreenLoader } from "@/components/shared/show-screen-loader";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 
 const notificationSchema = z.object({
     is_enabled: z.boolean(),

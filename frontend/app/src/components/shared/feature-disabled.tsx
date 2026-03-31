@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Info } from "lucide-react";
-import { useAppConfig } from "../providers/app-config-provider";
+import { useAppConfig } from "../providers/use-app-config";
 
 export function FeatureDisabledNotice({ featureName }: { featureName: string }) {
     const { current_tenant } = useAppConfig();

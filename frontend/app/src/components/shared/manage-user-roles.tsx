@@ -9,7 +9,7 @@ import { getApiClient } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { Search, Users, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { useAuthContext } from "../providers/auth-provider";
+import { useAuthContext } from "../providers/use-auth-context";
 
 
 interface ManageUserRolesProps {

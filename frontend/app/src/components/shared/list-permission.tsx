@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/popover"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { useAuthContext } from "../providers/auth-provider";
+import { useAuthContext } from "../providers/use-auth-context";
 
 interface ListPermissionProps {
     value?: string[]

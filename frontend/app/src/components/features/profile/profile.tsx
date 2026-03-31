@@ -38,10 +38,10 @@ import {
     Edit3,
     X,
 } from 'lucide-react'
-import { useAuthContext } from '@/components/providers/auth-provider'
+import { useAuthContext } from '@/components/providers/use-auth-context'
 import { toast } from 'sonner'
 import { getApiClient, getTenant } from '@/lib/utils'
-import { useAppConfig } from '@/components/providers/app-config-provider'
+import { useAppConfig } from '@/components/providers/use-app-config'
 import { ManageSecurity } from '@/components/shared/manage-security'
 
 // Form validation schema

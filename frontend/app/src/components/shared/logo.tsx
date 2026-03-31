@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { useAppConfig } from '../providers/app-config-provider'
+import { useAppConfig } from '../providers/use-app-config'
 
 interface LogoProps {
     className?: string

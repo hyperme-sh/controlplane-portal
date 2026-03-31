@@ -1,37 +1,12 @@
-import { AppConfigurationDto, NotificationBannerSettingDto, TenantDto } from "@/api";
+import type {
+    AppConfigurationDto,
+    NotificationBannerSettingDto,
+    TenantDto,
+} from "@/api";
 import { getApiClient, setTenant } from "@/lib/utils";
-import { createContext, useContext, useEffect, useState, useCallback } from "react"
-import { useAuthContext } from "./auth-provider";
-
-
-export const AppConfigMessage = {
-    type: "RELOAD_APP_CONFIG"
-}
-interface Configuration extends AppConfigurationDto {
-    reloadAppConfig: () => Promise<void>;
-    shouldShowTenantSelection?: boolean;
-    redirectToTenantDomain: (tenant: TenantDto) => void;
-    notificationBannerSetting: NotificationBannerSettingDto
-}
-const appConfigContext = createContext<Configuration>({
-    is_multi_tenant_enabled: false,
-    multi_tenancy_strategy: "none",
-    host_main_domain: "",
-    is_user_logged_in: false,
-    user_preferences: {
-        preferences: {},
-        user_id: ""
-    },
-    reloadAppConfig: async () => { },
-    redirectToTenantDomain: () => { },
-    environment: "development",
-    notificationBannerSetting: {
-        is_enabled: false,
-        message: "",
-    }
-
-});
-
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppConfigContext } from "./app-config-context";
+import { useAuthContext } from "./use-auth-context";
 
 interface AppConfigProviderProps {
     children: React.ReactNode;
@@ -40,7 +15,6 @@ interface AppConfigProviderProps {
 export function AppConfigProvider({ children }: AppConfigProviderProps) {
     const { accessToken } = useAuthContext();
 
-
     const [appConfig, setAppConfig] = useState<AppConfigurationDto>({
         is_multi_tenant_enabled: false,
         multi_tenancy_strategy: "none",
@@ -48,44 +22,52 @@ export function AppConfigProvider({ children }: AppConfigProviderProps) {
         is_user_logged_in: false,
         user_preferences: {
             preferences: {},
-            user_id: ""
+            user_id: "",
         },
         current_tenant: null,
-        environment: "development"
+        environment: "development",
     });
-    const [shouldShowTenantSelection, setShouldShowTenantSelection] = useState(false);
-    const [notificationBannerSetting, setNotificationBannerSetting] = useState<NotificationBannerSettingDto>({
-        is_enabled: false,
-        message: "",
-    });
+    const [shouldShowTenantSelection, setShouldShowTenantSelection] =
+        useState(false);
+    const [notificationBannerSetting, setNotificationBannerSetting] =
+        useState<NotificationBannerSettingDto>({
+            is_enabled: false,
+            message: "",
+        });
 
     const reloadAppConfig = useCallback(async function reloadAppConfig() {
-        const [config, notificationSetting] = await Promise.all([
-            getApiClient(accessToken).appConfiguration.getAppConfigurationApiV1AppConfigurationGet(),
-            getApiClient(accessToken).notifications.getNotificationBannerApiV1NotificationsBannerGet()
-        ]);
-        setAppConfig(config)
-        setNotificationBannerSetting(notificationSetting);
+        try {
+            const [config, notificationSetting] = await Promise.all([
+                getApiClient(accessToken).appConfiguration.getAppConfigurationApiV1AppConfigurationGet(),
+                getApiClient(accessToken).notifications.getNotificationBannerApiV1NotificationsBannerGet(),
+            ]);
+            setAppConfig(config);
+            setNotificationBannerSetting(notificationSetting);
+        } catch (e) {
+            console.error("reloadAppConfig failed:", e);
+        }
     }, [accessToken]);
-
-
-
 
     useEffect(() => {
         const fetchConfig = async () => {
-            const [config, notificationSetting] = await Promise.all([
-                getApiClient(accessToken).appConfiguration.getAppConfigurationApiV1AppConfigurationGet(),
-                getApiClient(accessToken).notifications.getNotificationBannerApiV1NotificationsBannerGet()
-            ]);
-            setAppConfig(config)
-            setNotificationBannerSetting(notificationSetting);
-            if (config.is_multi_tenant_enabled === false) {
-                setTenant(null);
+            try {
+                const [config, notificationSetting] = await Promise.all([
+                    getApiClient(accessToken).appConfiguration.getAppConfigurationApiV1AppConfigurationGet(),
+                    getApiClient(accessToken).notifications.getNotificationBannerApiV1NotificationsBannerGet(),
+                ]);
+                setAppConfig(config);
+                setNotificationBannerSetting(notificationSetting);
+                if (config.is_multi_tenant_enabled === false) {
+                    setTenant(null);
+                }
+            } catch (e) {
+                console.error(
+                    "App configuration request failed. Start the gateway (e.g. docker compose) and ensure Vite proxies /api — see frontend/app/.env.example:",
+                    e
+                );
             }
-
-
         };
-        fetchConfig();
+        void fetchConfig();
     }, [accessToken]);
 
     useEffect(() => {
@@ -94,58 +76,54 @@ export function AppConfigProvider({ children }: AppConfigProviderProps) {
         }
         if (appConfig.current_tenant) {
             setTenant(appConfig.current_tenant);
-
         }
-
-
     }, [appConfig, accessToken, appConfig.current_tenant]);
 
-
-
-
-    const redirectToTenantDomain = useCallback((tenant: TenantDto) => {
-        const protocol = appConfig.environment === "development" ? "http" : "https";
-        const port = appConfig.environment === "development" ? ":3000" : "";
-        console.debug("Redirecting to tenant domain if needed:", tenant.custom_domain);
-        const url = `${protocol}://${tenant.custom_domain || tenant.subdomain}${port}`;
-        const currentHostname = window.location.hostname;
-        console.debug("Current hostname:", currentHostname);
-        console.debug("Target URL:", url);
-        if (tenant.custom_domain) {
-            if (currentHostname !== tenant.custom_domain) {
-                console.debug("Redirecting to custom domain:", url);
-                window.location.href = url;
-                return
+    const redirectToTenantDomain = useCallback(
+        (tenant: TenantDto) => {
+            const host = window.location.hostname;
+            if (host === "localhost" || host === "127.0.0.1") {
+                return;
             }
-        } else {
-            if (currentHostname !== tenant.subdomain) {
-                console.debug("Redirecting to subdomain:", url);
-
+            const protocol =
+                appConfig.environment === "development" ? "http" : "https";
+            const port =
+                appConfig.environment === "development" && window.location.port
+                    ? `:${window.location.port}`
+                    : "";
+            const url = `${protocol}://${tenant.custom_domain || tenant.subdomain}${port}`;
+            const currentHostname = window.location.hostname;
+            if (tenant.custom_domain) {
+                if (currentHostname !== tenant.custom_domain) {
+                    window.location.href = url;
+                }
+            } else if (currentHostname !== tenant.subdomain) {
                 window.location.href = url;
             }
-        }
+        },
+        [appConfig.environment]
+    );
 
-    }, [])
-
-    const value = {
-        ...appConfig,
-        reloadAppConfig,
-        shouldShowTenantSelection,
-        redirectToTenantDomain,
-        notificationBannerSetting
-    }
+    const value = useMemo(
+        () => ({
+            ...appConfig,
+            reloadAppConfig,
+            shouldShowTenantSelection,
+            redirectToTenantDomain,
+            notificationBannerSetting,
+        }),
+        [
+            appConfig,
+            reloadAppConfig,
+            shouldShowTenantSelection,
+            redirectToTenantDomain,
+            notificationBannerSetting,
+        ]
+    );
 
     return (
-        <appConfigContext.Provider value={value}>
+        <AppConfigContext.Provider value={value}>
             {children}
-        </appConfigContext.Provider>
-    )
-}
-
-export function useAppConfig() {
-    const context = useContext(appConfigContext);
-    if (!context) {
-        throw new Error("useAppConfig must be used within an AppConfigProvider");
-    }
-    return context;
+        </AppConfigContext.Provider>
+    );
 }

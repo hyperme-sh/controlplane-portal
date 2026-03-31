@@ -5,7 +5,7 @@ import { X, Loader2 } from 'lucide-react'
 import { TenantDto } from '@/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn, getApiClient, getTenant, setTenant } from '@/lib/utils'
-import { useAppConfig } from '@/components/providers/app-config-provider'
+import { useAppConfig } from '@/components/providers/use-app-config'
 
 interface TenantSearchProps {
     onTenantSelect?: (tenant: TenantDto | null) => void

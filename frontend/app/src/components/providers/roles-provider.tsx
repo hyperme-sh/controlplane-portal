@@ -4,7 +4,7 @@ import { IResponseData } from '@/components/shared/iresponse-data.inteface';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { getApiClient } from '@/lib/utils';
-import { useAuthContext } from '@/components/providers/auth-provider';
+import { useAuthContext } from '@/components/providers/use-auth-context';
 import { NoPermissionToAccessResource } from '@/components/shared/no-permission-access-resource';
 
 

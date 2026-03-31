@@ -25,8 +25,8 @@ import {
 } from "lucide-react";
 import { IconExternalLink } from "@tabler/icons-react";
 import { useState } from "react";
-import { useAppConfig } from "@/components/providers/app-config-provider";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { ShowScreenLoader } from "@/components/shared/show-screen-loader";
 
 const stripeConfigSchema = z.object({

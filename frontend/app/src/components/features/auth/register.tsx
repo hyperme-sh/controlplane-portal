@@ -1,13 +1,21 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { Logo } from "@/components/shared/logo";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
+import { useEffect } from "react";
 import { isKeycloakConfigured } from "@/lib/keycloak";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Register() {
-    const { register, keycloakReady } = useAuthContext();
+    const navigate = useNavigate();
+    const { register, keycloakReady, isLoggedIn } = useAuthContext();
+
+    useEffect(() => {
+        if (keycloakReady && isLoggedIn) {
+            navigate("/dashboard", { replace: true });
+        }
+    }, [keycloakReady, isLoggedIn, navigate]);
 
     return (
         <div className="flex flex-col items-center justify-center pt-10 pb-10">

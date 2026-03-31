@@ -1,10 +1,15 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from "@tailwindcss/vite"
 import path from "path"
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "")
+  const apiProxyTarget =
+    env.VITE_DEV_PROXY_TARGET || "http://127.0.0.1:8000"
+
+  return {
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -12,11 +17,13 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    // Default Vite port; Keycloak client allows 5173 and 3000 (see controlplane-realm.json).
+    port: 5173,
     host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: 'http://pop-os-desktop.tail4fc230.ts.net:8086',
+        target: apiProxyTarget,
+        changeOrigin: true,
       }
 
     },
@@ -26,4 +33,5 @@ export default defineConfig({
     outDir: "../../backend/api/ui",
     emptyOutDir: true,
   },
+  }
 })

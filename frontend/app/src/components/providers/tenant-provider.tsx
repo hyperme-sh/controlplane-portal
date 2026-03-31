@@ -4,9 +4,9 @@ import { IResponseData } from '@/components/shared/iresponse-data.inteface';
 import { getApiClient } from '@/lib/utils';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { useAuthContext } from '@/components/providers/auth-provider';
+import { useAuthContext } from '@/components/providers/use-auth-context';
 import { NoPermissionToAccessResource } from '@/components/shared/no-permission-access-resource';
-import { useAppConfig } from '@/components/providers/app-config-provider';
+import { useAppConfig } from '@/components/providers/use-app-config';
 
 export type TenantResponse = TenantListDto
 export type TenantsType = TenantResponse["tenants"][0]

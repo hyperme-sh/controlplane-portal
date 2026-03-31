@@ -1,5 +1,5 @@
-import { useAppConfig } from "@/components/providers/app-config-provider";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

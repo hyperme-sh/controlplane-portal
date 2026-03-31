@@ -1,6 +1,6 @@
 import { AuditLogListDto } from "@/api";
 import { createContext, useContext, useEffect, useState } from "react";
-import { useAuthContext } from "./auth-provider";
+import { useAuthContext } from "./use-auth-context";
 import { extractErrorMessage, getApiClient } from "@/lib/utils";
 import { IResponseData } from "../shared/iresponse-data.inteface";
 import { useSearchParams } from "react-router";

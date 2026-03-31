@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { formatDate, formatPrice, getApiClient } from "@/lib/utils";
 import { InvoiceDto } from "@/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { IconCurrencyEuro, IconReceiptEuro } from "@tabler/icons-react"
 import { useStripeProvider } from "@/components/providers/stripe-provider";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ShowScreenLoader } from "@/components/shared/show-screen-loader";
 import { ConfigureStripeNow } from "./configure-stripe-now";

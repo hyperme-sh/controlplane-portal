@@ -1,10 +1,11 @@
-import { CreateUserDto, Gender, Permission, type MeResponseDto } from "@/api";
+import { CreateUserDto, Permission, type MeResponseDto } from "@/api";
 import { useProfileImage } from "@/hooks/use-profile-image";
 import { keycloak } from "@/lib/keycloak";
 import { getApiClient, getTenant } from "@/lib/utils";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { AuthContext, type UpdateProfileType } from "./auth-context";
 
 const notProtectedRoutes = [
     "/password_reset_confirmation",
@@ -13,42 +14,6 @@ const notProtectedRoutes = [
     "/forgot-password",
     "/magic_link_login",
 ];
-
-export type UpdateProfileType = {
-    firstName: string;
-    lastName: string;
-    gender: Gender;
-    imageUrl: string | null;
-};
-
-type AuthProviderState = {
-    isLoggedIn: boolean;
-    keycloakReady: boolean;
-    user: MeResponseDto | null;
-    can: (action: Permission) => boolean;
-    onUpdateProfile: (data: UpdateProfileType) => Promise<void>;
-    refreshCurrentUser: () => Promise<void>;
-    accessToken: string;
-    /** Redirects to Keycloak (password form removed). */
-    login: (data?: { email: string; password: string }) => Promise<void>;
-    register: (data?: CreateUserDto) => Promise<void>;
-    resendActivationEmail: () => Promise<void>;
-    logoutKeycloak: () => Promise<void>;
-};
-
-const authContext = createContext<AuthProviderState>({
-    isLoggedIn: false,
-    keycloakReady: false,
-    user: null,
-    can: () => false,
-    onUpdateProfile: async () => {},
-    refreshCurrentUser: async () => {},
-    accessToken: "",
-    login: async () => {},
-    register: async () => {},
-    resendActivationEmail: async () => {},
-    logoutKeycloak: async () => {},
-});
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [keycloakReady, setKeycloakReady] = useState(false);
@@ -85,7 +50,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const u = await apiClient.account.readUsersMeApiV1AccountMeGet();
             let imageUrl = u.image_url;
             if (u.image_url) {
-                imageUrl = await getProfileImage(u.image_url);
+                try {
+                    imageUrl = await getProfileImage(u.image_url);
+                } catch (imgErr) {
+                    console.warn("Profile image fetch failed; using raw key:", imgErr);
+                }
             }
             setUser({ ...u, image_url: imageUrl });
             setIsLoggedInState(true);
@@ -183,9 +152,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     }
 
-    async function refreshCurrentUser() {
+    const refreshCurrentUser = useCallback(async () => {
         await syncFromKeycloak();
-    }
+    }, [syncFromKeycloak]);
 
     async function login(_data?: { email: string; password: string }) {
         if (!keycloak) {
@@ -194,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             );
             return;
         }
-        await keycloak.login();
+        await keycloak.login({ redirectUri: `${window.location.origin}/` });
     }
 
     async function register(_data?: CreateUserDto) {
@@ -202,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             toast.error("Keycloak is not configured.");
             return;
         }
-        await keycloak.register();
+        await keycloak.register({ redirectUri: `${window.location.origin}/` });
     }
 
     async function logoutKeycloak() {
@@ -217,7 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <authContext.Provider
+        <AuthContext.Provider
             value={{
                 isLoggedIn: isLoggedInState,
                 keycloakReady,
@@ -233,14 +202,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }}
         >
             {children}
-        </authContext.Provider>
+        </AuthContext.Provider>
     );
-}
-
-export function useAuthContext() {
-    const context = useContext(authContext);
-    if (!context) {
-        throw new Error("useAuthContext must be used within an AuthProvider");
-    }
-    return context;
 }

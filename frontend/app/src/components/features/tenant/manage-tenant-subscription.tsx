@@ -1,4 +1,4 @@
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { useTenants } from "@/components/providers/tenant-provider";
 import {
     AlertDialog,

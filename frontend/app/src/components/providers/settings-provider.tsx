@@ -2,9 +2,9 @@ import { AvailableStorageProviderDto, StorageSettingsDto } from "@/api";
 import { getApiClient } from "@/lib/utils";
 import { useContext, createContext, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useAuthContext } from "./auth-provider";
+import { useAuthContext } from "./use-auth-context";
 import { NoPermissionToAccessResource } from "@/components/shared/no-permission-access-resource";
-import { useAppConfig } from "./app-config-provider";
+import { useAppConfig } from "./use-app-config";
 
 export interface StorageFormData extends Omit<AvailableStorageProviderDto, 'id' | 'created_at' | 'updated_at'> { }
 interface SettingsContextProps {

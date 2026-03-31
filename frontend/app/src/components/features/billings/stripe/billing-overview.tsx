@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStripeProvider } from "@/components/providers/stripe-provider";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { formatPrice, getApiClient } from "@/lib/utils";
 import { PlanDto, ProductDto } from "@/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +20,7 @@ import {
     XCircle,
     Zap,
 } from "lucide-react";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { ShowScreenLoader } from "@/components/shared/show-screen-loader";
 import { ConfigureStripeNow } from "@/components/features/billings/stripe/configure-stripe-now";
 import { AddANewPlan } from "./add-a-new-plan";

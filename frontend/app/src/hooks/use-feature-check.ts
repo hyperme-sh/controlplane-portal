@@ -1,6 +1,6 @@
 import { Feature } from "@/api";
-import { useAppConfig } from "@/components/providers/app-config-provider";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { useCallback } from "react";
 
 export function useFeatureCheck() {

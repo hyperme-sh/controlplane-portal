@@ -25,10 +25,10 @@ import {
     HardDriveIcon,
 } from 'lucide-react';
 import { IconSettingsBolt, IconCurrencyEuro, IconNotification, IconLogs, IconBrandAuth0 } from "@tabler/icons-react"
-import { useAuthContext } from '../providers/auth-provider';
+import { useAuthContext } from '../providers/use-auth-context';
 import { useMemo } from 'react';
 import { cn, getApiClient } from '@/lib/utils';
-import { useAppConfig } from '../providers/app-config-provider';
+import { useAppConfig } from '../providers/use-app-config';
 
 const navLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

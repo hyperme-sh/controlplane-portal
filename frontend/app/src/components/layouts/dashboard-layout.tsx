@@ -1,15 +1,15 @@
 import {
     SidebarTrigger, SidebarProvider,
 } from "@/components/ui/sidebar";
-import { Outlet, useNavigate } from 'react-router';
+import { Navigate, Outlet, useNavigate } from 'react-router';
 
 import { DarkMode } from "@/components/features/dark-mode/dark-mode";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { Toaster } from "sonner";
 import { SimpleFooter } from "@/components/shared/simple-footer";
 import { DashboardSidebar } from "@/components/layouts/dashboard-sidebar-layout";
-import { useAppConfig } from "@/components/providers/app-config-provider";
+import { useAppConfig } from "@/components/providers/use-app-config";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo } from "react";
 import { Loading } from "@/components/shared/loading";
@@ -37,11 +37,14 @@ export function DashboardLayout() {
     }, [current_tenant, auth])
 
     if (!auth.isLoggedIn) {
-        return (
-            <main className="h-screen flex items-center justify-center">
-                <Loading variant="pulse" size="md" />
-            </main>
-        )
+        if (!auth.keycloakReady) {
+            return (
+                <main className="h-screen flex items-center justify-center">
+                    <Loading variant="pulse" size="md" />
+                </main>
+            );
+        }
+        return <Navigate to="/login" replace />;
     }
     return (
 

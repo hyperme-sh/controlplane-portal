@@ -17,7 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Plus, RefreshCw, BadgeEuro, Calendar, Package } from "lucide-react";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 import { getApiClient } from "@/lib/utils";
 import { ProductDto, CreatePlanDto } from "@/api";
 

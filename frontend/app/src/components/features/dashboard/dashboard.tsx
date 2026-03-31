@@ -14,7 +14,7 @@ import { DashboardMetricsDto } from "@/api";
 import { Loading } from "@/components/shared/loading";
 import { getApiClient } from "@/lib/utils";
 import { AllCards } from "./all-cards";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 
 
 

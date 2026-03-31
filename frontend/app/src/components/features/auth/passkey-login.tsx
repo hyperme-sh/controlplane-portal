@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { getApiClient } from "@/lib/utils";
 import { startRegistration, startAuthentication, WebAuthnError } from "@simplewebauthn/browser";
 import { useNavigate } from "react-router";
-import { useAuthContext } from "@/components/providers/auth-provider";
+import { useAuthContext } from "@/components/providers/use-auth-context";
 
 
 const passkeyEmailSchema = z.object({
