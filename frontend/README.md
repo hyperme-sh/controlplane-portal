@@ -1,0 +1,22 @@
+# Panopticon console (Next.js)
+
+Phase 3 web dashboard: **App Router**, **TanStack Query**, **next-themes**, **NextAuth.js** with Keycloak, tenant switcher (demo UUIDs until user-service wiring).
+
+## Setup
+
+```bash
+cp .env.example .env.local
+# Set AUTH_SECRET (e.g. openssl rand -base64 32)
+```
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Dev server (default http://localhost:3000) |
+| `npm run build` | Production build (requires `AUTH_SECRET`) |
+| `npm test` | Vitest (tenant context + future component tests) |
+
+Register `http://localhost:3000/api/auth/callback/keycloak` (or the path NextAuth uses) in Keycloak client **Valid redirect URIs** if sign-in fails.
+
+Gateway: `NEXT_PUBLIC_GATEWAY_URL` — same origin or CORS as configured in `docker-compose` (`GATEWAY_CORS_ORIGINS`).

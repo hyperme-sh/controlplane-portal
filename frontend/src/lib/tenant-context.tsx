@@ -1,0 +1,48 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+export const TENANT_STORAGE_KEY = "panopticon.current_tenant_id";
+
+type TenantContextValue = {
+  tenantId: string | null;
+  setTenantId: (id: string | null) => void;
+};
+
+const TenantContext = createContext<TenantContextValue | undefined>(undefined);
+
+export function TenantProvider({ children }: { children: React.ReactNode }) {
+  const [tenantId, setTenantState] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const v = window.localStorage.getItem(TENANT_STORAGE_KEY);
+    if (v) setTenantState(v);
+  }, []);
+
+  const setTenantId = useCallback((id: string | null) => {
+    setTenantState(id);
+    if (typeof window !== "undefined") {
+      if (id) window.localStorage.setItem(TENANT_STORAGE_KEY, id);
+      else window.localStorage.removeItem(TENANT_STORAGE_KEY);
+    }
+  }, []);
+
+  return (
+    <TenantContext.Provider value={{ tenantId, setTenantId }}>
+      {children}
+    </TenantContext.Provider>
+  );
+}
+
+export function useTenant() {
+  const ctx = useContext(TenantContext);
+  if (!ctx) throw new Error("useTenant must be used within TenantProvider");
+  return ctx;
+}
