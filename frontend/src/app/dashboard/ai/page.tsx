@@ -1,3 +1,5 @@
-export default function AiPlaceholder() {
-  return <p className="text-neutral-600">AI usage — coming soon.</p>;
+import { AiPage } from "@/app/dashboard/ai/ai-page";
+
+export default function Page() {
+  return <AiPage />;
 }

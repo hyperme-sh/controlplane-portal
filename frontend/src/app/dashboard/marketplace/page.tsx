@@ -1,3 +1,5 @@
-export default function MarketplacePlaceholder() {
-  return <p className="text-neutral-600">Marketplace — coming soon.</p>;
+import { MarketplacePage } from "@/app/dashboard/marketplace/marketplace-page";
+
+export default function Page() {
+  return <MarketplacePage />;
 }

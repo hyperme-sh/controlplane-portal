@@ -1,0 +1,41 @@
+/** Microservice base URLs for browser calls (CORS must allow the console origin). */
+
+function trimSlash(url: string): string {
+  return url.replace(/\/$/, "");
+}
+
+export function getUserServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002"
+  );
+}
+
+export function getAclServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_ACL_SERVICE_URL ?? "http://127.0.0.1:8004"
+  );
+}
+
+export function getMarketplaceServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_MARKETPLACE_SERVICE_URL ?? "http://127.0.0.1:8005"
+  );
+}
+
+export function getPaymentServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003"
+  );
+}
+
+export function getAiServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? "http://127.0.0.1:8006"
+  );
+}
+
+export function getApiKeysServiceBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007"
+  );
+}

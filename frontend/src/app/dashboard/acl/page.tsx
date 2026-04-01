@@ -1,3 +1,5 @@
-export default function AclPlaceholder() {
-  return <p className="text-neutral-600">ACL — coming soon.</p>;
+import { AclPage } from "@/app/dashboard/acl/acl-page";
+
+export default function Page() {
+  return <AclPage />;
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { Toaster } from "sonner";
+
 import { GatewayAuthSync } from "@/components/gateway-auth-sync";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/lib/query-provider";
@@ -15,6 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
           <ThemeProvider>
             <TenantProvider>
               <GatewayAuthSync />
+              <Toaster richColors closeButton position="top-right" />
               {children}
             </TenantProvider>
           </ThemeProvider>

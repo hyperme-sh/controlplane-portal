@@ -2,6 +2,14 @@ import createClient from "openapi-fetch";
 
 import { buildGatewayHeaders, type GatewayAuthMode } from "@/lib/gateway-headers";
 import type { paths } from "@/lib/schema/panopticon-api";
+import {
+  getAclServiceBaseUrl,
+  getAiServiceBaseUrl,
+  getApiKeysServiceBaseUrl,
+  getMarketplaceServiceBaseUrl,
+  getPaymentServiceBaseUrl,
+  getUserServiceBaseUrl,
+} from "@/lib/service-urls";
 
 export type GatewayAuthSnapshot = {
   mode: GatewayAuthMode;
@@ -10,7 +18,6 @@ export type GatewayAuthSnapshot = {
   tenantId: string | null;
 };
 
-/** Module-level snapshot updated by `GatewayAuthSync` so the openapi-fetch middleware stays current. */
 let snapshot: GatewayAuthSnapshot = {
   mode: "oidc",
   accessToken: null,
@@ -29,26 +36,75 @@ export function getGatewayBaseUrl(): string {
   );
 }
 
-export const panopticonGateway = createClient<paths>({
-  baseUrl: getGatewayBaseUrl(),
-});
+const clientCache = new Map<
+  string,
+  ReturnType<typeof createClient<paths>>
+>();
 
-panopticonGateway.use({
-  onRequest({ request }) {
-    const auth = buildGatewayHeaders({
-      mode: snapshot.mode,
-      accessToken: snapshot.accessToken,
-      apiKey: snapshot.apiKey,
-      tenantId: snapshot.tenantId,
-    });
-    const h = new Headers(request.headers);
-    const flat: Record<string, string> =
-      auth instanceof Headers
-        ? Object.fromEntries(auth.entries())
-        : (auth as Record<string, string>);
-    for (const [k, v] of Object.entries(flat)) {
-      if (v) h.set(k, v);
-    }
-    return new Request(request, { headers: h });
-  },
-});
+function attachAuthMiddleware(
+  client: ReturnType<typeof createClient<paths>>
+): void {
+  client.use({
+    onRequest({ request }) {
+      const auth = buildGatewayHeaders({
+        mode: snapshot.mode,
+        accessToken: snapshot.accessToken,
+        apiKey: snapshot.apiKey,
+        tenantId: snapshot.tenantId,
+      });
+      const h = new Headers(request.headers);
+      const flat: Record<string, string> =
+        auth instanceof Headers
+          ? Object.fromEntries(auth.entries())
+          : (auth as Record<string, string>);
+      for (const [k, v] of Object.entries(flat)) {
+        if (v) h.set(k, v);
+      }
+      return new Request(request, { headers: h });
+    },
+  });
+}
+
+/** Typed openapi-fetch client for any service; shares PKCE/API-key auth snapshot. */
+export function getServiceClient(baseUrl: string): ReturnType<
+  typeof createClient<paths>
+> {
+  const key = baseUrl.replace(/\/$/, "");
+  let c = clientCache.get(key);
+  if (!c) {
+    c = createClient<paths>({ baseUrl: key });
+    attachAuthMiddleware(c);
+    clientCache.set(key, c);
+  }
+  return c;
+}
+
+export const panopticonGateway = getServiceClient(getGatewayBaseUrl());
+
+export function userServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getUserServiceBaseUrl());
+}
+
+export function aclServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getAclServiceBaseUrl());
+}
+
+export function marketplaceServiceClient(): ReturnType<
+  typeof createClient<paths>
+> {
+  return getServiceClient(getMarketplaceServiceBaseUrl());
+}
+
+export function paymentServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getPaymentServiceBaseUrl());
+}
+
+export function aiServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getAiServiceBaseUrl());
+}
+
+export function apiKeysServiceClient(): ReturnType<
+  typeof createClient<paths>
+> {
+  return getServiceClient(getApiKeysServiceBaseUrl());
+}
