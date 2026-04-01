@@ -13,18 +13,24 @@ import { useTenant } from "@/lib/tenant-context";
 export function GatewayAuthSync() {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
-  const { mode, apiKey } = useAuthTransport();
+  const { mode, apiKey, m2mAccessToken } = useAuthTransport();
 
   useEffect(() => {
-    const accessToken =
+    const oidcToken =
       status === "authenticated" ? (session?.accessToken ?? null) : null;
+    const accessToken =
+      mode === "client_credentials"
+        ? m2mAccessToken
+        : mode === "oidc"
+          ? oidcToken
+          : null;
     setGatewayAuthSnapshot({
       mode,
       accessToken,
       apiKey: mode === "api_key" ? apiKey : null,
       tenantId,
     });
-  }, [session?.accessToken, status, mode, apiKey, tenantId]);
+  }, [session?.accessToken, status, mode, apiKey, m2mAccessToken, tenantId]);
 
   return null;
 }

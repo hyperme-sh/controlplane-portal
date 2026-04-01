@@ -14,6 +14,18 @@ describe("buildGatewayHeaders", () => {
     });
   });
 
+  it("client_credentials mode sets Bearer like OIDC", () => {
+    const headers = buildGatewayHeaders({
+      mode: "client_credentials",
+      accessToken: "m2m-jwt",
+      tenantId: "00000000-0000-0000-0000-000000000001",
+    });
+    expect(headers).toEqual({
+      Authorization: "Bearer m2m-jwt",
+      "X-Tenant-ID": "00000000-0000-0000-0000-000000000001",
+    });
+  });
+
   it("API key mode sets X-Api-Key and X-Tenant-ID without Bearer", () => {
     const headers = buildGatewayHeaders({
       mode: "api_key",

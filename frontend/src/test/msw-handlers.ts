@@ -4,6 +4,11 @@ const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
 const GW_BASE = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://127.0.0.1:8000";
 const ACL_BASE = process.env.NEXT_PUBLIC_ACL_SERVICE_URL ?? "http://127.0.0.1:8004";
+const MKT_BASE =
+  process.env.NEXT_PUBLIC_MARKETPLACE_SERVICE_URL ?? "http://127.0.0.1:8005";
+const AI_BASE = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? "http://127.0.0.1:8006";
+const PAY_BASE =
+  process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
@@ -58,5 +63,124 @@ export const handlers = [
       },
       { status: 201 }
     )
+  ),
+  http.get(`${MKT_BASE}/api/v1/marketplace/listings`, ({ request }) => {
+    const u = new URL(request.url);
+    const mine = u.searchParams.get("mine") === "true";
+    const lt = u.searchParams.get("listing_type");
+    const allItems = [
+      {
+        id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        seller_id: "11111111-1111-1111-1111-111111111111",
+        title: "Test plugin",
+        description: "",
+        listing_type: "plugin",
+        price_type: "free",
+        price_amount: null,
+        metadata: {},
+        is_public: true,
+      },
+      {
+        id: "99999999-9999-9999-9999-999999999999",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        seller_id: "11111111-1111-1111-1111-111111111111",
+        title: "Agent bot",
+        description: "",
+        listing_type: "agent",
+        price_type: "free",
+        price_amount: null,
+        metadata: {},
+        is_public: true,
+      },
+    ];
+    const filtered = lt
+      ? allItems.filter((i) => i.listing_type === lt)
+      : allItems;
+    return HttpResponse.json({
+      items: mine ? [] : filtered,
+      total: mine ? 0 : filtered.length,
+      limit: 50,
+      offset: 0,
+    });
+  }),
+  http.post(`${MKT_BASE}/api/v1/marketplace/listings`, async () =>
+    HttpResponse.json(
+      {
+        id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        seller_id: "11111111-1111-1111-1111-111111111111",
+        title: "new",
+        description: "",
+        listing_type: "plugin",
+        price_type: "free",
+        price_amount: null,
+        metadata: {},
+        is_public: false,
+      },
+      { status: 201 }
+    )
+  ),
+  http.post(
+    new RegExp(
+      `${MKT_BASE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/api/v1/marketplace/listings/[^/]+/purchase`
+    ),
+    async () =>
+      HttpResponse.json(
+        {
+          id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          listing_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          buyer_id: "11111111-1111-1111-1111-111111111111",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          status: "completed",
+          license_key: "test-license-key",
+        },
+        { status: 201 }
+      )
+  ),
+  http.get(`${AI_BASE}/api/v1/ai/usage/history`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          id: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+          created_at: "2020-01-01T00:00:00Z",
+          user_id: "11111111-1111-1111-1111-111111111111",
+          model: "gpt-test",
+          input_tokens: 1,
+          output_tokens: 2,
+          cost_usd: "0.000001",
+          billing_mode: "none",
+          budget_id: null,
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    })
+  ),
+  http.get(`${AI_BASE}/api/v1/ai/usage/summary`, () =>
+    HttpResponse.json({
+      total_cost_usd: "0.01",
+      total_input_tokens: 10,
+      total_output_tokens: 20,
+    })
+  ),
+  http.post(`${AI_BASE}/api/v1/ai/inference`, async () =>
+    HttpResponse.json({
+      text: "ok",
+      model: "m",
+      input_tokens: 1,
+      output_tokens: 1,
+      cost_usd: "0",
+      inference_id: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+    })
+  ),
+  http.get(`${PAY_BASE}/api/v1/budgets`, () =>
+    HttpResponse.json({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    })
   ),
 ];

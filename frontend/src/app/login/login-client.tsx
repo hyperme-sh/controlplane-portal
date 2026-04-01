@@ -16,10 +16,16 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useAuthTransport } from "@/lib/auth-transport-context";
+import { fetchClientCredentialsToken } from "@/lib/m2m-token";
 
 export function LoginClient() {
-  const { mode, apiKey, setMode, setApiKey } = useAuthTransport();
+  const { mode, apiKey, setMode, setApiKey, setM2mAccessToken } =
+    useAuthTransport();
   const [localKey, setLocalKey] = useState(apiKey ?? "");
+  const [m2mId, setM2mId] = useState("");
+  const [m2mSecret, setM2mSecret] = useState("");
+  const [m2mErr, setM2mErr] = useState<string | null>(null);
+  const [m2mLoading, setM2mLoading] = useState(false);
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
@@ -27,8 +33,8 @@ export function LoginClient() {
         <CardHeader>
           <CardTitle>Control plane</CardTitle>
           <CardDescription>
-            Sign in with Keycloak (OIDC + PKCE) or use an API key for admin
-            tooling.
+            Sign in with Keycloak (OIDC + PKCE), an API key, or OAuth2 client
+            credentials for M2M agents (dev/testing).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -53,8 +59,7 @@ export function LoginClient() {
               <div>
                 <p className="font-medium">API key mode</p>
                 <p className="text-muted-foreground text-xs">
-                  Sends <code>X-Api-Key</code> + <code>X-Tenant-ID</code>{" "}
-                  (session only; do not use on shared machines).
+                  Sends <code>X-Api-Key</code> + <code>X-Tenant-ID</code>.
                 </p>
               </div>
               <Switch
@@ -86,6 +91,69 @@ export function LoginClient() {
                 </Button>
               </div>
             ) : null}
+          </div>
+
+          <div className="flex items-center gap-2 text-sm">
+            <Separator className="flex-1" />
+            <span className="text-muted-foreground shrink-0">or</span>
+            <Separator className="flex-1" />
+          </div>
+
+          <div className="space-y-3">
+            <p className="font-medium">OAuth2 client credentials (M2M)</p>
+            <p className="text-muted-foreground text-xs">
+              Uses <code>NEXT_PUBLIC_KEYCLOAK_ISSUER</code> token endpoint;
+              stores access token in sessionStorage only.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="m2m-id">Client ID</Label>
+              <Input
+                id="m2m-id"
+                autoComplete="off"
+                value={m2mId}
+                onChange={(e) => setM2mId(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="m2m-sec">Client secret</Label>
+              <Input
+                id="m2m-sec"
+                type="password"
+                autoComplete="off"
+                value={m2mSecret}
+                onChange={(e) => setM2mSecret(e.target.value)}
+              />
+            </div>
+            {m2mErr ? (
+              <p className="text-xs text-destructive">{m2mErr}</p>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full"
+              variant="secondary"
+              disabled={m2mLoading}
+              onClick={() => {
+                setM2mErr(null);
+                setM2mLoading(true);
+                void (async () => {
+                  try {
+                    setMode("client_credentials");
+                    const token = await fetchClientCredentialsToken(
+                      m2mId.trim(),
+                      m2mSecret.trim()
+                    );
+                    setM2mAccessToken(token);
+                    window.location.href = "/dashboard";
+                  } catch (e) {
+                    setM2mErr(e instanceof Error ? e.message : String(e));
+                  } finally {
+                    setM2mLoading(false);
+                  }
+                })();
+              }}
+            >
+              {m2mLoading ? "Requesting token…" : "Continue with M2M token"}
+            </Button>
           </div>
         </CardContent>
       </Card>

@@ -6,7 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function DashboardHome() {
   const { data: dash, isLoading: dashLoading } = useDashboardMetrics("all");
-  const { data: mkt, isLoading: mktLoading } = useMarketplaceListings(false, 5, 0);
+  const { data: mkt, isLoading: mktLoading } = useMarketplaceListings(
+    false,
+    undefined,
+    false,
+    5,
+    0
+  );
 
   return (
     <div className="space-y-6">

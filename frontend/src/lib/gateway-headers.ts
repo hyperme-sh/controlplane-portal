@@ -3,7 +3,7 @@
  * API key mode omits Bearer when a key is present (gateway validates X-Api-Key).
  */
 
-export type GatewayAuthMode = "oidc" | "api_key";
+export type GatewayAuthMode = "oidc" | "api_key" | "client_credentials";
 
 export type GatewayHeaderInput = {
   mode: GatewayAuthMode;
