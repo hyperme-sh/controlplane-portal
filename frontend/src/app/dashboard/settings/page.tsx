@@ -1,3 +1,5 @@
-export default function SettingsPlaceholder() {
-  return <p className="text-neutral-600">Settings — coming soon.</p>;
+import { SettingsPage } from "@/app/dashboard/settings/settings-page";
+
+export default function Page() {
+  return <SettingsPage />;
 }

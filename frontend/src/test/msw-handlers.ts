@@ -66,6 +66,38 @@ export const handlers = [
       branding: null,
     })
   ),
+  http.get(`${GW_BASE}/api/v1/account/me`, () =>
+    HttpResponse.json({
+      id: "11111111-1111-1111-1111-111111111111",
+      first_name: "Alice",
+      last_name: "User",
+      email: "alice@example.com",
+      gender: "unspecified",
+      role_id: "33333333-3333-3333-3333-333333333333",
+      is_active: true,
+      activated_at: "2020-01-01T00:00:00Z",
+      image_url: null,
+      created_at: "2020-01-01T00:00:00Z",
+      updated_at: "2020-01-01T00:00:00Z",
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      sso_provider_id: null,
+      keycloak_sub: "kc-sub-1",
+      role: {
+        id: "33333333-3333-3333-3333-333333333333",
+        name: "admin",
+        description: null,
+        permissions: [],
+        created_at: "2020-01-01T00:00:00Z",
+        updated_at: "2020-01-01T00:00:00Z",
+        tenant_id: null,
+      },
+      subscription: null,
+    })
+  ),
+  http.put(
+    `${GW_BASE}/api/v1/ai/set_model_preference/:model_name`,
+    () => new HttpResponse(null, { status: 204 })
+  ),
   http.get(`${GW_BASE}/api/v1/roles/`, () =>
     HttpResponse.json({
       roles: [
