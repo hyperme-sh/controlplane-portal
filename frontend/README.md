@@ -1,6 +1,6 @@
 # Panopticon console (Next.js)
 
-Phase 3 web dashboard: **App Router**, **TanStack Query**, **next-themes**, **NextAuth.js** with Keycloak, tenant switcher (demo UUIDs until user-service wiring).
+Phase 3 web dashboard: **App Router**, **TanStack Query**, **next-themes**, **NextAuth.js** with Keycloak, tenant switcher (lists and creates tenants via gateway `GET`/`POST /api/v1/tenants`).
 
 ## Setup
 
@@ -15,7 +15,7 @@ cp .env.example .env.local
 |---------|---------|
 | `npm run dev` | Dev server (default http://localhost:3000) |
 | `npm run build` | Production build (requires `AUTH_SECRET`) |
-| `npm test` | Vitest (tenant context + future component tests) |
+| `npm test` | Vitest (tenant switcher, pages, and hooks) |
 
 Register `http://localhost:3000/api/auth/callback/keycloak` (or the path NextAuth uses) in Keycloak client **Valid redirect URIs** if sign-in fails.
 

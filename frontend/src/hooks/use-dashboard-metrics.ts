@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { panopticonGateway } from "@/lib/gateway-openapi";
+import { gatewayClient } from "@/lib/gateway-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -21,7 +21,7 @@ export function useDashboardMetrics(
     queryKey: dashboardMetricsQueryKey(tenantId, filter),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await panopticonGateway.GET(
+      const { data, error, response } = await gatewayClient().GET(
         "/api/v1/dashboard/",
         {
           params: { query: { filter } },

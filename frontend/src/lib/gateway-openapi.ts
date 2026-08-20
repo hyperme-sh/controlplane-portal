@@ -79,7 +79,10 @@ export function getServiceClient(baseUrl: string): ReturnType<
   return c;
 }
 
-export const panopticonGateway = getServiceClient(getGatewayBaseUrl());
+/** Same lazy pattern as the per-service clients (avoids constructing fetch at import). */
+export function gatewayClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getGatewayBaseUrl());
+}
 
 export function userServiceClient(): ReturnType<typeof createClient<paths>> {
   return getServiceClient(getUserServiceBaseUrl());
