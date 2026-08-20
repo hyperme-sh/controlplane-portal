@@ -1673,7 +1673,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Sociacl List Shares */
+        get: operations["sociacl_list_shares_api_v1_acl_sociacl_shares_get"];
         put?: never;
         /** Sociacl Create Share */
         post: operations["sociacl_create_share_api_v1_acl_sociacl_shares_post"];
@@ -3848,6 +3849,62 @@ export interface components {
             expires_at?: string | null;
             /** Max Uses */
             max_uses?: number | null;
+        };
+        /**
+         * SociACLDecision
+         * @description Server-side share evaluation result.
+         */
+        SociACLDecision: {
+            decision: components["schemas"]["SociACLDecisionKind"];
+            /** Reason Code */
+            reason_code: string;
+            /** Matched Predicates */
+            matched_predicates: string[];
+        };
+        /**
+         * SociACLDecisionKind
+         * @enum {string}
+         */
+        SociACLDecisionKind: "allow" | "deny" | "challenge" | "notify_owner";
+        /**
+         * SociACLShareLinkOwnerView
+         * @description Tenant-scoped share metadata. Never includes raw token or token_hash.
+         */
+        SociACLShareLinkOwnerView: {
+            /**
+             * Share Id
+             * Format: uuid
+             */
+            share_id: string;
+            /** Token Prefix */
+            token_prefix: string;
+            mode: components["schemas"]["SociACLShareMode"];
+            /** Active */
+            active: boolean;
+            resource_kind: components["schemas"]["SociACLResourceKind"];
+            /** Resource Descriptor */
+            resource_descriptor?: {
+                [key: string]: unknown;
+            };
+            predicate: components["schemas"]["SociACLPredicate"];
+            /** Expires At */
+            expires_at?: string | null;
+            /** Uses Remaining */
+            uses_remaining?: number | null;
+            /**
+             * Owner User Id
+             * Format: uuid
+             */
+            owner_user_id?: string | null;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /**
          * SociACLShareLinkPublic
@@ -7513,7 +7570,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SociACLDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sociacl_list_shares_api_v1_acl_sociacl_shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SociACLShareLinkOwnerView"][];
                 };
             };
             /** @description Validation Error */

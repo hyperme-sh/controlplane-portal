@@ -12,6 +12,42 @@ const PAY_BASE =
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
+  http.get(`${ACL_BASE}/api/v1/acl/sociacl/shares`, () => HttpResponse.json([])),
+  http.post(`${ACL_BASE}/api/v1/acl/sociacl/shares`, async () =>
+    HttpResponse.json(
+      {
+        share_id: "77777777-7777-7777-7777-777777777777",
+        token: "tok_preview_share_xxxxxxxx",
+        public: {
+          share_id: "77777777-7777-7777-7777-777777777777",
+          mode: "release_if_match",
+          active: true,
+          resource_kind: "attribute_bundle",
+          expires_at: null,
+          uses_remaining: null,
+        },
+      },
+      { status: 201 }
+    )
+  ),
+  http.post(`${ACL_BASE}/api/v1/acl/sociacl/evaluate`, async ({ request }) => {
+    const body = (await request.json()) as {
+      token?: string;
+      context?: { verification_level?: number | null };
+    };
+    if ((body.context?.verification_level ?? 0) < 2) {
+      return HttpResponse.json({
+        decision: "deny",
+        reason_code: "verification_level",
+        matched_predicates: [],
+      });
+    }
+    return HttpResponse.json({
+      decision: "allow",
+      reason_code: "released",
+      matched_predicates: ["min_verification_level"],
+    });
+  }),
   http.get(`${GW_BASE}/api/v1/tenants/`, () =>
     HttpResponse.json({
       tenants: [
