@@ -12,6 +12,60 @@ const PAY_BASE =
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
+  http.get(`${GW_BASE}/api/v1/tenants/`, () =>
+    HttpResponse.json({
+      tenants: [
+        {
+          id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001",
+          name: "Acme",
+          subdomain: "acme.fsrapp.com",
+          is_active: true,
+          custom_domain: null,
+          custom_domain_status: "failed",
+          features: [],
+          subscription_id: null,
+          created_at: "2020-01-01T00:00:00Z",
+          updated_at: "2020-01-01T00:00:00Z",
+        },
+        {
+          id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0002",
+          name: "Globex",
+          subdomain: "globex.fsrapp.com",
+          is_active: true,
+          custom_domain: null,
+          custom_domain_status: "failed",
+          features: [],
+          subscription_id: null,
+          created_at: "2020-01-01T00:00:00Z",
+          updated_at: "2020-01-01T00:00:00Z",
+        },
+      ],
+      skip: 0,
+      limit: 100,
+      total: 2,
+      has_previous: false,
+      has_next: false,
+    })
+  ),
+  http.post(`${GW_BASE}/api/v1/tenants/`, async () =>
+    HttpResponse.json(
+      { id: "cccccccc-cccc-cccc-cccc-cccccccc0003" },
+      { status: 201 }
+    )
+  ),
+  http.get(`${GW_BASE}/api/v1/app_configuration/`, () =>
+    HttpResponse.json({
+      is_multi_tenant_enabled: true,
+      multi_tenancy_strategy: "shared",
+      host_main_domain: "fsrapp.com",
+      is_user_logged_in: true,
+      user_preferences: null,
+      current_tenant: null,
+      environment: "development",
+      enabled_sso_providers: [],
+      branding: null,
+    })
+  ),
   http.get(`${GW_BASE}/api/v1/roles/`, () =>
     HttpResponse.json({
       roles: [
