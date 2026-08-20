@@ -1,6 +1,6 @@
 # Panopticon console (Next.js)
 
-Phase 3 web dashboard: **App Router**, **TanStack Query**, **next-themes**, **NextAuth.js** with Keycloak (PKCE + optional Entra/GitHub/Google `kc_idp_hint` buttons), tenant switcher (lists and creates tenants via gateway `GET`/`POST /api/v1/tenants`).
+Phase 3 web dashboard: **App Router**, **TanStack Query**, **next-themes**, **NextAuth.js** with Keycloak (PKCE + optional Entra/GitHub/Google `kc_idp_hint` buttons), tenant switcher (lists and creates tenants via gateway `GET`/`POST /api/v1/tenants`), users plus **groups & organizations** (`/dashboard/groups` → user-service `:8002`, current `X-Tenant-ID`).
 
 ## Setup
 

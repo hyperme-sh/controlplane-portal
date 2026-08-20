@@ -42,3 +42,32 @@ export function useCreateGroup() {
   });
 }
 
+export function useAddGroupMember() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: { user_id: string; group_id: string }) => {
+      const { data, error, response } = await userServiceClient().POST(
+        "/api/v1/users/{user_id}/groups/{group_id}",
+        {
+          params: {
+            path: { user_id: body.user_id, group_id: body.group_id },
+          },
+        }
+      );
+      if (error) throw error;
+      if (!response.ok)
+        throw new Error(`add group member: ${response.status}`);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Member added to group");
+      void qc.invalidateQueries({ queryKey: ["groups"] });
+      void qc.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Failed to add member");
+    },
+  });
+}
+

@@ -106,6 +106,31 @@ export const handlers = [
       offset: 0,
     })
   ),
+  http.get(`${USER_BASE}/api/v1/groups`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          id: "22222222-2222-2222-2222-222222222222",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          name: "Ops",
+          description: "Operations",
+          role_id: "33333333-3333-3333-3333-333333333333",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    })
+  ),
+  http.get(`${USER_BASE}/api/v1/groups/:group_id`, ({ params }) =>
+    HttpResponse.json({
+      id: String(params.group_id),
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      name: "Ops",
+      description: "Operations",
+      role_id: "33333333-3333-3333-3333-333333333333",
+    })
+  ),
   http.post(`${USER_BASE}/api/v1/groups`, async () =>
     HttpResponse.json(
       {
@@ -117,6 +142,43 @@ export const handlers = [
       },
       { status: 201 }
     )
+  ),
+  http.get(`${USER_BASE}/api/v1/organizations`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          id: "44444444-4444-4444-4444-444444444444",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          legal_name: "Acme LLC",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    })
+  ),
+  http.get(
+    `${USER_BASE}/api/v1/organizations/:organization_id`,
+    ({ params }) =>
+      HttpResponse.json({
+        id: String(params.organization_id),
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        legal_name: "Acme LLC",
+      })
+  ),
+  http.post(`${USER_BASE}/api/v1/organizations`, async () =>
+    HttpResponse.json(
+      {
+        id: "55555555-5555-5555-5555-555555555555",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        legal_name: "New Org",
+      },
+      { status: 201 }
+    )
+  ),
+  http.post(
+    `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
+    () => HttpResponse.json({ id: "66666666-6666-6666-6666-666666666666" }, { status: 201 })
   ),
   http.get(`${MKT_BASE}/api/v1/marketplace/listings`, ({ request }) => {
     const u = new URL(request.url);
