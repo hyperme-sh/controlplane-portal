@@ -99,6 +99,7 @@ export const handlers = [
           is_active: true,
           deleted_at: null,
           sociacl_attributes: null,
+          role_id: "33333333-3333-3333-3333-333333333333",
         },
       ],
       total: 1,
@@ -179,6 +180,40 @@ export const handlers = [
   http.post(
     `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
     () => HttpResponse.json({ id: "66666666-6666-6666-6666-666666666666" }, { status: 201 })
+  ),
+  http.patch(`${USER_BASE}/api/v1/users/:user_id/assign_role`, async ({ params }) =>
+    HttpResponse.json(
+      {
+        id: String(params.user_id),
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        email: "alice@example.com",
+        first_name: "Alice",
+        last_name: "User",
+        gender: "unspecified",
+        is_active: true,
+        deleted_at: null,
+        sociacl_attributes: null,
+        role_id: "33333333-3333-3333-3333-333333333333",
+      },
+      { status: 202 }
+    )
+  ),
+  http.patch(`${USER_BASE}/api/v1/users/:user_id/remove_role`, async ({ params }) =>
+    HttpResponse.json(
+      {
+        id: String(params.user_id),
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        email: "alice@example.com",
+        first_name: "Alice",
+        last_name: "User",
+        gender: "unspecified",
+        is_active: true,
+        deleted_at: null,
+        sociacl_attributes: null,
+        role_id: null,
+      },
+      { status: 202 }
+    )
   ),
   http.get(`${MKT_BASE}/api/v1/marketplace/listings`, ({ request }) => {
     const u = new URL(request.url);

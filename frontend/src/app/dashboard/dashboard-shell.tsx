@@ -16,6 +16,7 @@ const navItems: {
   { href: "/dashboard", label: "Dashboard" },
   { href: "/dashboard/users", label: "Users" },
   { href: "/dashboard/groups", label: "Groups" },
+  { href: "/dashboard/roles", label: "Roles" },
   { href: "/dashboard/acl", label: "ACL" },
   { href: "/dashboard/marketplace", label: "Marketplace" },
   { href: "/dashboard/ai", label: "AI" },

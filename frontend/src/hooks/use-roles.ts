@@ -18,7 +18,8 @@ export function useRoles() {
     enabled,
     queryFn: async () => {
       const { data, error, response } = await gatewayClient().GET(
-        "/api/v1/roles/"
+        "/api/v1/roles/",
+        { params: { query: { skip: 0, limit: 100 } } }
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`roles: ${response.status}`);

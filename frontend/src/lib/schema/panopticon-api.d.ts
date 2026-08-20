@@ -3591,6 +3591,11 @@ export interface components {
             sociacl_attributes?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id?: string | null;
         };
         /** UserUpdateBody */
         UserUpdateBody: {
