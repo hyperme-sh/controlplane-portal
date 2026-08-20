@@ -17,6 +17,17 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useAuthTransport } from "@/lib/auth-transport-context";
 import { fetchClientCredentialsToken } from "@/lib/m2m-token";
+import { ssoBrokersFromEnv } from "@/lib/sso-providers";
+
+function signInWithKeycloak(identityProviderHint?: string) {
+  return signIn(
+    "keycloak",
+    { redirectTo: "/dashboard" },
+    identityProviderHint
+      ? { kc_idp_hint: identityProviderHint }
+      : undefined
+  );
+}
 
 export function LoginClient() {
   const { mode, apiKey, setMode, setApiKey, setM2mAccessToken } =
@@ -26,6 +37,7 @@ export function LoginClient() {
   const [m2mSecret, setM2mSecret] = useState("");
   const [m2mErr, setM2mErr] = useState<string | null>(null);
   const [m2mLoading, setM2mLoading] = useState(false);
+  const ssoBrokers = ssoBrokersFromEnv();
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
@@ -33,20 +45,44 @@ export function LoginClient() {
         <CardHeader>
           <CardTitle>Control plane</CardTitle>
           <CardDescription>
-            Sign in with Keycloak (OIDC + PKCE), an API key, or OAuth2 client
-            credentials for M2M agents (dev/testing).
+            Sign in with Keycloak (OIDC + PKCE), an IdP broker (Microsoft Entra,
+            GitHub, Google), an API key, or OAuth2 client credentials for M2M
+            agents (dev/testing).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <form
             action={async () => {
-              await signIn("keycloak", { redirectTo: "/dashboard" });
+              await signInWithKeycloak();
             }}
           >
             <Button type="submit" className="w-full">
               Sign in with Keycloak
             </Button>
           </form>
+
+          {ssoBrokers.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-muted-foreground text-xs">
+                SSO uses the same Keycloak PKCE client with{" "}
+                <code>kc_idp_hint</code>. Brokers need real client IDs in the
+                realm (see infra/keycloak/README.md).
+              </p>
+              {ssoBrokers.map((broker) => (
+                <Button
+                  key={broker.alias}
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    void signInWithKeycloak(broker.alias);
+                  }}
+                >
+                  Sign in with {broker.label}
+                </Button>
+              ))}
+            </div>
+          ) : null}
 
           <div className="flex items-center gap-2 text-sm">
             <Separator className="flex-1" />
