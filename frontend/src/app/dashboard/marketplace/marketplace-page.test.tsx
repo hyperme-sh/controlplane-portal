@@ -118,4 +118,52 @@ describe("MarketplacePage", () => {
       expect(screen.getByText("test-license-key")).toBeInTheDocument();
     });
   });
+
+  it("subscription and usage listings offer Stripe checkout", async () => {
+    server.use(
+      http.get(`${MKT_BASE}/api/v1/marketplace/listings`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+              tenant_id: "00000000-0000-0000-0000-000000000001",
+              seller_id: "11111111-1111-1111-1111-111111111111",
+              title: "Monthly plugin",
+              description: "",
+              listing_type: "plugin",
+              price_type: "subscription",
+              price_amount: 500,
+              metadata: { stripe_price_id: "price_sub_1" },
+              is_public: true,
+            },
+            {
+              id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+              tenant_id: "00000000-0000-0000-0000-000000000001",
+              seller_id: "11111111-1111-1111-1111-111111111111",
+              title: "Usage pack",
+              description: "",
+              listing_type: "plugin",
+              price_type: "usage",
+              price_amount: 100,
+              metadata: { stripe_price_id: "price_usage_1" },
+              is_public: true,
+            },
+          ],
+          total: 2,
+          limit: 50,
+          offset: 0,
+        })
+      )
+    );
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Monthly plugin")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Usage pack")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Pay \(Stripe\)/i })).toHaveLength(
+      2
+    );
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+  });
 });

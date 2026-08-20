@@ -243,8 +243,9 @@ function CheckoutForm({
           <option value="subscription">subscription (Stripe Checkout)</option>
         </select>
         <p className="mt-1 text-xs text-muted-foreground">
-          Marketplace listing subscription/usage purchase is still HTTP 501.
-          This form only calls payment-service Checkout.
+          Marketplace one-time, subscription, and usage purchases verify the
+          billing record from this Checkout. Recurring Stripe invoices and
+          Stripe Billing meters are not ingested here.
         </p>
       </div>
       <Button

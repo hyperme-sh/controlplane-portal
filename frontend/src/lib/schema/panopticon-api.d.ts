@@ -4238,6 +4238,7 @@ export interface components {
                 [key: string]: unknown;
             };
             stripe_session_id?: string | null;
+            stripe_subscription_id?: string | null;
             /**
              * Created At
              * Format: date-time

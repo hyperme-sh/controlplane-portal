@@ -135,14 +135,18 @@ export function usePurchaseListing() {
 /** Start Stripe checkout; on return to `?paid=1`, complete purchase using sessionStorage billing id. */
 export function useStripeCheckoutForListing() {
   return useMutation({
-    mutationFn: async (args: { listingId: string; priceId: string }) => {
+    mutationFn: async (args: {
+      listingId: string;
+      priceId: string;
+      mode?: "payment" | "subscription";
+    }) => {
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
       const { data, error, response } = await paymentServiceClient().POST(
         "/api/v1/payments/stripe/checkout-sessions",
         {
           body: {
-            mode: "payment",
+            mode: args.mode ?? "payment",
             price_id: args.priceId,
             success_url: `${origin}/dashboard/marketplace?paid=1`,
             cancel_url: `${origin}/dashboard/marketplace?canceled=1`,

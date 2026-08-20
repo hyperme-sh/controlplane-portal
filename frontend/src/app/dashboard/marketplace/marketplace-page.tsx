@@ -160,7 +160,7 @@ export function MarketplacePage() {
                 >
                   Purchase
                 </Button>
-              ) : r.price_type === "one_time" ? (
+              ) : (
                 <>
                   <Button
                     type="button"
@@ -174,6 +174,10 @@ export function MarketplacePage() {
                       void checkout.mutateAsync({
                         listingId: r.id,
                         priceId,
+                        mode:
+                          r.price_type === "subscription"
+                            ? "subscription"
+                            : "payment",
                       });
                     }}
                   >
@@ -200,8 +204,6 @@ export function MarketplacePage() {
                     Complete with billing ID
                   </Button>
                 </>
-              ) : (
-                <span className="text-xs text-muted-foreground">N/A</span>
               )}
             </div>
           );
@@ -224,7 +226,8 @@ export function MarketplacePage() {
           <h1 className="text-xl font-semibold">Marketplace</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Browse listings, create as a seller, purchase with license or Stripe
-            checkout.
+            checkout. Subscription and usage listings use the same billing-record
+            purchase path as one-time.
           </p>
         </div>
         <Button type="button" onClick={() => setCreateOpen(true)}>
@@ -468,7 +471,7 @@ export function MarketplacePage() {
                 />
               </div>
             ) : null}
-            {priceType === "one_time" ? (
+            {priceType !== "free" ? (
               <div>
                 <Label htmlFor="spid">Stripe price id (metadata)</Label>
                 <Input
@@ -476,6 +479,12 @@ export function MarketplacePage() {
                   placeholder="price_..."
                   {...form.register("stripe_price_id")}
                 />
+                {priceType === "usage" ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Usage listings check out this price in payment mode. Metered
+                    Stripe Billing is not recorded yet.
+                  </p>
+                ) : null}
               </div>
             ) : null}
             <div className="flex items-center gap-2">
