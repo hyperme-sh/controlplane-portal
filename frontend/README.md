@@ -20,3 +20,5 @@ cp .env.example .env.local
 Register `http://localhost:3000/api/auth/callback/keycloak` (or the path NextAuth uses) in Keycloak client **Valid redirect URIs** if sign-in fails.
 
 Gateway: `NEXT_PUBLIC_GATEWAY_URL` — same origin or CORS as configured in `docker-compose` (`GATEWAY_CORS_ORIGINS`).
+
+Payments: the console calls **payment-service** (`NEXT_PUBLIC_PAYMENT_SERVICE_URL`, default `http://127.0.0.1:8003`) to start Stripe Checkout and list billing records. Optional `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is for Stripe.js only — keep `sk_` / `whsec_` on payment-service.

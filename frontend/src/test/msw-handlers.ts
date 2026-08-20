@@ -237,4 +237,57 @@ export const handlers = [
       offset: 0,
     })
   ),
+  http.get(`${PAY_BASE}/api/v1/payments/billing-records`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          id: "dddddddd-dddd-dddd-dddd-dddddddd0001",
+          status: "succeeded",
+          amount: 2500,
+          currency: "usd",
+          payment_type: "stripe_checkout",
+          extra_metadata: {},
+          stripe_session_id: "cs_test_paid_1",
+          created_at: "2020-01-02T00:00:00Z",
+        },
+        {
+          id: "dddddddd-dddd-dddd-dddd-dddddddd0002",
+          status: "pending",
+          amount: null,
+          currency: "usd",
+          payment_type: "stripe_checkout",
+          extra_metadata: {},
+          stripe_session_id: "cs_test_pending_1",
+          created_at: "2020-01-01T00:00:00Z",
+        },
+      ],
+      total: 2,
+      limit: 50,
+      offset: 0,
+    })
+  ),
+  http.get(
+    `${PAY_BASE}/api/v1/payments/billing-records/:billing_record_id`,
+    ({ params }) =>
+      HttpResponse.json({
+        id: String(params.billing_record_id),
+        status: "succeeded",
+        amount: 2500,
+        currency: "usd",
+        payment_type: "stripe_checkout",
+        extra_metadata: {},
+        stripe_session_id: "cs_test_paid_1",
+        created_at: "2020-01-02T00:00:00Z",
+      })
+  ),
+  http.post(`${PAY_BASE}/api/v1/payments/stripe/checkout-sessions`, async () =>
+    HttpResponse.json(
+      {
+        stripe_session_id: "cs_test_new_1",
+        billing_record_id: "dddddddd-dddd-dddd-dddd-dddddddd0003",
+        checkout_url: "https://checkout.stripe.com/c/pay/cs_test_new_1",
+      },
+      { status: 201 }
+    )
+  ),
 ];

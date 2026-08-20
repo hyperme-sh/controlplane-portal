@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,22 +11,153 @@ import {
   useCreateCryptoBudget,
   useCryptoBudget,
 } from "@/hooks/use-payment-budget";
+import {
+  consumePendingCheckoutBillingId,
+  useBillingRecord,
+  useBillingRecords,
+  useCreateStripeCheckout,
+} from "@/hooks/use-payments";
+import { getStripePublishableKey } from "@/lib/service-urls";
 
 export function PaymentsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const checkoutReturn = searchParams.get("checkout");
+  const [returnState, setReturnState] = useState<"success" | "canceled" | null>(
+    null
+  );
+  const [returnedBillingId, setReturnedBillingId] = useState<string | null>(
+    null
+  );
   const [budgetId, setBudgetId] = useState("");
+
+  const { data: records, isLoading: recordsLoading } = useBillingRecords();
+  const { data: returnedRecord } = useBillingRecord(returnedBillingId);
   const { data: budget, isLoading } = useCryptoBudget(
     budgetId.trim() || null
   );
   const create = useCreateCryptoBudget();
+  const checkout = useCreateStripeCheckout();
+  const publishableKey = getStripePublishableKey();
+
+  useEffect(() => {
+    if (checkoutReturn !== "success" && checkoutReturn !== "canceled") {
+      return;
+    }
+    setReturnState(checkoutReturn);
+    const pending = consumePendingCheckoutBillingId();
+    if (pending) setReturnedBillingId(pending);
+    router.replace("/dashboard/payments");
+  }, [checkoutReturn, router]);
+
+  const items = records?.items ?? [];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">Payments &amp; budgets</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Crypto budgets on payment-service (Stripe flows remain on gateway).
+          Stripe Checkout and billing records come from payment-service. Crypto
+          budgets stay a ledger envelope (pubkey only — not a funded wallet).
         </p>
       </div>
+
+      {returnState === "success" ? (
+        <p className="rounded-md border border-green-700/40 bg-green-950/20 px-3 py-2 text-sm">
+          Returned from Stripe Checkout
+          {returnedRecord
+            ? ` — billing ${returnedRecord.id} is ${returnedRecord.status}.`
+            : returnedBillingId
+              ? ` — loading billing ${returnedBillingId}…`
+              : "."}
+        </p>
+      ) : null}
+      {returnState === "canceled" ? (
+        <p className="rounded-md border border-amber-700/40 bg-amber-950/20 px-3 py-2 text-sm">
+          Checkout canceled. The billing record stays pending until a webhook
+          marks it succeeded.
+        </p>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Stripe Checkout</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Starts a Checkout Session for the current tenant, then returns here.
+            Secret and webhook keys stay on payment-service.
+            {publishableKey
+              ? ` Browser publishable key is set (${publishableKey.slice(0, 12)}…).`
+              : " Optional NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is unset (hosted Checkout does not need it)."}
+          </p>
+          <CheckoutForm
+            pending={checkout.isPending}
+            onStart={async (body) => {
+              const data = await checkout.mutateAsync(body);
+              if (!data.checkout_url) {
+                throw new Error(
+                  "Checkout response missing checkout_url (Stripe hosted URL)"
+                );
+              }
+              window.location.href = data.checkout_url;
+            }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Recent billing records</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recordsLoading ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No billing records for this tenant yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 pr-3 font-medium">Amount</th>
+                    <th className="py-2 pr-3 font-medium">Type</th>
+                    <th className="py-2 pr-3 font-medium">Record</th>
+                    <th className="py-2 font-medium">Stripe session</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((row) => (
+                    <tr
+                      key={row.id}
+                      className={
+                        row.id === returnedBillingId
+                          ? "bg-muted/50"
+                          : undefined
+                      }
+                    >
+                      <td className="py-2 pr-3">{row.status}</td>
+                      <td className="py-2 pr-3">
+                        {row.amount != null
+                          ? `${row.amount} ${row.currency}`
+                          : `— ${row.currency}`}
+                      </td>
+                      <td className="py-2 pr-3">{row.payment_type}</td>
+                      <td className="py-2 pr-3 font-mono text-xs">{row.id}</td>
+                      <td className="py-2 font-mono text-xs">
+                        {row.stripe_session_id ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -58,13 +190,75 @@ export function PaymentsPage() {
         <CardHeader>
           <CardTitle className="text-base">Create crypto budget (dev)</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Generates a Solana keypair, stores the owner pubkey, and discards
+            the secret. This is a ceiling ledger, not an on-chain wallet.
+          </p>
           <CreateBudgetForm
             onCreate={(body) => create.mutateAsync(body)}
             pending={create.isPending}
           />
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function CheckoutForm({
+  onStart,
+  pending,
+}: {
+  onStart: (body: {
+    priceId: string;
+    mode: "payment" | "subscription";
+  }) => Promise<unknown>;
+  pending: boolean;
+}) {
+  const [priceId, setPriceId] = useState("");
+  const [mode, setMode] = useState<"payment" | "subscription">("payment");
+
+  return (
+    <div className="space-y-3 max-w-md">
+      <div>
+        <Label htmlFor="price">Stripe price id</Label>
+        <Input
+          id="price"
+          placeholder="price_…"
+          value={priceId}
+          onChange={(e) => setPriceId(e.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor="mode">Mode</Label>
+        <select
+          id="mode"
+          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+          value={mode}
+          onChange={(e) =>
+            setMode(e.target.value as "payment" | "subscription")
+          }
+        >
+          <option value="payment">payment (one-time)</option>
+          <option value="subscription">subscription (Stripe Checkout)</option>
+        </select>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Marketplace listing subscription/usage purchase is still HTTP 501.
+          This form only calls payment-service Checkout.
+        </p>
+      </div>
+      <Button
+        type="button"
+        disabled={pending || !priceId.trim()}
+        onClick={() =>
+          onStart({
+            priceId: priceId.trim(),
+            mode,
+          })
+        }
+      >
+        Start Stripe Checkout
+      </Button>
     </div>
   );
 }

@@ -1426,6 +1426,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/billing-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List billing records */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingRecordListPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/billing-records/{billing_record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get billing record */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    billing_record_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingRecordReadResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budgets": {
         parameters: {
             query?: never;
@@ -4022,6 +4099,43 @@ export interface components {
         };
         CryptoBudgetListPage: {
             items: components["schemas"]["CryptoBudgetResponse"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        /**
+         * BillingRecordReadResponse
+         * @description GET /payments/billing-records and GET /payments/billing-records/{billing_record_id}
+         */
+        BillingRecordReadResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Amount */
+            amount?: number | null;
+            /**
+             * Currency
+             * @default usd
+             */
+            currency: string;
+            /** Payment Type */
+            payment_type: string;
+            extra_metadata?: {
+                [key: string]: unknown;
+            };
+            stripe_session_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string | null;
+        };
+        BillingRecordListPage: {
+            items: components["schemas"]["BillingRecordReadResponse"][];
             total: number;
             limit: number;
             offset: number;
