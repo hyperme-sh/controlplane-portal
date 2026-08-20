@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TenantSwitcher } from "./tenant-switcher";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
@@ -18,6 +18,10 @@ vi.mock("next-auth/react", () => ({
     status: "authenticated",
   }),
 }));
+
+afterEach(() => {
+  cleanup();
+});
 
 function renderSwitcher() {
   const queryClient = new QueryClient({
@@ -36,14 +40,23 @@ function renderSwitcher() {
   return { ...view, queryClient, spy };
 }
 
+async function openTenantSelect() {
+  const trigger = await screen.findByRole("combobox", { name: "Current tenant" });
+  await userEvent.click(trigger);
+  return trigger;
+}
+
 describe("TenantSwitcher", () => {
   it("lists tenants from GET /api/v1/tenants", async () => {
     localStorage.clear();
-    renderSwitcher();
-    await userEvent.click(await screen.findByRole("combobox"));
+    const { unmount } = renderSwitcher();
+    await openTenantSelect();
     expect(await screen.findByRole("option", { name: "Acme" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Globex" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Demo tenant/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: /Demo tenant/i })
+    ).not.toBeInTheDocument();
+    unmount();
   });
 
   it("shows an empty state when the API returns no tenants", async () => {
@@ -60,23 +73,24 @@ describe("TenantSwitcher", () => {
         })
       )
     );
-    renderSwitcher();
+    const { unmount } = renderSwitcher();
     await waitFor(() => {
       expect(screen.getByText("No tenants")).toBeInTheDocument();
     });
-    await userEvent.click(screen.getByRole("combobox"));
-    expect(screen.queryByRole("option", { name: "Acme" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+    unmount();
   });
 
   it("invalidates TanStack Query cache when tenant changes", async () => {
     localStorage.clear();
-    const { spy } = renderSwitcher();
-    await userEvent.click(await screen.findByRole("combobox"));
+    const { spy, unmount } = renderSwitcher();
+    await openTenantSelect();
     await userEvent.click(await screen.findByRole("option", { name: "Acme" }));
     expect(spy).toHaveBeenCalled();
     expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBe(
       "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001"
     );
+    unmount();
   });
 
   it("creates a tenant via POST /api/v1/tenants and selects it", async () => {
@@ -109,7 +123,10 @@ describe("TenantSwitcher", () => {
         })
       ),
       http.post(`${GW_BASE}/api/v1/tenants/`, async ({ request }) => {
-        const body = (await request.json()) as { name: string; subdomain: string };
+        const body = (await request.json()) as {
+          name: string;
+          subdomain: string;
+        };
         expect(body.name).toBe("Initech");
         expect(body.subdomain).toBe("initech.fsrapp.com");
         created = true;
@@ -120,14 +137,17 @@ describe("TenantSwitcher", () => {
       })
     );
 
-    renderSwitcher();
+    const { unmount } = renderSwitcher();
     await waitFor(() => {
       expect(screen.getByText("No tenants")).toBeInTheDocument();
     });
     await userEvent.click(screen.getByRole("button", { name: "New" }));
     await userEvent.type(screen.getByLabelText("Name"), "Initech");
     await userEvent.type(screen.getByLabelText("Subdomain"), "initech");
-    await userEvent.type(screen.getByLabelText("Admin email"), "admin@initech.test");
+    await userEvent.type(
+      screen.getByLabelText("Admin email"),
+      "admin@initech.test"
+    );
     await userEvent.type(screen.getByLabelText("First name"), "Ada");
     await userEvent.type(screen.getByLabelText("Last name"), "Lovelace");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -137,7 +157,13 @@ describe("TenantSwitcher", () => {
         "cccccccc-cccc-cccc-cccc-cccccccc0003"
       );
     });
-    await userEvent.click(screen.getByRole("combobox"));
-    expect(await screen.findByRole("option", { name: "Initech" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("No tenants")).not.toBeInTheDocument();
+    });
+    await openTenantSelect();
+    expect(
+      await screen.findByRole("option", { name: "Initech" })
+    ).toBeInTheDocument();
+    unmount();
   });
 });

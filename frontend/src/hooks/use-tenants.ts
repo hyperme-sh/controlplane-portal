@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { panopticonGateway } from "@/lib/gateway-openapi";
+import { gatewayClient } from "@/lib/gateway-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -25,7 +25,7 @@ export function useTenantsList() {
     queryKey: tenantsListQueryKey,
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await panopticonGateway.GET(
+      const { data, error, response } = await gatewayClient().GET(
         "/api/v1/tenants/",
         {
           params: { query: { skip: 0, limit: TENANT_LIST_LIMIT } },
@@ -44,7 +44,7 @@ export function useHostMainDomain(enabled: boolean) {
     enabled,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error, response } = await panopticonGateway.GET(
+      const { data, error, response } = await gatewayClient().GET(
         "/api/v1/app_configuration/"
       );
       if (error) throw error;
@@ -59,7 +59,7 @@ export function useCreateTenant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateTenantBody) => {
-      const { data, error, response } = await panopticonGateway.POST(
+      const { data, error, response } = await gatewayClient().POST(
         "/api/v1/tenants/",
         { body }
       );

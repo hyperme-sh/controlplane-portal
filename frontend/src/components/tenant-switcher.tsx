@@ -48,7 +48,11 @@ export function TenantSwitcher() {
           void queryClient.invalidateQueries();
         }}
       >
-        <SelectTrigger className="w-[220px]" disabled={isLoading}>
+        <SelectTrigger
+          className="w-[220px]"
+          disabled={isLoading}
+          aria-label="Current tenant"
+        >
           <SelectValue placeholder={isLoading ? "Loading…" : "Select…"} />
         </SelectTrigger>
         <SelectContent>
