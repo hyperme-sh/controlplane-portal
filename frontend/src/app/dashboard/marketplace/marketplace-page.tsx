@@ -227,7 +227,9 @@ export function MarketplacePage() {
           <p className="mt-1 text-sm text-muted-foreground">
             Browse listings, create as a seller, purchase with license or Stripe
             checkout. Subscription and usage listings use the same billing-record
-            purchase path as one-time.
+            purchase path as one-time. After a usage purchase, metered usage is
+            recorded on payment-service (internal billing row; optional Stripe
+            meter event).
           </p>
         </div>
         <Button type="button" onClick={() => setCreateOpen(true)}>
@@ -481,8 +483,10 @@ export function MarketplacePage() {
                 />
                 {priceType === "usage" ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Usage listings check out this price in payment mode. Metered
-                    Stripe Billing is not recorded yet.
+                    Usage listings check out this price in payment mode. After
+                    purchase, record usage against the commitment billing record
+                    (internal row; optional Stripe meter event). Stripe Connect
+                    is not implemented.
                   </p>
                 ) : null}
               </div>

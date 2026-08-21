@@ -29,6 +29,10 @@ export function setGatewayAuthSnapshot(next: GatewayAuthSnapshot): void {
   snapshot = next;
 }
 
+export function getGatewayAuthSnapshot(): GatewayAuthSnapshot {
+  return snapshot;
+}
+
 export function getGatewayBaseUrl(): string {
   return (
     process.env.NEXT_PUBLIC_GATEWAY_URL?.replace(/\/$/, "") ??

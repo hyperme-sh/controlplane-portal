@@ -425,8 +425,32 @@ export const handlers = [
           stripe_session_id: "cs_test_pending_1",
           created_at: "2020-01-01T00:00:00Z",
         },
+        {
+          id: "dddddddd-dddd-dddd-dddd-dddddddd0004",
+          status: "succeeded",
+          amount: 2000,
+          currency: "usd",
+          payment_type: "stripe_invoice",
+          extra_metadata: { invoice_id: "in_test_paid_1" },
+          stripe_session_id: null,
+          stripe_subscription_id: "sub_inv_1",
+          created_at: "2020-01-03T00:00:00Z",
+        },
+        {
+          id: "dddddddd-dddd-dddd-dddd-dddddddd0005",
+          status: "recorded",
+          amount: null,
+          currency: "usd",
+          payment_type: "usage_meter",
+          extra_metadata: {
+            usage_identifier: "usage-ui-1",
+            quantity: 3,
+          },
+          stripe_session_id: null,
+          created_at: "2020-01-04T00:00:00Z",
+        },
       ],
-      total: 2,
+      total: 4,
       limit: 50,
       offset: 0,
     })
@@ -451,6 +475,20 @@ export const handlers = [
         stripe_session_id: "cs_test_new_1",
         billing_record_id: "dddddddd-dddd-dddd-dddd-dddddddd0003",
         checkout_url: "https://checkout.stripe.com/c/pay/cs_test_new_1",
+      },
+      { status: 201 }
+    )
+  ),
+  http.post(`${PAY_BASE}/api/v1/payments/usage-records`, async () =>
+    HttpResponse.json(
+      {
+        billing_record_id: "dddddddd-dddd-dddd-dddd-dddddddd0005",
+        status: "recorded",
+        quantity: 3,
+        commitment_billing_record_id: "dddddddd-dddd-dddd-dddd-dddddddd0001",
+        identifier: "usage-ui-1",
+        stripe_meter_event_posted: false,
+        stripe_meter_event_name: null,
       },
       { status: 201 }
     )

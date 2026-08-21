@@ -16,6 +16,7 @@ import {
   useBillingRecord,
   useBillingRecords,
   useCreateStripeCheckout,
+  useCreateUsageRecord,
 } from "@/hooks/use-payments";
 import { getStripePublishableKey } from "@/lib/service-urls";
 
@@ -38,6 +39,7 @@ export function PaymentsPage() {
   );
   const create = useCreateCryptoBudget();
   const checkout = useCreateStripeCheckout();
+  const usage = useCreateUsageRecord();
   const publishableKey = getStripePublishableKey();
 
   useEffect(() => {
@@ -57,8 +59,9 @@ export function PaymentsPage() {
       <div>
         <h1 className="text-xl font-semibold">Payments &amp; budgets</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Stripe Checkout and billing records come from payment-service. Crypto
-          budgets stay a ledger envelope (pubkey only — not a funded wallet).
+          Stripe Checkout, recurring invoices, and usage records come from
+          payment-service. Crypto budgets stay a ledger envelope (pubkey only —
+          not a funded wallet). Stripe Connect is not implemented.
         </p>
       </div>
 
@@ -126,7 +129,7 @@ export function PaymentsPage() {
                     <th className="py-2 pr-3 font-medium">Amount</th>
                     <th className="py-2 pr-3 font-medium">Type</th>
                     <th className="py-2 pr-3 font-medium">Record</th>
-                    <th className="py-2 font-medium">Stripe session</th>
+                    <th className="py-2 font-medium">Stripe ref</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -148,7 +151,7 @@ export function PaymentsPage() {
                       <td className="py-2 pr-3">{row.payment_type}</td>
                       <td className="py-2 pr-3 font-mono text-xs">{row.id}</td>
                       <td className="py-2 font-mono text-xs">
-                        {row.stripe_session_id ?? "—"}
+                        {stripeRef(row)}
                       </td>
                     </tr>
                   ))}
@@ -156,6 +159,27 @@ export function PaymentsPage() {
               </table>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Record usage</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Writes an internal <code>usage_meter</code> billing record against an
+            existing Checkout or subscription commitment. If you pass a meter
+            event name and the commitment has a Stripe customer id, payment-service
+            also posts a Stripe Billing meter event. This is not Stripe meter
+            catalog setup.
+          </p>
+          <UsageForm
+            pending={usage.isPending}
+            onRecord={async (body) => {
+              await usage.mutateAsync(body);
+            }}
+          />
         </CardContent>
       </Card>
 
@@ -244,8 +268,9 @@ function CheckoutForm({
         </select>
         <p className="mt-1 text-xs text-muted-foreground">
           Marketplace one-time, subscription, and usage purchases verify the
-          billing record from this Checkout. Recurring Stripe invoices and
-          Stripe Billing meters are not ingested here.
+          billing record from this Checkout. Recurring invoices arrive as
+          invoice.paid rows. Usage metering is an internal billing record that
+          can also post a Stripe meter event.
         </p>
       </div>
       <Button
@@ -259,6 +284,89 @@ function CheckoutForm({
         }
       >
         Start Stripe Checkout
+      </Button>
+    </div>
+  );
+}
+
+function stripeRef(row: {
+  stripe_session_id?: string | null;
+  stripe_subscription_id?: string | null;
+  extra_metadata?: Record<string, unknown>;
+}): string {
+  const meta = row.extra_metadata ?? {};
+  const invoice =
+    (typeof meta.invoice_id === "string" && meta.invoice_id) ||
+    (typeof meta.stripe_invoice_id === "string" && meta.stripe_invoice_id);
+  const usageId =
+    typeof meta.usage_identifier === "string" ? meta.usage_identifier : null;
+  return (
+    invoice ||
+    row.stripe_session_id ||
+    usageId ||
+    row.stripe_subscription_id ||
+    "—"
+  );
+}
+
+function UsageForm({
+  onRecord,
+  pending,
+}: {
+  onRecord: (body: {
+    commitmentBillingRecordId: string;
+    quantity: number;
+    eventName?: string;
+    identifier?: string;
+  }) => Promise<unknown>;
+  pending: boolean;
+}) {
+  const [commitmentId, setCommitmentId] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [eventName, setEventName] = useState("");
+
+  return (
+    <div className="space-y-3 max-w-md">
+      <div>
+        <Label htmlFor="commit">Commitment billing record id</Label>
+        <Input
+          id="commit"
+          placeholder="uuid from Checkout or subscription"
+          value={commitmentId}
+          onChange={(e) => setCommitmentId(e.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor="qty">Quantity</Label>
+        <Input
+          id="qty"
+          type="number"
+          min={1}
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor="meter">Stripe meter event name (optional)</Label>
+        <Input
+          id="meter"
+          placeholder="leave blank for internal record only"
+          value={eventName}
+          onChange={(e) => setEventName(e.target.value)}
+        />
+      </div>
+      <Button
+        type="button"
+        disabled={pending || !commitmentId.trim() || Number(quantity) < 1}
+        onClick={() =>
+          onRecord({
+            commitmentBillingRecordId: commitmentId.trim(),
+            quantity: Number(quantity),
+            eventName: eventName.trim() || undefined,
+          })
+        }
+      >
+        Record usage
       </Button>
     </div>
   );

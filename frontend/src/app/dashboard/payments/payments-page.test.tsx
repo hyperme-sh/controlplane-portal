@@ -53,10 +53,13 @@ describe("PaymentsPage", () => {
     nav.search = new URLSearchParams();
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText("succeeded")).toBeInTheDocument();
+      expect(screen.getAllByText("succeeded").length).toBeGreaterThan(0);
     });
     expect(screen.getByText("cs_test_paid_1")).toBeInTheDocument();
     expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("in_test_paid_1")).toBeInTheDocument();
+    expect(screen.getAllByText("usage_meter").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Record usage/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Start Stripe Checkout/i })
     ).toBeInTheDocument();

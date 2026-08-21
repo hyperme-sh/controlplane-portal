@@ -43,10 +43,13 @@ describe("useBillingRecords", () => {
   it("loads billing records from payment-service (MSW)", async () => {
     const { result } = renderHook(() => useBillingRecords(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.items.map((r) => r.status)).toEqual([
-      "succeeded",
-      "pending",
-    ]);
+    const statuses = result.current.data?.items.map((r) => r.status) ?? [];
+    expect(statuses).toContain("succeeded");
+    expect(statuses).toContain("pending");
+    expect(statuses).toContain("recorded");
+    expect(
+      result.current.data?.items.some((r) => r.payment_type === "stripe_invoice")
+    ).toBe(true);
     expect(result.current.data?.items[0]?.stripe_session_id).toBe(
       "cs_test_paid_1"
     );
