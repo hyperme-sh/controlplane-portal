@@ -16,6 +16,7 @@ cp .env.example .env.local
 | `npm run dev` | Dev server (default http://localhost:3000) |
 | `npm run build` | Production build (requires `AUTH_SECRET`) |
 | `npm test` | Vitest (tenant switcher, pages, and hooks) |
+| `npm run test:e2e` | Playwright smoke (login render + unauthenticated redirect; no Docker) |
 
 Register `http://localhost:3000/api/auth/callback/keycloak` (or the path NextAuth uses) in Keycloak client **Valid redirect URIs** if sign-in fails.
 

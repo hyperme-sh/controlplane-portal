@@ -6,11 +6,22 @@ import { toast } from "sonner";
 import { getGatewayAuthSnapshot, paymentServiceClient } from "@/lib/gateway-openapi";
 import { buildGatewayHeaders } from "@/lib/gateway-headers";
 import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
-import { useTenant } from "@/lib/tenant-context";
+import { TENANT_STORAGE_KEY, useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
 
-const PENDING_CHECKOUT_BILLING_KEY = "panopticon.payments.pending_billing_id";
+const PENDING_CHECKOUT_BILLING_KEY = "panopticon.payments.pending_checkout";
+
+type PendingCheckout = {
+  tenantId: string;
+  billingRecordId: string;
+};
+
+function readStoredTenantId(hookTenant: string | null): string | null {
+  if (hookTenant) return hookTenant;
+  if (typeof localStorage === "undefined") return null;
+  return localStorage.getItem(TENANT_STORAGE_KEY);
+}
 
 export const billingRecordsQueryKey = (
   tenantId: string | null,
@@ -59,17 +70,35 @@ export function useBillingRecord(billingRecordId: string | null) {
   });
 }
 
-export function rememberPendingCheckoutBillingId(billingRecordId: string): void {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(PENDING_CHECKOUT_BILLING_KEY, billingRecordId);
+export function rememberPendingCheckoutBillingId(
+  billingRecordId: string,
+  tenantId: string | null
+): void {
+  if (typeof sessionStorage === "undefined" || !tenantId) return;
+  const pending: PendingCheckout = { tenantId, billingRecordId };
+  sessionStorage.setItem(PENDING_CHECKOUT_BILLING_KEY, JSON.stringify(pending));
 }
 
-export function consumePendingCheckoutBillingId(): string | null {
+export function consumePendingCheckoutBillingId(
+  tenantId: string | null
+): string | null {
   if (typeof sessionStorage === "undefined") return null;
-  const id = sessionStorage.getItem(PENDING_CHECKOUT_BILLING_KEY);
-  if (!id) return null;
+  const raw = sessionStorage.getItem(PENDING_CHECKOUT_BILLING_KEY);
+  if (!raw) return null;
   sessionStorage.removeItem(PENDING_CHECKOUT_BILLING_KEY);
-  return id;
+  try {
+    const parsed = JSON.parse(raw) as PendingCheckout;
+    if (
+      parsed?.billingRecordId &&
+      parsed.tenantId &&
+      parsed.tenantId === tenantId
+    ) {
+      return parsed.billingRecordId;
+    }
+  } catch {
+    // Drop legacy unscoped ids rather than fetch under the wrong tenant.
+  }
+  return null;
 }
 
 export function useCreateStripeCheckout() {
@@ -102,7 +131,10 @@ export function useCreateStripeCheckout() {
       if (!data?.billing_record_id) {
         throw new Error("Checkout response missing billing_record_id");
       }
-      rememberPendingCheckoutBillingId(data.billing_record_id);
+      rememberPendingCheckoutBillingId(
+        data.billing_record_id,
+        readStoredTenantId(tenantId)
+      );
       return data;
     },
     onSuccess: () => {

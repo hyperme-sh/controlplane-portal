@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Local Docker Compose + dev server only (see docs/phase1-verification.md).
- * Set PLAYWRIGHT_BASE_URL if the app is not on localhost:3000.
+ * Login-page smoke — does not start Docker or Keycloak.
+ * Set PLAYWRIGHT_BASE_URL to skip starting `next dev` (CI starts webServer).
  */
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
@@ -20,4 +20,12 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: process.env.PLAYWRIGHT_BASE_URL
+    ? undefined
+    : {
+        command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
+        url: "http://127.0.0.1:3000/login",
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
 });

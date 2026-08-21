@@ -18,11 +18,13 @@ import {
   useCreateStripeCheckout,
   useCreateUsageRecord,
 } from "@/hooks/use-payments";
+import { useTenant } from "@/lib/tenant-context";
 import { getStripePublishableKey } from "@/lib/service-urls";
 
 export function PaymentsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { tenantId } = useTenant();
   const checkoutReturn = searchParams.get("checkout");
   const [returnState, setReturnState] = useState<"success" | "canceled" | null>(
     null
@@ -33,7 +35,10 @@ export function PaymentsPage() {
   const [budgetId, setBudgetId] = useState("");
 
   const { data: records, isLoading: recordsLoading } = useBillingRecords();
-  const { data: returnedRecord } = useBillingRecord(returnedBillingId);
+  const {
+    data: returnedRecord,
+    isError: returnedRecordError,
+  } = useBillingRecord(returnedBillingId);
   const { data: budget, isLoading } = useCryptoBudget(
     budgetId.trim() || null
   );
@@ -46,11 +51,12 @@ export function PaymentsPage() {
     if (checkoutReturn !== "success" && checkoutReturn !== "canceled") {
       return;
     }
+    if (!tenantId) return;
     setReturnState(checkoutReturn);
-    const pending = consumePendingCheckoutBillingId();
+    const pending = consumePendingCheckoutBillingId(tenantId);
     if (pending) setReturnedBillingId(pending);
     router.replace("/dashboard/payments");
-  }, [checkoutReturn, router]);
+  }, [checkoutReturn, router, tenantId]);
 
   const items = records?.items ?? [];
 
@@ -70,9 +76,11 @@ export function PaymentsPage() {
           Returned from Stripe Checkout
           {returnedRecord
             ? ` — billing ${returnedRecord.id} is ${returnedRecord.status}.`
-            : returnedBillingId
-              ? ` — loading billing ${returnedBillingId}…`
-              : "."}
+            : returnedRecordError
+              ? ` — could not load billing ${returnedBillingId} for this tenant.`
+              : returnedBillingId
+                ? ` — loading billing ${returnedBillingId}…`
+                : "."}
         </p>
       ) : null}
       {returnState === "canceled" ? (

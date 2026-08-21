@@ -91,19 +91,43 @@ describe("useCreateStripeCheckout", () => {
       success_url: "http://localhost:3000/dashboard/payments?checkout=success",
       cancel_url: "http://localhost:3000/dashboard/payments?checkout=canceled",
     });
-    expect(consumePendingCheckoutBillingId()).toBe(
-      "eeeeeeee-eeee-eeee-eeee-eeeeeeee0001"
-    );
+    expect(
+      consumePendingCheckoutBillingId("00000000-0000-0000-0000-000000000001")
+    ).toBe("eeeeeeee-eeee-eeee-eeee-eeeeeeee0001");
   });
 });
 
 describe("pending checkout sessionStorage", () => {
-  it("stores and consumes a billing record id once", () => {
+  const tenantA = "00000000-0000-0000-0000-000000000001";
+  const tenantB = "00000000-0000-0000-0000-000000000002";
+
+  it("stores and consumes a billing record id once for the same tenant", () => {
     sessionStorage.clear();
-    rememberPendingCheckoutBillingId("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001");
-    expect(consumePendingCheckoutBillingId()).toBe(
+    rememberPendingCheckoutBillingId(
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001",
+      tenantA
+    );
+    expect(consumePendingCheckoutBillingId(tenantA)).toBe(
       "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001"
     );
-    expect(consumePendingCheckoutBillingId()).toBeNull();
+    expect(consumePendingCheckoutBillingId(tenantA)).toBeNull();
+  });
+
+  it("ignores a pending checkout stored for another tenant", () => {
+    sessionStorage.clear();
+    rememberPendingCheckoutBillingId(
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001",
+      tenantA
+    );
+    expect(consumePendingCheckoutBillingId(tenantB)).toBeNull();
+  });
+
+  it("drops a legacy unscoped billing id instead of returning it", () => {
+    sessionStorage.clear();
+    sessionStorage.setItem(
+      "panopticon.payments.pending_checkout",
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001"
+    );
+    expect(consumePendingCheckoutBillingId(tenantA)).toBeNull();
   });
 });
