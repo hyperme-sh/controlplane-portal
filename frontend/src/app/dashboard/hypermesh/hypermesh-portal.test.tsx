@@ -49,6 +49,11 @@ describe("HypermeshPortal", () => {
     expect(screen.getAllByText("Host status").length).toBeGreaterThan(0);
     expect(screen.queryByText("Host status / Path B")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Mint key/i })).toBeInTheDocument();
+    const purpose = screen.getByLabelText(/^Purpose$/i);
+    expect(purpose).toBeInTheDocument();
+    expect(purpose).toHaveDisplayValue("renter");
+    expect(screen.getByRole("option", { name: /^service$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
@@ -59,6 +64,44 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("heading", { name: /workspace/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Chris Zhong/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Hypermesh portal/i)).toBeInTheDocument();
+  });
+
+  it("mints a service-purpose key and does not offer ir", async () => {
+    const user = userEvent.setup();
+    let posted: { purpose?: string } | undefined;
+    const KEYS_BASE =
+      process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007";
+    server.use(
+      http.post(`${KEYS_BASE}/api/v1/api-keys`, async ({ request }) => {
+        posted = (await request.json()) as { purpose?: string };
+        return HttpResponse.json(
+          {
+            id: "cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd",
+            tenant_id: "00000000-0000-0000-0000-000000000001",
+            key_prefix: "cc33dd44",
+            name: "bot",
+            scopes: [],
+            created_at: "2020-01-01T00:00:00Z",
+            revoked_at: null,
+            secret_plaintext: "secret-once",
+            api_key: "cc33dd44.secret-once",
+            purpose: posted.purpose ?? "renter",
+          },
+          { status: 201 }
+        );
+      })
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^Purpose$/i)).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText(/^Purpose$/i), "service");
+    await user.click(screen.getByRole("button", { name: /Mint key/i }));
+    await waitFor(() => {
+      expect(posted?.purpose).toBe("service");
+    });
+    expect(screen.queryByText(/IR door/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/classify/i)).not.toBeInTheDocument();
   });
 
   it("hides mint, checkout, and host status when controls refuse", async () => {
