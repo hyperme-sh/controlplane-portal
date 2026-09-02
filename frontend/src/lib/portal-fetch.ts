@@ -1,0 +1,73 @@
+import { buildGatewayHeaders } from "@/lib/gateway-headers";
+import { getGatewayAuthSnapshot, getGatewayBaseUrl } from "@/lib/gateway-openapi";
+import { getApiKeysServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
+
+function mergeAuth(init?: RequestInit): Headers {
+  const snap = getGatewayAuthSnapshot();
+  const headers = new Headers(init?.headers);
+  const auth = buildGatewayHeaders({
+    mode: snap.mode,
+    accessToken: snap.accessToken,
+    apiKey: snap.apiKey,
+    tenantId: snap.tenantId,
+  });
+  const flat =
+    auth instanceof Headers
+      ? Object.fromEntries(auth.entries())
+      : (auth as Record<string, string>);
+  for (const [k, v] of Object.entries(flat)) {
+    if (v) headers.set(k, v);
+  }
+  if (init?.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  return headers;
+}
+
+async function readJson<T>(res: Response, label: string): Promise<T> {
+  if (!res.ok) {
+    let detail = `${label}: ${res.status}`;
+    try {
+      const body = (await res.json()) as { detail?: string; error?: string };
+      detail = body.detail || body.error || detail;
+    } catch {
+      /* keep status text */
+    }
+    throw new Error(detail);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export async function userServiceFetch<T>(
+  path: string,
+  init?: RequestInit
+): Promise<T> {
+  const res = await fetch(`${getUserServiceBaseUrl()}${path}`, {
+    ...init,
+    headers: mergeAuth(init),
+  });
+  return readJson<T>(res, path);
+}
+
+export async function apiKeysFetch<T>(
+  path: string,
+  init?: RequestInit
+): Promise<T> {
+  const res = await fetch(`${getApiKeysServiceBaseUrl()}${path}`, {
+    ...init,
+    headers: mergeAuth(init),
+  });
+  return readJson<T>(res, path);
+}
+
+export async function hypermeshFetch<T>(
+  path: string,
+  init?: RequestInit
+): Promise<T> {
+  const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
+    ...init,
+    headers: mergeAuth(init),
+  });
+  return readJson<T>(res, path);
+}

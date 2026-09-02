@@ -1,0 +1,116 @@
+.hm-instrument {
+  --hm-ground: #0e0f0c;
+  --hm-ink: #e8e6dc;
+  --hm-signal: #f5c400;
+  --hm-pass: #2f9e44;
+  --hm-fail: #c92a2a;
+  --hm-line: #2a2b26;
+  background: var(--hm-ground);
+  color: var(--hm-ink);
+  font-family: var(--font-hm-recursive), ui-sans-serif, system-ui, sans-serif;
+  padding: 1.25rem;
+  margin: -1.5rem;
+  min-height: calc(100vh - 4rem);
+}
+
+.hm-instrument h1,
+.hm-instrument h2 {
+  color: var(--hm-ink);
+  letter-spacing: 0.02em;
+}
+
+.hm-instrument h1 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.hm-instrument h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.hm-instrument .hm-signal {
+  color: var(--hm-signal);
+}
+
+.hm-instrument .hm-muted {
+  color: #b7b5aa;
+}
+
+.hm-instrument .hm-panel {
+  border: 1px solid var(--hm-line);
+  background: #12130f;
+  padding: 1rem;
+}
+
+.hm-instrument table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.hm-instrument th,
+.hm-instrument td {
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--hm-line);
+  vertical-align: middle;
+}
+
+.hm-instrument th {
+  color: var(--hm-signal);
+  font-weight: 550;
+}
+
+.hm-instrument .hm-mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-family: var(--font-hm-recursive), ui-monospace, monospace;
+}
+
+.hm-instrument .hm-pass {
+  color: var(--hm-pass);
+}
+
+.hm-instrument .hm-fail {
+  color: var(--hm-fail);
+}
+
+.hm-instrument .hm-hold {
+  color: #b7b5aa;
+}
+
+.hm-instrument button.hm-btn {
+  background: transparent;
+  color: var(--hm-ink);
+  border: 1px solid var(--hm-signal);
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hm-instrument button.hm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hm-instrument button.hm-btn-danger {
+  border-color: var(--hm-fail);
+  color: var(--hm-fail);
+}
+
+.hm-instrument input,
+.hm-instrument select {
+  background: #0e0f0c;
+  color: var(--hm-ink);
+  border: 1px solid var(--hm-line);
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+.hm-instrument label {
+  display: block;
+  font-size: 0.75rem;
+  color: #b7b5aa;
+  margin-bottom: 0.2rem;
+}

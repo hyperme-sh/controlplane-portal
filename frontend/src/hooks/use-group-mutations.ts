@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { userServiceClient } from "@/lib/gateway-openapi";
+import { userServiceFetch } from "@/lib/portal-fetch";
 
 export function useCreateGroup() {
   const qc = useQueryClient();
@@ -67,6 +68,27 @@ export function useAddGroupMember() {
     },
     onError: (e: Error) => {
       toast.error(e.message || "Failed to add member");
+    },
+  });
+}
+
+export function useRemoveGroupMember() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: { user_id: string; group_id: string }) => {
+      await userServiceFetch<void>(
+        `/api/v1/users/${body.user_id}/groups/${body.group_id}`,
+        { method: "DELETE" }
+      );
+    },
+    onSuccess: () => {
+      toast.success("Member removed from group");
+      void qc.invalidateQueries({ queryKey: ["groups"] });
+      void qc.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Failed to remove member");
     },
   });
 }
