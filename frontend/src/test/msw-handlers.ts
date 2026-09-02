@@ -11,6 +11,8 @@ const PAY_BASE =
   process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 const KEYS_BASE =
   process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007";
+const ROUTER_BASE =
+  process.env.NEXT_PUBLIC_HYPERMESH_ROUTER_URL ?? "http://127.0.0.1:8011";
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
@@ -505,7 +507,8 @@ export const handlers = [
       can_checkout: true,
       can_see_host_status: true,
       can_see_leases: true,
-      can_use_ir_door: false,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
     })
   ),
   http.get(`${USER_BASE}/api/v1/groups/:group_id/members`, ({ params }) =>
@@ -653,5 +656,29 @@ export const handlers = [
       },
       { status: 201 }
     )
+  ),
+  http.get(`${ROUTER_BASE}/v1/ir/receipts`, () =>
+    HttpResponse.json({
+      receipts: [
+        {
+          receipt_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          who: "alice@example.com",
+          why: "ir",
+          what_left: "completion",
+          class: "incident_triage",
+          decision: "allow",
+          time: "2026-09-02T16:00:00Z",
+        },
+        {
+          receipt_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          who: "alice@example.com",
+          why: "ir",
+          what_left: "none",
+          class: "out_of_scope",
+          decision: "hold",
+          time: "2026-09-02T16:05:00Z",
+        },
+      ],
+    })
   ),
 ];

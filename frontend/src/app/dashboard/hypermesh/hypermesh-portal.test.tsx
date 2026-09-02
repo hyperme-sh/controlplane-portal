@@ -53,20 +53,27 @@ describe("HypermeshPortal", () => {
     expect(purpose).toBeInTheDocument();
     expect(purpose).toHaveDisplayValue("renter");
     expect(screen.getByRole("option", { name: /^service$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^ir$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
     });
     expect(screen.getByText("green")).toBeInTheDocument();
     expect(screen.getByText("1200")).toBeInTheDocument();
-    expect(screen.queryByText(/IR door/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
+    expect(screen.getByText("IR door use")).toBeInTheDocument();
+    expect(screen.getByText("Export receipts")).toBeInTheDocument();
+    expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    expect(screen.getByText("out_of_scope")).toBeInTheDocument();
+    expect(screen.getByText("allow")).toBeInTheDocument();
+    expect(screen.getByText("hold")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /workspace/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Chris Zhong/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Hypermesh portal/i)).toBeInTheDocument();
+    expect(screen.queryByText(/data-reader/i)).not.toBeInTheDocument();
   });
 
-  it("mints a service-purpose key and does not offer ir", async () => {
+  it("mints an ir-purpose key when the IR door is open", async () => {
     const user = userEvent.setup();
     let posted: { purpose?: string } | undefined;
     const KEYS_BASE =
@@ -95,13 +102,12 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByLabelText(/^Purpose$/i)).toBeInTheDocument();
     });
-    await user.selectOptions(screen.getByLabelText(/^Purpose$/i), "service");
+    await user.selectOptions(screen.getByLabelText(/^Purpose$/i), "ir");
     await user.click(screen.getByRole("button", { name: /Mint key/i }));
     await waitFor(() => {
-      expect(posted?.purpose).toBe("service");
+      expect(posted?.purpose).toBe("ir");
     });
-    expect(screen.queryByText(/IR door/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/classify/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
   });
 
   it("hides mint, checkout, and host status when controls refuse", async () => {
@@ -117,6 +123,7 @@ describe("HypermeshPortal", () => {
           can_see_host_status: false,
           can_see_leases: false,
           can_use_ir_door: false,
+          can_export_ir_receipts: false,
         })
       )
     );
@@ -130,6 +137,8 @@ describe("HypermeshPortal", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("FYBER-AGX-01")).not.toBeInTheDocument();
     expect(screen.queryByText("Invite member")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
   });
 
   it("invites a member onto a group via existing user-service REST", async () => {

@@ -20,6 +20,7 @@ import {
   useHypermeshHosts,
   useHypermeshLeases,
 } from "@/hooks/use-hypermesh";
+import { useIrReceipts, type IrReceipt } from "@/hooks/use-ir-receipts";
 import { useOrganizationsList } from "@/hooks/use-organizations";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useRoles } from "@/hooks/use-roles";
@@ -30,8 +31,8 @@ const LIST = { limit: 50, offset: 0 } as const;
 const CANONICAL = ["host", "renter", "billing"] as const;
 
 function statusClass(state: string): string {
-  if (state === "green") return "hm-pass";
-  if (state === "suspended") return "hm-fail";
+  if (state === "green" || state === "allow") return "hm-pass";
+  if (state === "suspended" || state === "hold" || state === "red") return "hm-fail";
   return "hm-hold";
 }
 
@@ -115,9 +116,11 @@ export function HypermeshPortal() {
   const [assignUser, setAssignUser] = useState("");
   const [assignGroup, setAssignGroup] = useState("");
   const [keyName, setKeyName] = useState("");
-  const [keyPurpose, setKeyPurpose] = useState<"renter" | "service">("renter");
+  const [keyPurpose, setKeyPurpose] = useState<"renter" | "ir" | "service">("renter");
+  const [leasePurpose, setLeasePurpose] = useState<"renter" | "ir">("renter");
   const [lastSecret, setLastSecret] = useState<string | null>(null);
   const [seedBusy, setSeedBusy] = useState(false);
+  const receipts = useIrReceipts(Boolean(controls?.can_export_ir_receipts));
 
   const roleId = rolesData?.roles?.[0]?.id ?? "";
 
@@ -184,6 +187,8 @@ export function HypermeshPortal() {
               <GateRow label="Start Checkout" ok={controls?.can_checkout} />
               <GateRow label="Host status" ok={controls?.can_see_host_status} />
               <GateRow label="Leases and usage" ok={controls?.can_see_leases} />
+              <GateRow label="IR door use" ok={controls?.can_use_ir_door} />
+              <GateRow label="Export receipts" ok={controls?.can_export_ir_receipts} />
             </tbody>
           </table>
           <p className="hm-muted mt-2 text-xs">
@@ -427,12 +432,16 @@ export function HypermeshPortal() {
               <select
                 id="hm-key-purpose"
                 value={keyPurpose}
-                onChange={(e) =>
-                  setKeyPurpose(e.target.value === "service" ? "service" : "renter")
-                }
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === "ir" || next === "service" || next === "renter") {
+                    setKeyPurpose(next);
+                  }
+                }}
               >
                 <option value="renter">renter</option>
                 <option value="service">service</option>
+                {controls?.can_use_ir_door && <option value="ir">ir</option>}
               </select>
             </div>
             <button
@@ -526,6 +535,21 @@ export function HypermeshPortal() {
           <p className="hm-muted mb-2 text-sm">
             Renter group. A key is not enough. There must be a paid lease.
           </p>
+          {controls.can_use_ir_door && (
+            <div className="mb-3">
+              <label htmlFor="hm-lease-purpose">Lease purpose</label>
+              <select
+                id="hm-lease-purpose"
+                value={leasePurpose}
+                onChange={(e) =>
+                  setLeasePurpose(e.target.value === "ir" ? "ir" : "renter")
+                }
+              >
+                <option value="renter">renter</option>
+                <option value="ir">ir</option>
+              </select>
+            </div>
+          )}
           <button
             type="button"
             className="hm-btn"
@@ -538,11 +562,66 @@ export function HypermeshPortal() {
                 catalog_id: "llama-3.1-8b-q4",
                 success_url: `${origin}/dashboard/hypermesh?paid=1`,
                 cancel_url: `${origin}/dashboard/hypermesh?paid=0`,
+                purpose: controls.can_use_ir_door ? leasePurpose : "renter",
               });
             }}
           >
             Start Checkout
           </button>
+        </section>
+      )}
+
+      {(controls?.can_use_ir_door || controls?.can_export_ir_receipts) && (
+        <section className="hm-panel" aria-labelledby="hm-ir-door">
+          <h2 id="hm-ir-door">IR door</h2>
+          <p className="hm-muted mb-2 text-sm">
+            Opt-in classified door. Purpose ir on a paid ticket. Default Full
+            Model chat does not classify. Receipt is who, why, what left,
+            class, allow or hold, time. No prompt bodies.
+          </p>
+          {controls.can_use_ir_door && (
+            <p className="hm-muted mb-3 text-xs hm-mono">
+              POST /v1/ir/chat/completions on the Fyber router. Same grant:
+              portal JWT or API key plus a paid active ticket.
+            </p>
+          )}
+          {controls.can_export_ir_receipts && (
+            <>
+              {receipts.isLoading ? (
+                <p className="hm-muted text-sm">Loading receipts</p>
+              ) : (receipts.data ?? []).length === 0 ? (
+                <p className="hm-muted text-sm">No receipts on this door.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Who</th>
+                      <th>Why</th>
+                      <th>What left</th>
+                      <th>Class</th>
+                      <th>Decision</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(receipts.data ?? []).map((row) => (
+                      <ReceiptRow key={row.receipt_id} row={row} />
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <div className="mt-3">
+                <button
+                  type="button"
+                  className="hm-btn"
+                  disabled={(receipts.data ?? []).length === 0}
+                  onClick={() => exportReceipts(receipts.data ?? [])}
+                >
+                  Export receipts
+                </button>
+              </div>
+            </>
+          )}
         </section>
       )}
 
@@ -592,4 +671,29 @@ function GateRow({ label, ok }: { label: string; ok?: boolean }) {
       <td className={ok ? "hm-pass" : "hm-fail"}>{ok ? "yes" : "no"}</td>
     </tr>
   );
+}
+
+function ReceiptRow({ row }: { row: IrReceipt }) {
+  return (
+    <tr>
+      <td>{row.who}</td>
+      <td>{row.why}</td>
+      <td>{row.what_left}</td>
+      <td>{row.class}</td>
+      <td className={statusClass(row.decision)}>{row.decision}</td>
+      <td className="hm-mono text-xs">{row.time}</td>
+    </tr>
+  );
+}
+
+function exportReceipts(rows: IrReceipt[]) {
+  const blob = new Blob([JSON.stringify({ receipts: rows }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ir-receipts.json";
+  a.click();
+  URL.revokeObjectURL(url);
 }
