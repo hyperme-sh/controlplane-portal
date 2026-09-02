@@ -18,7 +18,6 @@ export function ApiKeysPage() {
   const revoke = useRevokeApiKey();
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState("");
-  const [purpose, setPurpose] = useState<"renter" | "service">("renter");
   const [lastSecret, setLastSecret] = useState<string | null>(null);
 
   const list = Array.isArray(keys) ? keys : [];
@@ -50,20 +49,6 @@ export function ApiKeysPage() {
               placeholder="read, write"
             />
           </div>
-          <div>
-            <Label htmlFor="kp">Purpose</Label>
-            <select
-              id="kp"
-              className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
-              value={purpose}
-              onChange={(e) =>
-                setPurpose(e.target.value === "service" ? "service" : "renter")
-              }
-            >
-              <option value="renter">renter</option>
-              <option value="service">service</option>
-            </select>
-          </div>
           <Button
             type="button"
             disabled={create.isPending}
@@ -75,7 +60,6 @@ export function ApiKeysPage() {
               const res = await create.mutateAsync({
                 name: name || null,
                 scopes: sc.length ? sc : undefined,
-                purpose,
               });
               const raw = res as { api_key?: string; secret_plaintext?: string };
               setLastSecret(raw.api_key ?? raw.secret_plaintext ?? null);
@@ -108,7 +92,7 @@ export function ApiKeysPage() {
                   <div>
                     <span className="font-medium">{k.name ?? k.key_prefix}</span>
                     <span className="ml-2 text-muted-foreground">
-                      {k.key_prefix}… {k.purpose ?? "renter"}
+                      {k.key_prefix}…
                     </span>
                     {k.revoked_at && (
                       <span className="ml-2 text-destructive">revoked</span>
