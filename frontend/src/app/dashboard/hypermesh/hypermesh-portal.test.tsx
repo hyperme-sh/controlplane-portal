@@ -46,6 +46,8 @@ describe("HypermeshPortal", () => {
       expect(screen.getByRole("button", { name: /Invite member/i })).toBeInTheDocument();
     });
     expect(screen.getByText("Org and group controls")).toBeInTheDocument();
+    expect(screen.getAllByText("Host status").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Host status / Path B")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Mint key/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
     await waitFor(() => {

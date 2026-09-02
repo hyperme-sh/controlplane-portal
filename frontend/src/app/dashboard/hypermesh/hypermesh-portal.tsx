@@ -181,7 +181,7 @@ export function HypermeshPortal() {
               <GateRow label="Assign group" ok={controls?.can_assign_group} />
               <GateRow label="Mint / revoke API keys" ok={controls?.can_mint_keys} />
               <GateRow label="Start Checkout" ok={controls?.can_checkout} />
-              <GateRow label="Host status / Path B" ok={controls?.can_see_host_status} />
+              <GateRow label="Host status" ok={controls?.can_see_host_status} />
               <GateRow label="Leases and usage" ok={controls?.can_see_leases} />
             </tbody>
           </table>
