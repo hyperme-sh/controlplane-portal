@@ -71,6 +71,7 @@ export function useCreateHypermeshLease() {
       class_id?: string;
       success_url: string;
       cancel_url: string;
+      purpose?: "renter" | "ir" | "service";
     }) => {
       return hypermeshFetch<HypermeshLease>("/api/v1/hypermesh/leases", {
         method: "POST",

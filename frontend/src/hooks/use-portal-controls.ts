@@ -17,6 +17,7 @@ export type PortalControls = {
   can_see_host_status: boolean;
   can_see_leases: boolean;
   can_use_ir_door: boolean;
+  can_export_ir_receipts: boolean;
 };
 
 export const portalControlsQueryKey = (tenantId: string | null) =>

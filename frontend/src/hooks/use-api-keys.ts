@@ -35,7 +35,7 @@ export function useCreateApiKey() {
     mutationFn: async (body: {
       name?: string | null;
       scopes?: string[];
-      purpose?: "renter" | "service";
+      purpose?: "renter" | "ir" | "service";
     }) => {
       const { data, error, response } = await apiKeysServiceClient().POST(
         "/api/v1/api-keys",

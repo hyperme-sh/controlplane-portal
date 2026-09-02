@@ -44,3 +44,9 @@ export function getApiKeysServiceBaseUrl(): string {
     process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007"
   );
 }
+
+export function getHypermeshRouterBaseUrl(): string {
+  return trimSlash(
+    process.env.NEXT_PUBLIC_HYPERMESH_ROUTER_URL ?? "http://127.0.0.1:8011"
+  );
+}
