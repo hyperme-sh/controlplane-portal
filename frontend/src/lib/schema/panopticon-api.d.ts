@@ -4092,6 +4092,12 @@ export interface components {
             name?: string | null;
             /** Scopes */
             scopes?: string[];
+            /**
+             * Purpose
+             * @description Ticket purpose stamped when this key creates a lease. renter or service. IR is hidden until that door exists.
+             * @default renter
+             */
+            purpose?: "renter" | "service";
         };
         /**
          * ApiKeyCreatedResponse
@@ -4128,6 +4134,11 @@ export interface components {
              * @description Alias for prefix.secret
              */
             api_key: string;
+            /**
+             * Purpose
+             * @default renter
+             */
+            purpose?: "renter" | "service";
         };
         /** ApiKeyResponse */
         ApiKeyResponse: {
@@ -4151,6 +4162,11 @@ export interface components {
             created_at: string;
             /** Revoked At */
             revoked_at?: string | null;
+            /**
+             * Purpose
+             * @default renter
+             */
+            purpose?: "renter" | "service";
         };
         /** InternalValidateRequest */
         InternalValidateRequest: {
@@ -4175,6 +4191,7 @@ export interface components {
             tenant_id?: string | null;
             /** Scopes */
             scopes?: string[];
+            purpose?: "renter" | "service" | null;
         };
         UserListPage: {
             items: components["schemas"]["UserResponse"][];

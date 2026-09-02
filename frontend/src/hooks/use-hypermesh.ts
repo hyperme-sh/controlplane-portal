@@ -30,6 +30,7 @@ export type HypermeshLease = {
   usage: { token_count: number; loaded_hours: number };
   checkout_url: string | null;
   created_at: string;
+  purpose?: "renter" | "ir" | "service";
 };
 
 export const hypermeshHostsQueryKey = (tenantId: string | null) =>

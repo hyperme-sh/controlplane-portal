@@ -578,6 +578,7 @@ export const handlers = [
         scopes: [],
         created_at: "2020-01-01T00:00:00Z",
         revoked_at: null,
+        purpose: "renter",
       },
     ])
   ),
@@ -593,6 +594,7 @@ export const handlers = [
         revoked_at: null,
         secret_plaintext: "secret-once",
         api_key: "cc33dd44.secret-once",
+        purpose: "renter",
       },
       { status: 201 }
     )
@@ -632,6 +634,7 @@ export const handlers = [
         usage: { token_count: 0, loaded_hours: 0 },
         checkout_url: null,
         created_at: "2020-01-02T00:00:00Z",
+        purpose: "renter",
       },
     ])
   ),

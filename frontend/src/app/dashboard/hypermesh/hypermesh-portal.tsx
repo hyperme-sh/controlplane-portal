@@ -115,6 +115,7 @@ export function HypermeshPortal() {
   const [assignUser, setAssignUser] = useState("");
   const [assignGroup, setAssignGroup] = useState("");
   const [keyName, setKeyName] = useState("");
+  const [keyPurpose, setKeyPurpose] = useState<"renter" | "service">("renter");
   const [lastSecret, setLastSecret] = useState<string | null>(null);
   const [seedBusy, setSeedBusy] = useState(false);
 
@@ -410,7 +411,7 @@ export function HypermeshPortal() {
           <h2 id="hm-keys">API keys</h2>
           <p className="hm-muted mb-2 text-sm">
             Agent and script access. Secret shown once. Chat does not call this
-            service.
+            service. Purpose is a field on the paid ticket, not a login role.
           </p>
           <div className="mb-3 flex flex-wrap items-end gap-3">
             <div>
@@ -421,6 +422,19 @@ export function HypermeshPortal() {
                 onChange={(e) => setKeyName(e.target.value)}
               />
             </div>
+            <div>
+              <label htmlFor="hm-key-purpose">Purpose</label>
+              <select
+                id="hm-key-purpose"
+                value={keyPurpose}
+                onChange={(e) =>
+                  setKeyPurpose(e.target.value === "service" ? "service" : "renter")
+                }
+              >
+                <option value="renter">renter</option>
+                <option value="service">service</option>
+              </select>
+            </div>
             <button
               type="button"
               className="hm-btn"
@@ -428,6 +442,7 @@ export function HypermeshPortal() {
               onClick={async () => {
                 const res = await createKey.mutateAsync({
                   name: keyName || null,
+                  purpose: keyPurpose,
                 });
                 const raw = res as { api_key?: string; secret_plaintext?: string };
                 setLastSecret(raw.api_key ?? raw.secret_plaintext ?? null);
@@ -444,6 +459,7 @@ export function HypermeshPortal() {
               <tr>
                 <th>Name</th>
                 <th>Prefix</th>
+                <th>Purpose</th>
                 <th></th>
               </tr>
             </thead>
@@ -452,6 +468,7 @@ export function HypermeshPortal() {
                 <tr key={k.id}>
                   <td>{k.name ?? k.key_prefix}</td>
                   <td className="hm-mono">{k.key_prefix}</td>
+                  <td>{k.purpose ?? "renter"}</td>
                   <td>
                     {!k.revoked_at && (
                       <button
@@ -543,6 +560,7 @@ export function HypermeshPortal() {
                   <th>Id</th>
                   <th>Status</th>
                   <th>Kind</th>
+                  <th>Purpose</th>
                   <th>Gross cents</th>
                   <th>Tokens</th>
                 </tr>
@@ -553,6 +571,7 @@ export function HypermeshPortal() {
                     <td className="hm-mono text-xs">{l.id}</td>
                     <td>{l.status}</td>
                     <td>{l.kind}</td>
+                    <td>{l.purpose ?? "renter"}</td>
                     <td className="hm-mono">{l.gross_cents ?? "—"}</td>
                     <td className="hm-mono">{l.usage?.token_count ?? 0}</td>
                   </tr>

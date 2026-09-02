@@ -32,7 +32,11 @@ export function useCreateApiKey() {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
   return useMutation({
-    mutationFn: async (body: { name?: string | null; scopes?: string[] }) => {
+    mutationFn: async (body: {
+      name?: string | null;
+      scopes?: string[];
+      purpose?: "renter" | "service";
+    }) => {
       const { data, error, response } = await apiKeysServiceClient().POST(
         "/api/v1/api-keys",
         { body }
