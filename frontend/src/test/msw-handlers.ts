@@ -9,6 +9,8 @@ const MKT_BASE =
 const AI_BASE = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? "http://127.0.0.1:8006";
 const PAY_BASE =
   process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
+const KEYS_BASE =
+  process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007";
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
@@ -489,6 +491,162 @@ export const handlers = [
         identifier: "usage-ui-1",
         stripe_meter_event_posted: false,
         stripe_meter_event_name: null,
+      },
+      { status: 201 }
+    )
+  ),
+  http.get(`${USER_BASE}/api/v1/me/portal-controls`, () =>
+    HttpResponse.json({
+      org_admin: true,
+      groups: ["host", "renter", "billing"],
+      can_invite_members: true,
+      can_assign_group: true,
+      can_mint_keys: true,
+      can_checkout: true,
+      can_see_host_status: true,
+      can_see_leases: true,
+      can_use_ir_door: false,
+    })
+  ),
+  http.get(`${USER_BASE}/api/v1/groups/:group_id/members`, ({ params }) =>
+    HttpResponse.json({
+      items: [
+        {
+          user_id: "11111111-1111-1111-1111-111111111111",
+          email: "alice@example.com",
+          first_name: "Alice",
+          last_name: "User",
+          is_active: true,
+          role_id: "33333333-3333-3333-3333-333333333333",
+          group_id: String(params.group_id),
+          group_name: "Ops",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    })
+  ),
+  http.get(`${USER_BASE}/api/v1/users/:user_id/groups`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          id: "22222222-2222-2222-2222-222222222222",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          name: "Ops",
+          description: "Operations",
+          role_id: "33333333-3333-3333-3333-333333333333",
+        },
+      ],
+      total: 1,
+      limit: 1,
+      offset: 0,
+    })
+  ),
+  http.delete(
+    `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
+    () => new HttpResponse(null, { status: 204 })
+  ),
+  http.delete(
+    `${USER_BASE}/api/v1/users/:user_id`,
+    () => new HttpResponse(null, { status: 204 })
+  ),
+  http.post(`${USER_BASE}/api/v1/users`, async () =>
+    HttpResponse.json(
+      {
+        id: "12121212-1212-1212-1212-121212121212",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        email: "new@example.com",
+        first_name: "New",
+        last_name: "Renter",
+        gender: "unspecified",
+        is_active: true,
+        deleted_at: null,
+        sociacl_attributes: null,
+        role_id: null,
+      },
+      { status: 201 }
+    )
+  ),
+  http.get(`${KEYS_BASE}/api/v1/api-keys`, () =>
+    HttpResponse.json([
+      {
+        id: "abababab-abab-abab-abab-abababababab",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        key_prefix: "aa11bb22",
+        name: "agent",
+        scopes: [],
+        created_at: "2020-01-01T00:00:00Z",
+        revoked_at: null,
+      },
+    ])
+  ),
+  http.post(`${KEYS_BASE}/api/v1/api-keys`, async () =>
+    HttpResponse.json(
+      {
+        id: "cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        key_prefix: "cc33dd44",
+        name: "new-key",
+        scopes: [],
+        created_at: "2020-01-01T00:00:00Z",
+        revoked_at: null,
+        secret_plaintext: "secret-once",
+        api_key: "cc33dd44.secret-once",
+      },
+      { status: 201 }
+    )
+  ),
+  http.delete(
+    `${KEYS_BASE}/api/v1/api-keys/:key_id`,
+    () => new HttpResponse(null, { status: 204 })
+  ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
+    const view = new URL(request.url).searchParams.get("view");
+    if (view === "portal") {
+      return HttpResponse.json([
+        {
+          id: "a6400000-0640-4000-8000-000000000001",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          class_id: "agx-large",
+          host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+          serial: "FYBER-AGX-01",
+          path_b_state: "green",
+          enrolled: true,
+          last_heartbeat_at: "2020-01-02T00:00:00Z",
+          last_path_b_at: "2020-01-02T00:00:00Z",
+        },
+      ]);
+    }
+    return HttpResponse.json([]);
+  }),
+  http.get(`${GW_BASE}/api/v1/hypermesh/leases`, () =>
+    HttpResponse.json([
+      {
+        id: "1ea5e000-0000-4000-8000-000000000001",
+        kind: "p2_loaded_model",
+        status: "active",
+        catalog_id: "llama-3.1-8b-q4",
+        class_id: "agx-large",
+        gross_cents: 1200,
+        usage: { token_count: 0, loaded_hours: 0 },
+        checkout_url: null,
+        created_at: "2020-01-02T00:00:00Z",
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/hypermesh/leases`, async () =>
+    HttpResponse.json(
+      {
+        id: "1ea5e000-0000-4000-8000-000000000002",
+        kind: "p2_loaded_model",
+        status: "offered",
+        catalog_id: "llama-3.1-8b-q4",
+        class_id: "agx-large",
+        gross_cents: 1200,
+        usage: { token_count: 0, loaded_hours: 0 },
+        checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+        created_at: "2020-01-02T00:00:00Z",
       },
       { status: 201 }
     )

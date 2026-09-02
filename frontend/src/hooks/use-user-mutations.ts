@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { userServiceClient } from "@/lib/gateway-openapi";
+import { userServiceFetch } from "@/lib/portal-fetch";
 
 import type { UsersListParams } from "./use-users";
 import { usersListQueryKey } from "./use-users";
@@ -42,6 +43,26 @@ export function useCreateUser() {
     },
     onError: (e: Error) => {
       toast.error(e.message || "Failed to create user");
+    },
+  });
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      await userServiceFetch<void>(`/api/v1/users/${userId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      toast.success("Member removed");
+      void qc.invalidateQueries({ queryKey: ["users"] });
+      void qc.invalidateQueries({ queryKey: ["groups"] });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Failed to remove member");
     },
   });
 }

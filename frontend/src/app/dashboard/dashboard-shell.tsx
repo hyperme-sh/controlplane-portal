@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { TenantSwitcher } from "@/components/tenant-switcher";
 import { ThemeModeToggle } from "@/components/theme-mode-toggle";
 import { canManageApiKeys, useAccountMe } from "@/hooks/use-account-me";
+import { usePortalControls } from "@/hooks/use-portal-controls";
 import { cn } from "@/lib/utils";
 
 const navItems: {
@@ -19,6 +20,7 @@ const navItems: {
   { href: "/dashboard/roles", label: "Roles" },
   { href: "/dashboard/acl", label: "ACL" },
   { href: "/dashboard/marketplace", label: "Marketplace" },
+  { href: "/dashboard/hypermesh", label: "Hypermesh" },
   { href: "/dashboard/ai", label: "AI" },
   { href: "/dashboard/payments", label: "Payments" },
   { href: "/dashboard/settings", label: "Settings" },
@@ -28,7 +30,9 @@ const navItems: {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: me } = useAccountMe();
-  const showAdmin = canManageApiKeys(me?.role?.name);
+  const { data: controls } = usePortalControls();
+  const showAdmin =
+    canManageApiKeys(me?.role?.name) || Boolean(controls?.can_mint_keys);
 
   return (
     <div className="flex min-h-screen">

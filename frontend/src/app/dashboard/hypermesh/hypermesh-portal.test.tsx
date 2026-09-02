@@ -1,0 +1,137 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
+import { AuthTransportProvider } from "@/lib/auth-transport-context";
+import { TenantProvider } from "@/lib/tenant-context";
+import { server } from "@/test/setup";
+
+const USER_BASE =
+  process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
+
+vi.mock("next-auth/react", () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSession: () => ({
+    data: { user: { email: "t@test.com" }, accessToken: "tok" },
+    status: "authenticated",
+  }),
+}));
+
+function renderPage() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={qc}>
+      <AuthTransportProvider>
+        <TenantProvider>
+          <HypermeshPortal />
+        </TenantProvider>
+      </AuthTransportProvider>
+    </QueryClientProvider>
+  );
+}
+
+describe("HypermeshPortal", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("shows org/group controls and host status from existing REST", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Invite member/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText("Org and group controls")).toBeInTheDocument();
+    expect(screen.getAllByText("Host status").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Host status / Path B")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mint key/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
+    });
+    expect(screen.getByText("green")).toBeInTheDocument();
+    expect(screen.getByText("1200")).toBeInTheDocument();
+    expect(screen.queryByText(/IR door/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /workspace/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chris Zhong/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Hypermesh portal/i)).toBeInTheDocument();
+  });
+
+  it("hides mint, checkout, and host status when controls refuse", async () => {
+    server.use(
+      http.get(`${USER_BASE}/api/v1/me/portal-controls`, () =>
+        HttpResponse.json({
+          org_admin: false,
+          groups: [],
+          can_invite_members: false,
+          can_assign_group: false,
+          can_mint_keys: false,
+          can_checkout: false,
+          can_see_host_status: false,
+          can_see_leases: false,
+          can_use_ir_door: false,
+        })
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Hypermesh portal")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Mint key/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Start Checkout/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("FYBER-AGX-01")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite member")).not.toBeInTheDocument();
+  });
+
+  it("invites a member onto a group via existing user-service REST", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    server.use(
+      http.post(`${USER_BASE}/api/v1/users`, async () => {
+        calls.push("create");
+        return HttpResponse.json(
+          {
+            id: "12121212-1212-1212-1212-121212121212",
+            tenant_id: "00000000-0000-0000-0000-000000000001",
+            email: "new@example.com",
+            first_name: "New",
+            last_name: "Renter",
+            gender: "unspecified",
+            is_active: true,
+            deleted_at: null,
+            sociacl_attributes: null,
+            role_id: null,
+          },
+          { status: 201 }
+        );
+      }),
+      http.post(
+        `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
+        () => {
+          calls.push("assign");
+          return HttpResponse.json(
+            { id: "66666666-6666-6666-6666-666666666666" },
+            { status: 201 }
+          );
+        }
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^Email$/i)).toBeInTheDocument();
+    });
+    await user.type(screen.getByLabelText(/^Email$/i), "new@example.com");
+    await user.type(screen.getByLabelText(/^First$/i), "New");
+    await user.type(screen.getByLabelText(/^Last$/i), "Renter");
+    await user.click(screen.getByRole("button", { name: /Invite member/i }));
+    await waitFor(() => {
+      expect(calls).toContain("create");
+    });
+  });
+});
