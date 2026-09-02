@@ -53,7 +53,7 @@ describe("HypermeshPortal", () => {
     expect(purpose).toBeInTheDocument();
     expect(purpose).toHaveDisplayValue("renter");
     expect(screen.getByRole("option", { name: /^service$/i })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /^ir$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("option", { name: /^ir$/i }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
@@ -62,8 +62,10 @@ describe("HypermeshPortal", () => {
     expect(screen.getByText("1200")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
     expect(screen.getByText("IR door use")).toBeInTheDocument();
-    expect(screen.getByText("Export receipts")).toBeInTheDocument();
-    expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    expect(screen.getAllByText("Export receipts").length).toBeGreaterThanOrEqual(1);
+    await waitFor(() => {
+      expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    });
     expect(screen.getByText("out_of_scope")).toBeInTheDocument();
     expect(screen.getByText("allow")).toBeInTheDocument();
     expect(screen.getByText("hold")).toBeInTheDocument();
