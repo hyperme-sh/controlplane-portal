@@ -15,6 +15,7 @@ export type HostStatus = {
   host_org_id: string;
   serial: string;
   path_b_state: "green" | "suspended" | "never-run";
+  sell_state: "selling" | "paused" | "draining" | "off" | "n/a";
   enrolled: boolean;
   last_heartbeat_at: string | null;
   last_path_b_at: string | null;

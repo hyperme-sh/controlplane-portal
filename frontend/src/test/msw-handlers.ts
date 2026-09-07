@@ -617,6 +617,7 @@ export const handlers = [
           host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
           serial: "FYBER-AGX-01",
           path_b_state: "green",
+          sell_state: "n/a",
           enrolled: true,
           last_heartbeat_at: "2020-01-02T00:00:00Z",
           last_path_b_at: "2020-01-02T00:00:00Z",
