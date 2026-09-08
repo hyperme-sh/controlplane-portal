@@ -36,7 +36,7 @@ import { useCreateUser, useDeleteUser } from "@/hooks/use-user-mutations";
 import { useUsersList } from "@/hooks/use-users";
 
 const LIST = { limit: 50, offset: 0 } as const;
-const CANONICAL = ["host", "renter", "billing"] as const;
+const CANONICAL = ["host", "renter", "billing", "ir", "ir_export"] as const;
 
 function statusClass(state: string): string {
   if (state === "green" || state === "allow") return "hm-pass";
@@ -88,10 +88,14 @@ function PortalBody() {
   const hostGroup = groupByCanon.host;
   const renterGroup = groupByCanon.renter;
   const billingGroup = groupByCanon.billing;
+  const irGroup = groupByCanon.ir;
+  const irExportGroup = groupByCanon.ir_export;
 
   const hostMembers = useGroupMembers(hostGroup?.id ?? null);
   const renterMembers = useGroupMembers(renterGroup?.id ?? null);
   const billingMembers = useGroupMembers(billingGroup?.id ?? null);
+  const irMembers = useGroupMembers(irGroup?.id ?? null);
+  const irExportMembers = useGroupMembers(irExportGroup?.id ?? null);
 
   const memberRows = useMemo(() => {
     const byUser = new Map<
@@ -110,6 +114,8 @@ function PortalBody() {
       hostMembers.data?.items ?? [],
       renterMembers.data?.items ?? [],
       billingMembers.data?.items ?? [],
+      irMembers.data?.items ?? [],
+      irExportMembers.data?.items ?? [],
     ];
     for (const items of packs) {
       for (const m of items) {
@@ -124,7 +130,23 @@ function PortalBody() {
       }
     }
     return [...byUser.values()].sort((a, b) => a.email.localeCompare(b.email));
-  }, [users, hostMembers.data, renterMembers.data, billingMembers.data]);
+  }, [
+    users,
+    hostMembers.data,
+    renterMembers.data,
+    billingMembers.data,
+    irMembers.data,
+    irExportMembers.data,
+  ]);
+
+  const irDoorIds = useMemo(
+    () => new Set((irMembers.data?.items ?? []).map((m) => m.user_id)),
+    [irMembers.data]
+  );
+  const irExportIds = useMemo(
+    () => new Set((irExportMembers.data?.items ?? []).map((m) => m.user_id)),
+    [irExportMembers.data]
+  );
 
   const hosts = useHypermeshHosts(Boolean(controls?.can_see_host_status));
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases));
@@ -259,8 +281,8 @@ function PortalBody() {
         <h2 id="hm-groups">Groups</h2>
         <p className="hm-muted mb-2 text-sm">
           {human
-            ? "host, renter, billing. Same org groups."
-            : "host, renter, billing. Same membership groups."}
+            ? "host, renter, billing, ir, ir_export. Same org groups. ir and ir_export are separate grants."
+            : "host, renter, billing, ir, ir_export. Same membership groups. ir ≠ ir_export."}
         </p>
         <table>
           <thead>
@@ -288,7 +310,7 @@ function PortalBody() {
               disabled={seedBusy || !roleId}
               onClick={() => void seedCanonicalGroups()}
             >
-              Create missing host / renter / billing groups
+              Create missing org groups
             </button>
           </div>
         )}
@@ -446,7 +468,93 @@ function PortalBody() {
         )}
       </section>
 
-      {controls?.can_mint_keys && (
+      {controls?.can_assign_group && (
+        <section className="hm-panel" aria-labelledby="hm-ir-grants">
+          <h2 id="hm-ir-grants">IR grants</h2>
+          <p className="hm-muted mb-2 text-sm">
+            {human
+              ? "Org admin assigns who may use the classified door and who may export receipts. Separate grants. Same org groups."
+              : "can_assign_group. ir grants can_use_ir_door. ir_export grants can_export_ir_receipts."}
+          </p>
+          {memberRows.length === 0 ? (
+            <p className="hm-muted text-sm">No members in this tenant.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>{human ? "IR door" : "can_use_ir_door"}</th>
+                  <th>{human ? "Export receipts" : "can_export_ir_receipts"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {memberRows.map((row) => {
+                  const hasDoor = irDoorIds.has(row.user_id);
+                  const hasExport = irExportIds.has(row.user_id);
+                  return (
+                    <tr key={row.user_id}>
+                      <td>{row.email}</td>
+                      <td>
+                        <GrantCell
+                          granted={hasDoor}
+                          disabled={!irGroup || addMember.isPending || removeMember.isPending}
+                          grantLabel="Grant IR door"
+                          revokeLabel="Revoke IR door"
+                          onGrant={() =>
+                            irGroup &&
+                            addMember.mutate({
+                              user_id: row.user_id,
+                              group_id: irGroup.id,
+                            })
+                          }
+                          onRevoke={() =>
+                            irGroup &&
+                            removeMember.mutate({
+                              user_id: row.user_id,
+                              group_id: irGroup.id,
+                            })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <GrantCell
+                          granted={hasExport}
+                          disabled={
+                            !irExportGroup || addMember.isPending || removeMember.isPending
+                          }
+                          grantLabel="Grant export"
+                          revokeLabel="Revoke export"
+                          onGrant={() =>
+                            irExportGroup &&
+                            addMember.mutate({
+                              user_id: row.user_id,
+                              group_id: irExportGroup.id,
+                            })
+                          }
+                          onRevoke={() =>
+                            irExportGroup &&
+                            removeMember.mutate({
+                              user_id: row.user_id,
+                              group_id: irExportGroup.id,
+                            })
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {(!irGroup || !irExportGroup) && (
+            <p className="hm-muted mt-2 text-xs">
+              Create missing org groups to grant IR door or export receipts.
+            </p>
+          )}
+        </section>
+      )}
+
+      {controls && (controls.can_mint_keys || controls.can_use_ir_door) && (
         <section className="hm-panel" aria-labelledby="hm-keys">
           <h2 id="hm-keys">API keys</h2>
           <p className="hm-muted mb-2 text-sm">
@@ -466,7 +574,11 @@ function PortalBody() {
               <label htmlFor="hm-key-purpose">Purpose</label>
               <select
                 id="hm-key-purpose"
-                value={keyPurpose}
+                value={
+                  controls.can_mint_keys
+                    ? keyPurpose
+                    : "ir"
+                }
                 onChange={(e) => {
                   const next = e.target.value;
                   if (next === "ir" || next === "service" || next === "renter") {
@@ -474,9 +586,9 @@ function PortalBody() {
                   }
                 }}
               >
-                <option value="renter">renter</option>
-                <option value="service">service</option>
-                {controls?.can_use_ir_door && <option value="ir">ir</option>}
+                {controls.can_mint_keys && <option value="renter">renter</option>}
+                {controls.can_mint_keys && <option value="service">service</option>}
+                {controls.can_use_ir_door && <option value="ir">ir</option>}
               </select>
             </div>
             <button
@@ -484,9 +596,11 @@ function PortalBody() {
               className="hm-btn"
               disabled={createKey.isPending}
               onClick={async () => {
+                const purpose =
+                  controls.can_mint_keys ? keyPurpose : "ir";
                 const res = await createKey.mutateAsync({
                   name: keyName || null,
-                  purpose: keyPurpose,
+                  purpose,
                 });
                 const raw = res as { api_key?: string; secret_plaintext?: string };
                 setLastSecret(raw.api_key ?? raw.secret_plaintext ?? null);
@@ -636,12 +750,13 @@ function PortalBody() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Who</th>
-                      <th>Why</th>
-                      <th>What left</th>
-                      <th>Class</th>
-                      <th>Decision</th>
-                      <th>Time</th>
+                      <th>{human ? "Id" : "receipt_id"}</th>
+                      <th>{human ? "Who" : "who"}</th>
+                      <th>{human ? "Why" : "why"}</th>
+                      <th>{human ? "What left" : "what_left"}</th>
+                      <th>{human ? "Class" : "class"}</th>
+                      <th>{human ? "Decision" : "decision"}</th>
+                      <th>{human ? "Time" : "time"}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -651,7 +766,7 @@ function PortalBody() {
                   </tbody>
                 </table>
               )}
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   type="button"
                   className="hm-btn"
@@ -660,6 +775,15 @@ function PortalBody() {
                 >
                   Export receipts
                 </button>
+                {!human && (receipts.data ?? []).length > 0 && (
+                  <button
+                    type="button"
+                    className="hm-btn"
+                    onClick={() => void copyText(JSON.stringify(receipts.data ?? []))}
+                  >
+                    Copy as API
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -729,14 +853,63 @@ function GateRow({ label, ok }: { label: string; ok?: boolean }) {
   );
 }
 
+function GrantCell({
+  granted,
+  disabled,
+  grantLabel,
+  revokeLabel,
+  onGrant,
+  onRevoke,
+}: {
+  granted: boolean;
+  disabled: boolean;
+  grantLabel: string;
+  revokeLabel: string;
+  onGrant: () => void;
+  onRevoke: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className={granted ? "hm-pass" : "hm-fail"}>
+        {granted ? "yes" : "no"}
+      </span>
+      {granted ? (
+        <button
+          type="button"
+          className="hm-btn hm-btn-danger"
+          disabled={disabled}
+          onClick={onRevoke}
+        >
+          {revokeLabel}
+        </button>
+      ) : (
+        <button type="button" className="hm-btn" disabled={disabled} onClick={onGrant}>
+          {grantLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ReceiptRow({ row }: { row: IrReceipt }) {
+  const { reader } = useBrand();
+  const human = reader === "human";
   return (
     <tr>
+      <td>
+        <CopyId value={row.receipt_id} label="receipt id" />
+      </td>
       <td>{row.who}</td>
       <td>{row.why}</td>
       <td>{row.what_left}</td>
       <td>{row.class}</td>
-      <td className={statusClass(row.decision)}>{row.decision}</td>
+      <td className={statusClass(row.decision)}>
+        {human
+          ? row.decision === "allow"
+            ? "Allow"
+            : "Hold"
+          : row.decision}
+      </td>
       <td className="hm-mono text-xs">{row.time}</td>
     </tr>
   );
