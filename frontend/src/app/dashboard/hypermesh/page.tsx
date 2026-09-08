@@ -7,11 +7,12 @@ const recursive = Recursive({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-hm-recursive",
+  axes: ["CASL", "CRSV", "MONO", "slnt"],
 });
 
 export default function Page() {
   return (
-    <div className={`${recursive.variable} hm-instrument`}>
+    <div className={recursive.variable}>
       <HypermeshPortal />
     </div>
   );
