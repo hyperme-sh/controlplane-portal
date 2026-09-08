@@ -76,14 +76,25 @@ describe("HypermeshPortal", () => {
     expect(screen.getByText("1200")).toBeInTheDocument();
     expect(screen.queryByText(/tok\/s/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^IR grants$/i })).toBeInTheDocument();
     expect(screen.getByText("IR door use")).toBeInTheDocument();
     expect(screen.getAllByText("Export receipts").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: /Grant IR door/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Grant export/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("incident_triage")).toBeInTheDocument();
     });
     expect(screen.getByText("out_of_scope")).toBeInTheDocument();
-    expect(screen.getByText("allow")).toBeInTheDocument();
-    expect(screen.getByText("hold")).toBeInTheDocument();
+    const allowCell = screen.getByText("Allow");
+    const holdCell = screen.getByText("Hold");
+    expect(allowCell).toHaveClass("hm-pass");
+    expect(holdCell).toHaveClass("hm-fail");
+    expect(
+      screen.queryByText("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Copy receipt id/i }).length).toBeGreaterThan(
+      0
+    );
     expect(screen.queryByRole("heading", { name: /workspace/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Chris Zhong/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Hypermesh portal/i)).toBeInTheDocument();
@@ -113,7 +124,14 @@ describe("HypermeshPortal", () => {
     ).toBeGreaterThan(0);
     expect(screen.getByRole("columnheader", { name: /^gross_cents$/i })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /^token_count$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Copy as API/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Copy as API/i }).length).toBeGreaterThanOrEqual(
+      2
+    );
+    expect(screen.getByRole("columnheader", { name: /^receipt_id$/i })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^decision$/i })).toBeInTheDocument();
+    expect(screen.getByText("allow")).toBeInTheDocument();
+    expect(screen.getByText("hold")).toBeInTheDocument();
+    expect(screen.getByText("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).toBeInTheDocument();
     expect(screen.queryByText(/tok\/s/i)).not.toBeInTheDocument();
   });
 
@@ -182,7 +200,103 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByText("FYBER-AGX-01")).not.toBeInTheDocument();
     expect(screen.queryByText("Invite member")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^IR grants$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Export receipts/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Grant IR door/i })).not.toBeInTheDocument();
+  });
+
+  it("shows IR door mint and hides receipts without the export grant", async () => {
+    server.use(
+      http.get(`${USER_BASE}/api/v1/me/portal-controls`, () =>
+        HttpResponse.json({
+          org_admin: false,
+          groups: ["ir"],
+          can_invite_members: false,
+          can_assign_group: false,
+          can_mint_keys: false,
+          can_checkout: false,
+          can_see_host_status: false,
+          can_see_leases: false,
+          can_use_ir_door: true,
+          can_export_ir_receipts: false,
+        })
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("option", { name: /^ir$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mint key/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Export receipts/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("incident_triage")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^IR grants$/i })).not.toBeInTheDocument();
+  });
+
+  it("shows receipt export and hides IR mint without the door grant", async () => {
+    server.use(
+      http.get(`${USER_BASE}/api/v1/me/portal-controls`, () =>
+        HttpResponse.json({
+          org_admin: false,
+          groups: ["ir_export"],
+          can_invite_members: false,
+          can_assign_group: false,
+          can_mint_keys: false,
+          can_checkout: true,
+          can_see_host_status: false,
+          can_see_leases: false,
+          can_use_ir_door: false,
+          can_export_ir_receipts: true,
+        })
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Export receipts/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Lease purpose/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^IR grants$/i })).not.toBeInTheDocument();
+  });
+
+  it("grants and revokes IR door via existing group membership", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    server.use(
+      http.post(
+        `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
+        ({ params }) => {
+          calls.push(`grant:${params.group_id}`);
+          return HttpResponse.json(
+            { id: "66666666-6666-6666-6666-666666666666" },
+            { status: 201 }
+          );
+        }
+      ),
+      http.delete(
+        `${USER_BASE}/api/v1/users/:user_id/groups/:group_id`,
+        ({ params }) => {
+          calls.push(`revoke:${params.group_id}`);
+          return new HttpResponse(null, { status: 204 });
+        }
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Grant IR door/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: /Grant IR door/i }));
+    await waitFor(() => {
+      expect(calls).toContain("grant:22222222-2222-2222-2222-222222222204");
+    });
+    await user.click(screen.getByRole("button", { name: /Grant export/i }));
+    await waitFor(() => {
+      expect(calls).toContain("grant:22222222-2222-2222-2222-222222222205");
+    });
   });
 
   it("maps Path B states to certified / not for the human reader", () => {

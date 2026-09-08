@@ -189,8 +189,22 @@ export const handlers = [
           description: "Operations",
           role_id: "33333333-3333-3333-3333-333333333333",
         },
+        {
+          id: "22222222-2222-2222-2222-222222222204",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          name: "ir",
+          description: "IR door",
+          role_id: "33333333-3333-3333-3333-333333333333",
+        },
+        {
+          id: "22222222-2222-2222-2222-222222222205",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          name: "ir_export",
+          description: "IR receipts",
+          role_id: "33333333-3333-3333-3333-333333333333",
+        },
       ],
-      total: 1,
+      total: 3,
       limit: 50,
       offset: 0,
     })
@@ -511,8 +525,20 @@ export const handlers = [
       can_export_ir_receipts: true,
     })
   ),
-  http.get(`${USER_BASE}/api/v1/groups/:group_id/members`, ({ params }) =>
-    HttpResponse.json({
+  http.get(`${USER_BASE}/api/v1/groups/:group_id/members`, ({ params }) => {
+    const groupId = String(params.group_id);
+    if (
+      groupId === "22222222-2222-2222-2222-222222222204" ||
+      groupId === "22222222-2222-2222-2222-222222222205"
+    ) {
+      return HttpResponse.json({
+        items: [],
+        total: 0,
+        limit: 50,
+        offset: 0,
+      });
+    }
+    return HttpResponse.json({
       items: [
         {
           user_id: "11111111-1111-1111-1111-111111111111",
@@ -521,15 +547,15 @@ export const handlers = [
           last_name: "User",
           is_active: true,
           role_id: "33333333-3333-3333-3333-333333333333",
-          group_id: String(params.group_id),
+          group_id: groupId,
           group_name: "Ops",
         },
       ],
       total: 1,
       limit: 50,
       offset: 0,
-    })
-  ),
+    });
+  }),
   http.get(`${USER_BASE}/api/v1/users/:user_id/groups`, () =>
     HttpResponse.json({
       items: [
@@ -681,6 +707,7 @@ export const handlers = [
           class: "incident_triage",
           decision: "allow",
           time: "2026-09-02T16:00:00Z",
+          lease_id: "1ea5e000-0000-4000-8000-000000000001",
         },
         {
           receipt_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
