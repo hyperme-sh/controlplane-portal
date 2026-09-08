@@ -255,7 +255,9 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Export receipts/i })).toBeInTheDocument();
     });
-    expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    });
     expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Lease purpose/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR grants$/i })).not.toBeInTheDocument();
