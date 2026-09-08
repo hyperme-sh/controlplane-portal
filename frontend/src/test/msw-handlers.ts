@@ -622,6 +622,18 @@ export const handlers = [
           last_heartbeat_at: "2020-01-02T00:00:00Z",
           last_path_b_at: "2020-01-02T00:00:00Z",
         },
+        {
+          id: "a6400000-0640-4000-8000-000000000002",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          class_id: "agx-large",
+          host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+          serial: "FYBER-AGX-02",
+          path_b_state: "never-run",
+          sell_state: "n/a",
+          enrolled: false,
+          last_heartbeat_at: null,
+          last_path_b_at: null,
+        },
       ]);
     }
     return HttpResponse.json([]);

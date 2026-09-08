@@ -1,7 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
+import {
+  BrandControls,
+  BrandProvider,
+  certifiedLabel,
+  copyText,
+  CopyId,
+  useBrand,
+} from "@/app/dashboard/hypermesh/brand-axes";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
   useApiKeysList,
@@ -37,6 +45,27 @@ function statusClass(state: string): string {
 }
 
 export function HypermeshPortal() {
+  return (
+    <BrandProvider>
+      <PortalFrame>
+        <PortalBody />
+      </PortalFrame>
+    </BrandProvider>
+  );
+}
+
+function PortalFrame({ children }: { children: ReactNode }) {
+  const { ground, reader } = useBrand();
+  return (
+    <div className="hm-instrument" data-ground={ground} data-reader={reader}>
+      {children}
+    </div>
+  );
+}
+
+function PortalBody() {
+  const { reader } = useBrand();
+  const human = reader === "human";
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const { data: me } = useAccountMe();
   const { data: usersData } = useUsersList(LIST);
@@ -163,9 +192,11 @@ export function HypermeshPortal() {
         <p className="hm-signal text-xs uppercase tracking-widest">Hypermesh portal</p>
         <h1>Org and group controls</h1>
         <p className="hm-muted mt-1 text-sm">
-          Existing tenant, org, and Keycloak groups. No workspace. Agents get
-          API keys. Checkout needs a paid lease.
+          {human
+            ? "Invite people. Assign host, renter, or billing. Agents use API keys. Checkout needs a paid lease."
+            : "Org and group on the existing membership tree. Agents get keys. Checkout needs a paid lease."}
         </p>
+        <BrandControls />
       </header>
 
       {controlsLoading ? (
@@ -214,7 +245,9 @@ export function HypermeshPortal() {
               {orgs.map((o) => (
                 <tr key={o.id}>
                   <td>{o.legal_name}</td>
-                  <td className="hm-mono text-xs">{o.id}</td>
+                  <td>
+                    <CopyId value={o.id} label="org id" />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -225,7 +258,9 @@ export function HypermeshPortal() {
       <section className="hm-panel" aria-labelledby="hm-groups">
         <h2 id="hm-groups">Groups</h2>
         <p className="hm-muted mb-2 text-sm">
-          host, renter, billing. Same Panopticon / Keycloak groups.
+          {human
+            ? "host, renter, billing. Same org groups."
+            : "host, renter, billing. Same membership groups."}
         </p>
         <table>
           <thead>
@@ -510,8 +545,8 @@ export function HypermeshPortal() {
                 <tr>
                   <th>Serial</th>
                   <th>Class</th>
-                  <th>Path B</th>
-                  <th>Org</th>
+                  <th>{human ? "Certified" : "path_b_state"}</th>
+                  <th>{human ? "Org" : "host_org_id"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -519,8 +554,12 @@ export function HypermeshPortal() {
                   <tr key={h.id}>
                     <td className="hm-mono">{h.serial}</td>
                     <td>{h.class_id}</td>
-                    <td className={statusClass(h.path_b_state)}>{h.path_b_state}</td>
-                    <td className="hm-mono text-xs">{h.host_org_id}</td>
+                    <td className={statusClass(h.path_b_state)}>
+                      {human ? certifiedLabel(h.path_b_state) : h.path_b_state}
+                    </td>
+                    <td>
+                      <CopyId value={h.host_org_id} label="org id" />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -533,7 +572,9 @@ export function HypermeshPortal() {
         <section className="hm-panel" aria-labelledby="hm-checkout">
           <h2 id="hm-checkout">Checkout</h2>
           <p className="hm-muted mb-2 text-sm">
-            Renter group. A key is not enough. There must be a paid lease.
+            {human
+              ? "Renter group. A key is not enough. There must be a paid lease."
+              : "can_checkout. Key is not enough. Paid lease required."}
           </p>
           {controls.can_use_ir_door && (
             <div className="mb-3">
@@ -633,30 +674,45 @@ export function HypermeshPortal() {
           ) : (leases.data ?? []).length === 0 ? (
             <p className="hm-muted text-sm">No leases.</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Id</th>
-                  <th>Status</th>
-                  <th>Kind</th>
-                  <th>Purpose</th>
-                  <th>Gross cents</th>
-                  <th>Tokens</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(leases.data ?? []).map((l) => (
-                  <tr key={l.id}>
-                    <td className="hm-mono text-xs">{l.id}</td>
-                    <td>{l.status}</td>
-                    <td>{l.kind}</td>
-                    <td>{l.purpose ?? "renter"}</td>
-                    <td className="hm-mono">{l.gross_cents ?? "—"}</td>
-                    <td className="hm-mono">{l.usage?.token_count ?? 0}</td>
+            <>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{human ? "Id" : "id"}</th>
+                    <th>{human ? "Status" : "status"}</th>
+                    <th>{human ? "Kind" : "kind"}</th>
+                    <th>{human ? "Purpose" : "purpose"}</th>
+                    <th>{human ? "Gross cents" : "gross_cents"}</th>
+                    <th>{human ? "Token count" : "token_count"}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {(leases.data ?? []).map((l) => (
+                    <tr key={l.id}>
+                      <td>
+                        <CopyId value={l.id} label="lease id" />
+                      </td>
+                      <td>{l.status}</td>
+                      <td>{l.kind}</td>
+                      <td>{l.purpose ?? "renter"}</td>
+                      <td className="hm-mono">{l.gross_cents ?? "—"}</td>
+                      <td className="hm-mono">{l.usage?.token_count ?? 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!human && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    className="hm-btn"
+                    onClick={() => void copyText(JSON.stringify(leases.data ?? []))}
+                  >
+                    Copy as API
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}

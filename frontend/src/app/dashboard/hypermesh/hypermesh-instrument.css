@@ -4,13 +4,25 @@
   --hm-signal: #f5c400;
   --hm-pass: #2f9e44;
   --hm-fail: #c92a2a;
-  --hm-line: #2a2b26;
+  --hm-muted: color-mix(in srgb, var(--hm-ink) 64%, var(--hm-ground));
+  --hm-line: color-mix(in srgb, var(--hm-ink) 14%, var(--hm-ground));
+  --hm-panel: color-mix(in srgb, var(--hm-ink) 5%, var(--hm-ground));
   background: var(--hm-ground);
   color: var(--hm-ink);
   font-family: var(--font-hm-recursive), ui-sans-serif, system-ui, sans-serif;
   padding: 1.25rem;
   margin: -1.5rem;
   min-height: calc(100vh - 4rem);
+}
+
+.hm-instrument[data-ground="light"] {
+  --hm-ground: color-mix(in srgb, #e8e6dc 68%, #0e0f0c);
+  --hm-ink: #0e0f0c;
+  --hm-signal: #f5c400;
+}
+
+.hm-instrument[data-reader="ai"] {
+  font-variation-settings: "MONO" 0.12, "CASL" 0, "CRSV" 0;
 }
 
 .hm-instrument h1,
@@ -34,12 +46,12 @@
 }
 
 .hm-instrument .hm-muted {
-  color: #b7b5aa;
+  color: var(--hm-muted);
 }
 
 .hm-instrument .hm-panel {
   border: 1px solid var(--hm-line);
-  background: #12130f;
+  background: var(--hm-panel);
   padding: 1rem;
 }
 
@@ -57,6 +69,11 @@
   vertical-align: middle;
 }
 
+.hm-instrument[data-reader="ai"] th,
+.hm-instrument[data-reader="ai"] td {
+  padding: 0.28rem 0.45rem;
+}
+
 .hm-instrument th {
   color: var(--hm-signal);
   font-weight: 550;
@@ -66,6 +83,7 @@
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   font-family: var(--font-hm-recursive), ui-monospace, monospace;
+  font-variation-settings: "MONO" 1, "CASL" 0, "CRSV" 0;
 }
 
 .hm-instrument .hm-pass {
@@ -77,7 +95,7 @@
 }
 
 .hm-instrument .hm-hold {
-  color: #b7b5aa;
+  color: var(--hm-muted);
 }
 
 .hm-instrument button.hm-btn {
@@ -101,7 +119,7 @@
 
 .hm-instrument input,
 .hm-instrument select {
-  background: #0e0f0c;
+  background: var(--hm-ground);
   color: var(--hm-ink);
   border: 1px solid var(--hm-line);
   padding: 0.35rem 0.5rem;
@@ -111,6 +129,34 @@
 .hm-instrument label {
   display: block;
   font-size: 0.75rem;
-  color: #b7b5aa;
+  color: var(--hm-muted);
   margin-bottom: 0.2rem;
+}
+
+.hm-instrument .hm-brand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.hm-instrument .hm-axis {
+  display: flex;
+  border: 1px solid var(--hm-line);
+}
+
+.hm-instrument .hm-axis button {
+  background: transparent;
+  color: var(--hm-muted);
+  border: 0;
+  padding: 0.25rem 0.55rem;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.hm-instrument .hm-axis button.hm-axis-on {
+  background: var(--hm-signal);
+  color: #0e0f0c;
 }

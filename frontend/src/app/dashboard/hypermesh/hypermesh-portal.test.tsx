@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
@@ -38,6 +39,8 @@ function renderPage() {
 describe("HypermeshPortal", () => {
   afterEach(() => {
     cleanup();
+    localStorage.removeItem("hypermesh-ground");
+    localStorage.removeItem("hypermesh-reader");
   });
 
   it("shows org/group controls and host status from existing REST", async () => {
@@ -58,8 +61,20 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
     });
-    expect(screen.getByText("green")).toBeInTheDocument();
+    const instrument = document.querySelector(".hm-instrument");
+    expect(instrument).toHaveAttribute("data-reader", "human");
+    expect(instrument).toHaveAttribute("data-ground", "dark");
+    expect(screen.getByRole("columnheader", { name: /^Certified$/i })).toBeInTheDocument();
+    expect(screen.getByText("certified")).toBeInTheDocument();
+    expect(screen.getByText("FYBER-AGX-02")).toBeInTheDocument();
+    expect(screen.getByText("not")).toBeInTheDocument();
+    expect(screen.queryByText("green")).not.toBeInTheDocument();
+    expect(screen.queryByText("never-run")).not.toBeInTheDocument();
+    expect(screen.queryByText("f1be0000-1ab5-4000-8000-000000000001")).not.toBeInTheDocument();
+    expect(screen.queryByText("1ea5e000-0000-4000-8000-000000000001")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Copy org id/i }).length).toBeGreaterThan(0);
     expect(screen.getByText("1200")).toBeInTheDocument();
+    expect(screen.queryByText(/tok\/s/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^IR door$/i })).toBeInTheDocument();
     expect(screen.getByText("IR door use")).toBeInTheDocument();
     expect(screen.getAllByText("Export receipts").length).toBeGreaterThanOrEqual(1);
@@ -73,6 +88,33 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByText(/Chris Zhong/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Hypermesh portal/i)).toBeInTheDocument();
     expect(screen.queryByText(/data-reader/i)).not.toBeInTheDocument();
+  });
+
+  it("defaults human/dark and switches Paper and AI reader axes", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Human$/i })).toBeInTheDocument();
+    });
+    const instrument = document.querySelector(".hm-instrument");
+    expect(instrument).toHaveAttribute("data-reader", "human");
+    expect(instrument).toHaveAttribute("data-ground", "dark");
+    await user.click(screen.getByRole("button", { name: /^Paper$/i }));
+    expect(instrument).toHaveAttribute("data-ground", "light");
+    await user.click(screen.getByRole("button", { name: /^AI$/i }));
+    expect(instrument).toHaveAttribute("data-reader", "ai");
+    await waitFor(() => {
+      expect(screen.getByRole("columnheader", { name: /^path_b_state$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText("green")).toBeInTheDocument();
+    expect(screen.getByText("never-run")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("f1be0000-1ab5-4000-8000-000000000001").length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("columnheader", { name: /^gross_cents$/i })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^token_count$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy as API/i })).toBeInTheDocument();
+    expect(screen.queryByText(/tok\/s/i)).not.toBeInTheDocument();
   });
 
   it("mints an ir-purpose key when the IR door is open", async () => {
@@ -141,6 +183,12 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByText("Invite member")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
+  });
+
+  it("maps Path B states to certified / not for the human reader", () => {
+    expect(certifiedLabel("green")).toBe("certified");
+    expect(certifiedLabel("suspended")).toBe("not");
+    expect(certifiedLabel("never-run")).toBe("not");
   });
 
   it("invites a member onto a group via existing user-service REST", async () => {
