@@ -52,6 +52,15 @@ export const handlers = [
       matched_predicates: ["min_verification_level"],
     });
   }),
+  http.post(`${GW_BASE}/auth/switch-tenant`, async ({ request }) => {
+    const body = (await request.json()) as { tenant_id?: string };
+    return HttpResponse.json({
+      access_token: `tenant-session:${body.tenant_id ?? "unknown"}`,
+      refresh_token: null,
+      expires_in: 900,
+      token_type: "Bearer",
+    });
+  }),
   http.get(`${GW_BASE}/api/v1/tenants/`, () =>
     HttpResponse.json({
       tenants: [
