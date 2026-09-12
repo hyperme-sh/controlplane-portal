@@ -229,7 +229,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Spend$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Keys$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Recent errors$/i })).toBeInTheDocument();
-    expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
+    });
     expect(screen.getAllByText("not").length).toBeGreaterThan(0);
     expect(screen.queryByText(/12%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/classify/i)).not.toBeInTheDocument();
