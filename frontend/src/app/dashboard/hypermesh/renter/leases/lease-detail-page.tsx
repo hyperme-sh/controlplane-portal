@@ -1,0 +1,43 @@
+"use client";
+
+import Link from "next/link";
+
+import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
+import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
+import { useHypermeshLease } from "@/hooks/use-hypermesh";
+
+export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
+  const lease = useHypermeshLease(leaseId);
+  const row = lease.data;
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1>Lease</h1>
+        <p className="mt-1">
+          <Link href="/dashboard/hypermesh/renter/leases">All leases</Link>
+        </p>
+      </header>
+      <section className="hm-panel">
+        {lease.isLoading ? (
+          <p className="hm-muted text-sm">Loading lease</p>
+        ) : !row ? (
+          <p className="hm-muted text-sm">Lease not found.</p>
+        ) : (
+          <>
+            <p>
+              <CopyId value={row.id} label="lease id" />
+            </p>
+            <p>Status: {row.status}</p>
+            <p className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</p>
+            <p>
+              Customer price: <PriceLabel cents={row.gross_cents} unit="total" />
+            </p>
+            <p className="hm-mono text-sm">
+              Token count: {row.usage?.token_count ?? 0}
+            </p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

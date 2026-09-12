@@ -30,6 +30,8 @@ describe("LoginClient", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
     expect(screen.getByText("Control plane")).toBeInTheDocument();
+    expect(screen.getByText(/Hypermesh \/ Hyperme\.sh/i)).toBeInTheDocument();
+    expect(screen.getByText(/no second Hypermesh IdP/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Sign in with Keycloak" })
     ).toBeInTheDocument();

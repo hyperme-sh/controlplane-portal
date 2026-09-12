@@ -47,7 +47,8 @@ export function LoginClient() {
           <CardDescription>
             Sign in with Keycloak (OIDC + PKCE), an IdP broker (Microsoft Entra,
             GitHub, Google), an API key, or OAuth2 client credentials for M2M
-            agents (dev/testing).
+            agents (dev/testing). Hypermesh / Hyperme.sh uses this Keycloak
+            sign-in plus org invite and groups. There is no second Hypermesh IdP.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

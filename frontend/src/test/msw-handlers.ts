@@ -705,6 +705,79 @@ export const handlers = [
       { status: 201 }
     )
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id`, ({ params }) =>
+    HttpResponse.json({
+      id: String(params.lease_id),
+      kind: "p2_loaded_model",
+      status: "active",
+      catalog_id: "llama-3.1-8b-q4",
+      class_id: "agx-large",
+      gross_cents: 1200,
+      usage: { token_count: 0, loaded_hours: 0 },
+      checkout_url: null,
+      created_at: "2020-01-02T00:00:00Z",
+      purpose: "renter",
+    })
+  ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/catalog`, () =>
+    HttpResponse.json([
+      {
+        id: "llama-3.1-8b-q4",
+        artifact_name: "Llama 3.1 8B Instruct Q4_K_M",
+        class_id: "agx-large",
+        certified: false,
+        per_1k_token_cents: 15,
+        loaded_hour_min_cents: 1234,
+        price_id: "price_catalog_llama",
+      },
+      {
+        id: "certified-demo",
+        artifact_name: "Certified demo",
+        class_id: "agx-large",
+        certified: true,
+        per_1k_token_cents: 20,
+        loaded_hour_min_cents: 567,
+      },
+    ])
+  ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/classes`, () =>
+    HttpResponse.json([
+      {
+        id: "agx-large",
+        vendor: "NVIDIA",
+        sku: "AGX Orin 64GB",
+        hourly_rate_cents: 800,
+        public_sku: true,
+      },
+      {
+        id: "nx-volume",
+        vendor: "Seeed",
+        sku: "Super J4012",
+        hourly_rate_cents: 200,
+        public_sku: true,
+      },
+    ])
+  ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () =>
+    new HttpResponse(null, { status: 404 })
+  ),
+  http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async () =>
+    HttpResponse.json(
+      {
+        id: "b0b00000-0000-4000-8000-000000000001",
+        kind: "sell_pause",
+      },
+      { status: 201 }
+    )
+  ),
+  http.post(
+    `${GW_BASE}/api/v1/hypermesh/devices/:device_id/enroll-token`,
+    () =>
+      HttpResponse.json({
+        enroll_token: "enroll-once-token",
+        role: "host",
+      })
+  ),
   http.get(`${ROUTER_BASE}/v1/ir/receipts`, () =>
     HttpResponse.json({
       receipts: [

@@ -3,7 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import {
+  hypermeshFetch,
+  hypermeshFetchAllowMissing,
+} from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -19,6 +22,8 @@ export type HostStatus = {
   enrolled: boolean;
   last_heartbeat_at: string | null;
   last_path_b_at: string | null;
+  last_uptime_s?: number | null;
+  ticket_id?: string | null;
 };
 
 export type HypermeshLease = {
@@ -32,6 +37,49 @@ export type HypermeshLease = {
   checkout_url: string | null;
   created_at: string;
   purpose?: "renter" | "ir" | "service";
+  host_org_id?: string | null;
+  device_id?: string | null;
+  stripe_session_id?: string | null;
+  billing_record_id?: string | null;
+  activated_at?: string | null;
+  ended_at?: string | null;
+  renter_user_id?: string;
+  price_id?: string | null;
+};
+
+export type CatalogEntry = {
+  id: string;
+  artifact_name: string;
+  class_id: string;
+  certified: boolean;
+  per_1k_token_cents: number;
+  loaded_hour_min_cents: number;
+  quant?: string | null;
+  format?: string | null;
+  runtime?: string | null;
+  price_id?: string | null;
+  stripe_price_id?: string | null;
+};
+
+export type HardwareClass = {
+  id: string;
+  vendor: string;
+  sku: string;
+  hourly_rate_cents: number;
+  public_sku: boolean;
+  advertised_envelope?: string | null;
+};
+
+export type PayoutDue = {
+  lease_id: string;
+  host_org_id?: string;
+  kind: string;
+  status?: "pending" | "settled" | string;
+  gross_cents: number;
+  net_cents: number;
+  take_bps?: number;
+  stripe_cut_cents?: number;
+  platform_take_cents?: number;
 };
 
 export const hypermeshHostsQueryKey = (tenantId: string | null) =>
@@ -39,6 +87,15 @@ export const hypermeshHostsQueryKey = (tenantId: string | null) =>
 
 export const hypermeshLeasesQueryKey = (tenantId: string | null) =>
   ["hypermesh", "leases", tenantId] as const;
+
+export const hypermeshCatalogQueryKey = (tenantId: string | null) =>
+  ["hypermesh", "catalog", tenantId] as const;
+
+export const hypermeshClassesQueryKey = (tenantId: string | null) =>
+  ["hypermesh", "classes", tenantId] as const;
+
+export const hypermeshPayoutsQueryKey = (tenantId: string | null) =>
+  ["hypermesh", "payouts", tenantId] as const;
 
 export function useHypermeshHosts(enabled: boolean) {
   const { tenantId } = useTenant();
@@ -61,6 +118,55 @@ export function useHypermeshLeases(enabled: boolean) {
   });
 }
 
+export function useHypermeshLease(leaseId: string | null) {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: [...hypermeshLeasesQueryKey(tenantId), leaseId] as const,
+    enabled: gatewayOn && Boolean(leaseId),
+    queryFn: () =>
+      hypermeshFetch<HypermeshLease>(
+        `/api/v1/hypermesh/leases/${leaseId as string}`
+      ),
+  });
+}
+
+export function useHypermeshCatalog() {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshCatalogQueryKey(tenantId),
+    enabled: gatewayOn,
+    queryFn: () => hypermeshFetch<CatalogEntry[]>("/api/v1/hypermesh/catalog"),
+  });
+}
+
+export function useHypermeshClasses() {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshClassesQueryKey(tenantId),
+    enabled: gatewayOn,
+    queryFn: () =>
+      hypermeshFetch<HardwareClass[]>("/api/v1/hypermesh/classes"),
+  });
+}
+
+export function useHypermeshPayouts(enabled: boolean) {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshPayoutsQueryKey(tenantId),
+    enabled: gatewayOn && enabled,
+    queryFn: async () => {
+      const rows = await hypermeshFetchAllowMissing<PayoutDue[]>(
+        "/api/v1/hypermesh/payouts"
+      );
+      return { items: rows ?? [], endpointMissing: rows === null };
+    },
+  });
+}
+
 export function useCreateHypermeshLease() {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
@@ -73,6 +179,7 @@ export function useCreateHypermeshLease() {
       success_url: string;
       cancel_url: string;
       purpose?: "renter" | "ir" | "service";
+      price_id?: string;
     }) => {
       return hypermeshFetch<HypermeshLease>("/api/v1/hypermesh/leases", {
         method: "POST",
@@ -88,6 +195,40 @@ export function useCreateHypermeshLease() {
     },
     onError: (e: Error) => {
       toast.error(e.message || "Checkout failed");
+    },
+  });
+}
+
+export function useCreateSellPause() {
+  const qc = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: async (body: { device_id: string; until?: string }) => {
+      return hypermeshFetch<{ id: string; kind: string }>("/api/v1/hypermesh/jobs", {
+        method: "POST",
+        body: JSON.stringify({ kind: "sell_pause", ...body }),
+      });
+    },
+    onSuccess: () => {
+      toast.success("Sell pause requested");
+      void qc.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Sell pause failed");
+    },
+  });
+}
+
+export function useMintEnrollToken() {
+  return useMutation({
+    mutationFn: async (deviceId: string) => {
+      return hypermeshFetch<{ enroll_token: string; role?: string }>(
+        `/api/v1/hypermesh/devices/${deviceId}/enroll-token`,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Enroll token failed");
     },
   });
 }

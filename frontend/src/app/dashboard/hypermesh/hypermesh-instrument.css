@@ -160,3 +160,124 @@
   background: var(--hm-signal);
   color: #0e0f0c;
 }
+
+.hm-instrument .hm-banner {
+  border: 1px solid var(--hm-signal);
+  color: var(--hm-ink);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.hm-instrument .hm-shell-nav {
+  margin-bottom: 1.25rem;
+}
+
+.hm-instrument .hm-role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hm-instrument .hm-role-nav {
+  display: flex;
+  border: 1px solid var(--hm-line);
+}
+
+.hm-instrument .hm-role-nav a {
+  color: var(--hm-muted);
+  padding: 0.25rem 0.7rem;
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+.hm-instrument .hm-role-nav a.hm-role-on {
+  background: var(--hm-signal);
+  color: #0e0f0c;
+}
+
+.hm-instrument .hm-org-link {
+  color: var(--hm-ink);
+  font-size: 0.8rem;
+}
+
+.hm-instrument .hm-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+}
+
+.hm-instrument .hm-subnav a {
+  color: var(--hm-muted);
+}
+
+.hm-instrument .hm-subnav a.hm-sub-on {
+  color: var(--hm-signal);
+}
+
+.hm-instrument .hm-strip,
+.hm-instrument .hm-plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.hm-instrument .hm-strip li,
+.hm-instrument .hm-plain li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--hm-line);
+}
+
+.hm-instrument .hm-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .hm-instrument .hm-grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hm-instrument .hm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hm-instrument .hm-chip-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hm-instrument .hm-chip {
+  border: 1px solid var(--hm-line);
+  padding: 0.15rem 0.45rem;
+  font-size: 0.75rem;
+}
+
+.hm-instrument a.hm-btn-link,
+.hm-instrument .hm-btn-link {
+  display: inline-block;
+  border: 1px solid var(--hm-signal);
+  color: var(--hm-ink);
+  padding: 0.35rem 0.7rem;
+  text-decoration: none;
+}
+
+.hm-instrument a {
+  color: var(--hm-ink);
+}
+
+.hm-instrument h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}

@@ -1,0 +1,76 @@
+"use client";
+
+import {
+  ActiveTicket,
+  EarningsCard,
+  OwnerConsoleHint,
+  SellPauseToggle,
+  StatusChips,
+  UptimeHeartbeat,
+} from "@/app/dashboard/hypermesh/components/host-panels";
+import {
+  useCreateSellPause,
+  useHypermeshHosts,
+  useHypermeshLeases,
+  useHypermeshPayouts,
+} from "@/hooks/use-hypermesh";
+import { usePortalControls } from "@/hooks/use-portal-controls";
+
+export function HostHome() {
+  const { data: controls } = usePortalControls();
+  const canHost = Boolean(controls?.can_see_host_status);
+  const hosts = useHypermeshHosts(canHost);
+  const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
+  const payouts = useHypermeshPayouts(canHost);
+  const pause = useCreateSellPause();
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1>Host</h1>
+        <p className="hm-muted mt-1 text-sm">
+          Hypermesh / Hyperme.sh node posture and earnings. Certified or not.
+        </p>
+      </header>
+      <section className="hm-panel" aria-labelledby="hm-host-status">
+        <h2 id="hm-host-status">Status</h2>
+        {hosts.isLoading ? (
+          <p className="hm-muted text-sm">Loading hosts</p>
+        ) : (
+          <StatusChips hosts={hosts.data ?? []} />
+        )}
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-host-hb">
+        <h2 id="hm-host-hb">Heartbeat</h2>
+        <UptimeHeartbeat hosts={hosts.data ?? []} />
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-host-ticket">
+        <h2 id="hm-host-ticket">Active ticket</h2>
+        <ActiveTicket hosts={hosts.data ?? []} leases={leases.data ?? []} />
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-host-earn">
+        <h2 id="hm-host-earn">Earnings</h2>
+        <EarningsCard
+          payouts={payouts.data?.items ?? []}
+          payoutsMissing={Boolean(payouts.data?.endpointMissing)}
+          leases={leases.data ?? []}
+        />
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-host-owner">
+        <h2 id="hm-host-owner">Owner console</h2>
+        <OwnerConsoleHint />
+      </section>
+      {canHost && (
+        <section className="hm-panel" aria-labelledby="hm-host-pause">
+          <h2 id="hm-host-pause">Sell pause</h2>
+          <SellPauseToggle
+            hosts={hosts.data ?? []}
+            allowed={canHost}
+            pending={pause.isPending}
+            onPause={(deviceId) => pause.mutate({ device_id: deviceId })}
+          />
+        </section>
+      )}
+    </div>
+  );
+}
