@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
+import { certifiedLabel, sellLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
@@ -303,6 +303,14 @@ describe("HypermeshPortal", () => {
     expect(certifiedLabel("green")).toBe("certified");
     expect(certifiedLabel("suspended")).toBe("not");
     expect(certifiedLabel("never-run")).toBe("not");
+  });
+
+  it("maps Host sell_state to sell_pause / selling / paused", () => {
+    expect(sellLabel("selling")).toBe("selling");
+    expect(sellLabel("paused")).toBe("paused");
+    expect(sellLabel("draining")).toBe("sell_pause");
+    expect(sellLabel("off")).toBe("sell_pause");
+    expect(sellLabel("n/a")).toBe("sell_pause");
   });
 
   it("invites a member onto a group via existing user-service REST", async () => {

@@ -2,7 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { CheckoutSummary } from "@/app/dashboard/hypermesh/components/renter-panels";
+import {
+  CheckoutSummary,
+  UNCERTIFIED_LEASE_COPY,
+} from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
@@ -22,6 +25,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const createLease = useCreateHypermeshLease();
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const priceId = queryPrice?.trim() || catalogPriceId(entry ?? {});
+  const certified = Boolean(entry?.certified);
 
   return (
     <div className="space-y-6">
@@ -29,17 +33,18 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         <h1>Checkout</h1>
       </header>
       <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
-      {controls?.can_checkout && entry && (
+      {controls?.can_checkout && entry && certified && (
         <button
           type="button"
           className="hm-btn"
           disabled={createLease.isPending || !me?.id}
           onClick={() => {
+            if (!entry.certified || !me?.id) return;
             const origin = window.location.origin;
             const encoded = encodeURIComponent(catalogId);
             createLease.mutate({
               kind: "p2_loaded_model",
-              renter_user_id: me?.id as string,
+              renter_user_id: me.id,
               catalog_id: entry.id,
               ...(priceId ? { price_id: priceId } : {}),
               success_url: `${origin}/dashboard/hypermesh/renter/checkout/return`,
@@ -50,6 +55,9 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         >
           Start Checkout
         </button>
+      )}
+      {controls?.can_checkout && entry && !certified && (
+        <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>
       )}
       {!controls?.can_checkout && (
         <p className="hm-muted text-sm">Checkout needs a renter group grant.</p>

@@ -10,20 +10,26 @@ import type { CatalogEntry, HypermeshLease } from "@/hooks/use-hypermesh";
 const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
 
+export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
+
 export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   if (entries.length === 0) {
     return <p className="hm-muted text-sm">No public catalog rows.</p>;
   }
   return (
     <ul className="hm-strip">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
-            {entry.artifact_name}
-          </Link>
-          <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
-        </li>
-      ))}
+      {entries.map((entry) => {
+        const mark = entry.certified ? certifiedLabel("green") : "not";
+        return (
+          <li key={entry.id}>
+            <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
+              {entry.artifact_name}
+            </Link>
+            <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
+            <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -37,8 +43,7 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
   return (
     <div className="hm-grid hm-grid-2">
       {entries.map((entry) => {
-        const mark = entry.certified ? "certified" : "not";
-        const href = checkoutHref(entry);
+        const mark = entry.certified ? certifiedLabel("green") : "not";
         return (
           <article key={entry.id} id={entry.id} className="hm-panel">
             <h3>{entry.artifact_name}</h3>
@@ -51,11 +56,15 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
               <span className="hm-muted"> · </span>
               <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
             </p>
-            <p className="mt-3">
-              <Link href={href} className="hm-btn-link">
-                Checkout
-              </Link>
-            </p>
+            {entry.certified ? (
+              <p className="mt-3">
+                <Link href={checkoutHref(entry)} className="hm-btn-link">
+                  Checkout
+                </Link>
+              </p>
+            ) : (
+              <p className="hm-muted mt-3 text-sm">{UNCERTIFIED_LEASE_COPY}</p>
+            )}
           </article>
         );
       })}
@@ -72,7 +81,12 @@ export function checkoutHref(entry: CatalogEntry): string {
 export function ActiveLeasesTable({ leases }: { leases: HypermeshLease[] }) {
   const rows = leases.filter((lease) => ACTIVE.has(lease.status));
   if (rows.length === 0) {
-    return <p className="hm-muted text-sm">No active leases.</p>;
+    return (
+      <p className="hm-muted text-sm">
+        No active leases.{" "}
+        <Link href="/dashboard/hypermesh/renter/catalog">Start from the catalog.</Link>
+      </p>
+    );
   }
   return (
     <table>
@@ -247,7 +261,12 @@ export function CheckoutSummary({
 
 export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
   if (leases.length === 0) {
-    return <p className="hm-muted text-sm">No leases.</p>;
+    return (
+      <p className="hm-muted text-sm">
+        No leases.{" "}
+        <Link href="/dashboard/hypermesh/renter/catalog">Start from the catalog.</Link>
+      </p>
+    );
   }
   return (
     <table>
