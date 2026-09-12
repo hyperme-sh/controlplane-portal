@@ -249,9 +249,14 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh/renter";
     renderInShell(<RenterHome />);
     await waitFor(() => {
-      expect(screen.getByText(/No active leases\. Start from the catalog\./)).toBeInTheDocument();
+      expect(
+        screen.getByText((_, node) =>
+          node?.tagName === "P" &&
+          node.textContent === "No active leases. Start from the catalog."
+        )
+      ).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: /Start from the catalog\./i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Start from the catalog." })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/renter/catalog"
     );
