@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+
+import { certifiedLabel, CopyId, useBrand } from "@/app/dashboard/hypermesh/brand-axes";
+import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
+import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
+import type { CatalogEntry, HypermeshLease } from "@/hooks/use-hypermesh";
+
+const RENTER_FAIL = new Set(["failed", "refunded"]);
+const ACTIVE = new Set(["active", "starting", "paid"]);
+
+export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
+  if (entries.length === 0) {
+    return <p className="hm-muted text-sm">No public catalog rows.</p>;
+  }
+  return (
+    <ul className="hm-strip">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
+            {entry.artifact_name}
+          </Link>
+          <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
+  const { reader } = useBrand();
+  const human = reader === "human";
+  if (entries.length === 0) {
+    return <p className="hm-muted text-sm">No public catalog rows.</p>;
+  }
+  return (
+    <div className="hm-grid hm-grid-2">
+      {entries.map((entry) => {
+        const mark = entry.certified ? "certified" : "not";
+        const href = checkoutHref(entry);
+        return (
+          <article key={entry.id} id={entry.id} className="hm-panel">
+            <h3>{entry.artifact_name}</h3>
+            <p className="hm-muted text-sm">
+              {human ? "Certified" : "certified"}:{" "}
+              <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
+            </p>
+            <p>
+              <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
+              <span className="hm-muted"> · </span>
+              <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
+            </p>
+            <p className="mt-3">
+              <Link href={href} className="hm-btn-link">
+                Checkout
+              </Link>
+            </p>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export function checkoutHref(entry: CatalogEntry): string {
+  const priceId = catalogPriceId(entry);
+  const base = `/dashboard/hypermesh/renter/checkout/${encodeURIComponent(entry.id)}`;
+  return priceId ? `${base}?price_id=${encodeURIComponent(priceId)}` : base;
+}
+
+export function ActiveLeasesTable({ leases }: { leases: HypermeshLease[] }) {
+  const rows = leases.filter((lease) => ACTIVE.has(lease.status));
+  if (rows.length === 0) {
+    return <p className="hm-muted text-sm">No active leases.</p>;
+  }
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Lease</th>
+          <th>Catalog</th>
+          <th>Status</th>
+          <th>Customer price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((lease) => (
+          <tr key={lease.id}>
+            <td>
+              <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
+                Open
+              </Link>
+            </td>
+            <td className="hm-mono">{lease.catalog_id ?? lease.class_id}</td>
+            <td>{lease.status}</td>
+            <td>
+              <PriceLabel cents={lease.gross_cents} unit="total" />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function SpendSummary({ leases }: { leases: HypermeshLease[] }) {
+  const spent = leases.reduce((sum, lease) => {
+    if (lease.status === "offered" || lease.gross_cents == null) return sum;
+    return sum + lease.gross_cents;
+  }, 0);
+  const hasAny = leases.some((lease) => lease.gross_cents != null);
+  return (
+    <p>
+      Customer spend:{" "}
+      <PriceLabel cents={hasAny ? spent : null} unit="total" empty="No spend yet" />
+    </p>
+  );
+}
+
+export function KeysPreview({
+  keys,
+}: {
+  keys: { id: string; name?: string | null; key_prefix: string; purpose?: string | null }[];
+}) {
+  const shown = keys.slice(0, 3);
+  return (
+    <div>
+      {shown.length === 0 ? (
+        <p className="hm-muted text-sm">No keys yet.</p>
+      ) : (
+        <ul className="hm-plain">
+          {shown.map((key) => (
+            <li key={key.id}>
+              <span className="hm-mono">{key.key_prefix}</span>{" "}
+              <span className="hm-muted">{key.purpose ?? "renter"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2">
+        <Link href="/dashboard/hypermesh/renter/keys">Manage keys</Link>
+      </p>
+    </div>
+  );
+}
+
+export function RecentErrors({ leases }: { leases: HypermeshLease[] }) {
+  const rows = leases.filter((lease) => RENTER_FAIL.has(lease.status));
+  if (rows.length === 0) {
+    return <p className="hm-muted text-sm">No recent errors.</p>;
+  }
+  return (
+    <ul className="hm-plain">
+      {rows.map((lease) => (
+        <li key={lease.id}>
+          Checkout or lease did not complete ({lease.status}).{" "}
+          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open lease</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ReceiptCard({
+  lease,
+}: {
+  lease: HypermeshLease | null | undefined;
+}) {
+  if (!lease) {
+    return (
+      <p className="hm-muted text-sm">
+        No receipt yet. If you just paid, wait a moment or open leases.
+      </p>
+    );
+  }
+  return (
+    <div className="hm-panel">
+      <h2>Receipt</h2>
+      <p>
+        Lease <CopyId value={lease.id} label="lease id" />
+      </p>
+      <p>Status: {lease.status}</p>
+      <p>
+        Customer price: <PriceLabel cents={lease.gross_cents} unit="total" />
+      </p>
+      <p className="hm-mono text-sm">{lease.catalog_id ?? lease.class_id}</p>
+      {lease.status === "active" || lease.status === "paid" || lease.status === "starting" ? (
+        <p className="mt-3">
+          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
+            Open active lease
+          </Link>
+        </p>
+      ) : (
+        <p className="mt-3">
+          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open lease</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function CheckoutSummary({
+  entry,
+  canceled,
+  failed,
+}: {
+  entry: CatalogEntry | undefined;
+  canceled?: boolean;
+  failed?: boolean;
+}) {
+  return (
+    <div className="hm-panel">
+      <h2>Checkout</h2>
+      {canceled && (
+        <p className="hm-hold">Checkout canceled. No charge.</p>
+      )}
+      {failed && (
+        <p className="hm-fail">
+          Checkout did not complete. Try again or pick another model.
+        </p>
+      )}
+      {entry ? (
+        <>
+          <p>{entry.artifact_name}</p>
+          <p>
+            Certified:{" "}
+            <span className={entry.certified ? "hm-pass" : "hm-hold"}>
+              {entry.certified ? certifiedLabel("green") : "not"}
+            </span>
+          </p>
+          <p>
+            <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
+            <span className="hm-muted"> · </span>
+            <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
+          </p>
+          <p className="hm-muted mt-2 text-sm">
+            Fyber is merchant of record. Card charge opens Stripe Checkout.
+          </p>
+        </>
+      ) : (
+        <p className="hm-muted text-sm">Catalog entry is not on this plane.</p>
+      )}
+    </div>
+  );
+}
+
+export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
+  if (leases.length === 0) {
+    return <p className="hm-muted text-sm">No leases.</p>;
+  }
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Lease</th>
+          <th>Status</th>
+          <th>Catalog</th>
+          <th>Customer price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {leases.map((lease) => (
+          <tr key={lease.id}>
+            <td>
+              <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open</Link>
+            </td>
+            <td>{lease.status}</td>
+            <td className="hm-mono">{lease.catalog_id ?? "—"}</td>
+            <td>
+              <PriceLabel cents={lease.gross_cents} unit="total" />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

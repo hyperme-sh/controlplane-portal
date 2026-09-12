@@ -71,3 +71,16 @@ export async function hypermeshFetch<T>(
   });
   return readJson<T>(res, path);
 }
+
+/** Bind optional Hypermesh list routes that are not on every plane yet. */
+export async function hypermeshFetchAllowMissing<T>(
+  path: string,
+  init?: RequestInit
+): Promise<T | null> {
+  const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
+    ...init,
+    headers: mergeAuth(init),
+  });
+  if (res.status === 404) return null;
+  return readJson<T>(res, path);
+}

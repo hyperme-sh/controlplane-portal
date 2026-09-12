@@ -9,6 +9,7 @@ import {
   copyText,
   CopyId,
   useBrand,
+  useOptionalBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
@@ -45,6 +46,10 @@ function statusClass(state: string): string {
 }
 
 export function HypermeshPortal() {
+  const existing = useOptionalBrand();
+  if (existing) {
+    return <PortalBody showBrand={false} />;
+  }
   return (
     <BrandProvider>
       <PortalFrame>
@@ -63,7 +68,7 @@ function PortalFrame({ children }: { children: ReactNode }) {
   );
 }
 
-function PortalBody() {
+function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
   const { reader } = useBrand();
   const human = reader === "human";
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
@@ -218,7 +223,7 @@ function PortalBody() {
             ? "Invite people. Assign host, renter, or billing. Agents use API keys. Checkout needs a paid lease."
             : "Org and group on the existing membership tree. Agents get keys. Checkout needs a paid lease."}
         </p>
-        <BrandControls />
+        {showBrand ? <BrandControls /> : null}
       </header>
 
       {controlsLoading ? (

@@ -72,8 +72,12 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export function useOptionalBrand(): BrandValue | null {
+  return useContext(BrandContext);
+}
+
 export function useBrand(): BrandValue {
-  const value = useContext(BrandContext);
+  const value = useOptionalBrand();
   if (value === null) {
     throw new Error("useBrand must be used within BrandProvider");
   }
