@@ -136,12 +136,16 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.queryByRole("link", { name: /llama-3.1-8b-q4/i })
     ).not.toBeInTheDocument();
+    expect(screen.getByText("Not certified yet — unavailable for lease.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Checkout$/i })?.getAttribute("href")).not.toContain(
+      "llama-3.1-8b-q4"
+    );
     cleanup();
     nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
     renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);
     await waitFor(() => {
       expect(
-        screen.getByText(/Checkout is only for certified catalog entries/i)
+        screen.getByText("Not certified yet — unavailable for lease.")
       ).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
@@ -245,9 +249,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh/renter";
     renderInShell(<RenterHome />);
     await waitFor(() => {
-      expect(screen.getByText(/No active leases\./)).toBeInTheDocument();
+      expect(screen.getByText(/No active leases\. Start from the catalog\./)).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: /Browse catalog/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Start from the catalog\./i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/renter/catalog"
     );
@@ -255,9 +259,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh/renter/leases";
     renderInShell(<RenterLeasesPage />);
     await waitFor(() => {
-      expect(screen.getByText(/No leases\./)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Start from the catalog\./i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: /Browse catalog/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Start from the catalog\./i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/renter/catalog"
     );

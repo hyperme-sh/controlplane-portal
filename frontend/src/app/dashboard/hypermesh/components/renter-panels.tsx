@@ -10,6 +10,8 @@ import type { CatalogEntry, HypermeshLease } from "@/hooks/use-hypermesh";
 const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
 
+export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
+
 export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   if (entries.length === 0) {
     return <p className="hm-muted text-sm">No public catalog rows.</p>;
@@ -54,12 +56,14 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
               <span className="hm-muted"> · </span>
               <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
             </p>
-            {entry.certified && (
+            {entry.certified ? (
               <p className="mt-3">
                 <Link href={checkoutHref(entry)} className="hm-btn-link">
                   Checkout
                 </Link>
               </p>
+            ) : (
+              <p className="hm-muted mt-3 text-sm">{UNCERTIFIED_LEASE_COPY}</p>
             )}
           </article>
         );
@@ -77,7 +81,12 @@ export function checkoutHref(entry: CatalogEntry): string {
 export function ActiveLeasesTable({ leases }: { leases: HypermeshLease[] }) {
   const rows = leases.filter((lease) => ACTIVE.has(lease.status));
   if (rows.length === 0) {
-    return <EmptyLeasesNote copy="No active leases." />;
+    return (
+      <p className="hm-muted text-sm">
+        No active leases.{" "}
+        <Link href="/dashboard/hypermesh/renter/catalog">Start from the catalog.</Link>
+      </p>
+    );
   }
   return (
     <table>
@@ -250,18 +259,14 @@ export function CheckoutSummary({
   );
 }
 
-function EmptyLeasesNote({ copy }: { copy: string }) {
-  return (
-    <p className="hm-muted text-sm">
-      {copy}{" "}
-      <Link href="/dashboard/hypermesh/renter/catalog">Browse catalog</Link>
-    </p>
-  );
-}
-
 export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
   if (leases.length === 0) {
-    return <EmptyLeasesNote copy="No leases." />;
+    return (
+      <p className="hm-muted text-sm">
+        No leases.{" "}
+        <Link href="/dashboard/hypermesh/renter/catalog">Start from the catalog.</Link>
+      </p>
+    );
   }
   return (
     <table>

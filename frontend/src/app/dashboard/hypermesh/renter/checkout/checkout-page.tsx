@@ -2,7 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { CheckoutSummary } from "@/app/dashboard/hypermesh/components/renter-panels";
+import {
+  CheckoutSummary,
+  UNCERTIFIED_LEASE_COPY,
+} from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
@@ -54,9 +57,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         </button>
       )}
       {controls?.can_checkout && entry && !certified && (
-        <p className="hm-muted text-sm">
-          Checkout is only for certified catalog entries.
-        </p>
+        <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>
       )}
       {!controls?.can_checkout && (
         <p className="hm-muted text-sm">Checkout needs a renter group grant.</p>
