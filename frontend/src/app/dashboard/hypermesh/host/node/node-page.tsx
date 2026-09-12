@@ -5,7 +5,7 @@ import {
   StatusChips,
   UptimeHeartbeat,
 } from "@/app/dashboard/hypermesh/components/host-panels";
-import { certifiedLabel, CopyId } from "@/app/dashboard/hypermesh/brand-axes";
+import { certifiedLabel, CopyId, sellLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { useHypermeshHosts } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -28,7 +28,7 @@ export function HostNodePage() {
           <h2>{host.serial}</h2>
           <p>Class: {host.class_id}</p>
           <p>Path B: {certifiedLabel(host.path_b_state)}</p>
-          <p>Sell: {host.sell_state}</p>
+          <p>Sell: {sellLabel(host.sell_state)}</p>
           <p>
             Org <CopyId value={host.host_org_id} label="org id" />
           </p>

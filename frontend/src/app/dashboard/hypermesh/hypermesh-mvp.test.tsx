@@ -9,12 +9,14 @@ import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HostEarningsPage } from "@/app/dashboard/hypermesh/host/earnings/earnings-page";
 import { HostEnrollPage } from "@/app/dashboard/hypermesh/host/enroll/enroll-page";
 import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
+import { HostNodePage } from "@/app/dashboard/hypermesh/host/node/node-page";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { RenterCatalogPage } from "@/app/dashboard/hypermesh/renter/catalog/catalog-page";
 import { RenterCheckoutPage } from "@/app/dashboard/hypermesh/renter/checkout/checkout-page";
 import { RenterCheckoutReturnPage } from "@/app/dashboard/hypermesh/renter/checkout/return/return-page";
 import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page";
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
+import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
@@ -113,11 +115,36 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/8%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Path B soak/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\bHyperme\b/)).not.toBeInTheDocument();
-    const checkout = screen.getAllByRole("link", { name: /^Checkout$/i })[0];
+    const checkout = screen.getByRole("link", { name: /^Checkout$/i });
     expect(checkout).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4?price_id=price_catalog_llama"
+      "/dashboard/hypermesh/renter/checkout/certified-demo"
     );
+    expect(checkout.getAttribute("href")).not.toContain("llama-3.1-8b-q4");
+  });
+
+  it("refuses Checkout for uncertified catalog rows", async () => {
+    nav.pathname = "/dashboard/hypermesh/renter/catalog";
+    renderInShell(<RenterCatalogPage />);
+    await waitFor(() => {
+      expect(screen.getByText("Llama 3.1 8B Instruct Q4_K_M")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: /^Checkout$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/checkout/certified-demo"
+    );
+    expect(
+      screen.queryByRole("link", { name: /llama-3.1-8b-q4/i })
+    ).not.toBeInTheDocument();
+    cleanup();
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
+    renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Checkout is only for certified catalog entries/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
   });
 
   it("starts existing lease Checkout with catalog entry and price id", async () => {
@@ -142,17 +169,17 @@ describe("Hypermesh MVP shell and renter/host", () => {
         );
       })
     );
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
-    nav.search = new URLSearchParams("price_id=price_catalog_llama");
-    renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    nav.search = new URLSearchParams("price_id=price_catalog_certified");
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
     await waitFor(() => {
-      expect(posted?.catalog_id).toBe("llama-3.1-8b-q4");
+      expect(posted?.catalog_id).toBe("certified-demo");
     });
-    expect(posted?.price_id).toBe("price_catalog_llama");
+    expect(posted?.price_id).toBe("price_catalog_certified");
     expect(posted?.kind).toBe("p2_loaded_model");
     expect(posted?.purpose).toBe("renter");
     expect(String(posted?.success_url)).toContain(
@@ -202,9 +229,36 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Spend$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Keys$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Recent errors$/i })).toBeInTheDocument();
+    expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("not").length).toBeGreaterThan(0);
     expect(screen.queryByText(/12%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/classify/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/WG keys/i)).not.toBeInTheDocument();
+  });
+
+  it("adds a catalog CTA when lease tables are empty", async () => {
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/leases`, () => HttpResponse.json([]))
+    );
+    nav.pathname = "/dashboard/hypermesh/renter";
+    renderInShell(<RenterHome />);
+    await waitFor(() => {
+      expect(screen.getByText(/No active leases\./)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: /Browse catalog/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/catalog"
+    );
+    cleanup();
+    nav.pathname = "/dashboard/hypermesh/renter/leases";
+    renderInShell(<RenterLeasesPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/No leases\./)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: /Browse catalog/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/catalog"
+    );
   });
 
   it("opens a renter lease detail from the existing leases API", async () => {
@@ -230,6 +284,10 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("not")).toBeInTheDocument();
     expect(screen.getByText("enrolled")).toBeInTheDocument();
     expect(screen.getByText("online")).toBeInTheDocument();
+    expect(screen.getAllByText("sell_pause").length).toBeGreaterThan(0);
+    expect(screen.queryByText("n/a")).not.toBeInTheDocument();
+    expect(screen.queryByText("draining")).not.toBeInTheDocument();
+    expect(screen.queryByText("off")).not.toBeInTheDocument();
     expect(screen.queryByText(/soak/i)).not.toBeInTheDocument();
     expect(
       screen.getByText(/8% on Your Model and 12% on Full Model/i)
@@ -264,6 +322,20 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(posted?.kind).toBe("sell_pause");
     });
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
+  });
+
+  it("maps node Sell labels instead of raw sell_state", async () => {
+    nav.pathname = "/dashboard/hypermesh/host/node";
+    renderInShell(<HostNodePage />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Node$/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(/Sell: sell_pause/).length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText(/Sell: n\/a/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sell: draining/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sell: off/)).not.toBeInTheDocument();
   });
 
   it("mints an enroll token without exposing WireGuard keys", async () => {

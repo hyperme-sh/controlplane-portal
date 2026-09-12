@@ -16,14 +16,18 @@ export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   }
   return (
     <ul className="hm-strip">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
-            {entry.artifact_name}
-          </Link>
-          <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
-        </li>
-      ))}
+      {entries.map((entry) => {
+        const mark = entry.certified ? certifiedLabel("green") : "not";
+        return (
+          <li key={entry.id}>
+            <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
+              {entry.artifact_name}
+            </Link>
+            <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
+            <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -37,8 +41,7 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
   return (
     <div className="hm-grid hm-grid-2">
       {entries.map((entry) => {
-        const mark = entry.certified ? "certified" : "not";
-        const href = checkoutHref(entry);
+        const mark = entry.certified ? certifiedLabel("green") : "not";
         return (
           <article key={entry.id} id={entry.id} className="hm-panel">
             <h3>{entry.artifact_name}</h3>
@@ -51,11 +54,13 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
               <span className="hm-muted"> · </span>
               <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
             </p>
-            <p className="mt-3">
-              <Link href={href} className="hm-btn-link">
-                Checkout
-              </Link>
-            </p>
+            {entry.certified && (
+              <p className="mt-3">
+                <Link href={checkoutHref(entry)} className="hm-btn-link">
+                  Checkout
+                </Link>
+              </p>
+            )}
           </article>
         );
       })}
@@ -72,7 +77,7 @@ export function checkoutHref(entry: CatalogEntry): string {
 export function ActiveLeasesTable({ leases }: { leases: HypermeshLease[] }) {
   const rows = leases.filter((lease) => ACTIVE.has(lease.status));
   if (rows.length === 0) {
-    return <p className="hm-muted text-sm">No active leases.</p>;
+    return <EmptyLeasesNote copy="No active leases." />;
   }
   return (
     <table>
@@ -245,9 +250,18 @@ export function CheckoutSummary({
   );
 }
 
+function EmptyLeasesNote({ copy }: { copy: string }) {
+  return (
+    <p className="hm-muted text-sm">
+      {copy}{" "}
+      <Link href="/dashboard/hypermesh/renter/catalog">Browse catalog</Link>
+    </p>
+  );
+}
+
 export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
   if (leases.length === 0) {
-    return <p className="hm-muted text-sm">No leases.</p>;
+    return <EmptyLeasesNote copy="No leases." />;
   }
   return (
     <table>

@@ -167,3 +167,12 @@ export function CopyId({ value, label }: { value: string; label: string }) {
 export function certifiedLabel(state: string): "certified" | "not" {
   return state === "green" ? "certified" : "not";
 }
+
+export type SellLabel = "sell_pause" | "selling" | "paused";
+
+/** Map Host-reported sell_state to product chips. Never leak n/a, draining, or off. */
+export function sellLabel(state: string): SellLabel {
+  if (state === "selling") return "selling";
+  if (state === "paused") return "paused";
+  return "sell_pause";
+}
