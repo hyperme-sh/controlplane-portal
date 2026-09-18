@@ -21,9 +21,10 @@ export function isAdminSession(controls?: RoleSignals | null): boolean {
  * Empty groups stay renter. Host-only stays host.
  */
 export function holdsRenterNav(controls?: RoleSignals | null): boolean {
+  if (controls == null) return false;
   if (isAdminSession(controls)) return false;
-  const names = normalizedGroups(controls?.groups);
-  if (names.includes("renter") || Boolean(controls?.can_checkout)) return true;
+  const names = normalizedGroups(controls.groups);
+  if (names.includes("renter") || Boolean(controls.can_checkout)) return true;
   return !names.includes("host");
 }
 

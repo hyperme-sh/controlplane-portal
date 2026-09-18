@@ -480,6 +480,8 @@ describe("HypermeshPortal", () => {
     expect(canStartRenterCheckout(seededAdmin)).toBe(false);
     expect(canUseHostSell(seededAdmin)).toBe(false);
     expect(isAdminSession(dualPerson)).toBe(false);
+    expect(holdsRenterNav(undefined)).toBe(false);
+    expect(holdsRenterNav({ groups: [] })).toBe(true);
     expect(holdsRenterNav(dualPerson)).toBe(true);
     expect(holdsHostNav(dualPerson)).toBe(true);
     expect(canStartRenterCheckout(dualPerson)).toBe(true);
@@ -501,8 +503,9 @@ describe("HypermeshPortal", () => {
     nav.pathname = "/dashboard/hypermesh/renter";
     renderInShell(<RenterHome />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /^Catalog$/i })).toBeInTheDocument();
     });
+    expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Earnings$/i })).not.toBeInTheDocument();
@@ -579,8 +582,9 @@ describe("HypermeshPortal", () => {
     nav.pathname = "/dashboard/hypermesh/renter";
     renderInShell(<RenterHome />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     });
+    expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Catalog$/i })).toHaveAttribute(
@@ -597,19 +601,24 @@ describe("HypermeshPortal", () => {
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Checkout$/i })).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /^Checkout$/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+    });
     expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
     cleanup();
     nav.pathname = "/dashboard/hypermesh/host";
     renderInShell(<HostHome />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Earnings$/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
+    });
   });
 
   it("admin does not render checkout", async () => {

@@ -432,7 +432,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Customer price/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Customer price:/i)).toBeInTheDocument();
     expect(screen.getByText("$12")).toBeInTheDocument();
     expect(screen.queryByText(/Host net/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
