@@ -18,7 +18,9 @@ cp .env.example .env.local
 | `npm test` | Vitest (tenant switcher, pages, and hooks) |
 | `npm run test:e2e` | Playwright smoke (login render + unauthenticated redirect; no Docker) |
 
-Register `http://localhost:3000/api/auth/callback/keycloak` (or the path NextAuth uses) in Keycloak client **Valid redirect URIs** if sign-in fails.
+Register `http://localhost:3000/api/auth/callback/keycloak` (Auth.js Keycloak provider; catch-all `src/app/api/auth/[...nextauth]/route.ts`) in Keycloak client **Valid redirect URIs** if sign-in fails. Test-plane origin: `https://portal.test.hyperme.sh/api/auth/callback/keycloak` on the same `controlplane-frontend` client.
+
+Image: `frontend/Dockerfile` (port 8080, standalone). CI `.github/workflows/acr-frontend-test.yml` pushes `acrfybercg47.azurecr.io/panopticon-frontend:test` with build-args `NEXT_PUBLIC_GATEWAY_URL=https://api.test.hyperme.sh` and `NEXT_PUBLIC_KEYCLOAK_ISSUER=https://auth.test.hyperme.sh/realms/controlplane`.
 
 Gateway: `NEXT_PUBLIC_GATEWAY_URL` — same origin or CORS as configured in `docker-compose` (`GATEWAY_CORS_ORIGINS`).
 
