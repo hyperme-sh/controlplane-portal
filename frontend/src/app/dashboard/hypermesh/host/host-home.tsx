@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   ActiveTicket,
   EarningsCard,
@@ -57,6 +59,15 @@ export function HostHome() {
           payoutsMissing={Boolean(payouts.data?.endpointMissing)}
           leases={leases.data ?? []}
         />
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-host-path-b">
+        <h2 id="hm-host-path-b">Host certification</h2>
+        <p className="hm-muted mb-2 text-sm">
+          AGX bench runs for this host. Table only.
+        </p>
+        <p>
+          <Link href="/dashboard/hypermesh/performance">Open performance</Link>
+        </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-host-owner">
         <h2 id="hm-host-owner">Owner console</h2>

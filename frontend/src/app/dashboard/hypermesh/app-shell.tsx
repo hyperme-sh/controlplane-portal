@@ -59,6 +59,7 @@ const HOST_LINKS = [
   { href: "/dashboard/hypermesh/host/enroll", label: "Enroll" },
   { href: "/dashboard/hypermesh/host/earnings", label: "Earnings" },
   { href: "/dashboard/hypermesh/host/node", label: "Node" },
+  { href: "/dashboard/hypermesh/performance", label: "Performance" },
 ] as const;
 
 export function RoleNav() {

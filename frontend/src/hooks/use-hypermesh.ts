@@ -88,6 +88,29 @@ export type HardwareClass = {
   advertised_envelope?: string | null;
 };
 
+/** T1 Path B / AGX bench run. Bind only these fields — do not invent extras. */
+export type PathBRun = {
+  run_id: string;
+  device_id: string;
+  class_id: string;
+  suite_id: string | null;
+  status: string;
+  path_b_state: HostStatus["path_b_state"] | string;
+  created_at: string;
+  completed_at: string | null;
+  tokens_per_sec: number | null;
+  power_w: number | null;
+  thermal_c: number | null;
+};
+
+export type PathBDeviceRuns = {
+  device_id: string;
+  class_id: string;
+  path_b_state: HostStatus["path_b_state"] | string;
+  last_path_b_at: string | null;
+  runs: PathBRun[];
+};
+
 export type PayoutDue = {
   lease_id: string;
   host_org_id?: string;
@@ -120,6 +143,16 @@ export const hypermeshRenterHostsQueryKey = (
   tenantId: string | null,
   catalogId: string | null
 ) => ["hypermesh", "renter-hosts", tenantId, catalogId] as const;
+
+export const hypermeshPathBDeviceRunsQueryKey = (
+  tenantId: string | null,
+  deviceId: string | null
+) => ["hypermesh", "path-b", "devices", tenantId, deviceId] as const;
+
+export const hypermeshPathBRunQueryKey = (
+  tenantId: string | null,
+  runId: string | null
+) => ["hypermesh", "path-b", "runs", tenantId, runId] as const;
 
 export function useHypermeshHosts(enabled: boolean) {
   const { tenantId } = useTenant();
@@ -187,6 +220,35 @@ export function useHypermeshClasses() {
     enabled: gatewayOn,
     queryFn: () =>
       hypermeshFetch<HardwareClass[]>("/api/v1/hypermesh/classes"),
+  });
+}
+
+export function useHypermeshPathBDeviceRuns(
+  deviceId: string | null,
+  enabled: boolean
+) {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshPathBDeviceRunsQueryKey(tenantId, deviceId),
+    enabled: gatewayOn && enabled && Boolean(deviceId),
+    queryFn: () =>
+      hypermeshFetch<PathBDeviceRuns>(
+        `/api/v1/hypermesh/devices/${deviceId as string}/path-b/runs`
+      ),
+  });
+}
+
+export function useHypermeshPathBRun(runId: string | null, enabled: boolean) {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshPathBRunQueryKey(tenantId, runId),
+    enabled: gatewayOn && enabled && Boolean(runId),
+    queryFn: () =>
+      hypermeshFetch<PathBRun>(
+        `/api/v1/hypermesh/path-b/runs/${runId as string}`
+      ),
   });
 }
 

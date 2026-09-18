@@ -298,7 +298,7 @@ describe("HypermeshPortal", () => {
     );
   });
 
-  it("maps Path B states to certified / not for the human reader", () => {
+  it("maps host certification states to certified / not for the human reader", () => {
     expect(certifiedLabel("green")).toBe("certified");
     expect(certifiedLabel("suspended")).toBe("not");
     expect(certifiedLabel("never-run")).toBe("not");
@@ -335,6 +335,10 @@ describe("HypermeshPortal", () => {
       "/dashboard/hypermesh/host/enroll"
     );
     expect(screen.getByRole("link", { name: /^Earnings$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Performance$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/performance"
+    );
     expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /Hypermesh role/i })).not.toBeInTheDocument();
   });
@@ -356,6 +360,7 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Earnings$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Node$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Performance$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Pause selling/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Catalog$/i })).toHaveAttribute(
       "href",
@@ -375,6 +380,10 @@ describe("HypermeshPortal", () => {
       expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Performance$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/performance"
+    );
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Start Checkout/i })
@@ -416,6 +425,7 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Performance$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Invite member/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();

@@ -696,6 +696,31 @@ export const handlers = [
     `${KEYS_BASE}/api/v1/api-keys/:key_id`,
     () => new HttpResponse(null, { status: 204 })
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/devices/:id/path-b/runs`, ({ params }) => {
+    const id = String(params.id);
+    if (id === "a6400000-0640-4000-8000-000000000001") {
+      return HttpResponse.json({
+        device_id: id,
+        class_id: "agx-large",
+        path_b_state: "green",
+        last_path_b_at: "2020-01-02T00:00:00Z",
+        runs: [],
+      });
+    }
+    if (id === "a6400000-0640-4000-8000-000000000002") {
+      return HttpResponse.json({
+        device_id: id,
+        class_id: "agx-large",
+        path_b_state: "never-run",
+        last_path_b_at: null,
+        runs: [],
+      });
+    }
+    return HttpResponse.json({ detail: "Device not found" }, { status: 404 });
+  }),
+  http.get(`${GW_BASE}/api/v1/hypermesh/path-b/runs/:run_id`, () =>
+    HttpResponse.json({ detail: "Path B run not found" }, { status: 404 })
+  ),
   http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
     const view = new URL(request.url).searchParams.get("view");
     if (view === "portal") {

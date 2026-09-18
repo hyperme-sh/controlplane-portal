@@ -667,6 +667,12 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/bank/i)).not.toBeInTheDocument();
     expect(screen.getByText(/owner console on the box/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Host certification$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open performance/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/performance"
+    );
+    expect(screen.queryByText(/Path B/)).not.toBeInTheDocument();
   });
 
   it("posts sell_pause on the existing jobs channel", async () => {
