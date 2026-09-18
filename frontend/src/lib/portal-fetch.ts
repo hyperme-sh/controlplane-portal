@@ -2,6 +2,20 @@ import { buildGatewayHeaders } from "@/lib/gateway-headers";
 import { getGatewayAuthSnapshot, getGatewayBaseUrl } from "@/lib/gateway-openapi";
 import { getApiKeysServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
 
+export class PortalFetchError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "PortalFetchError";
+    this.status = status;
+  }
+}
+
+export function portalFetchStatus(error: unknown): number | undefined {
+  return error instanceof PortalFetchError ? error.status : undefined;
+}
+
 function mergeAuth(init?: RequestInit): Headers {
   const snap = getGatewayAuthSnapshot();
   const headers = new Headers(init?.headers);
@@ -33,7 +47,7 @@ async function readJson<T>(res: Response, label: string): Promise<T> {
     } catch {
       /* keep status text */
     }
-    throw new Error(detail);
+    throw new PortalFetchError(detail, res.status);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

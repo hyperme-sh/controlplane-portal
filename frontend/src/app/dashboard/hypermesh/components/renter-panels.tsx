@@ -2,15 +2,84 @@
 
 import Link from "next/link";
 
-import { certifiedLabel, CopyId, useBrand } from "@/app/dashboard/hypermesh/brand-axes";
+import {
+  certifiedLabel,
+  CopyId,
+  sellLabel,
+  useBrand,
+} from "@/app/dashboard/hypermesh/brand-axes";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
-import type { CatalogEntry, HypermeshLease } from "@/hooks/use-hypermesh";
+import {
+  EMPTY_RENTER_HOSTS_COPY,
+  type CatalogEntry,
+  type HypermeshLease,
+  type RenterHost,
+} from "@/hooks/use-hypermesh";
 
 const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
 
 export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
+
+export function HostChooser({
+  hosts,
+  selectedId,
+  onSelect,
+}: {
+  hosts: RenterHost[];
+  selectedId: string | null;
+  onSelect: (deviceId: string) => void;
+}) {
+  if (hosts.length === 0) {
+    return <p className="hm-muted text-sm">{EMPTY_RENTER_HOSTS_COPY}</p>;
+  }
+  return (
+    <fieldset className="hm-host-chooser">
+      <legend>Hosts</legend>
+      <table>
+        <thead>
+          <tr>
+            <th>Host</th>
+            <th>Class</th>
+            <th>Certified</th>
+            <th>Online</th>
+            <th>Sell</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hosts.map((host) => {
+            const mark = host.certified ? "certified" : "not";
+            const sell = sellLabel(host.sell_state);
+            return (
+              <tr key={host.device_id}>
+                <td>
+                  <input
+                    type="radio"
+                    name="hm-renter-host"
+                    value={host.device_id}
+                    checked={selectedId === host.device_id}
+                    aria-label={host.public_label}
+                    onChange={() => onSelect(host.device_id)}
+                  />{" "}
+                  <span>{host.public_label}</span>
+                </td>
+                <td>{host.class_id}</td>
+                <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
+                <td>{host.online ? "online" : "offline"}</td>
+                <td>
+                  <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
+                    {sell}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </fieldset>
+  );
+}
 
 export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   if (entries.length === 0) {

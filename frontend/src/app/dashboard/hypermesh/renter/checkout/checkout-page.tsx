@@ -1,16 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import {
   CheckoutSummary,
+  HostChooser,
   UNCERTIFIED_LEASE_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
+  HOST_LEASE_REJECT_COPY,
   useCreateHypermeshLease,
   useHypermeshCatalog,
+  useHypermeshRenterHosts,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -26,6 +30,13 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const priceId = queryPrice?.trim() || catalogPriceId(entry ?? {});
   const certified = Boolean(entry?.certified);
+  const hosts = useHypermeshRenterHosts(certified ? catalogId : null);
+  const rows = hosts.data ?? [];
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDeviceId(null);
+  }, [catalogId]);
 
   return (
     <div className="space-y-6">
@@ -34,27 +45,45 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
       </header>
       <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
       {controls?.can_checkout && entry && certified && (
-        <button
-          type="button"
-          className="hm-btn"
-          disabled={createLease.isPending || !me?.id}
-          onClick={() => {
-            if (!entry.certified || !me?.id) return;
-            const origin = window.location.origin;
-            const encoded = encodeURIComponent(catalogId);
-            createLease.mutate({
-              kind: "p2_loaded_model",
-              renter_user_id: me.id,
-              catalog_id: entry.id,
-              ...(priceId ? { price_id: priceId } : {}),
-              success_url: `${origin}/dashboard/hypermesh/renter/checkout/return`,
-              cancel_url: `${origin}/dashboard/hypermesh/renter/checkout/${encoded}?canceled=1`,
-              purpose: "renter",
-            });
-          }}
-        >
-          Start Checkout
-        </button>
+        <>
+          {hosts.isLoading ? (
+            <p className="hm-muted text-sm">Loading hosts</p>
+          ) : (
+            <HostChooser
+              hosts={rows}
+              selectedId={deviceId}
+              onSelect={setDeviceId}
+            />
+          )}
+          {rows.length > 0 && (
+            <button
+              type="button"
+              className="hm-btn"
+              disabled={createLease.isPending || !me?.id || !deviceId}
+              onClick={() => {
+                if (!entry.certified || !me?.id || !deviceId) return;
+                const origin = window.location.origin;
+                const encoded = encodeURIComponent(catalogId);
+                createLease.mutate({
+                  kind: "p2_loaded_model",
+                  renter_user_id: me.id,
+                  catalog_id: entry.id,
+                  device_id: deviceId,
+                  ...(priceId ? { price_id: priceId } : {}),
+                  success_url: `${origin}/dashboard/hypermesh/renter/checkout/return`,
+                  cancel_url: `${origin}/dashboard/hypermesh/renter/checkout/${encoded}?canceled=1`,
+                  purpose: "renter",
+                });
+              }}
+            >
+              Start Checkout
+            </button>
+          )}
+          {createLease.isError &&
+            createLease.error.message === HOST_LEASE_REJECT_COPY && (
+              <p className="hm-hold text-sm">{HOST_LEASE_REJECT_COPY}</p>
+            )}
+        </>
       )}
       {controls?.can_checkout && entry && !certified && (
         <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>

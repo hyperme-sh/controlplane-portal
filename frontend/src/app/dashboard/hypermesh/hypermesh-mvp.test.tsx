@@ -149,12 +149,41 @@ describe("Hypermesh MVP shell and renter/host", () => {
       ).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("No hosts available.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
-  it("starts existing lease Checkout with catalog entry and price id", async () => {
+  it("starts existing lease Checkout with catalog entry, chosen host, and price id", async () => {
     const user = userEvent.setup();
     let posted: Record<string, unknown> | undefined;
+    let hostCatalogId: string | null = null;
+    let portalDevices = 0;
     server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () => {
+        portalDevices += 1;
+        return HttpResponse.json([]);
+      }),
+      http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, ({ request }) => {
+        hostCatalogId = new URL(request.url).searchParams.get("catalog_id");
+        return HttpResponse.json([
+          {
+            device_id: "a6400000-0640-4000-8000-000000000001",
+            public_label: "agx-large a6400000",
+            class_id: "agx-large",
+            certified: true,
+            online: true,
+            sell_state: "selling",
+          },
+          {
+            device_id: "c1a55000-0c1a-4000-8000-000000000003",
+            public_label: "agx-large c1a55000",
+            class_id: "agx-large",
+            certified: true,
+            online: false,
+            sell_state: "n/a",
+          },
+        ]);
+      }),
       http.post(`${GW_BASE}/api/v1/hypermesh/leases`, async ({ request }) => {
         posted = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json(
@@ -164,6 +193,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
             status: "offered",
             catalog_id: posted.catalog_id,
             class_id: "agx-large",
+            device_id: posted.device_id,
             gross_cents: 1200,
             usage: { token_count: 0, loaded_hours: 0 },
             checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
@@ -177,18 +207,71 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.search = new URLSearchParams("price_id=price_catalog_certified");
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
+    expect(hostCatalogId).toBe("certified-demo");
+    expect(portalDevices).toBe(0);
+    expect(screen.getByText("agx-large c1a55000")).toBeInTheDocument();
+    expect(screen.getByText("selling")).toBeInTheDocument();
+    expect(screen.getByText("sell_pause")).toBeInTheDocument();
+    expect(screen.getByText("online")).toBeInTheDocument();
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(screen.queryByText("n/a")).not.toBeInTheDocument();
+    expect(screen.queryByText("FYBER-AGX-01")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("a6400000-0640-4000-8000-000000000001")
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeDisabled();
+    await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
     await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
     await waitFor(() => {
       expect(posted?.catalog_id).toBe("certified-demo");
     });
+    expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
+    expect(posted?.device_id).not.toBe("agx-large a6400000");
     expect(posted?.price_id).toBe("price_catalog_certified");
     expect(posted?.kind).toBe("p2_loaded_model");
     expect(posted?.purpose).toBe("renter");
     expect(String(posted?.success_url)).toContain(
       "/dashboard/hypermesh/renter/checkout/return"
     );
+  });
+
+  it("shows renter-safe copy when the chosen host cannot take the lease", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, () =>
+        HttpResponse.json(
+          { detail: "nothing certified to run this" },
+          { status: 422 }
+        )
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
+    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await waitFor(() => {
+      expect(screen.getByText("That host cannot take this lease.")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/nothing certified to run this/i)).not.toBeInTheDocument();
+  });
+
+  it("shows empty host copy and no Checkout button when none are listed", async () => {
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, () =>
+        HttpResponse.json([])
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    await waitFor(() => {
+      expect(screen.getByText("No hosts available.")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
   });
 
   it("shows renter-safe cancel copy and a receipt after return", async () => {

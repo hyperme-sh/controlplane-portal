@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   hypermeshFetch,
   hypermeshFetchAllowMissing,
+  portalFetchStatus,
 } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
@@ -46,6 +47,18 @@ export type HypermeshLease = {
   renter_user_id?: string;
   price_id?: string | null;
 };
+
+export type RenterHost = {
+  device_id: string;
+  public_label: string;
+  class_id: string;
+  certified: boolean;
+  online: boolean;
+  sell_state: string;
+};
+
+export const EMPTY_RENTER_HOSTS_COPY = "No hosts available.";
+export const HOST_LEASE_REJECT_COPY = "That host cannot take this lease.";
 
 export type CatalogEntry = {
   id: string;
@@ -97,6 +110,11 @@ export const hypermeshClassesQueryKey = (tenantId: string | null) =>
 export const hypermeshPayoutsQueryKey = (tenantId: string | null) =>
   ["hypermesh", "payouts", tenantId] as const;
 
+export const hypermeshRenterHostsQueryKey = (
+  tenantId: string | null,
+  catalogId: string | null
+) => ["hypermesh", "renter-hosts", tenantId, catalogId] as const;
+
 export function useHypermeshHosts(enabled: boolean) {
   const { tenantId } = useTenant();
   const gatewayOn = useGatewayQueryEnabled();
@@ -128,6 +146,20 @@ export function useHypermeshLease(leaseId: string | null) {
       hypermeshFetch<HypermeshLease>(
         `/api/v1/hypermesh/leases/${leaseId as string}`
       ),
+  });
+}
+
+export function useHypermeshRenterHosts(catalogId: string | null) {
+  const { tenantId } = useTenant();
+  const gatewayOn = useGatewayQueryEnabled();
+  const query = catalogId
+    ? `?catalog_id=${encodeURIComponent(catalogId)}`
+    : "";
+  return useQuery({
+    queryKey: hypermeshRenterHostsQueryKey(tenantId, catalogId),
+    enabled: gatewayOn && Boolean(catalogId),
+    queryFn: () =>
+      hypermeshFetch<RenterHost[]>(`/api/v1/hypermesh/renter/hosts${query}`),
   });
 }
 
@@ -176,15 +208,24 @@ export function useCreateHypermeshLease() {
       renter_user_id: string;
       catalog_id?: string;
       class_id?: string;
+      device_id?: string;
       success_url: string;
       cancel_url: string;
       purpose?: "renter" | "ir" | "service";
       price_id?: string;
     }) => {
-      return hypermeshFetch<HypermeshLease>("/api/v1/hypermesh/leases", {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
+      try {
+        return await hypermeshFetch<HypermeshLease>("/api/v1/hypermesh/leases", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+      } catch (error) {
+        const status = portalFetchStatus(error);
+        if (status === 422 || status === 409) {
+          throw new Error(HOST_LEASE_REJECT_COPY);
+        }
+        throw error;
+      }
     },
     onSuccess: (lease) => {
       toast.success("Checkout started");

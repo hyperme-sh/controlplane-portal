@@ -117,6 +117,26 @@
   color: var(--hm-fail);
 }
 
+.hm-instrument .hm-host-chooser {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.hm-instrument .hm-host-chooser legend {
+  color: var(--hm-signal);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.45rem;
+}
+
+.hm-instrument .hm-host-chooser input[type="radio"] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--hm-signal);
+}
+
 .hm-instrument input,
 .hm-instrument select {
   background: var(--hm-ground);
