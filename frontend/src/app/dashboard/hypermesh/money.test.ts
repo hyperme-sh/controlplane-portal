@@ -7,6 +7,10 @@ import {
   formatPerHourFromCents,
   formatUsdFromCents,
 } from "@/app/dashboard/hypermesh/money";
+import {
+  payoutAllocation,
+  payoutForLease,
+} from "@/app/dashboard/hypermesh/settlement";
 
 describe("hypermesh money", () => {
   it("formats API cents and never invents a price", () => {
@@ -26,5 +30,36 @@ describe("hypermesh money", () => {
     );
     expect(catalogPriceId({ stripe_price_id: "price_alt" })).toBe("price_alt");
     expect(catalogPriceId({})).toBeUndefined();
+  });
+
+  it("leaves USDC allocation off unless payout net fields are present", () => {
+    expect(payoutAllocation(undefined)).toBeNull();
+    expect(
+      payoutAllocation({
+        lease_id: "lease-1",
+        kind: "p2_loaded_model",
+        gross_cents: 1200,
+        net_cents: 1056,
+        net_usdc_atoms: 10_560_000,
+        status: "pending",
+      })
+    ).toEqual({
+      net_cents: 1056,
+      net_usdc_atoms: 10_560_000,
+      status: "pending",
+    });
+    expect(
+      payoutForLease(
+        [
+          {
+            lease_id: "other",
+            kind: "p2_loaded_model",
+            gross_cents: 100,
+            net_cents: 88,
+          },
+        ],
+        "lease-1"
+      )
+    ).toBeUndefined();
   });
 });

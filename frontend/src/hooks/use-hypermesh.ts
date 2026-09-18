@@ -98,6 +98,7 @@ export type PayoutDue = {
   take_bps?: number;
   stripe_cut_cents?: number;
   platform_take_cents?: number;
+  net_usdc_atoms?: number | null;
 };
 
 export const hypermeshHostsQueryKey = (tenantId: string | null) =>

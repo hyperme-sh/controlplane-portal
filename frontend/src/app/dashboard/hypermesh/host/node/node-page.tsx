@@ -7,17 +7,13 @@ import {
 } from "@/app/dashboard/hypermesh/components/host-panels";
 import { certifiedLabel, CopyId, sellLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { useHypermeshHosts } from "@/hooks/use-hypermesh";
-import {
-  canUseHostSell,
-  sessionRoleFromControls,
-} from "@/app/dashboard/hypermesh/role";
+import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 export function HostNodePage() {
   const { data: controls } = usePortalControls();
-  const role = sessionRoleFromControls(controls);
   const canHost =
-    canUseHostSell(role) && Boolean(controls?.can_see_host_status);
+    canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
   return (
     <div className="space-y-6">

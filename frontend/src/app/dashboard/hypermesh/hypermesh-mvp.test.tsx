@@ -17,7 +17,9 @@ import { RenterCheckoutReturnPage } from "@/app/dashboard/hypermesh/renter/check
 import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page";
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
 import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
+import { RenterReceiptsPage } from "@/app/dashboard/hypermesh/renter/receipts/receipts-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
+import { SETTLEMENT_COPY } from "@/app/dashboard/hypermesh/settlement";
 import { GatewayAuthSync } from "@/components/gateway-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
@@ -272,6 +274,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(String(posted?.success_url)).toContain(
       "/dashboard/hypermesh/renter/checkout/return"
     );
+    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /crypto/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: /settlement/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /USDC/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Start Checkout/i })).toHaveLength(1);
   });
 
   it("forwards the tenant-session Authorization header on lease checkout", async () => {
@@ -413,6 +420,22 @@ describe("Hypermesh MVP shell and renter/host", () => {
       "href",
       "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
     );
+    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
+    expect(screen.queryByText(/net_usdc_atoms/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
+  });
+
+  it("receipts bind lease gross_cents and show settlement copy without a invented USDC amount", async () => {
+    stubPortalControls(RENTER_SESSION);
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
+    renderInShell(<RenterReceiptsPage />);
+    await waitFor(() => {
+      expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Customer price/i)).toBeInTheDocument();
+    expect(screen.getByText("$12")).toBeInTheDocument();
+    expect(screen.queryByText(/Host net/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
   });
 
   it("mints renter|service keys only on the renter keys page", async () => {
@@ -508,6 +531,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.getByText(/8% on Your Model and 12% on Full Model/i)
     ).toBeInTheDocument();
+    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
     expect(screen.getByText(/^Pending net/i)).toBeInTheDocument();
     expect(screen.getByText(/^Settled net/i)).toBeInTheDocument();
     expect(screen.queryByText(/Connect/i)).not.toBeInTheDocument();
@@ -580,6 +604,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByText(/Payout list is not on this plane yet/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Pending net/i)).toBeInTheDocument();
+    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
   });
 });

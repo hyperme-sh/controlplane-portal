@@ -10,10 +10,7 @@ import {
   UNCERTIFIED_LEASE_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
-import {
-  canStartRenterCheckout,
-  sessionRoleFromControls,
-} from "@/app/dashboard/hypermesh/role";
+import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
@@ -38,8 +35,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const { data: controls } = usePortalControls();
   const { switching, switchError } = useTenantSession();
   const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
-  const role = sessionRoleFromControls(controls);
-  const allowCheckout = canStartRenterCheckout(role, controls?.can_checkout);
+  const allowCheckout = canStartRenterCheckout(controls);
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease();
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);

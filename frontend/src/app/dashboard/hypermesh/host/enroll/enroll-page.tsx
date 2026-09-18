@@ -4,16 +4,12 @@ import { useState } from "react";
 
 import { certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { useHypermeshHosts, useMintEnrollToken } from "@/hooks/use-hypermesh";
-import {
-  canUseHostSell,
-  sessionRoleFromControls,
-} from "@/app/dashboard/hypermesh/role";
+import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 export function HostEnrollPage() {
   const { data: controls } = usePortalControls();
-  const role = sessionRoleFromControls(controls);
-  const canEnroll = canUseHostSell(role);
+  const canEnroll = canUseHostSell(controls);
   const hosts = useHypermeshHosts(
     canEnroll && Boolean(controls?.can_see_host_status)
   );

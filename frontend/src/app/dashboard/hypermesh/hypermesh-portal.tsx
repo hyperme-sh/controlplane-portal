@@ -11,10 +11,7 @@ import {
   useBrand,
   useOptionalBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
-import {
-  canStartRenterCheckout,
-  sessionRoleFromControls,
-} from "@/app/dashboard/hypermesh/role";
+import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
   useApiKeysList,
@@ -76,11 +73,7 @@ function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
   const { reader } = useBrand();
   const human = reader === "human";
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
-  const sessionRole = sessionRoleFromControls(controls);
-  const allowCheckout = canStartRenterCheckout(
-    sessionRole,
-    controls?.can_checkout
-  );
+  const allowCheckout = canStartRenterCheckout(controls);
   const { data: me } = useAccountMe();
   const { data: usersData } = useUsersList(LIST);
   const { data: groupsData } = useGroupsList(LIST);

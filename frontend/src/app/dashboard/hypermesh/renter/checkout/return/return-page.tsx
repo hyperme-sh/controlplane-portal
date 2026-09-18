@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
-import { ReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { BoundReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -36,7 +36,7 @@ export function RenterCheckoutReturnPage() {
       {leases.isLoading ? (
         <p className="hm-muted text-sm">Loading receipt</p>
       ) : (
-        <ReceiptCard lease={lease} />
+        <BoundReceiptCard lease={lease} />
       )}
     </div>
   );

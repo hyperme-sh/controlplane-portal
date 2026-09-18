@@ -11,7 +11,14 @@ import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { RenterCheckoutPage } from "@/app/dashboard/hypermesh/renter/checkout/checkout-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
-import { sessionRoleFromControls } from "@/app/dashboard/hypermesh/role";
+import {
+  canStartRenterCheckout,
+  canUseHostSell,
+  holdsHostNav,
+  holdsRenterNav,
+  isAdminSession,
+  sessionRoleFromControls,
+} from "@/app/dashboard/hypermesh/role";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -456,6 +463,34 @@ describe("HypermeshPortal", () => {
     expect(sessionRoleFromControls({ groups: ["host"] })).not.toBe("leaser");
   });
 
+  it("keeps #89 admin-wins and shows both navs only for a non-admin dual grant", () => {
+    const seededAdmin = {
+      groups: ["host", "renter", "billing"],
+      can_checkout: true,
+      org_admin: true,
+    };
+    const dualPerson = {
+      groups: ["host", "renter"],
+      can_checkout: true,
+      org_admin: false,
+    };
+    expect(isAdminSession(seededAdmin)).toBe(true);
+    expect(holdsRenterNav(seededAdmin)).toBe(false);
+    expect(holdsHostNav(seededAdmin)).toBe(false);
+    expect(canStartRenterCheckout(seededAdmin)).toBe(false);
+    expect(canUseHostSell(seededAdmin)).toBe(false);
+    expect(isAdminSession(dualPerson)).toBe(false);
+    expect(holdsRenterNav(dualPerson)).toBe(true);
+    expect(holdsHostNav(dualPerson)).toBe(true);
+    expect(canStartRenterCheckout(dualPerson)).toBe(true);
+    expect(canUseHostSell(dualPerson)).toBe(true);
+    expect(canStartRenterCheckout({ groups: ["host"], can_checkout: false })).toBe(
+      false
+    );
+    expect(canUseHostSell({ groups: ["renter"], can_checkout: true })).toBe(false);
+    expect(sessionRoleFromControls(dualPerson)).not.toBe("leaser");
+  });
+
   it("renter shell does not render the Host role link or host sell nav", async () => {
     stubPortalControls({
       groups: ["renter"],
@@ -533,6 +568,50 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
+  it("non-admin with renter and host grants sees both navs and Start Checkout", async () => {
+    stubPortalControls({
+      groups: ["renter", "host"],
+      can_checkout: true,
+      can_see_leases: true,
+      can_see_host_status: true,
+      can_mint_keys: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/renter";
+    renderInShell(<RenterHome />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Catalog$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/catalog"
+    );
+    expect(screen.getByRole("link", { name: /^Earnings$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/host/earnings"
+    );
+    expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/coupon/i)).not.toBeInTheDocument();
+    cleanup();
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Checkout$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
+    cleanup();
+    nav.pathname = "/dashboard/hypermesh/host";
+    renderInShell(<HostHome />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
+  });
+
   it("admin does not render checkout", async () => {
     stubPortalControls({
       org_admin: true,
@@ -557,7 +636,11 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("heading", { name: /^Checkout$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Earnings$/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/coupon/i)).not.toBeInTheDocument();
     cleanup();

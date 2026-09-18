@@ -11,11 +11,19 @@ import {
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import {
+  SETTLEMENT_COPY,
+  payoutAllocation,
+  payoutForLease,
+} from "@/app/dashboard/hypermesh/settlement";
+import {
   EMPTY_RENTER_HOSTS_COPY,
+  useHypermeshPayouts,
   type CatalogEntry,
   type HypermeshLease,
+  type PayoutDue,
   type RenterHost,
 } from "@/hooks/use-hypermesh";
+import { useBillingRecord } from "@/hooks/use-payments";
 
 const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
@@ -247,8 +255,19 @@ export function RecentErrors({ leases }: { leases: HypermeshLease[] }) {
 
 export function ReceiptCard({
   lease,
+  payout,
+  billing,
 }: {
   lease: HypermeshLease | null | undefined;
+  payout?: PayoutDue | null;
+  billing?: {
+    id: string;
+    status: string;
+    amount?: number | null;
+    currency: string;
+    payment_type: string;
+    stripe_session_id?: string | null;
+  } | null;
 }) {
   if (!lease) {
     return (
@@ -257,6 +276,7 @@ export function ReceiptCard({
       </p>
     );
   }
+  const allocation = payoutAllocation(payout);
   return (
     <div className="hm-panel">
       <h2>Receipt</h2>
@@ -268,7 +288,30 @@ export function ReceiptCard({
         Customer price: <PriceLabel cents={lease.gross_cents} unit="total" />
       </p>
       <p className="hm-mono text-sm">{lease.catalog_id ?? lease.class_id}</p>
-      {lease.status === "active" || lease.status === "paid" || lease.status === "starting" ? (
+      {lease.billing_record_id && (
+        <p>
+          Billing record <CopyId value={lease.billing_record_id} label="billing record id" />
+        </p>
+      )}
+      {lease.stripe_session_id && (
+        <p className="hm-mono text-sm">Stripe session: {lease.stripe_session_id}</p>
+      )}
+      {billing && (
+        <p className="hm-muted text-sm">
+          Payment-service {billing.payment_type} {billing.status}
+          {billing.amount != null ? ` ${billing.amount} ${billing.currency}` : ""}.
+        </p>
+      )}
+      <p className="hm-muted mt-2 text-sm">{SETTLEMENT_COPY}</p>
+      {allocation && allocation.net_cents != null && (
+        <p>
+          Host net: <PriceLabel cents={allocation.net_cents} unit="total" />
+          {allocation.status ? ` (${allocation.status})` : ""}
+        </p>
+      )}
+      {lease.status === "active" ||
+      lease.status === "paid" ||
+      lease.status === "starting" ? (
         <p className="mt-3">
           <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
             Open active lease
@@ -280,6 +323,22 @@ export function ReceiptCard({
         </p>
       )}
     </div>
+  );
+}
+
+export function BoundReceiptCard({
+  lease,
+}: {
+  lease: HypermeshLease | null | undefined;
+}) {
+  const payouts = useHypermeshPayouts(Boolean(lease));
+  const billing = useBillingRecord(lease?.billing_record_id ?? null);
+  return (
+    <ReceiptCard
+      lease={lease}
+      payout={payoutForLease(payouts.data?.items, lease?.id)}
+      billing={billing.data}
+    />
   );
 }
 
