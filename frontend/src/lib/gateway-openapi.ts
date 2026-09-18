@@ -11,11 +11,14 @@ import {
   getUserServiceBaseUrl,
 } from "@/lib/service-urls";
 
+export type GatewayTokenKind = "none" | "oidc" | "tenant_session" | "api_key";
+
 export type GatewayAuthSnapshot = {
   mode: GatewayAuthMode;
   accessToken: string | null;
   apiKey: string | null;
   tenantId: string | null;
+  tokenKind: GatewayTokenKind;
 };
 
 let snapshot: GatewayAuthSnapshot = {
@@ -23,6 +26,7 @@ let snapshot: GatewayAuthSnapshot = {
   accessToken: null,
   apiKey: null,
   tenantId: null,
+  tokenKind: "none",
 };
 
 export function setGatewayAuthSnapshot(next: GatewayAuthSnapshot): void {
