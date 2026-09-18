@@ -113,6 +113,10 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.getByText(/Signed in with Panopticon Keycloak/i)).toBeInTheDocument();
     expect(screen.getByText("renter@test.hyperme.sh")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Bind wallet/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: /Also add host organization membership/i })
+    ).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: /org admin/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
@@ -192,6 +196,7 @@ describe("Hypermesh get-started enrollment", () => {
     stubEthereum();
     let grantedAfterBindFailure = false;
     let grantTenantHeader: string | null = "unset";
+    let grantBodyAfterBindFailure: Record<string, unknown> | undefined;
     server.use(
       http.post(`${GW_BASE}/auth/siwe/bind`, () =>
         HttpResponse.json({ detail: "signature does not recover" }, { status: 400 })
@@ -199,6 +204,7 @@ describe("Hypermesh get-started enrollment", () => {
       http.post(`${GW_BASE}/auth/enrollment/grant`, async ({ request }) => {
         grantedAfterBindFailure = true;
         grantTenantHeader = request.headers.get("x-tenant-id");
+        grantBodyAfterBindFailure = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           granted: ["renter"],
           refused: [],
@@ -235,6 +241,10 @@ describe("Hypermesh get-started enrollment", () => {
     });
     expect(grantedAfterBindFailure).toBe(true);
     expect(grantTenantHeader).toBeNull();
+    expect(grantBodyAfterBindFailure).toEqual({
+      tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
+    });
+    expect(grantBodyAfterBindFailure).not.toHaveProperty("held_roles");
     expect(screen.getByText("signature does not recover")).toBeInTheDocument();
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
   });
@@ -301,15 +311,65 @@ describe("Hypermesh get-started enrollment", () => {
     expect(grantTenantHeader).toBeNull();
     expect(grantBody).toEqual({
       tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
-      held_roles: ["renter"],
     });
-    expect(grantBody?.held_roles).toEqual(["renter"]);
+    expect(grantBody).not.toHaveProperty("held_roles");
     expect(postedUsers).toBe(false);
     expect(postedTenants).toBe(false);
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
     expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBe(
       HYPERMESH_MARKETPLACE_TENANT_ID
     );
+  });
+
+  it("sends renter and host when the host control is checked", async () => {
+    const user = userEvent.setup();
+    let grantBody: Record<string, unknown> | undefined;
+    server.use(
+      http.post(`${GW_BASE}/auth/enrollment/grant`, async ({ request }) => {
+        grantBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          granted: ["host", "renter"],
+          refused: [],
+          wallet_address: null,
+          device_enrolled: false,
+          renter: {
+            tenant_membership: true,
+            group: "renter",
+            api_key_prefix: "enroll",
+            can_checkout: true,
+            can_see_leases: true,
+            can_mint_keys: true,
+          },
+          host: {
+            organization_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008",
+            group: "host",
+            device_enrolled: false,
+          },
+          org_admin: null,
+        });
+      })
+    );
+    stubPortalControls({
+      groups: ["renter"],
+      can_checkout: true,
+      can_see_leases: true,
+    });
+    renderEnroll();
+    await user.click(
+      screen.getByRole("checkbox", { name: /Also add host organization membership/i })
+    );
+    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
+    });
+    expect(grantBody).toEqual({
+      tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
+      held_roles: ["renter", "host"],
+    });
+    expect((grantBody?.held_roles as string[] | undefined)?.includes("org_admin")).toBe(
+      false
+    );
+    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
   });
 
   it("shows the grant server error without inventing a users or tenants POST", async () => {

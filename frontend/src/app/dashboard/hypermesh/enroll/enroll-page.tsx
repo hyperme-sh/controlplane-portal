@@ -49,6 +49,7 @@ export function HypermeshEnrollPage() {
   const [binding, setBinding] = useState(false);
   const [grantError, setGrantError] = useState<string | null>(null);
   const [granting, setGranting] = useState(false);
+  const [addHost, setAddHost] = useState(false);
 
   const signedIn = mode === "oidc" && status === "authenticated";
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
@@ -102,7 +103,7 @@ export function HypermeshEnrollPage() {
         await grantEnrollment(
           oidcToken,
           HYPERMESH_MARKETPLACE_TENANT_ID,
-          ["renter"]
+          addHost ? ["renter", "host"] : undefined
         );
         void queryClient.invalidateQueries({
           queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
@@ -185,8 +186,17 @@ export function HypermeshEnrollPage() {
         <p className="hm-muted mb-2 text-sm">
           Existing tenant. Do not POST /api/v1/tenants/. Grant writes
           membership, then switch uses the OIDC access token on POST
-          /auth/switch-tenant with that tenant_id.
+          /auth/switch-tenant with that tenant_id. Omitting held_roles grants
+          renter.
         </p>
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={addHost}
+            onChange={(e) => setAddHost(e.target.checked)}
+          />
+          Also add host organization membership
+        </label>
         <button
           type="button"
           className="hm-btn"

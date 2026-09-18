@@ -94,9 +94,10 @@ export function bindSiweWallet(
 
 /**
  * POST /auth/enrollment/grant. Same OIDC bearer.
- * tenant_id and held_roles are optional on the route. Omit held_roles or send
- * ["renter"] only. Never send org_admin. Do not send X-Tenant-ID: a mismatch
- * with tenant_id 403s, and the route defaults the marketplace tenant.
+ * tenant_id and held_roles are optional on the route. Omit held_roles to
+ * grant renter. Send ["renter","host"] only when the person adds host.
+ * Never send org_admin. Do not send X-Tenant-ID: a mismatch with tenant_id
+ * 403s, and the route defaults the marketplace tenant.
  */
 export function grantEnrollment(
   oidcAccessToken: string,
