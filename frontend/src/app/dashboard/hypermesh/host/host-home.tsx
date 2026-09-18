@@ -14,11 +14,17 @@ import {
   useHypermeshLeases,
   useHypermeshPayouts,
 } from "@/hooks/use-hypermesh";
+import {
+  canUseHostSell,
+  sessionRoleFromControls,
+} from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 export function HostHome() {
   const { data: controls } = usePortalControls();
-  const canHost = Boolean(controls?.can_see_host_status);
+  const role = sessionRoleFromControls(controls);
+  const canHost =
+    canUseHostSell(role) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
   const payouts = useHypermeshPayouts(canHost);

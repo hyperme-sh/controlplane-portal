@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   BrandControls,
@@ -10,10 +10,8 @@ import {
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import {
-  defaultRoleFromInvite,
-  readLastRole,
-  roleFromPath,
-  writeLastRole,
+  canUseHostSell,
+  sessionRoleFromControls,
   type PortalRole,
 } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -63,54 +61,44 @@ const HOST_LINKS = [
   { href: "/dashboard/hypermesh/host/node", label: "Node" },
 ] as const;
 
+function sessionLabel(role: PortalRole): string {
+  if (role === "host") return "Host";
+  if (role === "admin") return "Admin";
+  return "Renter";
+}
+
 export function RoleNav() {
   const pathname = usePathname() ?? "/dashboard/hypermesh";
   const { data: controls } = usePortalControls();
-  const pathRole = roleFromPath(pathname);
-  const [stored, setStored] = useState<PortalRole | null>(null);
-  useEffect(() => {
-    setStored(readLastRole());
-  }, []);
-  const fallback = defaultRoleFromInvite(controls?.groups, stored);
-  const role: PortalRole = pathRole ?? fallback;
+  const role = sessionRoleFromControls(controls);
 
-  useEffect(() => {
-    if (pathRole) writeLastRole(pathRole);
-  }, [pathRole]);
-
-  const sub = useMemo(
-    () => (role === "host" ? HOST_LINKS : RENTER_LINKS),
-    [role]
-  );
+  const sub = useMemo(() => {
+    if (role === "host") return HOST_LINKS;
+    if (role === "renter") return RENTER_LINKS;
+    return [];
+  }, [role]);
 
   return (
     <div className="hm-shell-nav">
       <div className="hm-role-row">
         <p className="hm-signal text-xs uppercase tracking-widest">Hypermesh</p>
-        <nav className="hm-role-nav" aria-label="Hypermesh role">
-          <RoleLink
-            href="/dashboard/hypermesh/renter"
-            label="Renter"
-            active={role === "renter"}
-            onPick={() => writeLastRole("renter")}
-          />
-          <RoleLink
-            href="/dashboard/hypermesh/host"
-            label="Host"
-            active={role === "host"}
-            onPick={() => writeLastRole("host")}
-          />
-        </nav>
+        <p className="hm-role-nav" aria-label="Hypermesh session">
+          <span className="hm-role-on">{sessionLabel(role)}</span>
+        </p>
         <Link href="/dashboard/hypermesh" className="hm-org-link">
           Org and groups
         </Link>
         <BrandControls />
       </div>
-      {pathname !== "/dashboard/hypermesh" && (
-        <nav className="hm-subnav" aria-label={role === "host" ? "Host" : "Renter"}>
+      {pathname !== "/dashboard/hypermesh" && sub.length > 0 && (
+        <nav className="hm-subnav" aria-label={sessionLabel(role)}>
           {sub.map((item) => {
+            const homeHref =
+              role === "host"
+                ? "/dashboard/hypermesh/host"
+                : "/dashboard/hypermesh/renter";
             const active =
-              item.href === `/dashboard/hypermesh/${role}`
+              item.href === homeHref
                 ? pathname === item.href
                 : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -125,44 +113,28 @@ export function RoleNav() {
           })}
         </nav>
       )}
-      {pathname === "/dashboard/hypermesh" && <LandingStrip role={fallback} />}
+      {pathname === "/dashboard/hypermesh" && role !== "admin" && (
+        <LandingStrip role={role} />
+      )}
     </div>
   );
 }
 
-function RoleLink({
-  href,
-  label,
-  active,
-  onPick,
-}: {
-  href: string;
-  label: string;
-  active: boolean;
-  onPick: () => void;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={active ? "hm-role-on" : undefined}
-      onClick={onPick}
-    >
-      {label}
-    </Link>
-  );
-}
-
 function LandingStrip({ role }: { role: PortalRole }) {
-  const href =
-    role === "host"
-      ? "/dashboard/hypermesh/host"
-      : "/dashboard/hypermesh/renter";
+  if (canUseHostSell(role)) {
+    return (
+      <p className="hm-muted mt-2 text-sm">
+        Optional landing — not a second sign-up. Open{" "}
+        <Link href="/dashboard/hypermesh/host">host home</Link> or stay on org
+        and groups.
+      </p>
+    );
+  }
   return (
     <p className="hm-muted mt-2 text-sm">
       Optional landing — not a second sign-up. Open{" "}
-      <Link href={href}>{role === "host" ? "host" : "renter"} home</Link>{" "}
-      or stay on org and groups.
+      <Link href="/dashboard/hypermesh/renter">renter home</Link> or stay on org
+      and groups.
     </p>
   );
 }

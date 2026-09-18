@@ -23,6 +23,41 @@ import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
 const GW_BASE = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://127.0.0.1:8000";
+const USER_BASE =
+  process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
+
+function stubPortalControls(overrides: Record<string, unknown>) {
+  server.use(
+    http.get(`${USER_BASE}/api/v1/me/portal-controls`, () =>
+      HttpResponse.json({
+        org_admin: false,
+        groups: [],
+        can_invite_members: false,
+        can_assign_group: false,
+        can_mint_keys: false,
+        can_checkout: false,
+        can_see_host_status: false,
+        can_see_leases: false,
+        can_use_ir_door: false,
+        can_export_ir_receipts: false,
+        ...overrides,
+      })
+    )
+  );
+}
+
+const HOST_SESSION = {
+  groups: ["host"],
+  can_see_host_status: true,
+  can_see_leases: true,
+};
+
+const RENTER_SESSION = {
+  groups: ["renter"],
+  can_checkout: true,
+  can_see_leases: true,
+  can_mint_keys: true,
+};
 
 const nav = {
   pathname: "/dashboard/hypermesh/renter",
@@ -69,7 +104,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.search = new URLSearchParams();
   });
 
-  it("keeps RoleNav under /dashboard/hypermesh and shows the test plane banner", async () => {
+  it("keeps the Hypermesh shell under /dashboard/hypermesh and shows the test plane banner", async () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
     await waitFor(() => {
@@ -80,21 +115,14 @@ describe("Hypermesh MVP shell and renter/host", () => {
         "Test plane — card charges use test keys until live lease is enabled."
       )
     ).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /Hypermesh role/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Renter$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/renter"
-    );
-    expect(screen.getByRole("link", { name: /^Host$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/host"
-    );
+    expect(
+      screen.queryByRole("navigation", { name: /Hypermesh role/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Org and groups/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh"
-    );
-    expect(screen.queryByRole("link", { name: /^Renter$/i })?.getAttribute("href")).not.toBe(
-      "/renter"
     );
     expect(document.querySelector(".hm-instrument")).toHaveAttribute("data-reader", "human");
   });
@@ -124,6 +152,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("refuses Checkout for uncertified catalog rows", async () => {
+    stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/catalog";
     renderInShell(<RenterCatalogPage />);
     await waitFor(() => {
@@ -155,6 +184,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
 
   it("starts existing lease Checkout with catalog entry, chosen host, and price id", async () => {
     const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
     let posted: Record<string, unknown> | undefined;
     let hostCatalogId: string | null = null;
     let portalDevices = 0;
@@ -239,6 +269,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
 
   it("shows renter-safe copy when the chosen host cannot take the lease", async () => {
     const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
     server.use(
       http.post(`${GW_BASE}/api/v1/hypermesh/leases`, () =>
         HttpResponse.json(
@@ -261,6 +292,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("shows empty host copy and no Checkout button when none are listed", async () => {
+    stubPortalControls(RENTER_SESSION);
     server.use(
       http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, () =>
         HttpResponse.json([])
@@ -275,6 +307,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("shows renter-safe cancel copy and a receipt after return", async () => {
+    stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
     nav.search = new URLSearchParams("canceled=1");
     renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);
@@ -367,6 +400,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("shows host chips certified|not, net earnings explainer, and no bank CTA", async () => {
+    stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host";
     renderInShell(<HostHome />);
     await waitFor(() => {
@@ -397,6 +431,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   it("posts sell_pause on the existing jobs channel", async () => {
     const user = userEvent.setup();
     let posted: Record<string, unknown> | undefined;
+    stubPortalControls(HOST_SESSION);
     server.use(
       http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async ({ request }) => {
         posted = (await request.json()) as Record<string, unknown>;
@@ -419,6 +454,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("maps node Sell labels instead of raw sell_state", async () => {
+    stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/node";
     renderInShell(<HostNodePage />);
     await waitFor(() => {
@@ -434,6 +470,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
 
   it("mints an enroll token without exposing WireGuard keys", async () => {
     const user = userEvent.setup();
+    stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
     await waitFor(() => {
@@ -448,6 +485,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("keeps earnings visibility when the payouts endpoint is missing", async () => {
+    stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/earnings";
     renderInShell(<HostEarningsPage />);
     await waitFor(() => {
