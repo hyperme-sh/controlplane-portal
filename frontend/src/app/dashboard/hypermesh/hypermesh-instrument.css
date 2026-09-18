@@ -212,9 +212,16 @@
   font-size: 0.8rem;
 }
 
-.hm-instrument .hm-role-nav a.hm-role-on {
+.hm-instrument .hm-role-nav a.hm-role-on,
+.hm-instrument .hm-role-nav span.hm-role-on {
   background: var(--hm-signal);
   color: #0e0f0c;
+}
+
+.hm-instrument .hm-role-nav span.hm-role-on {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
 }
 
 .hm-instrument .hm-org-link {

@@ -9,6 +9,10 @@ import {
   UNCERTIFIED_LEASE_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
+import {
+  canStartRenterCheckout,
+  sessionRoleFromControls,
+} from "@/app/dashboard/hypermesh/role";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
   HOST_LEASE_REJECT_COPY,
@@ -25,12 +29,14 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const queryPrice = params.get("price_id");
   const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
+  const role = sessionRoleFromControls(controls);
+  const allowCheckout = canStartRenterCheckout(role, controls?.can_checkout);
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease();
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const priceId = queryPrice?.trim() || catalogPriceId(entry ?? {});
   const certified = Boolean(entry?.certified);
-  const hosts = useHypermeshRenterHosts(certified ? catalogId : null);
+  const hosts = useHypermeshRenterHosts(allowCheckout && certified ? catalogId : null);
   const rows = hosts.data ?? [];
   const [deviceId, setDeviceId] = useState<string | null>(null);
 
@@ -43,8 +49,10 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
       <header>
         <h1>Checkout</h1>
       </header>
-      <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
-      {controls?.can_checkout && entry && certified && (
+      {allowCheckout && (
+        <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
+      )}
+      {allowCheckout && entry && certified && (
         <>
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
@@ -85,10 +93,10 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
             )}
         </>
       )}
-      {controls?.can_checkout && entry && !certified && (
+      {allowCheckout && entry && !certified && (
         <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>
       )}
-      {!controls?.can_checkout && (
+      {!allowCheckout && (
         <p className="hm-muted text-sm">Checkout needs a renter group grant.</p>
       )}
     </div>
