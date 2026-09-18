@@ -7,7 +7,6 @@ import {
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
-import { SETTLEMENT_COPY } from "@/app/dashboard/hypermesh/settlement";
 import type { HostStatus, HypermeshLease, PayoutDue } from "@/hooks/use-hypermesh";
 
 const TAKE_COPY =
@@ -96,7 +95,6 @@ export function EarningsCard({
   return (
     <div>
       <p className="hm-muted mb-2 text-sm">{TAKE_COPY}</p>
-      <p className="hm-muted mb-2 text-sm">{SETTLEMENT_COPY}</p>
       {payoutsMissing && (
         <p className="hm-muted mb-2 text-xs">
           Payout list is not on this plane yet. {leases.length} lease

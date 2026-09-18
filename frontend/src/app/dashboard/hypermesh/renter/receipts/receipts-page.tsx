@@ -1,6 +1,6 @@
 "use client";
 
-import { BoundReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { ReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -15,8 +15,7 @@ export function RenterReceiptsPage() {
       <header>
         <h1>Receipts</h1>
         <p className="hm-muted mt-1 text-sm">
-          Paid Hypermesh leases. Customer price from lease gross_cents. Billing
-          record fields load when the lease already has billing_record_id.
+          Paid Hypermesh leases. Customer price only.
         </p>
       </header>
       {leases.isLoading ? (
@@ -26,7 +25,7 @@ export function RenterReceiptsPage() {
       ) : (
         <div className="space-y-4">
           {rows.map((lease) => (
-            <BoundReceiptCard key={lease.id} lease={lease} />
+            <ReceiptCard key={lease.id} lease={lease} />
           ))}
         </div>
       )}

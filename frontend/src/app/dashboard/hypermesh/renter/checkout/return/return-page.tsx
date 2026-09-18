@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
-import { BoundReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { ReceiptCard } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -30,13 +30,13 @@ export function RenterCheckoutReturnPage() {
       <header>
         <h1>Receipt</h1>
         <p className="hm-muted mt-1 text-sm">
-          Hypermesh lease after Stripe Checkout. Customer price only.
+          Hypermesh lease after Stripe cash-in. Stripe does not settle the lease.
         </p>
       </header>
       {leases.isLoading ? (
         <p className="hm-muted text-sm">Loading receipt</p>
       ) : (
-        <BoundReceiptCard lease={lease} />
+        <ReceiptCard lease={lease} />
       )}
     </div>
   );

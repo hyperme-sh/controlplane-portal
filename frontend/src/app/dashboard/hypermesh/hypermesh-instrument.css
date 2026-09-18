@@ -229,11 +229,23 @@
   font-size: 0.8rem;
 }
 
+.hm-instrument .hm-nav-block {
+  margin-top: 0.65rem;
+}
+
+.hm-instrument .hm-nav-block > p {
+  color: var(--hm-signal);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
 .hm-instrument .hm-subnav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 0.65rem;
+  margin-top: 0.15rem;
   font-size: 0.8rem;
 }
 

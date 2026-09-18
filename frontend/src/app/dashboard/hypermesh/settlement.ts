@@ -1,9 +1,5 @@
 import type { PayoutDue } from "@/hooks/use-hypermesh";
 
-/** Copy only. Not a stepper and not a conversion amount. */
-export const SETTLEMENT_COPY =
-  "The system converted that Stripe cash to USDC and allocated it to the lease contract.";
-
 export function payoutForLease(
   payouts: readonly PayoutDue[] | null | undefined,
   leaseId: string | null | undefined

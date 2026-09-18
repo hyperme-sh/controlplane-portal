@@ -741,6 +741,8 @@ export const handlers = [
         checkout_url: null,
         created_at: "2020-01-02T00:00:00Z",
         purpose: "renter",
+        billing_record_id: "b1110000-0000-4000-8000-000000000001",
+        stripe_session_id: "cs_test_hm_lease_1",
       },
     ])
   ),
@@ -772,6 +774,8 @@ export const handlers = [
       checkout_url: null,
       created_at: "2020-01-02T00:00:00Z",
       purpose: "renter",
+      billing_record_id: "b1110000-0000-4000-8000-000000000001",
+      stripe_session_id: "cs_test_hm_lease_1",
     })
   ),
   http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, ({ request }) => {
