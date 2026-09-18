@@ -17,9 +17,7 @@ import { RenterCheckoutReturnPage } from "@/app/dashboard/hypermesh/renter/check
 import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page";
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
 import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
-import { RenterReceiptsPage } from "@/app/dashboard/hypermesh/renter/receipts/receipts-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
-import { SETTLEMENT_COPY } from "@/app/dashboard/hypermesh/settlement";
 import { GatewayAuthSync } from "@/components/gateway-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
@@ -30,6 +28,8 @@ import { server } from "@/test/setup";
 const GW_BASE = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://127.0.0.1:8000";
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
+const PAY_BASE =
+  process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 
 function stubPortalControls(overrides: Record<string, unknown>) {
   server.use(
@@ -107,32 +107,41 @@ describe("Hypermesh MVP shell and renter/host", () => {
     localStorage.removeItem("hypermesh-last-role");
     nav.pathname = "/dashboard/hypermesh/renter";
     nav.search = new URLSearchParams();
+    setGatewayAuthSnapshot({
+      mode: "oidc",
+      accessToken: null,
+      apiKey: null,
+      tenantId: null,
+      tokenKind: "none",
+    });
   });
 
   it("keeps the Hypermesh shell under /dashboard/hypermesh and shows the test plane banner", async () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
     await waitFor(() => {
-      expect(screen.getByText("Org and group controls")).toBeInTheDocument();
+      expect(screen.getByText("Admin")).toBeInTheDocument();
     });
     expect(
       screen.getByText(
         "Test plane — card charges use test keys until live lease is enabled."
       )
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: /Hypermesh role/i })
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /^Renter$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /^Host$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Get started/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/enroll"
-    );
-    expect(screen.getByRole("link", { name: /Org and groups/i })).toHaveAttribute(
+    expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: /Get started/i })[0]
+    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+    expect(screen.getByRole("link", { name: /^Desk$/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh"
     );
+    expect(screen.queryByRole("button", { name: /convert/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
     expect(document.querySelector(".hm-instrument")).toHaveAttribute("data-reader", "human");
   });
 
@@ -274,11 +283,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(String(posted?.success_url)).toContain(
       "/dashboard/hypermesh/renter/checkout/return"
     );
-    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /crypto/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: /settlement/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /USDC/i })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Start Checkout/i })).toHaveLength(1);
   });
 
   it("forwards the tenant-session Authorization header on lease checkout", async () => {
@@ -420,22 +424,134 @@ describe("Hypermesh MVP shell and renter/host", () => {
       "href",
       "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
     );
-    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
-    expect(screen.queryByText(/net_usdc_atoms/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Payment-service converts that cash to USDC and allocates it to the lease contract/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /The system converted that Stripe cash to USDC and allocated it to the lease contract/i
+      )
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
+    expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
+    expect(screen.queryByText(/host pubkey/i)).not.toBeInTheDocument();
   });
 
-  it("receipts bind lease gross_cents and show settlement copy without a invented USDC amount", async () => {
+  it("does not render a number from net_usdc_atoms when usdc_conversion is missing", async () => {
     stubPortalControls(RENTER_SESSION);
-    nav.pathname = "/dashboard/hypermesh/renter/receipts";
-    renderInShell(<RenterReceiptsPage />);
+    server.use(
+      http.get(
+        `${PAY_BASE}/api/v1/payments/billing-records/:billing_record_id`,
+        ({ params }) =>
+          HttpResponse.json({
+            id: String(params.billing_record_id),
+            status: "succeeded",
+            amount: 2500,
+            currency: "usd",
+            payment_type: "stripe_checkout",
+            extra_metadata: {},
+            stripe_session_id: "cs_test_paid_1",
+            created_at: "2020-01-02T00:00:00Z",
+            net_usdc_atoms: 12_000_000,
+            host_pubkey: "HostUsdcPubkey1111111111111111111111111111",
+          })
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.search = new URLSearchParams();
+    renderInShell(<RenterCheckoutReturnPage />);
     await waitFor(() => {
-      expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
     });
-    expect(screen.getByText(/^Customer price:/i)).toBeInTheDocument();
-    expect(screen.getByText("$12")).toBeInTheDocument();
-    expect(screen.queryByText(/Host net/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("12000000")).not.toBeInTheDocument();
+    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
+    expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("HostUsdcPubkey1111111111111111111111111111")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/host pubkey/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
+  });
+
+  it("does not render atoms when usdc_conversion is present but not unit_map", async () => {
+    stubPortalControls(RENTER_SESSION);
+    server.use(
+      http.get(
+        `${PAY_BASE}/api/v1/payments/billing-records/:billing_record_id`,
+        ({ params }) =>
+          HttpResponse.json({
+            id: String(params.billing_record_id),
+            status: "succeeded",
+            amount: 2500,
+            currency: "usd",
+            payment_type: "stripe_checkout",
+            extra_metadata: {},
+            stripe_session_id: "cs_test_paid_1",
+            created_at: "2020-01-02T00:00:00Z",
+            net_usdc_atoms: 12_000_000,
+            usdc_conversion: "other",
+            host_pubkey: "HostUsdcPubkey1111111111111111111111111111",
+          })
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.search = new URLSearchParams();
+    renderInShell(<RenterCheckoutReturnPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByText("12000000")).not.toBeInTheDocument();
+    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
+    expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("HostUsdcPubkey1111111111111111111111111111")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/host pubkey/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
+  });
+
+  it("labels billing-record atoms unit_map when usdc_conversion is unit_map and does not claim conversion", async () => {
+    stubPortalControls(RENTER_SESSION);
+    server.use(
+      http.get(
+        `${PAY_BASE}/api/v1/payments/billing-records/:billing_record_id`,
+        ({ params }) =>
+          HttpResponse.json({
+            id: String(params.billing_record_id),
+            status: "succeeded",
+            amount: 2500,
+            currency: "usd",
+            payment_type: "stripe_checkout",
+            extra_metadata: {},
+            stripe_session_id: "cs_test_paid_1",
+            created_at: "2020-01-02T00:00:00Z",
+            net_usdc_atoms: 12_000_000,
+            usdc_conversion: "unit_map",
+            host_pubkey: "HostUsdcPubkey1111111111111111111111111111",
+          })
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.search = new URLSearchParams();
+    renderInShell(<RenterCheckoutReturnPage />);
+    await waitFor(() => {
+      expect(screen.getByText("unit_map")).toBeInTheDocument();
+    });
+    expect(screen.getByText("12000000")).toBeInTheDocument();
+    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("HostUsdcPubkey1111111111111111111111111111")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/allocated/i)).not.toBeInTheDocument();
   });
 
   it("mints renter|service keys only on the renter keys page", async () => {
@@ -508,6 +624,15 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByText(/Customer price/i)).toBeInTheDocument();
     });
     expect(screen.getByText("$12")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
+    expect(screen.getByText("cs_test_hm_lease_1")).toBeInTheDocument();
+    expect(screen.getByText(/One motion: Stripe cash in, lease out/i)).toBeInTheDocument();
+    expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/allocated/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
+    expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
   });
 
   it("shows host chips certified|not, net earnings explainer, and no bank CTA", async () => {
@@ -531,7 +656,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.getByText(/8% on Your Model and 12% on Full Model/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        /The system converted that Stripe cash to USDC and allocated it to the lease contract/i
+      )
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/^Pending net/i)).toBeInTheDocument();
     expect(screen.getByText(/^Settled net/i)).toBeInTheDocument();
     expect(screen.queryByText(/Connect/i)).not.toBeInTheDocument();
@@ -604,7 +733,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByText(/Payout list is not on this plane yet/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Pending net/i)).toBeInTheDocument();
-    expect(screen.getByText(SETTLEMENT_COPY)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
   });
 });

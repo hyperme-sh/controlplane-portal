@@ -10,7 +10,10 @@ import {
   UNCERTIFIED_LEASE_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
-import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
+import {
+  canStartRenterCheckout,
+  checkoutHoldCopy,
+} from "@/app/dashboard/hypermesh/role";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
@@ -113,7 +116,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>
       )}
       {!allowCheckout && (
-        <p className="hm-muted text-sm">Checkout needs a renter group grant.</p>
+        <p className="hm-muted text-sm">{checkoutHoldCopy(controls)}</p>
       )}
     </div>
   );

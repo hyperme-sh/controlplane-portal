@@ -4,6 +4,10 @@ import Link from "next/link";
 
 import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
+import {
+  LeaseBillingFields,
+  PAY_MOTION_COPY,
+} from "@/app/dashboard/hypermesh/components/renter-panels";
 import { useHypermeshLease } from "@/hooks/use-hypermesh";
 
 export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
@@ -35,6 +39,8 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
             <p className="hm-mono text-sm">
               Token count: {row.usage?.token_count ?? 0}
             </p>
+            <LeaseBillingFields lease={row} />
+            <p className="hm-muted mt-3 text-sm">{PAY_MOTION_COPY}</p>
           </>
         )}
       </section>

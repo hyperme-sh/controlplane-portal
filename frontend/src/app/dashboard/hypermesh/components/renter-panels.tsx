@@ -11,16 +11,9 @@ import {
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import {
-  SETTLEMENT_COPY,
-  payoutAllocation,
-  payoutForLease,
-} from "@/app/dashboard/hypermesh/settlement";
-import {
   EMPTY_RENTER_HOSTS_COPY,
-  useHypermeshPayouts,
   type CatalogEntry,
   type HypermeshLease,
-  type PayoutDue,
   type RenterHost,
 } from "@/hooks/use-hypermesh";
 import { useBillingRecord } from "@/hooks/use-payments";
@@ -29,6 +22,9 @@ const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
 
 export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
+
+export const PAY_MOTION_COPY =
+  "One motion: Stripe cash in, lease out. Stripe does not settle the lease. The contract unit is USDC.";
 
 export function HostChooser({
   hosts,
@@ -253,22 +249,58 @@ export function RecentErrors({ leases }: { leases: HypermeshLease[] }) {
   );
 }
 
+export function LeaseBillingFields({ lease }: { lease: HypermeshLease }) {
+  return (
+    <>
+      <p>
+        Billing record{" "}
+        {lease.billing_record_id ? (
+          <CopyId value={lease.billing_record_id} label="billing record id" />
+        ) : (
+          "—"
+        )}
+      </p>
+      <p>
+        Stripe session{" "}
+        {lease.stripe_session_id ? (
+          <span className="hm-mono text-sm">{lease.stripe_session_id}</span>
+        ) : (
+          "—"
+        )}
+      </p>
+    </>
+  );
+}
+
+function usdcFieldsFromBillingRecord(record: unknown): {
+  net_usdc_atoms?: number;
+  host_pubkey?: string;
+} {
+  if (!record || typeof record !== "object") return {};
+  const row = record as Record<string, unknown>;
+  const conversion = row.usdc_conversion;
+  const atoms = row.net_usdc_atoms;
+  const pubkey = row.host_pubkey;
+  const atomsOnRead =
+    typeof atoms === "number" && Number.isFinite(atoms);
+  const pubkeyOnRead = typeof pubkey === "string" && Boolean(pubkey.trim());
+  const unitMap = conversion === "unit_map";
+  // Atoms and host pubkey are not conversion and not host-paid. Show them
+  // only when this billing-record JSON already returns the field and
+  // usdc_conversion === "unit_map". Missing or any other value hides both.
+  return {
+    ...(unitMap && atomsOnRead ? { net_usdc_atoms: atoms } : {}),
+    ...(unitMap && pubkeyOnRead ? { host_pubkey: pubkey } : {}),
+  };
+}
+
 export function ReceiptCard({
   lease,
-  payout,
-  billing,
 }: {
   lease: HypermeshLease | null | undefined;
-  payout?: PayoutDue | null;
-  billing?: {
-    id: string;
-    status: string;
-    amount?: number | null;
-    currency: string;
-    payment_type: string;
-    stripe_session_id?: string | null;
-  } | null;
 }) {
+  const billing = useBillingRecord(lease?.billing_record_id ?? null);
+  const usdc = usdcFieldsFromBillingRecord(billing.data);
   if (!lease) {
     return (
       <p className="hm-muted text-sm">
@@ -276,7 +308,6 @@ export function ReceiptCard({
       </p>
     );
   }
-  const allocation = payoutAllocation(payout);
   return (
     <div className="hm-panel">
       <h2>Receipt</h2>
@@ -288,30 +319,19 @@ export function ReceiptCard({
         Customer price: <PriceLabel cents={lease.gross_cents} unit="total" />
       </p>
       <p className="hm-mono text-sm">{lease.catalog_id ?? lease.class_id}</p>
-      {lease.billing_record_id && (
+      <LeaseBillingFields lease={lease} />
+      {usdc.net_usdc_atoms != null ? (
         <p>
-          Billing record <CopyId value={lease.billing_record_id} label="billing record id" />
+          unit_map{" "}
+          <span className="hm-mono">{usdc.net_usdc_atoms}</span>
         </p>
-      )}
-      {lease.stripe_session_id && (
-        <p className="hm-mono text-sm">Stripe session: {lease.stripe_session_id}</p>
-      )}
-      {billing && (
-        <p className="hm-muted text-sm">
-          Payment-service {billing.payment_type} {billing.status}
-          {billing.amount != null ? ` ${billing.amount} ${billing.currency}` : ""}.
-        </p>
-      )}
-      <p className="hm-muted mt-2 text-sm">{SETTLEMENT_COPY}</p>
-      {allocation && allocation.net_cents != null && (
+      ) : null}
+      {usdc.host_pubkey ? (
         <p>
-          Host net: <PriceLabel cents={allocation.net_cents} unit="total" />
-          {allocation.status ? ` (${allocation.status})` : ""}
+          Host pubkey <span className="hm-mono">{usdc.host_pubkey}</span>
         </p>
-      )}
-      {lease.status === "active" ||
-      lease.status === "paid" ||
-      lease.status === "starting" ? (
+      ) : null}
+      {lease.status === "active" || lease.status === "paid" || lease.status === "starting" ? (
         <p className="mt-3">
           <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
             Open active lease
@@ -323,22 +343,6 @@ export function ReceiptCard({
         </p>
       )}
     </div>
-  );
-}
-
-export function BoundReceiptCard({
-  lease,
-}: {
-  lease: HypermeshLease | null | undefined;
-}) {
-  const payouts = useHypermeshPayouts(Boolean(lease));
-  const billing = useBillingRecord(lease?.billing_record_id ?? null);
-  return (
-    <ReceiptCard
-      lease={lease}
-      payout={payoutForLease(payouts.data?.items, lease?.id)}
-      billing={billing.data}
-    />
   );
 }
 
@@ -376,9 +380,7 @@ export function CheckoutSummary({
             <span className="hm-muted"> · </span>
             <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
           </p>
-          <p className="hm-muted mt-2 text-sm">
-            Fyber is merchant of record. Card charge opens Stripe Checkout.
-          </p>
+          <p className="hm-muted mt-2 text-sm">{PAY_MOTION_COPY}</p>
         </>
       ) : (
         <p className="hm-muted text-sm">Catalog entry is not on this plane.</p>
@@ -404,6 +406,8 @@ export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
           <th>Status</th>
           <th>Catalog</th>
           <th>Customer price</th>
+          <th>Billing record</th>
+          <th>Stripe session</th>
         </tr>
       </thead>
       <tbody>
@@ -417,6 +421,14 @@ export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
             <td>
               <PriceLabel cents={lease.gross_cents} unit="total" />
             </td>
+            <td>
+              {lease.billing_record_id ? (
+                <CopyId value={lease.billing_record_id} label="billing record id" />
+              ) : (
+                "—"
+              )}
+            </td>
+            <td className="hm-mono">{lease.stripe_session_id ?? "—"}</td>
           </tr>
         ))}
       </tbody>
