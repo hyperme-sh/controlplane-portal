@@ -2,15 +2,35 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import { useCreateApiKey } from "@/hooks/use-api-keys";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import {
+  portalControlsQueryKey,
+  usePortalControls,
+} from "@/hooks/use-portal-controls";
 import { useAuthTransport } from "@/lib/auth-transport-context";
+import {
+  bindSiweWallet,
+  grantEnrollment,
+  requestSiweNonce,
+  type WalletBindingResponse,
+} from "@/lib/enrollment-auth";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
+import {
+  getInjectedEthereum,
+  personalSignMessage,
+  requestWalletAccount,
+} from "@/lib/siwe-wallet";
 import { useTenant } from "@/lib/tenant-context";
+
+function oidcAccessTokenFromSession(session: { accessToken?: string } | null): string | null {
+  const token = session?.accessToken?.trim();
+  return token ? token : null;
+}
 
 export function HypermeshEnrollPage() {
   const { data: session, status } = useSession();
@@ -20,10 +40,18 @@ export function HypermeshEnrollPage() {
   const { data: me } = useAccountMe();
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const createKey = useCreateApiKey();
+  const queryClient = useQueryClient();
   const [lastSecret, setLastSecret] = useState<string | null>(null);
+  const [walletBinding, setWalletBinding] = useState<WalletBindingResponse | null>(
+    null
+  );
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [binding, setBinding] = useState(false);
+  const [grantError, setGrantError] = useState<string | null>(null);
+  const [granting, setGranting] = useState(false);
 
-  const signedIn =
-    mode === "oidc" && status === "authenticated";
+  const signedIn = mode === "oidc" && status === "authenticated";
+  const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
   const sessionEmail = session?.user?.email ?? me?.email ?? null;
   const onMarketplace = tenantId === HYPERMESH_MARKETPLACE_TENANT_ID;
   const tenantSessionReady = tokenKind === "tenant_session";
@@ -32,6 +60,63 @@ export function HypermeshEnrollPage() {
   const holdsHostOrg =
     groups.includes("host") || Boolean(controls?.can_see_host_status);
   const holdsOrgAdmin = Boolean(controls?.org_admin);
+  const walletBound =
+    walletBinding?.bound === true && Boolean(walletBinding.wallet_address);
+
+  async function onBindWallet() {
+    setWalletError(null);
+    setWalletBinding(null);
+    if (!oidcToken) {
+      setWalletError("Sign in with Keycloak first. Email is not a signer.");
+      return;
+    }
+    const eth = getInjectedEthereum();
+    if (!eth) {
+      setWalletError("No injected wallet. Email is not a signer.");
+      return;
+    }
+    setBinding(true);
+    try {
+      const { address, chainId } = await requestWalletAccount(eth);
+      const nonce = await requestSiweNonce(oidcToken, address, chainId);
+      const signature = await personalSignMessage(eth, address, nonce.message);
+      const bound = await bindSiweWallet(oidcToken, nonce.message, signature);
+      if (bound.bound === true && bound.wallet_address) {
+        setWalletBinding(bound);
+      } else {
+        setWalletError("Bind did not confirm.");
+      }
+    } catch (err) {
+      setWalletBinding(null);
+      setWalletError(err instanceof Error ? err.message : "Wallet bind failed");
+    } finally {
+      setBinding(false);
+    }
+  }
+
+  async function onUseMarketplaceTenant() {
+    setGrantError(null);
+    const heldRoles = ["renter"];
+    if (holdsHostOrg) heldRoles.push("host");
+    if (oidcToken) {
+      setGranting(true);
+      try {
+        await grantEnrollment(
+          oidcToken,
+          HYPERMESH_MARKETPLACE_TENANT_ID,
+          heldRoles
+        );
+        void queryClient.invalidateQueries({
+          queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
+        });
+      } catch (err) {
+        setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
+      } finally {
+        setGranting(false);
+      }
+    }
+    setTenantId(HYPERMESH_MARKETPLACE_TENANT_ID);
+  }
 
   return (
     <div className="space-y-6">
@@ -74,26 +159,48 @@ export function HypermeshEnrollPage() {
 
       <section className="hm-panel" aria-labelledby="hm-enroll-wallet">
         <h2 id="hm-enroll-wallet">2. Wallet bind</h2>
-        <p className="hm-muted text-sm">
-          Wallet bind is not available on this plane yet. No fake bind. Email
-          is not a signer.
+        <p className="hm-muted mb-2 text-sm">
+          EIP-4361 SIWE binds one wallet to this Keycloak person. Not a second
+          login. Email is not a signer. Not crypto checkout. A bind failure
+          does not block checkout.
         </p>
+        <button
+          type="button"
+          className="hm-btn"
+          disabled={!signedIn || binding || walletBound}
+          onClick={() => void onBindWallet()}
+        >
+          Bind wallet
+        </button>
+        {binding && <p className="hm-muted mt-2 text-sm">Binding wallet…</p>}
+        {walletBound && walletBinding && (
+          <p className="hm-pass mt-2 text-sm">
+            Wallet bound to this Keycloak person{" "}
+            <span className="hm-mono">{walletBinding.wallet_address}</span>
+          </p>
+        )}
+        {walletError && <p className="hm-fail mt-2 text-sm">{walletError}</p>}
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-tenant">
         <h2 id="hm-enroll-tenant">3. Marketplace tenant</h2>
         <p className="hm-muted mb-2 text-sm">
-          Existing tenant. Do not POST /api/v1/tenants/. Switch uses the OIDC
-          access token on POST /auth/switch-tenant with that tenant_id.
+          Existing tenant. Do not POST /api/v1/tenants/. Grant writes
+          membership, then switch uses the OIDC access token on POST
+          /auth/switch-tenant with that tenant_id.
         </p>
         <button
           type="button"
           className="hm-btn"
-          disabled={onMarketplace && tenantSessionReady}
-          onClick={() => setTenantId(HYPERMESH_MARKETPLACE_TENANT_ID)}
+          disabled={granting || (onMarketplace && tenantSessionReady)}
+          onClick={() => void onUseMarketplaceTenant()}
         >
           Use marketplace tenant
         </button>
+        {granting && (
+          <p className="hm-muted mt-2 text-sm">Granting marketplace membership…</p>
+        )}
+        {grantError && <p className="hm-fail mt-2 text-sm">{grantError}</p>}
         {onMarketplace && switching && (
           <p className="hm-muted mt-2 text-sm">Switching tenant…</p>
         )}
