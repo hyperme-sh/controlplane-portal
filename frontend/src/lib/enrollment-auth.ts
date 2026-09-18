@@ -46,15 +46,13 @@ export function authRouteError(status: number, body: unknown, fallback: string):
 async function postAuthJson<T>(
   path: string,
   oidcAccessToken: string,
-  body: Record<string, unknown>,
-  extraHeaders?: Record<string, string>
+  body: Record<string, unknown>
 ): Promise<T> {
   const r = await fetch(enrollmentAuthUrl(path), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${oidcAccessToken}`,
       "Content-Type": "application/json",
-      ...extraHeaders,
     },
     body: JSON.stringify(body),
   });
@@ -94,16 +92,23 @@ export function bindSiweWallet(
   });
 }
 
-/** POST /auth/enrollment/grant. Same OIDC bearer. Caller must not send org_admin. */
+/**
+ * POST /auth/enrollment/grant. Same OIDC bearer.
+ * tenant_id and held_roles are optional on the route. Omit held_roles or send
+ * ["renter"] only. Never send org_admin. Do not send X-Tenant-ID: a mismatch
+ * with tenant_id 403s, and the route defaults the marketplace tenant.
+ */
 export function grantEnrollment(
   oidcAccessToken: string,
-  tenantId: string,
-  heldRoles: string[]
+  tenantId?: string,
+  heldRoles?: string[]
 ): Promise<EnrollmentGrantResponse> {
+  const body: Record<string, unknown> = {};
+  if (tenantId) body.tenant_id = tenantId;
+  if (heldRoles && heldRoles.length > 0) body.held_roles = heldRoles;
   return postAuthJson<EnrollmentGrantResponse>(
     "/enrollment/grant",
     oidcAccessToken,
-    { tenant_id: tenantId, held_roles: heldRoles },
-    { "X-Tenant-ID": tenantId }
+    body
   );
 }

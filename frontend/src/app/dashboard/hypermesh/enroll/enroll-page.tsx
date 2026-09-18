@@ -96,15 +96,13 @@ export function HypermeshEnrollPage() {
 
   async function onUseMarketplaceTenant() {
     setGrantError(null);
-    const heldRoles = ["renter"];
-    if (holdsHostOrg) heldRoles.push("host");
     if (oidcToken) {
       setGranting(true);
       try {
         await grantEnrollment(
           oidcToken,
           HYPERMESH_MARKETPLACE_TENANT_ID,
-          heldRoles
+          ["renter"]
         );
         void queryClient.invalidateQueries({
           queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
