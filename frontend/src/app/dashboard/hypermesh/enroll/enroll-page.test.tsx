@@ -92,11 +92,21 @@ describe("Hypermesh get-started enrollment", () => {
     });
     expect(screen.getByText(/Signed in with Panopticon Keycloak/i)).toBeInTheDocument();
     expect(screen.getByText("renter@test.hyperme.sh")).toBeInTheDocument();
-    expect(screen.getByText(/SIWE bind of an address/i)).toBeInTheDocument();
-    expect(screen.getByText(/not on this plane/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Wallet bind is not available on this plane yet/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/No fake bind/i)).toBeInTheDocument();
+    expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
+    expect(screen.queryByText(/bind route/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not in the repo/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/route is missing/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/wallet bound/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/0x[a-fA-F0-9]{40}/)).not.toBeInTheDocument();
     expect(screen.queryByText(/password grant/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("00000000-0000-0000-0000-000000000001")
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /enroll token/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/SociACL/i)).not.toBeInTheDocument();
   });
@@ -116,11 +126,12 @@ describe("Hypermesh get-started enrollment", () => {
         screen.getByRole("button", { name: /Use marketplace tenant/i })
       ).toBeInTheDocument();
     });
-    expect(screen.getByText(HYPERMESH_MARKETPLACE_TENANT_ID)).toBeInTheDocument();
+    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });
+    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
     expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBe(
       HYPERMESH_MARKETPLACE_TENANT_ID
     );

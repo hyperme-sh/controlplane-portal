@@ -75,9 +75,8 @@ export function HypermeshEnrollPage() {
       <section className="hm-panel" aria-labelledby="hm-enroll-wallet">
         <h2 id="hm-enroll-wallet">2. Wallet bind</h2>
         <p className="hm-muted text-sm">
-          EIP-4361 SIWE bind of an address to this Keycloak user is not on this
-          plane. The bind route is not in the repo. This page does not invent
-          one and does not treat email as a wallet.
+          Wallet bind is not available on this plane yet. No fake bind. Email
+          is not a signer.
         </p>
       </section>
 
@@ -87,7 +86,6 @@ export function HypermeshEnrollPage() {
           Existing tenant. Do not POST /api/v1/tenants/. Switch uses the OIDC
           access token on POST /auth/switch-tenant with that tenant_id.
         </p>
-        <p className="hm-mono mb-3 text-xs">{HYPERMESH_MARKETPLACE_TENANT_ID}</p>
         <button
           type="button"
           className="hm-btn"
@@ -113,11 +111,11 @@ export function HypermeshEnrollPage() {
             Waiting for POST /auth/switch-tenant.
           </p>
         )}
-        {!onMarketplace && tenantId && (
+        {!onMarketplace && tenantId ? (
           <p className="hm-muted mt-2 text-sm">
-            Current tenant is <span className="hm-mono">{tenantId}</span>.
+            A different tenant is selected. Use marketplace tenant to switch.
           </p>
-        )}
+        ) : null}
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-grants">
