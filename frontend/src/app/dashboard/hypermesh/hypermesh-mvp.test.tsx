@@ -52,6 +52,13 @@ const HOST_SESSION = {
   can_see_leases: true,
 };
 
+const RENTER_SESSION = {
+  groups: ["renter"],
+  can_checkout: true,
+  can_see_leases: true,
+  can_mint_keys: true,
+};
+
 const nav = {
   pathname: "/dashboard/hypermesh/renter",
   search: new URLSearchParams(),
@@ -145,6 +152,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("refuses Checkout for uncertified catalog rows", async () => {
+    stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/catalog";
     renderInShell(<RenterCatalogPage />);
     await waitFor(() => {
@@ -176,6 +184,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
 
   it("starts existing lease Checkout with catalog entry, chosen host, and price id", async () => {
     const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
     let posted: Record<string, unknown> | undefined;
     let hostCatalogId: string | null = null;
     let portalDevices = 0;
@@ -260,6 +269,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
 
   it("shows renter-safe copy when the chosen host cannot take the lease", async () => {
     const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
     server.use(
       http.post(`${GW_BASE}/api/v1/hypermesh/leases`, () =>
         HttpResponse.json(
@@ -282,6 +292,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("shows empty host copy and no Checkout button when none are listed", async () => {
+    stubPortalControls(RENTER_SESSION);
     server.use(
       http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, () =>
         HttpResponse.json([])
@@ -296,6 +307,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
   });
 
   it("shows renter-safe cancel copy and a receipt after return", async () => {
+    stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
     nav.search = new URLSearchParams("canceled=1");
     renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);

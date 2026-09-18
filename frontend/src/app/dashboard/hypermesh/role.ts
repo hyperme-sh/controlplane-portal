@@ -14,16 +14,12 @@ export function sessionRoleFromControls(
   controls?: RoleSignals | null
 ): PortalRole {
   const names = normalizedGroups(controls?.groups);
-  const renterAccount = names.includes("renter");
-  const adminAccount =
-    Boolean(controls?.org_admin) || names.includes("admin");
-
-  // Control plane grants org_admin can_checkout. That flag is a renter
-  // signal only when this is not the admin account.
-  if (renterAccount || (Boolean(controls?.can_checkout) && !adminAccount)) {
+  if (Boolean(controls?.org_admin) || names.includes("admin")) {
+    return "admin";
+  }
+  if (names.includes("renter") || Boolean(controls?.can_checkout)) {
     return "renter";
   }
-  if (adminAccount) return "admin";
   if (names.includes("host")) return "host";
   return "renter";
 }

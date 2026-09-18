@@ -113,7 +113,9 @@ describe("HypermeshPortal", () => {
     expect(purpose).toHaveDisplayValue("renter");
     expect(screen.getByRole("option", { name: /^service$/i })).toBeInTheDocument();
     expect(screen.getAllByRole("option", { name: /^ir$/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Start Checkout/i })
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("FYBER-AGX-01")).toBeInTheDocument();
     });
@@ -449,7 +451,8 @@ describe("HypermeshPortal", () => {
         can_checkout: true,
         org_admin: true,
       })
-    ).toBe("renter");
+    ).toBe("admin");
+    expect(sessionRoleFromControls({ groups: [] })).toBe("renter");
     expect(sessionRoleFromControls({ groups: ["host"] })).not.toBe("leaser");
   });
 
