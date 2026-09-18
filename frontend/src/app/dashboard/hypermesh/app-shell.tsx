@@ -85,6 +85,9 @@ export function RoleNav() {
         <p className="hm-role-nav" aria-label="Hypermesh session">
           <span className="hm-role-on">{sessionLabel(role)}</span>
         </p>
+        <Link href="/dashboard/hypermesh/enroll" className="hm-org-link">
+          Get started
+        </Link>
         <Link href="/dashboard/hypermesh" className="hm-org-link">
           Org and groups
         </Link>

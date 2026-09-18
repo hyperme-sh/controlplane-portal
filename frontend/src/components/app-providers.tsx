@@ -16,9 +16,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <QueryProvider>
           <ThemeProvider>
             <TenantProvider>
-              <GatewayAuthSync />
-              <Toaster richColors closeButton position="top-right" />
-              {children}
+              <GatewayAuthSync>
+                <Toaster richColors closeButton position="top-right" />
+                {children}
+              </GatewayAuthSync>
             </TenantProvider>
           </ThemeProvider>
         </QueryProvider>

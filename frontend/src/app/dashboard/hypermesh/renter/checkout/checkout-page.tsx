@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import {
@@ -13,6 +14,7 @@ import {
   canStartRenterCheckout,
   sessionRoleFromControls,
 } from "@/app/dashboard/hypermesh/role";
+import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
   HOST_LEASE_REJECT_COPY,
@@ -21,6 +23,11 @@ import {
   useHypermeshRenterHosts,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import {
+  CHECKOUT_NEEDS_TENANT_SESSION,
+  checkoutMayStart,
+} from "@/lib/tenant-session";
 
 export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const params = useSearchParams();
@@ -29,6 +36,8 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const queryPrice = params.get("price_id");
   const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
+  const { switching, switchError } = useTenantSession();
+  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
   const role = sessionRoleFromControls(controls);
   const allowCheckout = canStartRenterCheckout(role, controls?.can_checkout);
   const catalog = useHypermeshCatalog();
@@ -49,10 +58,19 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
       <header>
         <h1>Checkout</h1>
       </header>
+      {allowCheckout && switching && (
+        <p className="hm-muted text-sm">Waiting for tenant session</p>
+      )}
+      {allowCheckout && !switching && !sessionReady && (
+        <p className="hm-hold text-sm">
+          {switchError || CHECKOUT_NEEDS_TENANT_SESSION}{" "}
+          <Link href="/dashboard/hypermesh/enroll">Get started</Link>
+        </p>
+      )}
       {allowCheckout && (
         <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
       )}
-      {allowCheckout && entry && certified && (
+      {allowCheckout && sessionReady && entry && certified && (
         <>
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
@@ -67,7 +85,9 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
             <button
               type="button"
               className="hm-btn"
-              disabled={createLease.isPending || !me?.id || !deviceId}
+              disabled={
+                createLease.isPending || !me?.id || !deviceId || !sessionReady
+              }
               onClick={() => {
                 if (!entry.certified || !me?.id || !deviceId) return;
                 const origin = window.location.origin;
@@ -93,7 +113,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
             )}
         </>
       )}
-      {allowCheckout && entry && !certified && (
+      {allowCheckout && sessionReady && entry && !certified && (
         <p className="hm-muted text-sm">{UNCERTIFIED_LEASE_COPY}</p>
       )}
       {!allowCheckout && (

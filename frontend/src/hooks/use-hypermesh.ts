@@ -3,11 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
 import {
   hypermeshFetch,
   hypermeshFetchAllowMissing,
   portalFetchStatus,
 } from "@/lib/portal-fetch";
+import {
+  CHECKOUT_NEEDS_TENANT_SESSION,
+  checkoutMayStart,
+} from "@/lib/tenant-session";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -214,6 +219,9 @@ export function useCreateHypermeshLease() {
       purpose?: "renter" | "ir" | "service";
       price_id?: string;
     }) => {
+      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+        throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
+      }
       try {
         return await hypermeshFetch<HypermeshLease>("/api/v1/hypermesh/leases", {
           method: "POST",

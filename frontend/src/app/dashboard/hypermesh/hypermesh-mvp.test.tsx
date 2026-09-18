@@ -18,7 +18,10 @@ import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page"
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
 import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
+import { GatewayAuthSync } from "@/components/gateway-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
+import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -120,6 +123,10 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Get started/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/enroll"
+    );
     expect(screen.getByRole("link", { name: /Org and groups/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh"
@@ -265,6 +272,87 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(String(posted?.success_url)).toContain(
       "/dashboard/hypermesh/renter/checkout/return"
     );
+  });
+
+  it("forwards the tenant-session Authorization header on lease checkout", async () => {
+    const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
+    let authHeader: string | null = null;
+    server.use(
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, async ({ request }) => {
+        authHeader = request.headers.get("Authorization");
+        const body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            id: "1ea5e000-0000-4000-8000-000000000002",
+            kind: "p2_loaded_model",
+            status: "offered",
+            catalog_id: body.catalog_id,
+            class_id: "agx-large",
+            device_id: body.device_id,
+            gross_cents: 1200,
+            usage: { token_count: 0, loaded_hours: 0 },
+            checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+            created_at: "2020-01-02T00:00:00Z",
+          },
+          { status: 201 }
+        );
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthTransportProvider>
+          <TenantProvider>
+            <GatewayAuthSync>
+              <HypermeshAppShell>
+                <RenterCheckoutPage catalogId="certified-demo" />
+              </HypermeshAppShell>
+            </GatewayAuthSync>
+          </TenantProvider>
+        </AuthTransportProvider>
+      </QueryClientProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
+    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await waitFor(() => {
+      expect(authHeader).toBe(
+        "Bearer tenant-session:00000000-0000-0000-0000-000000000001"
+      );
+    });
+    expect(authHeader).not.toBe("Bearer tok");
+    expect(authHeader).not.toBe("Bearer keycloak-jwt");
+  });
+
+  it("does not start Checkout while the snapshot still holds a raw OIDC token", async () => {
+    stubPortalControls(RENTER_SESSION);
+    let posted = 0;
+    server.use(
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, () => {
+        posted += 1;
+        return HttpResponse.json({ detail: "should not run" }, { status: 500 });
+      })
+    );
+    setGatewayAuthSnapshot({
+      mode: "oidc",
+      accessToken: "keycloak-jwt",
+      apiKey: null,
+      tenantId: "00000000-0000-0000-0000-000000000001",
+      tokenKind: "oidc",
+    });
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    await waitFor(() => {
+      expect(screen.getByText(CHECKOUT_NEEDS_TENANT_SESSION)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(posted).toBe(0);
   });
 
   it("shows renter-safe copy when the chosen host cannot take the lease", async () => {
