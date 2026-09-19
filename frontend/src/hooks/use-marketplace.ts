@@ -3,7 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { marketplaceServiceClient, paymentServiceClient } from "@/lib/gateway-openapi";
+import {
+  getGatewayAuthSnapshot,
+  marketplaceServiceClient,
+  paymentServiceClient,
+} from "@/lib/gateway-openapi";
+import {
+  CHECKOUT_NEEDS_TENANT_SESSION,
+  checkoutMayStart,
+} from "@/lib/tenant-session";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -140,6 +148,9 @@ export function useStripeCheckoutForListing() {
       priceId: string;
       mode?: "payment" | "subscription";
     }) => {
+      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+        throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
+      }
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
       const { data, error, response } = await paymentServiceClient().POST(

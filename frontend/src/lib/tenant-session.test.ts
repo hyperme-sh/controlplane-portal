@@ -31,7 +31,7 @@ describe("marketplace tenant and checkout gate", () => {
     ).toBe(false);
   });
 
-  it("allows checkout only with a tenant-session JWT or API key", () => {
+  it("allows checkout only with a tenant-session JWT", () => {
     expect(
       checkoutMayStart({
         mode: "oidc",
@@ -41,6 +41,9 @@ describe("marketplace tenant and checkout gate", () => {
         tokenKind: "tenant_session",
       })
     ).toBe(true);
+  });
+
+  it("blocks portal API-key checkout", () => {
     expect(
       checkoutMayStart({
         mode: "api_key",
@@ -49,6 +52,6 @@ describe("marketplace tenant and checkout gate", () => {
         tenantId: HYPERMESH_MARKETPLACE_TENANT_ID,
         tokenKind: "api_key",
       })
-    ).toBe(true);
+    ).toBe(false);
   });
 });

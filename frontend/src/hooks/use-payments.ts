@@ -6,6 +6,10 @@ import { toast } from "sonner";
 import { getGatewayAuthSnapshot, paymentServiceClient } from "@/lib/gateway-openapi";
 import { buildGatewayHeaders } from "@/lib/gateway-headers";
 import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
+import {
+  CHECKOUT_NEEDS_TENANT_SESSION,
+  checkoutMayStart,
+} from "@/lib/tenant-session";
 import { TENANT_STORAGE_KEY, useTenant } from "@/lib/tenant-context";
 
 import { useGatewayQueryEnabled } from "./use-query-enabled";
@@ -111,6 +115,9 @@ export function useCreateStripeCheckout() {
       successUrl?: string;
       cancelUrl?: string;
     }) => {
+      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+        throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
+      }
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
       const { data, error, response } = await paymentServiceClient().POST(

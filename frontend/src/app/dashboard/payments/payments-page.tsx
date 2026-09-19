@@ -18,8 +18,13 @@ import {
   useCreateStripeCheckout,
   useCreateUsageRecord,
 } from "@/hooks/use-payments";
-import { useTenant } from "@/lib/tenant-context";
+import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
 import { getStripePublishableKey } from "@/lib/service-urls";
+import {
+  CHECKOUT_NEEDS_TENANT_SESSION,
+  checkoutMayStart,
+} from "@/lib/tenant-session";
+import { useTenant } from "@/lib/tenant-context";
 
 export function PaymentsPage() {
   const router = useRouter();
@@ -46,6 +51,7 @@ export function PaymentsPage() {
   const checkout = useCreateStripeCheckout();
   const usage = useCreateUsageRecord();
   const publishableKey = getStripePublishableKey();
+  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
 
   useEffect(() => {
     if (checkoutReturn !== "success" && checkoutReturn !== "canceled") {
@@ -97,13 +103,20 @@ export function PaymentsPage() {
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Starts a Checkout Session for the current tenant, then returns here.
-            Secret and webhook keys stay on payment-service.
+            Requires a tenant-session JWT after switch-tenant. Secret and
+            webhook keys stay on payment-service.
             {publishableKey
               ? ` Browser publishable key is set (${publishableKey.slice(0, 12)}…).`
               : " Optional NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is unset (hosted Checkout does not need it)."}
           </p>
+          {!sessionReady ? (
+            <p className="text-sm text-destructive">
+              {CHECKOUT_NEEDS_TENANT_SESSION}
+            </p>
+          ) : null}
           <CheckoutForm
             pending={checkout.isPending}
+            disabled={!sessionReady}
             onStart={async (body) => {
               const data = await checkout.mutateAsync(body);
               if (!data.checkout_url) {
@@ -240,12 +253,14 @@ export function PaymentsPage() {
 function CheckoutForm({
   onStart,
   pending,
+  disabled = false,
 }: {
   onStart: (body: {
     priceId: string;
     mode: "payment" | "subscription";
   }) => Promise<unknown>;
   pending: boolean;
+  disabled?: boolean;
 }) {
   const [priceId, setPriceId] = useState("");
   const [mode, setMode] = useState<"payment" | "subscription">("payment");
@@ -283,7 +298,7 @@ function CheckoutForm({
       </div>
       <Button
         type="button"
-        disabled={pending || !priceId.trim()}
+        disabled={pending || disabled || !priceId.trim()}
         onClick={() =>
           onStart({
             priceId: priceId.trim(),

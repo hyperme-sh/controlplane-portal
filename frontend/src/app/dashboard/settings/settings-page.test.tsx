@@ -171,18 +171,17 @@ describe("SettingsPage", () => {
     });
   });
 
-  it("hides Keycloak account links for API key transport", async () => {
+  it("clears leftover API-key storage and still shows Keycloak account links", async () => {
     sessionStorage.setItem(AUTH_MODE_KEY, "api_key");
     sessionStorage.setItem(API_KEY_STORAGE_KEY, "prefix.secret");
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText("API key")).toBeInTheDocument();
+      expect(screen.getByText("OIDC (Keycloak)")).toBeInTheDocument();
     });
+    expect(sessionStorage.getItem(API_KEY_STORAGE_KEY)).toBeNull();
     expect(
-      screen.queryByRole("link", { name: /Keycloak account/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/apply to OIDC sessions/i)
+      screen.getByRole("link", { name: /Keycloak account/i })
     ).toBeInTheDocument();
+    expect(screen.queryByText("API key")).not.toBeInTheDocument();
   });
 });

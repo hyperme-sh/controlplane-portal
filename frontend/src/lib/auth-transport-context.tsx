@@ -21,6 +21,16 @@ function setTransportCookie(mode: AuthTransportMode) {
   document.cookie = `${TRANSPORT_COOKIE}=${mode}; path=/; max-age=${maxAge}; SameSite=Lax`;
 }
 
+function clearOrphanPortalCredentials() {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+  window.sessionStorage.removeItem(M2M_TOKEN_KEY);
+  window.sessionStorage.removeItem(M2M_CLIENT_ID_KEY);
+  window.sessionStorage.setItem(AUTH_MODE_KEY, "oidc");
+  setTransportCookie("oidc");
+}
+
+/** Portal humans are OIDC + PKCE only. Legacy names stay for type compat. */
 export type AuthTransportMode = "oidc" | "api_key" | "client_credentials";
 
 type AuthTransportValue = {
@@ -41,65 +51,24 @@ export function AuthTransportProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [mode, setModeState] = useState<AuthTransportMode>("oidc");
-  const [apiKey, setApiKeyState] = useState<string | null>(null);
-  const [m2mAccessToken, setM2mAccessTokenState] = useState<string | null>(null);
+  const [mode] = useState<AuthTransportMode>("oidc");
+  const [apiKey] = useState<string | null>(null);
+  const [m2mAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const fromCookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith(`${TRANSPORT_COOKIE}=`))
-      ?.split("=")[1];
-    const m =
-      (fromCookie as AuthTransportMode | undefined) ||
-      (window.sessionStorage.getItem(AUTH_MODE_KEY) as AuthTransportMode | null);
-    if (m === "api_key" || m === "oidc" || m === "client_credentials") {
-      setModeState(m);
-      setTransportCookie(m);
-    }
-    const k = window.sessionStorage.getItem(API_KEY_STORAGE_KEY);
-    if (k) setApiKeyState(k);
-    const m2m = window.sessionStorage.getItem(M2M_TOKEN_KEY);
-    if (m2m) setM2mAccessTokenState(m2m);
+    clearOrphanPortalCredentials();
   }, []);
 
-  const setMode = useCallback((m: AuthTransportMode) => {
-    setModeState(m);
-    setTransportCookie(m);
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(AUTH_MODE_KEY, m);
-      if (m === "oidc") {
-        window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
-        window.sessionStorage.removeItem(M2M_TOKEN_KEY);
-        setApiKeyState(null);
-        setM2mAccessTokenState(null);
-      }
-      if (m === "api_key") {
-        window.sessionStorage.removeItem(M2M_TOKEN_KEY);
-        setM2mAccessTokenState(null);
-      }
-      if (m === "client_credentials") {
-        window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
-        setApiKeyState(null);
-      }
-    }
+  const setMode = useCallback((_m: AuthTransportMode) => {
+    clearOrphanPortalCredentials();
   }, []);
 
-  const setApiKey = useCallback((key: string | null) => {
-    setApiKeyState(key);
-    if (typeof window !== "undefined") {
-      if (key) window.sessionStorage.setItem(API_KEY_STORAGE_KEY, key);
-      else window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
-    }
+  const setApiKey = useCallback((_key: string | null) => {
+    clearOrphanPortalCredentials();
   }, []);
 
-  const setM2mAccessToken = useCallback((token: string | null) => {
-    setM2mAccessTokenState(token);
-    if (typeof window !== "undefined") {
-      if (token) window.sessionStorage.setItem(M2M_TOKEN_KEY, token);
-      else window.sessionStorage.removeItem(M2M_TOKEN_KEY);
-    }
+  const setM2mAccessToken = useCallback((_token: string | null) => {
+    clearOrphanPortalCredentials();
   }, []);
 
   const value = useMemo(

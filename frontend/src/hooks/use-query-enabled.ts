@@ -13,10 +13,7 @@ export function useGatewayQueryEnabled(options?: {
   const requireTenant = options?.requireTenant ?? true;
   const { status } = useSession();
   const { tenantId } = useTenant();
-  const { mode, apiKey, m2mAccessToken } = useAuthTransport();
+  const { mode } = useAuthTransport();
   if (requireTenant && !tenantId) return false;
-  if (mode === "oidc") return status === "authenticated";
-  if (mode === "client_credentials")
-    return Boolean(m2mAccessToken?.trim());
-  return mode === "api_key" && Boolean(apiKey?.trim());
+  return mode === "oidc" && status === "authenticated";
 }

@@ -12,14 +12,9 @@ export const accountMeQueryKey = ["account", "me"] as const;
 export function useAccountMe() {
   const { status } = useSession();
   const { tenantId } = useTenant();
-  const { mode, apiKey, m2mAccessToken } = useAuthTransport();
+  const { mode } = useAuthTransport();
 
-  const enabled =
-    (mode === "oidc" && status === "authenticated") ||
-    (mode === "api_key" && Boolean(apiKey?.trim()) && Boolean(tenantId)) ||
-    (mode === "client_credentials" &&
-      Boolean(m2mAccessToken?.trim()) &&
-      Boolean(tenantId));
+  const enabled = mode === "oidc" && status === "authenticated";
 
   return useQuery({
     queryKey: [...accountMeQueryKey, mode, tenantId],

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketplacePage } from "@/app/dashboard/marketplace/marketplace-page";
@@ -10,6 +10,7 @@ import {
   AuthTransportProvider,
   M2M_TOKEN_KEY,
 } from "@/lib/auth-transport-context";
+import { checkoutMayStart } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 
 vi.mock("next/navigation", () => ({
@@ -60,31 +61,46 @@ describe("MarketplacePage auth transports", () => {
   });
 
   afterEach(() => {
+    cleanup();
     sessionState.status = "authenticated";
     sessionStorage.removeItem(AUTH_MODE_KEY);
     sessionStorage.removeItem(API_KEY_STORAGE_KEY);
     sessionStorage.removeItem(M2M_TOKEN_KEY);
   });
 
-  it("loads listings with API key transport (session unauthenticated)", async () => {
-    sessionState.status = "unauthenticated";
+  it("loads listings with OIDC after leftover API-key / M2M storage is ignored", async () => {
     sessionStorage.setItem(AUTH_MODE_KEY, "api_key");
     sessionStorage.setItem(API_KEY_STORAGE_KEY, "prefix.secret");
-
-    renderWithSync();
-    await waitFor(() => {
-      expect(screen.getByText("Test plugin")).toBeInTheDocument();
-    });
-  });
-
-  it("loads listings with OAuth2 client_credentials (M2M token)", async () => {
-    sessionState.status = "unauthenticated";
-    sessionStorage.setItem(AUTH_MODE_KEY, "client_credentials");
     sessionStorage.setItem(M2M_TOKEN_KEY, "m2m-jwt-test");
 
     renderWithSync();
     await waitFor(() => {
       expect(screen.getByText("Test plugin")).toBeInTheDocument();
     });
+    expect(sessionStorage.getItem(API_KEY_STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(M2M_TOKEN_KEY)).toBeNull();
+    expect(sessionStorage.getItem(AUTH_MODE_KEY)).toBe("oidc");
+  });
+
+  it("does not treat leftover API-key or M2M storage as a money-capable session", async () => {
+    sessionState.status = "unauthenticated";
+    sessionStorage.setItem(AUTH_MODE_KEY, "api_key");
+    sessionStorage.setItem(API_KEY_STORAGE_KEY, "prefix.secret");
+    sessionStorage.setItem(M2M_TOKEN_KEY, "m2m-jwt-test");
+
+    renderWithSync();
+    await waitFor(() => {
+      expect(sessionStorage.getItem(API_KEY_STORAGE_KEY)).toBeNull();
+    });
+    expect(screen.queryByText("Test plugin")).not.toBeInTheDocument();
+    expect(
+      checkoutMayStart({
+        mode: "api_key",
+        accessToken: null,
+        apiKey: "prefix.secret",
+        tenantId: "00000000-0000-0000-0000-000000000001",
+        tokenKind: "api_key",
+      })
+    ).toBe(false);
   });
 });

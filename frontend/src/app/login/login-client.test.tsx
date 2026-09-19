@@ -26,7 +26,7 @@ function renderLogin() {
 }
 
 describe("LoginClient", () => {
-  it("renders Keycloak PKCE, SSO brokers, API key, and M2M", () => {
+  it("renders Keycloak PKCE and SSO brokers only", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
     expect(screen.getByText("Control plane")).toBeInTheDocument();
@@ -44,10 +44,16 @@ describe("LoginClient", () => {
     expect(
       screen.getByRole("button", { name: "Sign in with Google" })
     ).toBeInTheDocument();
-    expect(screen.getByText("API key mode")).toBeInTheDocument();
+    expect(screen.queryByText("API key mode")).not.toBeInTheDocument();
     expect(
-      screen.getByText("OAuth2 client credentials (M2M)")
-    ).toBeInTheDocument();
+      screen.queryByText("OAuth2 client credentials (M2M)")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Continue with API key/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Continue with M2M token/i })
+    ).not.toBeInTheDocument();
   });
 
   it("starts Keycloak PKCE with kc_idp_hint for Entra", async () => {

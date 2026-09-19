@@ -10,6 +10,13 @@ test.describe("local stack smoke", () => {
     await expect(
       page.getByRole("button", { name: "Sign in with Microsoft Entra" })
     ).toBeVisible();
+    await expect(page.getByText("API key mode")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /Continue with API key/i })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /Continue with M2M token/i })
+    ).toHaveCount(0);
   });
 
   test("unauthenticated user is redirected from dashboard to login", async ({

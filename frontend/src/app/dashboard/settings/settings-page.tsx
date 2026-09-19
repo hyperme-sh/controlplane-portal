@@ -19,9 +19,7 @@ import {
 } from "@/lib/keycloak-account";
 import { useTenant } from "@/lib/tenant-context";
 
-function authModeLabel(mode: string): string {
-  if (mode === "api_key") return "API key";
-  if (mode === "client_credentials") return "OAuth2 client credentials (M2M)";
+function authModeLabel(_mode: string): string {
   return "OIDC (Keycloak)";
 }
 
@@ -80,7 +78,7 @@ export function SettingsPage() {
   }, [storedModel]);
 
   const keycloakUrls = keycloakAccountUrls(keycloakIssuerFromEnv());
-  const showKeycloakLinks = mode === "oidc";
+  const showKeycloakLinks = true;
 
   return (
     <div className="space-y-6">

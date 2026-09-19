@@ -4,7 +4,6 @@ import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { TenantSessionProvider } from "@/components/tenant-session-context";
-import { useAuthTransport } from "@/lib/auth-transport-context";
 import {
   getGatewayBaseUrl,
   setGatewayAuthSnapshot,
@@ -22,39 +21,25 @@ function switchTenantMessage(status: number, body: unknown): string {
 }
 
 /**
- * Keeps openapi-fetch middleware headers in sync with NextAuth session + tenant + API key mode.
- * After tenant select, exchanges the Keycloak/M2M token for a tenant-session JWT
+ * Keeps openapi-fetch middleware headers in sync with NextAuth session + tenant.
+ * After tenant select, exchanges the Keycloak token for a tenant-session JWT
  * so payment-service get_current_tenant sees tenant_id in the access token.
  * A selected tenant never falls back to the raw OIDC token on the snapshot.
+ * Portal humans do not skip this hop with a pasted API key or M2M JWT.
  */
 export function GatewayAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
-  const { mode, apiKey, m2mAccessToken } = useAuthTransport();
   const [scopedToken, setScopedToken] = useState<string | null>(null);
   const [scopedFor, setScopedFor] = useState<string | null>(null);
   const [scopedSource, setScopedSource] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
 
-  const oidcToken =
-    status === "authenticated" ? (session?.accessToken ?? null) : null;
   const sourceToken =
-    mode === "client_credentials"
-      ? m2mAccessToken
-      : mode === "oidc"
-        ? oidcToken
-        : null;
+    status === "authenticated" ? (session?.accessToken ?? null) : null;
 
   useEffect(() => {
-    if (mode === "api_key") {
-      setScopedToken(null);
-      setScopedFor(null);
-      setScopedSource(null);
-      setSwitchError(null);
-      setSwitching(false);
-      return;
-    }
     if (!tenantId || !sourceToken) {
       setScopedToken(null);
       setScopedFor(null);
@@ -128,32 +113,21 @@ export function GatewayAuthSync({ children }: { children?: ReactNode }) {
       }
     })();
     return () => controller.abort();
-  }, [mode, sourceToken, tenantId, scopedFor, scopedSource, scopedToken]);
+  }, [sourceToken, tenantId, scopedFor, scopedSource, scopedToken]);
 
   const tokenKind: GatewayTokenKind = useMemo(() => {
-    if (mode === "api_key") return "api_key";
     if (tenantId && scopedFor === tenantId && scopedToken) {
       return "tenant_session";
     }
     if (tenantId) return "none";
     if (sourceToken) return "oidc";
     return "none";
-  }, [mode, scopedFor, scopedToken, sourceToken, tenantId]);
+  }, [scopedFor, scopedToken, sourceToken, tenantId]);
 
   useEffect(() => {
-    if (mode === "api_key") {
-      setGatewayAuthSnapshot({
-        mode,
-        accessToken: null,
-        apiKey,
-        tenantId,
-        tokenKind: "api_key",
-      });
-      return;
-    }
     if (tenantId && scopedFor === tenantId && scopedToken) {
       setGatewayAuthSnapshot({
-        mode,
+        mode: "oidc",
         accessToken: scopedToken,
         apiKey: null,
         tenantId,
@@ -163,7 +137,7 @@ export function GatewayAuthSync({ children }: { children?: ReactNode }) {
     }
     if (tenantId) {
       setGatewayAuthSnapshot({
-        mode,
+        mode: "oidc",
         accessToken: null,
         apiKey: null,
         tenantId,
@@ -172,13 +146,13 @@ export function GatewayAuthSync({ children }: { children?: ReactNode }) {
       return;
     }
     setGatewayAuthSnapshot({
-      mode,
+      mode: "oidc",
       accessToken: sourceToken,
       apiKey: null,
       tenantId: null,
       tokenKind: sourceToken ? "oidc" : "none",
     });
-  }, [apiKey, mode, scopedFor, scopedToken, sourceToken, tenantId]);
+  }, [scopedFor, scopedToken, sourceToken, tenantId]);
 
   return (
     <TenantSessionProvider

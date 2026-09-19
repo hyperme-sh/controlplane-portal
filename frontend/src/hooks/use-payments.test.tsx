@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
+import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -94,6 +96,20 @@ describe("useCreateStripeCheckout", () => {
     expect(
       consumePendingCheckoutBillingId("00000000-0000-0000-0000-000000000001")
     ).toBe("eeeeeeee-eeee-eeee-eeee-eeeeeeee0001");
+  });
+
+  it("blocks checkout without a tenant-session JWT", async () => {
+    setGatewayAuthSnapshot({
+      mode: "api_key",
+      accessToken: null,
+      apiKey: "prefix.secret",
+      tenantId: "00000000-0000-0000-0000-000000000001",
+      tokenKind: "api_key",
+    });
+    const { result } = renderHook(() => useCreateStripeCheckout(), { wrapper });
+    await expect(
+      result.current.mutateAsync({ priceId: "price_test_1" })
+    ).rejects.toThrow(CHECKOUT_NEEDS_TENANT_SESSION);
   });
 });
 

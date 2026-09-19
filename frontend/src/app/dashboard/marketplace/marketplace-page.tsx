@@ -30,7 +30,9 @@ import {
   useStripeCheckoutForListing,
   consumePendingCheckout,
 } from "@/hooks/use-marketplace";
+import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
+import { checkoutMayStart } from "@/lib/tenant-session";
 
 type ListingRow = components["schemas"]["ListingResponse"];
 
@@ -69,6 +71,7 @@ export function MarketplacePage() {
   const createListing = useCreateListing();
   const purchase = usePurchaseListing();
   const checkout = useStripeCheckoutForListing();
+  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
 
   const items: ListingRow[] =
     data && typeof data === "object" && "items" in data
@@ -166,7 +169,7 @@ export function MarketplacePage() {
                     type="button"
                     size="sm"
                     variant="secondary"
-                    disabled={checkout.isPending}
+                    disabled={checkout.isPending || !sessionReady}
                     onClick={() => {
                       const priceId = (r.metadata as { stripe_price_id?: string })
                         ?.stripe_price_id;
@@ -210,7 +213,7 @@ export function MarketplacePage() {
         },
       },
     ],
-    [checkout, purchase, paidBillingInput]
+    [checkout, purchase, paidBillingInput, sessionReady]
   );
 
   const table = useReactTable({

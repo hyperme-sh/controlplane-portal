@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuthTransport } from "@/lib/auth-transport-context";
 import {
   useAiInference,
   useAiUsageHistory,
@@ -32,7 +31,6 @@ type UsageRow = components["schemas"]["InferenceRecordResponse"];
 
 export function AiPage() {
   const infer = useAiInference();
-  const { mode } = useAuthTransport();
   const [model, setModel] = useState("gpt-4o-mini");
   const [prompt, setPrompt] = useState("Hello");
   const [billingMode, setBillingMode] = useState<"none" | "crypto" | "stripe">(
@@ -88,12 +86,7 @@ export function AiPage() {
     getCoreRowModel: getCoreRowModel(),
   });
 
-  const agentLabel =
-    mode === "api_key"
-      ? "Agent (API key)"
-      : mode === "client_credentials"
-        ? "Agent (OAuth2 M2M)"
-        : "User (OIDC)";
+  const agentLabel = "User (OIDC)";
 
   return (
     <div className="space-y-6">
