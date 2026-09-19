@@ -88,11 +88,9 @@ describe("LoginClient", () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(signIn).toHaveBeenCalledWith(
-      "keycloak",
-      { redirectTo: "/dashboard" },
-      undefined
-    );
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard" });
+    expect(signIn.mock.calls[0][2]).toBeUndefined();
 
     signIn.mockClear();
     await userEvent.click(
@@ -149,10 +147,7 @@ describe("LoginClient", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(signIn).toHaveBeenCalledTimes(1);
-    expect(signIn).toHaveBeenCalledWith(
-      "keycloak",
-      { redirectTo: "/dashboard" },
-      undefined
-    );
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard" });
+    expect(signIn.mock.calls[0][2]).toBeUndefined();
   });
 });

@@ -17,13 +17,15 @@ const ENROLL_HREF = "/dashboard/hypermesh/enroll";
 const MACHINE_ACCESS_HREF =
   "https://github.com/FyberLabs/panopticon/blob/main/docs/phase3-auth-flows.md";
 
-function startSignIn(identityProviderHint?: string) {
+function startLocalSignIn() {
+  return signIn("keycloak", { redirectTo: "/dashboard" });
+}
+
+function startBrokerSignIn(alias: string) {
   return signIn(
     "keycloak",
     { redirectTo: "/dashboard" },
-    identityProviderHint
-      ? { kc_idp_hint: identityProviderHint }
-      : undefined
+    { kc_idp_hint: alias }
   );
 }
 
@@ -43,16 +45,13 @@ export function LoginClient() {
         <CardContent className="space-y-6">
           <form
             action={async () => {
-              await startSignIn();
+              await startLocalSignIn();
             }}
           >
             <Button type="submit" className="w-full">
               Sign in
             </Button>
           </form>
-
-          {/* Brokers are extra choices only. The unlabeled Sign in above is local
-              username/password (PKCE, no hint). */}
 
           {ssoBrokers.length > 0 ? (
             <div className="space-y-2">
@@ -63,7 +62,7 @@ export function LoginClient() {
                   variant="outline"
                   className="w-full"
                   onClick={() => {
-                    void startSignIn(broker.alias);
+                    void startBrokerSignIn(broker.alias);
                   }}
                 >
                   Sign in with {broker.label}
