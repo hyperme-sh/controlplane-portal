@@ -1,7 +1,7 @@
 /**
  * Marketplace tenant seeded in-tree. Same UUID as
  * products/hypermesh/src/hypermesh_service/seed.py,
- * products/hypermesh-router/src/hypermesh_router_service/tenants.py,
+ * products/hypermesh-gateway/src/hypermesh_gateway_service/tenants.py,
  * and core/lib/controlplane-db alembic 20260327_0012_hypermesh_rls.
  */
 export const HYPERMESH_MARKETPLACE_TENANT_ID =

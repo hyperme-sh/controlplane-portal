@@ -12,7 +12,7 @@ const PAY_BASE =
 const KEYS_BASE =
   process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007";
 const ROUTER_BASE =
-  process.env.NEXT_PUBLIC_HYPERMESH_ROUTER_URL ?? "http://127.0.0.1:8011";
+  process.env.NEXT_PUBLIC_HYPERMESH_GATEWAY_URL ?? "http://127.0.0.1:8011";
 
 export const handlers = [
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
