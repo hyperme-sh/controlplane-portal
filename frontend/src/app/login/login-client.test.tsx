@@ -26,15 +26,20 @@ function renderLogin() {
 }
 
 describe("LoginClient", () => {
-  it("renders Keycloak PKCE and SSO brokers only", () => {
+  it("keeps local Sign in and Entra/GitHub/Google when brokers are set", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
-    expect(screen.getByText("Control plane")).toBeInTheDocument();
-    expect(screen.getByText(/Hypermesh \/ Hyperme\.sh/i)).toBeInTheDocument();
-    expect(screen.getByText(/no second Hypermesh IdP/i)).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Sign in with Keycloak" })
+      screen.getByText(
+        /Sign in to open your Hypermesh desk — catalog, leases, and host tools/i
+      )
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with Keycloak" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Keycloak/i)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Sign in with Microsoft Entra" })
     ).toBeInTheDocument();
@@ -44,21 +49,50 @@ describe("LoginClient", () => {
     expect(
       screen.getByRole("button", { name: "Sign in with Google" })
     ).toBeInTheDocument();
-    expect(screen.queryByText("API key mode")).not.toBeInTheDocument();
+
     expect(
-      screen.queryByText("OAuth2 client credentials (M2M)")
+      screen.getByRole("link", { name: /Get started/i })
+    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+    expect(
+      screen.getByRole("link", { name: "API / machine access" })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText(/no second Hypermesh IdP/i)
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("API key mode")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Continue with API key/i })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Continue with M2M token/i })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /wallet|SIWE/i })
+    ).not.toBeInTheDocument();
   });
 
-  it("starts Keycloak PKCE with kc_idp_hint for Entra", async () => {
+  it("local Sign in has no hint; Entra/GitHub/Google pass hints", async () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
+
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with Microsoft Entra" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with GitHub" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with Google" })
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard" });
+    expect(signIn.mock.calls[0][2]).toBeUndefined();
+
+    signIn.mockClear();
     await userEvent.click(
       screen.getByRole("button", { name: "Sign in with Microsoft Entra" })
     );
@@ -67,5 +101,53 @@ describe("LoginClient", () => {
       { redirectTo: "/dashboard" },
       { kc_idp_hint: "microsoft" }
     );
+
+    signIn.mockClear();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in with GitHub" })
+    );
+    expect(signIn).toHaveBeenCalledWith(
+      "keycloak",
+      { redirectTo: "/dashboard" },
+      { kc_idp_hint: "github" }
+    );
+
+    signIn.mockClear();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in with Google" })
+    );
+    expect(signIn).toHaveBeenCalledWith(
+      "keycloak",
+      { redirectTo: "/dashboard" },
+      { kc_idp_hint: "google" }
+    );
+  });
+
+  it("keeps Sign in when brokers are unset", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "");
+    renderLogin();
+
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with Keycloak" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Keycloak/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with Microsoft Entra" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with GitHub" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with Google" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Get started/i })
+    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard" });
+    expect(signIn.mock.calls[0][2]).toBeUndefined();
   });
 });
