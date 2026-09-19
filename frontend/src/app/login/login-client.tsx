@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 
 import {
@@ -11,6 +12,10 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ssoBrokersFromEnv } from "@/lib/sso-providers";
+
+const ENROLL_HREF = "/dashboard/hypermesh/enroll";
+const MACHINE_ACCESS_HREF =
+  "https://github.com/FyberLabs/panopticon/blob/main/docs/phase3-auth-flows.md";
 
 function signInWithKeycloak(identityProviderHint?: string) {
   return signIn(
@@ -29,39 +34,19 @@ export function LoginClient() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Control plane</CardTitle>
+          <CardTitle>Sign in</CardTitle>
           <CardDescription>
-            Sign in with Keycloak (OIDC + PKCE) or an IdP broker (Microsoft
-            Entra, GitHub, Google). After tenant select, the portal exchanges
-            that session for a tenant-session JWT. Humans do not paste API keys
-            or mint M2M JWTs in the browser. Hypermesh / Hyperme.sh uses this
-            Keycloak sign-in plus org invite and groups. There is no second
-            Hypermesh IdP.
+            Sign in to open your Hypermesh desk — catalog, leases, and host
+            tools.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <form
-            action={async () => {
-              await signInWithKeycloak();
-            }}
-          >
-            <Button type="submit" className="w-full">
-              Sign in with Keycloak
-            </Button>
-          </form>
-
           {ssoBrokers.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-muted-foreground text-xs">
-                SSO uses the same Keycloak PKCE client with{" "}
-                <code>kc_idp_hint</code>. Brokers need real client IDs in the
-                realm (see infra/keycloak/README.md).
-              </p>
               {ssoBrokers.map((broker) => (
                 <Button
                   key={broker.alias}
                   type="button"
-                  variant="outline"
                   className="w-full"
                   onClick={() => {
                     void signInWithKeycloak(broker.alias);
@@ -71,7 +56,36 @@ export function LoginClient() {
                 </Button>
               ))}
             </div>
-          ) : null}
+          ) : (
+            <form
+              action={async () => {
+                await signInWithKeycloak();
+              }}
+            >
+              <Button type="submit" className="w-full">
+                Sign in
+              </Button>
+            </form>
+          )}
+
+          <div className="space-y-2 text-center">
+            <p>
+              <Link
+                href={ENROLL_HREF}
+                className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+              >
+                New here? Get started
+              </Link>
+            </p>
+            <p>
+              <a
+                href={MACHINE_ACCESS_HREF}
+                className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+              >
+                API / machine access
+              </a>
+            </p>
+          </div>
         </CardContent>
       </Card>
     </main>
