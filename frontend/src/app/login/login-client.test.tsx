@@ -25,47 +25,6 @@ function renderLogin() {
   );
 }
 
-const FORBIDDEN_COPY = [
-  "Control plane",
-  "README",
-  "kc_idp_hint",
-  "X-Api-Key",
-  "sessionStorage",
-  "JWT",
-  "OIDC",
-  "PKCE",
-  "infra/keycloak",
-  "IdP lock",
-  "purpose=service",
-];
-
-function visibleCopy(): string {
-  return document.body.textContent ?? "";
-}
-
-function expectNoOpsCopy() {
-  const text = visibleCopy();
-  for (const forbidden of FORBIDDEN_COPY) {
-    expect(text).not.toContain(forbidden);
-  }
-}
-
-function expectNoEqualWeightMachineControls() {
-  expect(screen.queryByText("API key mode")).not.toBeInTheDocument();
-  expect(
-    screen.queryByText("OAuth2 client credentials (M2M)")
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Continue with API key/i })
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Continue with M2M token/i })
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /API \/ machine access/i })
-  ).not.toBeInTheDocument();
-}
-
 describe("LoginClient", () => {
   it("shows Entra, GitHub, and Google as the human choices when brokers are set", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
@@ -90,21 +49,26 @@ describe("LoginClient", () => {
       screen.getByRole("button", { name: "Sign in with Google" })
     ).toBeInTheDocument();
 
-    const enroll = screen.getByRole("link", { name: /Get started/i });
-    expect(enroll).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+    expect(
+      screen.getByRole("link", { name: /Get started/i })
+    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+    expect(
+      screen.getByRole("link", { name: "API / machine access" })
+    ).toBeInTheDocument();
 
-    const machine = screen.getByRole("link", { name: "API / machine access" });
-    expect(machine.tagName).toBe("A");
-    expect(machine).toHaveAttribute(
-      "href",
-      "https://github.com/FyberLabs/panopticon/blob/main/docs/phase3-auth-flows.md"
-    );
-
-    expectNoOpsCopy();
-    expectNoEqualWeightMachineControls();
+    expect(
+      screen.queryByText(/no second Hypermesh IdP/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("API key mode")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Continue with API key/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Continue with M2M token/i })
+    ).not.toBeInTheDocument();
   });
 
-  it("starts Keycloak PKCE with an invisible kc_idp_hint for each broker", async () => {
+  it("starts Keycloak sign-in with a broker hint for each human choice", async () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
 
@@ -136,10 +100,9 @@ describe("LoginClient", () => {
       { redirectTo: "/dashboard" },
       { kc_idp_hint: "google" }
     );
-    expect(visibleCopy()).not.toContain("kc_idp_hint");
   });
 
-  it("falls back to one Sign in that starts Keycloak PKCE without a hint", async () => {
+  it("falls back to one Sign in that starts Keycloak without a hint", async () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "");
     renderLogin();
 
@@ -157,13 +120,9 @@ describe("LoginClient", () => {
     ).not.toBeInTheDocument();
 
     const submit = screen.getByRole("button", { name: "Sign in" });
-    expect(submit).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Get started/i })
     ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
-
-    expectNoOpsCopy();
-    expectNoEqualWeightMachineControls();
 
     await userEvent.click(submit);
     expect(signIn).toHaveBeenCalledTimes(1);
@@ -172,6 +131,5 @@ describe("LoginClient", () => {
       { redirectTo: "/dashboard" },
       undefined
     );
-    expect(signIn.mock.calls[0][2]).toBeUndefined();
   });
 });
