@@ -17,7 +17,7 @@ const ENROLL_HREF = "/dashboard/hypermesh/enroll";
 const MACHINE_ACCESS_HREF =
   "https://github.com/FyberLabs/panopticon/blob/main/docs/phase3-auth-flows.md";
 
-function signInWithKeycloak(identityProviderHint?: string) {
+function startSignIn(identityProviderHint?: string) {
   return signIn(
     "keycloak",
     { redirectTo: "/dashboard" },
@@ -41,32 +41,33 @@ export function LoginClient() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <form
+            action={async () => {
+              await startSignIn();
+            }}
+          >
+            <Button type="submit" className="w-full">
+              Sign in
+            </Button>
+          </form>
+
           {ssoBrokers.length > 0 ? (
             <div className="space-y-2">
               {ssoBrokers.map((broker) => (
                 <Button
                   key={broker.alias}
                   type="button"
+                  variant="outline"
                   className="w-full"
                   onClick={() => {
-                    void signInWithKeycloak(broker.alias);
+                    void startSignIn(broker.alias);
                   }}
                 >
                   Sign in with {broker.label}
                 </Button>
               ))}
             </div>
-          ) : (
-            <form
-              action={async () => {
-                await signInWithKeycloak();
-              }}
-            >
-              <Button type="submit" className="w-full">
-                Sign in
-              </Button>
-            </form>
-          )}
+          ) : null}
 
           <div className="space-y-2 text-center">
             <p>
