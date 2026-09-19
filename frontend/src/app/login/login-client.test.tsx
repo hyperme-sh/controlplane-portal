@@ -26,7 +26,7 @@ function renderLogin() {
 }
 
 describe("LoginClient", () => {
-  it("shows Sign in plus Entra, GitHub, and Google when brokers are set", () => {
+  it("keeps local Sign in and Entra/GitHub/Google when brokers are set", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
 
@@ -72,9 +72,20 @@ describe("LoginClient", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("starts hosted sign-in without a hint and brokers with hints", async () => {
+  it("local Sign in has no hint; Entra/GitHub/Google pass hints", async () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "microsoft,github,google");
     renderLogin();
+
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with Microsoft Entra" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with GitHub" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in with Google" })
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(signIn).toHaveBeenCalledWith(

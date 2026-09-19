@@ -51,6 +51,9 @@ export function LoginClient() {
             </Button>
           </form>
 
+          {/* Brokers are extra choices only. The unlabeled Sign in above is local
+              username/password (PKCE, no hint). */}
+
           {ssoBrokers.length > 0 ? (
             <div className="space-y-2">
               {ssoBrokers.map((broker) => (

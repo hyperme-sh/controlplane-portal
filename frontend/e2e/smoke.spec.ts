@@ -16,6 +16,7 @@ test.describe("local stack smoke", () => {
     await expect(
       page.getByRole("button", { name: "Sign in with Google" })
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Sign in/ })).toHaveCount(4);
     await expect(
       page.getByRole("link", { name: /Get started/i })
     ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
