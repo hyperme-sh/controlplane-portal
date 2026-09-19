@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuthTransport } from "@/lib/auth-transport-context";
-import { gatewayClient } from "@/lib/gateway-openapi";
+import { edgeClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 export const accountMeQueryKey = ["account", "me"] as const;
@@ -20,7 +20,7 @@ export function useAccountMe() {
     queryKey: [...accountMeQueryKey, mode, tenantId],
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await gatewayClient().GET(
+      const { data, error, response } = await edgeClient().GET(
         "/api/v1/account/me"
       );
       if (error) throw error;

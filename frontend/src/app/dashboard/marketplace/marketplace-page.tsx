@@ -30,7 +30,7 @@ import {
   useStripeCheckoutForListing,
   consumePendingCheckout,
 } from "@/hooks/use-marketplace";
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
 import { checkoutMayStart } from "@/lib/tenant-session";
 
@@ -71,7 +71,7 @@ export function MarketplacePage() {
   const createListing = useCreateListing();
   const purchase = usePurchaseListing();
   const checkout = useStripeCheckoutForListing();
-  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
+  const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
 
   const items: ListingRow[] =
     data && typeof data === "object" && "items" in data

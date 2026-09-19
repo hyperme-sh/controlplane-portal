@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildGatewayHeaders } from "./gateway-headers";
+import { buildEdgeHeaders } from "./edge-headers";
 
-describe("buildGatewayHeaders", () => {
+describe("buildEdgeHeaders", () => {
   it("OIDC mode sets Bearer and X-Tenant-ID", () => {
-    const headers = buildGatewayHeaders({
+    const headers = buildEdgeHeaders({
       mode: "oidc",
       accessToken: "jwt",
       tenantId: "00000000-0000-0000-0000-000000000001",
@@ -15,7 +15,7 @@ describe("buildGatewayHeaders", () => {
   });
 
   it("client_credentials mode sets Bearer like OIDC", () => {
-    const headers = buildGatewayHeaders({
+    const headers = buildEdgeHeaders({
       mode: "client_credentials",
       accessToken: "m2m-jwt",
       tenantId: "00000000-0000-0000-0000-000000000001",
@@ -27,7 +27,7 @@ describe("buildGatewayHeaders", () => {
   });
 
   it("API key mode sets X-Api-Key and X-Tenant-ID without Bearer", () => {
-    const headers = buildGatewayHeaders({
+    const headers = buildEdgeHeaders({
       mode: "api_key",
       apiKey: "prefix.secret",
       accessToken: "should-be-ignored",

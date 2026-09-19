@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { gatewayClient } from "@/lib/gateway-openapi";
+import { edgeClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export const dashboardMetricsQueryKey = (
   tenantId: string | null,
@@ -16,12 +16,12 @@ export function useDashboardMetrics(
   filter: "today" | "this_week" | "last_3_months" | "all" = "all"
 ) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: dashboardMetricsQueryKey(tenantId, filter),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await gatewayClient().GET(
+      const { data, error, response } = await edgeClient().GET(
         "/api/v1/dashboard/",
         {
           params: { query: { filter } },

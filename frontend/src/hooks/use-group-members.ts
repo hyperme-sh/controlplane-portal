@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { userServiceFetch } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type GroupMember = {
   user_id: string;
@@ -32,7 +32,7 @@ export const groupMembersQueryKey = (
 
 export function useGroupMembers(groupId: string | null) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled() && Boolean(groupId);
+  const enabled = useEdgeQueryEnabled() && Boolean(groupId);
   return useQuery({
     queryKey: groupMembersQueryKey(tenantId, groupId ?? ""),
     enabled,

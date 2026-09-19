@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { setupServer } from "msw/node";
 
-import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 
 import { handlers } from "./msw-handlers";
 

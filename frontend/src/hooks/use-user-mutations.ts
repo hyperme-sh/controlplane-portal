@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { userServiceClient } from "@/lib/gateway-openapi";
+import { userServiceClient } from "@/lib/edge-openapi";
 import { userServiceFetch } from "@/lib/portal-fetch";
 
 import type { UsersListParams } from "./use-users";

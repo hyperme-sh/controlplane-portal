@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gatewayClient } from "@/lib/gateway-openapi";
+import { edgeClient } from "@/lib/edge-openapi";
 
 import { subdomainLabelToFqdn } from "./use-tenants";
 
@@ -16,9 +16,9 @@ describe("subdomainLabelToFqdn", () => {
   });
 });
 
-describe("gateway tenant list", () => {
-  it("GETs /api/v1/tenants from the gateway", async () => {
-    const { data, error, response } = await gatewayClient().GET(
+describe("control-plane edge tenant list", () => {
+  it("GETs /api/v1/tenants from the control-plane edge", async () => {
+    const { data, error, response } = await edgeClient().GET(
       "/api/v1/tenants/",
       { params: { query: { skip: 0, limit: 100 } } }
     );

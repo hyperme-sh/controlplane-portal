@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { aclServiceClient } from "@/lib/gateway-openapi";
+import { aclServiceClient } from "@/lib/edge-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
 import {
   safeErrorMessage,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/sociacl-helpers";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type SociACLEvaluateRequest =
   components["schemas"]["SociACLEvaluateRequest"];
@@ -28,7 +28,7 @@ export const sociaclSharesQueryKey = (tenantId: string | null) =>
 
 export function useAclPolicies() {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: aclPoliciesQueryKey(tenantId),
     enabled,
@@ -67,7 +67,7 @@ export function useCreateAclPolicy() {
 
 export function useSociaclShares() {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: sociaclSharesQueryKey(tenantId),
     enabled,

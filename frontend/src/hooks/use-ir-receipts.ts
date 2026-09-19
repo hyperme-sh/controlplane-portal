@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { buildGatewayHeaders } from "@/lib/gateway-headers";
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { buildEdgeHeaders } from "@/lib/edge-headers";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { getHypermeshRouterBaseUrl } from "@/lib/service-urls";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type IrReceipt = {
   receipt_id: string;
@@ -25,9 +25,9 @@ export const irReceiptsQueryKey = (tenantId: string | null) =>
   ["hypermesh", "ir-receipts", tenantId] as const;
 
 async function fetchIrReceipts(): Promise<IrReceipt[]> {
-  const snap = getGatewayAuthSnapshot();
+  const snap = getEdgeAuthSnapshot();
   const headers = new Headers(
-    buildGatewayHeaders({
+    buildEdgeHeaders({
       mode: snap.mode,
       accessToken: snap.accessToken,
       apiKey: snap.apiKey,
@@ -46,10 +46,10 @@ async function fetchIrReceipts(): Promise<IrReceipt[]> {
 
 export function useIrReceipts(enabled: boolean) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: irReceiptsQueryKey(tenantId),
-    enabled: gatewayOn && enabled,
+    enabled: edgeOn && enabled,
     queryFn: fetchIrReceipts,
   });
 }

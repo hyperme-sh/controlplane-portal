@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { enrollmentAuthUrl } from "@/lib/enrollment-auth";
-import { getGatewayBaseUrl } from "@/lib/gateway-openapi";
+import { getGatewayBaseUrl } from "@/lib/edge-openapi";
 
 describe("enrollment auth prefix", () => {
   it("matches the existing switch-tenant client prefix", () => {

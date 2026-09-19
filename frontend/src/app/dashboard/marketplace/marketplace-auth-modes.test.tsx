@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketplacePage } from "@/app/dashboard/marketplace/marketplace-page";
-import { GatewayAuthSync } from "@/components/gateway-auth-sync";
+import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import {
   API_KEY_STORAGE_KEY,
   AUTH_MODE_KEY,
@@ -45,7 +45,7 @@ function renderWithSync() {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <GatewayAuthSync />
+          <EdgeAuthSync />
           <MarketplacePage />
         </TenantProvider>
       </AuthTransportProvider>

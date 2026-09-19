@@ -3,22 +3,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { gatewayClient } from "@/lib/gateway-openapi";
+import { edgeClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export const appConfigurationQueryKey = (tenantId: string | null) =>
   ["app-configuration", tenantId] as const;
 
 export function useAppConfiguration() {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled({ requireTenant: false });
+  const enabled = useEdgeQueryEnabled({ requireTenant: false });
   return useQuery({
     queryKey: appConfigurationQueryKey(tenantId),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await gatewayClient().GET(
+      const { data, error, response } = await edgeClient().GET(
         "/api/v1/app_configuration/"
       );
       if (error) throw error;
@@ -29,7 +29,7 @@ export function useAppConfiguration() {
   });
 }
 
-/** Persist preferred AI model via the existing gateway user_preferences write. */
+/** Persist preferred AI model via the existing control-plane edge user_preferences write. */
 export function useSetPreferredModel() {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
@@ -38,7 +38,7 @@ export function useSetPreferredModel() {
     mutationFn: async (model_name: string) => {
       const name = model_name.trim();
       if (!name) throw new Error("Model name cannot be empty");
-      const { error, response } = await gatewayClient().PUT(
+      const { error, response } = await edgeClient().PUT(
         "/api/v1/ai/set_model_preference/{model_name}",
         { params: { path: { model_name: name } } }
       );

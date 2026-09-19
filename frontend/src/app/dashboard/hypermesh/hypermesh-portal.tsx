@@ -33,7 +33,7 @@ import {
   useHypermeshPayouts,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
   checkoutMayStart,
@@ -65,7 +65,7 @@ function PortalFrame({ children }: { children: ReactNode }) {
 function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const { switching, switchError } = useTenantSession();
-  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
+  const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
   const allowCheckout = canStartRenterCheckout(controls);
   const hostOn = showHostNav(controls);
   const renterOn = showRenterNav(controls);

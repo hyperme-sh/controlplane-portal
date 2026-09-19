@@ -3,9 +3,9 @@ import { render, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GatewayAuthSync } from "./gateway-auth-sync";
+import { EdgeAuthSync } from "./edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { TenantProvider, TENANT_STORAGE_KEY } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -27,14 +27,14 @@ function renderSync() {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <GatewayAuthSync />
+          <EdgeAuthSync />
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
   );
 }
 
-describe("GatewayAuthSync", () => {
+describe("EdgeAuthSync", () => {
   afterEach(() => {
     localStorage.clear();
   });
@@ -46,12 +46,12 @@ describe("GatewayAuthSync", () => {
     );
     const { unmount } = renderSync();
     await waitFor(() => {
-      expect(getGatewayAuthSnapshot().accessToken).toBe(
+      expect(getEdgeAuthSnapshot().accessToken).toBe(
         "tenant-session:00000000-0000-0000-0000-000000000001"
       );
     });
-    expect(getGatewayAuthSnapshot().tokenKind).toBe("tenant_session");
-    expect(getGatewayAuthSnapshot().tenantId).toBe(
+    expect(getEdgeAuthSnapshot().tokenKind).toBe("tenant_session");
+    expect(getEdgeAuthSnapshot().tenantId).toBe(
       "00000000-0000-0000-0000-000000000001"
     );
     unmount();
@@ -76,15 +76,15 @@ describe("GatewayAuthSync", () => {
     );
     const { unmount } = renderSync();
     await waitFor(() => {
-      expect(getGatewayAuthSnapshot().tenantId).toBe(
+      expect(getEdgeAuthSnapshot().tenantId).toBe(
         "00000000-0000-0000-0000-000000000001"
       );
     });
-    expect(getGatewayAuthSnapshot().accessToken).not.toBe("keycloak-jwt");
-    expect(getGatewayAuthSnapshot().tokenKind).toBe("none");
+    expect(getEdgeAuthSnapshot().accessToken).not.toBe("keycloak-jwt");
+    expect(getEdgeAuthSnapshot().tokenKind).toBe("none");
     release();
     await waitFor(() => {
-      expect(getGatewayAuthSnapshot().tokenKind).toBe("tenant_session");
+      expect(getEdgeAuthSnapshot().tokenKind).toBe("tenant_session");
     });
     unmount();
   });
@@ -104,10 +104,10 @@ describe("GatewayAuthSync", () => {
     );
     const { unmount } = renderSync();
     await waitFor(() => {
-      expect(getGatewayAuthSnapshot().tokenKind).toBe("none");
+      expect(getEdgeAuthSnapshot().tokenKind).toBe("none");
     });
-    expect(getGatewayAuthSnapshot().accessToken).toBeNull();
-    expect(getGatewayAuthSnapshot().accessToken).not.toBe("keycloak-jwt");
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    expect(getEdgeAuthSnapshot().accessToken).not.toBe("keycloak-jwt");
     unmount();
   });
 });

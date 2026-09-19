@@ -18,7 +18,7 @@ import {
   useCreateStripeCheckout,
   useCreateUsageRecord,
 } from "@/hooks/use-payments";
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { getStripePublishableKey } from "@/lib/service-urls";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -51,7 +51,7 @@ export function PaymentsPage() {
   const checkout = useCreateStripeCheckout();
   const usage = useCreateUsageRecord();
   const publishableKey = getStripePublishableKey();
-  const sessionReady = checkoutMayStart(getGatewayAuthSnapshot());
+  const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
 
   useEffect(() => {
     if (checkoutReturn !== "success" && checkoutReturn !== "canceled") {

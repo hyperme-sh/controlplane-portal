@@ -86,7 +86,7 @@ export function SettingsPage() {
         <h1 className="text-xl font-semibold">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Operator session, signed-in account, and platform configuration the
-          gateway already exposes. Tenant switching stays in the header.
+          control-plane edge already exposes. Tenant switching stays in the header.
         </p>
       </div>
 
@@ -279,7 +279,7 @@ export function SettingsPage() {
             </p>
           ) : preferenceEntries(prefs).length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No saved preferences yet. The gateway stores them on
+              No saved preferences yet. The control-plane edge stores them on
               user_preferences; the only write the API exposes is preferred AI
               model.
             </p>

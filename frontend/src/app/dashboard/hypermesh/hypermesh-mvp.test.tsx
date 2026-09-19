@@ -18,9 +18,9 @@ import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page"
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
 import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
 import { RenterHome } from "@/app/dashboard/hypermesh/renter/renter-home";
-import { GatewayAuthSync } from "@/components/gateway-auth-sync";
+import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
-import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -318,11 +318,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
       <QueryClientProvider client={qc}>
         <AuthTransportProvider>
           <TenantProvider>
-            <GatewayAuthSync>
+            <EdgeAuthSync>
               <HypermeshAppShell>
                 <RenterCheckoutPage catalogId="certified-demo" />
               </HypermeshAppShell>
-            </GatewayAuthSync>
+            </EdgeAuthSync>
           </TenantProvider>
         </AuthTransportProvider>
       </QueryClientProvider>

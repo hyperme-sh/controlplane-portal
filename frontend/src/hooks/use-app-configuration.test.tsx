@@ -36,7 +36,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("useAppConfiguration", () => {
-  it("loads app_configuration from the gateway (MSW)", async () => {
+  it("loads app_configuration from the control-plane edge (MSW)", async () => {
     const { result } = renderHook(() => useAppConfiguration(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.host_main_domain).toBe("fsrapp.com");
@@ -45,7 +45,7 @@ describe("useAppConfiguration", () => {
 });
 
 describe("useSetPreferredModel", () => {
-  it("PUTs set_model_preference on the gateway", async () => {
+  it("PUTs set_model_preference on the control-plane edge", async () => {
     let path = "";
     server.use(
       http.put(

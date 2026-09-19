@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
-import { setGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";

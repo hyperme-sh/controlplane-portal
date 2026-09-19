@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { userServiceFetch } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type PortalControls = {
   org_admin: boolean;
@@ -25,7 +25,7 @@ export const portalControlsQueryKey = (tenantId: string | null) =>
 
 export function usePortalControls() {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: portalControlsQueryKey(tenantId),
     enabled,

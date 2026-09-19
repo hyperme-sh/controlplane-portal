@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { getGatewayAuthSnapshot } from "@/lib/gateway-openapi";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   hypermeshFetch,
   hypermeshFetchAllowMissing,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/tenant-session";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type HostStatus = {
   id: string;
@@ -156,10 +156,10 @@ export const hypermeshPathBRunQueryKey = (
 
 export function useHypermeshHosts(enabled: boolean) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshHostsQueryKey(tenantId),
-    enabled: gatewayOn && enabled,
+    enabled: edgeOn && enabled,
     queryFn: () =>
       hypermeshFetch<HostStatus[]>("/api/v1/hypermesh/devices?view=portal"),
   });
@@ -167,20 +167,20 @@ export function useHypermeshHosts(enabled: boolean) {
 
 export function useHypermeshLeases(enabled: boolean) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshLeasesQueryKey(tenantId),
-    enabled: gatewayOn && enabled,
+    enabled: edgeOn && enabled,
     queryFn: () => hypermeshFetch<HypermeshLease[]>("/api/v1/hypermesh/leases"),
   });
 }
 
 export function useHypermeshLease(leaseId: string | null) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: [...hypermeshLeasesQueryKey(tenantId), leaseId] as const,
-    enabled: gatewayOn && Boolean(leaseId),
+    enabled: edgeOn && Boolean(leaseId),
     queryFn: () =>
       hypermeshFetch<HypermeshLease>(
         `/api/v1/hypermesh/leases/${leaseId as string}`
@@ -190,13 +190,13 @@ export function useHypermeshLease(leaseId: string | null) {
 
 export function useHypermeshRenterHosts(catalogId: string | null) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   const query = catalogId
     ? `?catalog_id=${encodeURIComponent(catalogId)}`
     : "";
   return useQuery({
     queryKey: hypermeshRenterHostsQueryKey(tenantId, catalogId),
-    enabled: gatewayOn && Boolean(catalogId),
+    enabled: edgeOn && Boolean(catalogId),
     queryFn: () =>
       hypermeshFetch<RenterHost[]>(`/api/v1/hypermesh/renter/hosts${query}`),
   });
@@ -204,20 +204,20 @@ export function useHypermeshRenterHosts(catalogId: string | null) {
 
 export function useHypermeshCatalog() {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshCatalogQueryKey(tenantId),
-    enabled: gatewayOn,
+    enabled: edgeOn,
     queryFn: () => hypermeshFetch<CatalogEntry[]>("/api/v1/hypermesh/catalog"),
   });
 }
 
 export function useHypermeshClasses() {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshClassesQueryKey(tenantId),
-    enabled: gatewayOn,
+    enabled: edgeOn,
     queryFn: () =>
       hypermeshFetch<HardwareClass[]>("/api/v1/hypermesh/classes"),
   });
@@ -228,10 +228,10 @@ export function useHypermeshPathBDeviceRuns(
   enabled: boolean
 ) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshPathBDeviceRunsQueryKey(tenantId, deviceId),
-    enabled: gatewayOn && enabled && Boolean(deviceId),
+    enabled: edgeOn && enabled && Boolean(deviceId),
     queryFn: () =>
       hypermeshFetch<PathBDeviceRuns>(
         `/api/v1/hypermesh/devices/${deviceId as string}/path-b/runs`
@@ -241,10 +241,10 @@ export function useHypermeshPathBDeviceRuns(
 
 export function useHypermeshPathBRun(runId: string | null, enabled: boolean) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshPathBRunQueryKey(tenantId, runId),
-    enabled: gatewayOn && enabled && Boolean(runId),
+    enabled: edgeOn && enabled && Boolean(runId),
     queryFn: () =>
       hypermeshFetch<PathBRun>(
         `/api/v1/hypermesh/path-b/runs/${runId as string}`
@@ -254,10 +254,10 @@ export function useHypermeshPathBRun(runId: string | null, enabled: boolean) {
 
 export function useHypermeshPayouts(enabled: boolean) {
   const { tenantId } = useTenant();
-  const gatewayOn = useGatewayQueryEnabled();
+  const edgeOn = useEdgeQueryEnabled();
   return useQuery({
     queryKey: hypermeshPayoutsQueryKey(tenantId),
-    enabled: gatewayOn && enabled,
+    enabled: edgeOn && enabled,
     queryFn: async () => {
       const rows = await hypermeshFetchAllowMissing<PayoutDue[]>(
         "/api/v1/hypermesh/payouts"
@@ -282,7 +282,7 @@ export function useCreateHypermeshLease() {
       purpose?: "renter" | "ir" | "service";
       price_id?: string;
     }) => {
-      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
       }
       try {

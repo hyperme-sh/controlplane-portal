@@ -1,6 +1,6 @@
-import { getGatewayBaseUrl } from "@/lib/gateway-openapi";
+import { getGatewayBaseUrl } from "@/lib/edge-openapi";
 
-/** Same prefix GatewayAuthSync uses for POST /auth/switch-tenant. */
+/** Same prefix EdgeAuthSync uses for POST /auth/switch-tenant. */
 export function enrollmentAuthUrl(path: string): string {
   const suffix = path.startsWith("/") ? path : `/${path}`;
   return `${getGatewayBaseUrl()}/auth${suffix}`;

@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 
-import { buildGatewayHeaders, type GatewayAuthMode } from "@/lib/gateway-headers";
+import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
 import type { paths } from "@/lib/schema/panopticon-api";
 import {
   getAclServiceBaseUrl,
@@ -11,17 +11,17 @@ import {
   getUserServiceBaseUrl,
 } from "@/lib/service-urls";
 
-export type GatewayTokenKind = "none" | "oidc" | "tenant_session" | "api_key";
+export type EdgeTokenKind = "none" | "oidc" | "tenant_session" | "api_key";
 
-export type GatewayAuthSnapshot = {
-  mode: GatewayAuthMode;
+export type EdgeAuthSnapshot = {
+  mode: EdgeAuthMode;
   accessToken: string | null;
   apiKey: string | null;
   tenantId: string | null;
-  tokenKind: GatewayTokenKind;
+  tokenKind: EdgeTokenKind;
 };
 
-let snapshot: GatewayAuthSnapshot = {
+let snapshot: EdgeAuthSnapshot = {
   mode: "oidc",
   accessToken: null,
   apiKey: null,
@@ -29,11 +29,11 @@ let snapshot: GatewayAuthSnapshot = {
   tokenKind: "none",
 };
 
-export function setGatewayAuthSnapshot(next: GatewayAuthSnapshot): void {
+export function setGatewayAuthSnapshot(next: EdgeAuthSnapshot): void {
   snapshot = next;
 }
 
-export function getGatewayAuthSnapshot(): GatewayAuthSnapshot {
+export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
   return snapshot;
 }
 
@@ -54,7 +54,7 @@ function attachAuthMiddleware(
 ): void {
   client.use({
     onRequest({ request }) {
-      const auth = buildGatewayHeaders({
+      const auth = buildEdgeHeaders({
         mode: snapshot.mode,
         accessToken: snapshot.accessToken,
         apiKey: snapshot.apiKey,
@@ -88,7 +88,7 @@ export function getServiceClient(baseUrl: string): ReturnType<
 }
 
 /** Same lazy pattern as the per-service clients (avoids constructing fetch at import). */
-export function gatewayClient(): ReturnType<typeof createClient<paths>> {
+export function edgeClient(): ReturnType<typeof createClient<paths>> {
   return getServiceClient(getGatewayBaseUrl());
 }
 

@@ -3,7 +3,7 @@
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 
-import { GatewayAuthSync } from "@/components/gateway-auth-sync";
+import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/lib/query-provider";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
@@ -16,10 +16,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <QueryProvider>
           <ThemeProvider>
             <TenantProvider>
-              <GatewayAuthSync>
+              <EdgeAuthSync>
                 <Toaster richColors closeButton position="top-right" />
                 {children}
-              </GatewayAuthSync>
+              </EdgeAuthSync>
             </TenantProvider>
           </ThemeProvider>
         </QueryProvider>

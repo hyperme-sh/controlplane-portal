@@ -38,7 +38,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("useRoles", () => {
-  it("loads roles from the gateway (MSW)", async () => {
+  it("loads roles from the control-plane edge (MSW)", async () => {
     const { result } = renderHook(() => useRoles(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.roles.map((r) => r.name)).toEqual(["member"]);

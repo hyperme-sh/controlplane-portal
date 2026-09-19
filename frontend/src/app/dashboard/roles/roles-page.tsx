@@ -44,7 +44,7 @@ export function RolesPage() {
       <div>
         <h1 className="text-xl font-semibold">Roles</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Tenant roles from the gateway. Assign or unassign a role on a
+          Tenant roles from the control-plane edge. Assign or unassign a role on a
           user-service user for the current tenant.
         </p>
       </div>

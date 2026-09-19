@@ -1,5 +1,5 @@
-import { buildGatewayHeaders } from "@/lib/gateway-headers";
-import { getGatewayAuthSnapshot, getGatewayBaseUrl } from "@/lib/gateway-openapi";
+import { buildEdgeHeaders } from "@/lib/edge-headers";
+import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
 import { getApiKeysServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
 
 export class PortalFetchError extends Error {
@@ -17,9 +17,9 @@ export function portalFetchStatus(error: unknown): number | undefined {
 }
 
 function mergeAuth(init?: RequestInit): Headers {
-  const snap = getGatewayAuthSnapshot();
+  const snap = getEdgeAuthSnapshot();
   const headers = new Headers(init?.headers);
-  const auth = buildGatewayHeaders({
+  const auth = buildEdgeHeaders({
     mode: snap.mode,
     accessToken: snap.accessToken,
     apiKey: snap.apiKey,

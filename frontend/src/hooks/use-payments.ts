@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { getGatewayAuthSnapshot, paymentServiceClient } from "@/lib/gateway-openapi";
-import { buildGatewayHeaders } from "@/lib/gateway-headers";
+import { getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
+import { buildEdgeHeaders } from "@/lib/edge-headers";
 import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/tenant-session";
 import { TENANT_STORAGE_KEY, useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 const PENDING_CHECKOUT_BILLING_KEY = "panopticon.payments.pending_checkout";
 
@@ -40,7 +40,7 @@ export const billingRecordQueryKey = (
 
 export function useBillingRecords(limit = 50, offset = 0) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: billingRecordsQueryKey(tenantId, limit, offset),
     enabled,
@@ -58,7 +58,7 @@ export function useBillingRecords(limit = 50, offset = 0) {
 
 export function useBillingRecord(billingRecordId: string | null) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled() && Boolean(billingRecordId);
+  const enabled = useEdgeQueryEnabled() && Boolean(billingRecordId);
   return useQuery({
     queryKey: billingRecordQueryKey(tenantId, billingRecordId ?? ""),
     enabled,
@@ -115,7 +115,7 @@ export function useCreateStripeCheckout() {
       successUrl?: string;
       cancelUrl?: string;
     }) => {
-      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
       }
       const origin =
@@ -174,9 +174,9 @@ export function useCreateUsageRecord() {
       eventName?: string;
       identifier?: string;
     }) => {
-      const auth = getGatewayAuthSnapshot();
+      const auth = getEdgeAuthSnapshot();
       const headers = new Headers(
-        buildGatewayHeaders({
+        buildEdgeHeaders({
           mode: auth.mode,
           accessToken: auth.accessToken,
           apiKey: auth.apiKey,

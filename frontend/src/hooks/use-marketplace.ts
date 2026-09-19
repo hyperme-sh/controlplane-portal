@@ -4,17 +4,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
-  getGatewayAuthSnapshot,
+  getEdgeAuthSnapshot,
   marketplaceServiceClient,
   paymentServiceClient,
-} from "@/lib/gateway-openapi";
+} from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
   checkoutMayStart,
 } from "@/lib/tenant-session";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 const PENDING_BILLING_KEY = "panopticon.marketplace.pending_billing_id";
 const PENDING_LISTING_KEY = "panopticon.marketplace.pending_listing_id";
@@ -46,7 +46,7 @@ export function useMarketplaceListings(
   offset = 0
 ) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: marketplaceListingsKey(
       tenantId,
@@ -148,7 +148,7 @@ export function useStripeCheckoutForListing() {
       priceId: string;
       mode?: "payment" | "subscription";
     }) => {
-      if (!checkoutMayStart(getGatewayAuthSnapshot())) {
+      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
       }
       const origin =

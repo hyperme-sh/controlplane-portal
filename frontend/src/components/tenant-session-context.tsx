@@ -3,12 +3,12 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import {
-  getGatewayAuthSnapshot,
-  type GatewayTokenKind,
-} from "@/lib/gateway-openapi";
+  getEdgeAuthSnapshot,
+  type EdgeTokenKind,
+} from "@/lib/edge-openapi";
 
 export type TenantSessionValue = {
-  tokenKind: GatewayTokenKind;
+  tokenKind: EdgeTokenKind;
   switchError: string | null;
   switching: boolean;
 };
@@ -32,7 +32,7 @@ export function TenantSessionProvider({
 export function useTenantSession(): TenantSessionValue {
   const ctx = useContext(TenantSessionContext);
   if (ctx) return ctx;
-  const snap = getGatewayAuthSnapshot();
+  const snap = getEdgeAuthSnapshot();
   return {
     tokenKind: snap.tokenKind,
     switchError: null,

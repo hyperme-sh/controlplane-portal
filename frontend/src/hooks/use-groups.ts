@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { userServiceClient } from "@/lib/gateway-openapi";
+import { userServiceClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type GroupsListParams = {
   limit: number;
@@ -23,7 +23,7 @@ export const groupQueryKey = (tenantId: string | null, groupId: string) =>
 
 export function useGroupsList(params: GroupsListParams) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: groupsListQueryKey(tenantId, params),
     enabled,
@@ -49,7 +49,7 @@ export function useGroupsList(params: GroupsListParams) {
 
 export function useGroup(groupId: string | null) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled() && Boolean(groupId);
+  const enabled = useEdgeQueryEnabled() && Boolean(groupId);
   return useQuery({
     queryKey: groupQueryKey(tenantId, groupId ?? ""),
     enabled,

@@ -3,10 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { gatewayClient } from "@/lib/gateway-openapi";
+import { edgeClient } from "@/lib/edge-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type TenantRow = components["schemas"]["TenantDto"];
 export type CreateTenantBody = components["schemas"]["CreateTenantDto"];
@@ -20,12 +20,12 @@ export const hostMainDomainQueryKey = [
 const TENANT_LIST_LIMIT = 100;
 
 export function useTenantsList() {
-  const enabled = useGatewayQueryEnabled({ requireTenant: false });
+  const enabled = useEdgeQueryEnabled({ requireTenant: false });
   return useQuery({
     queryKey: tenantsListQueryKey,
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await gatewayClient().GET(
+      const { data, error, response } = await edgeClient().GET(
         "/api/v1/tenants/",
         {
           params: { query: { skip: 0, limit: TENANT_LIST_LIMIT } },
@@ -44,7 +44,7 @@ export function useHostMainDomain(enabled: boolean) {
     enabled,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error, response } = await gatewayClient().GET(
+      const { data, error, response } = await edgeClient().GET(
         "/api/v1/app_configuration/"
       );
       if (error) throw error;
@@ -59,7 +59,7 @@ export function useCreateTenant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateTenantBody) => {
-      const { data, error, response } = await gatewayClient().POST(
+      const { data, error, response } = await edgeClient().POST(
         "/api/v1/tenants/",
         { body }
       );

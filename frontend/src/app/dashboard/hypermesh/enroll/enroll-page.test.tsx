@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshEnrollPage } from "@/app/dashboard/hypermesh/enroll/enroll-page";
-import { GatewayAuthSync } from "@/components/gateway-auth-sync";
+import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
 import { TENANT_STORAGE_KEY, TenantProvider } from "@/lib/tenant-context";
@@ -85,11 +85,11 @@ function renderEnroll() {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <GatewayAuthSync>
+          <EdgeAuthSync>
             <HypermeshAppShell>
               <HypermeshEnrollPage />
             </HypermeshAppShell>
-          </GatewayAuthSync>
+          </EdgeAuthSync>
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>

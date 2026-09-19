@@ -114,7 +114,7 @@ describe("SettingsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("persists preferred AI model via the existing gateway API", async () => {
+  it("persists preferred AI model via the existing control-plane edge API", async () => {
     let savedPath = "";
     server.use(
       http.get(`${GW_BASE}/api/v1/app_configuration/`, () =>

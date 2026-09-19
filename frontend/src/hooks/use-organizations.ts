@@ -3,10 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { userServiceClient } from "@/lib/gateway-openapi";
+import { userServiceClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
-import { useGatewayQueryEnabled } from "./use-query-enabled";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type OrganizationsListParams = {
   limit: number;
@@ -26,7 +26,7 @@ export const organizationQueryKey = (
 
 export function useOrganizationsList(params: OrganizationsListParams) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled();
+  const enabled = useEdgeQueryEnabled();
   return useQuery({
     queryKey: organizationsListQueryKey(tenantId, params),
     enabled,
@@ -52,7 +52,7 @@ export function useOrganizationsList(params: OrganizationsListParams) {
 
 export function useOrganization(organizationId: string | null) {
   const { tenantId } = useTenant();
-  const enabled = useGatewayQueryEnabled() && Boolean(organizationId);
+  const enabled = useEdgeQueryEnabled() && Boolean(organizationId);
   return useQuery({
     queryKey: organizationQueryKey(tenantId, organizationId ?? ""),
     enabled,

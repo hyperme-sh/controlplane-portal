@@ -7,8 +7,8 @@ import { TenantSessionProvider } from "@/components/tenant-session-context";
 import {
   getGatewayBaseUrl,
   setGatewayAuthSnapshot,
-  type GatewayTokenKind,
-} from "@/lib/gateway-openapi";
+  type EdgeTokenKind,
+} from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 function switchTenantMessage(status: number, body: unknown): string {
@@ -27,7 +27,7 @@ function switchTenantMessage(status: number, body: unknown): string {
  * A selected tenant never falls back to the raw OIDC token on the snapshot.
  * Portal humans do not skip this hop with a pasted API key or M2M JWT.
  */
-export function GatewayAuthSync({ children }: { children?: ReactNode }) {
+export function EdgeAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
   const [scopedToken, setScopedToken] = useState<string | null>(null);
@@ -115,7 +115,7 @@ export function GatewayAuthSync({ children }: { children?: ReactNode }) {
     return () => controller.abort();
   }, [sourceToken, tenantId, scopedFor, scopedSource, scopedToken]);
 
-  const tokenKind: GatewayTokenKind = useMemo(() => {
+  const tokenKind: EdgeTokenKind = useMemo(() => {
     if (tenantId && scopedFor === tenantId && scopedToken) {
       return "tenant_session";
     }
