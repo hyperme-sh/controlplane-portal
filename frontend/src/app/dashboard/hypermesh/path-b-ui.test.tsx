@@ -22,7 +22,7 @@ import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
-const GW_BASE = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://127.0.0.1:8000";
+const GW_BASE = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
 

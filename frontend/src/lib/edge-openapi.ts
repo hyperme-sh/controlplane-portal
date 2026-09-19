@@ -39,7 +39,7 @@ export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
 
 export function getGatewayBaseUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_GATEWAY_URL?.replace(/\/$/, "") ??
+    process.env.NEXT_PUBLIC_CPEDGE_URL?.replace(/\/$/, "") ??
     "http://127.0.0.1:8000"
   );
 }

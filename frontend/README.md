@@ -20,8 +20,8 @@ cp .env.example .env.local
 
 Register `http://localhost:3000/api/auth/callback/keycloak` (Auth.js Keycloak provider; catch-all `src/app/api/auth/[...nextauth]/route.ts`) in Keycloak client **Valid redirect URIs** if sign-in fails. Test-plane origin: `https://portal.test.hyperme.sh/api/auth/callback/keycloak` on the same `controlplane-frontend` client.
 
-Image: `frontend/Dockerfile` (port 8080, standalone). CI `.github/workflows/acr-frontend-test.yml` pushes `acrfybercg47.azurecr.io/panopticon-frontend:test` with build-args `NEXT_PUBLIC_GATEWAY_URL=https://api.test.hyperme.sh` and `NEXT_PUBLIC_KEYCLOAK_ISSUER=https://auth.test.hyperme.sh/realms/controlplane`.
+Image: `frontend/Dockerfile` (port 8080, standalone). CI `.github/workflows/acr-frontend-test.yml` pushes `acrfybercg47.azurecr.io/panopticon-frontend:test` with build-args `NEXT_PUBLIC_CPEDGE_URL=https://api.test.hyperme.sh` and `NEXT_PUBLIC_KEYCLOAK_ISSUER=https://auth.test.hyperme.sh/realms/controlplane`.
 
-Gateway: `NEXT_PUBLIC_GATEWAY_URL` — same origin or CORS as configured in `docker-compose` (`CPEDGE_CORS_ORIGINS`).
+Gateway: `NEXT_PUBLIC_CPEDGE_URL` — same origin or CORS as configured in `docker-compose` (`CPEDGE_CORS_ORIGINS`).
 
 Payments: the console calls **payment-service** (`NEXT_PUBLIC_PAYMENT_SERVICE_URL`, default `http://127.0.0.1:8003`) to start Stripe Checkout and list billing records. Optional `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is for Stripe.js only — keep `sk_` / `whsec_` on payment-service.

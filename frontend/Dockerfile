@@ -13,9 +13,9 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ARG NEXT_PUBLIC_GATEWAY_URL=https://api.test.hyperme.sh
+ARG NEXT_PUBLIC_CPEDGE_URL=https://api.test.hyperme.sh
 ARG NEXT_PUBLIC_KEYCLOAK_ISSUER=https://auth.test.hyperme.sh/realms/controlplane
-ENV NEXT_PUBLIC_GATEWAY_URL=$NEXT_PUBLIC_GATEWAY_URL
+ENV NEXT_PUBLIC_CPEDGE_URL=$NEXT_PUBLIC_CPEDGE_URL
 ENV NEXT_PUBLIC_KEYCLOAK_ISSUER=$NEXT_PUBLIC_KEYCLOAK_ISSUER
 ENV NEXT_TELEMETRY_DISABLED=1
 # Auth.js reads AUTH_SECRET during `next build`. Runtime secret is App Service KV.
