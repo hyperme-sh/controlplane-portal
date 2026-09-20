@@ -47,6 +47,9 @@ describe("useGroupsList", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.items.map((g) => g.name)).toEqual([
       "Ops",
+      "host",
+      "renter",
+      "billing",
       "ir",
       "ir_export",
     ]);
