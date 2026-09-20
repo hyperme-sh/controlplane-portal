@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AiuditorHome } from "@/app/dashboard/hypermesh/aiuditor/aiuditor-home";
 import { AiuditorKeysPage } from "@/app/dashboard/hypermesh/aiuditor/keys/keys-page";
+import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page";
+import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
 import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
@@ -102,6 +104,8 @@ describe("AIuditor portal chrome", () => {
   it("labels grant, IR receipts, and IR keys on the AIuditor home", async () => {
     stubPortalControls({
       org_admin: true,
+      can_invite_members: true,
+      can_assign_group: true,
       can_mint_keys: true,
       can_see_leases: true,
       can_use_ir_door: true,
@@ -121,6 +125,10 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByRole("link", { name: /Open IR keys/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/aiuditor/keys"
+    );
+    expect(screen.getByRole("link", { name: /Open org/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/org"
     );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
   });
@@ -160,5 +168,51 @@ describe("AIuditor portal chrome", () => {
     await waitFor(() => {
       expect(screen.getByText(/Copy now: cc33dd44.secret-once/i)).toBeInTheDocument();
     });
+  });
+
+  it("invites and assigns standing groups on AIuditor org, not Ops", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_invite_members: true,
+      can_assign_group: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/org";
+    renderInShell(<AiuditorOrgPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Invite member/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Org$/i })).toBeInTheDocument();
+    expect(screen.getAllByText("alice@example.com").length).toBeGreaterThan(0);
+    expect(screen.getByRole("option", { name: /^host$/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^renter$/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^ir$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^Ops$/i })).not.toBeInTheDocument();
+    expect(isStandingOrgGroup("ir_export")).toBe(true);
+    expect(isStandingOrgGroup("Ops")).toBe(false);
+    await user.type(screen.getByLabelText(/^Email$/i), "guest@example.com");
+    await user.type(screen.getByLabelText(/^First name$/i), "Guest");
+    await user.type(screen.getByLabelText(/^Last name$/i), "User");
+    await user.click(screen.getByRole("button", { name: /Invite member/i }));
+    await user.selectOptions(screen.getByLabelText(/^Member$/i), "11111111-1111-1111-1111-111111111111");
+    await user.selectOptions(screen.getByLabelText(/^Group$/i), "22222222-2222-2222-2222-222222222204");
+    await user.click(screen.getByRole("button", { name: /Assign group/i }));
+  });
+
+  it("hides invite when the session is not org admin", async () => {
+    stubPortalControls({
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/org";
+    renderInShell(<AiuditorOrgPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Org$/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Invite member/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Assign group/i })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Invite and assign need an org admin grant/i)
+    ).toBeInTheDocument();
   });
 });

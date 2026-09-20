@@ -44,6 +44,14 @@ export function AiuditorHome() {
           ) : (
             <span className="hm-muted text-sm">IR keys need an IR grant.</span>
           )}
+          {" · "}
+          {controls?.can_invite_members || controls?.can_assign_group ? (
+            <Link href="/dashboard/hypermesh/aiuditor/org">Open org</Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Invite and assign need an org admin grant.
+            </span>
+          )}
         </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-aiuditor-audit">
