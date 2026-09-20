@@ -3,6 +3,8 @@ export type RoleSignals = {
   can_checkout?: boolean;
   can_see_host_status?: boolean;
   org_admin?: boolean;
+  can_use_ir_door?: boolean;
+  can_export_ir_receipts?: boolean;
 };
 
 export type PortalGrants = {
@@ -64,11 +66,23 @@ export function showHostNav(controls?: RoleSignals | null): boolean {
   return canUseHostSell(controls);
 }
 
+export function showAiuditorNav(controls?: RoleSignals | null): boolean {
+  return Boolean(
+    portalGrantsFromControls(controls).admin ||
+      controls?.can_use_ir_door ||
+      controls?.can_export_ir_receipts
+  );
+}
+
 export function stackedGrantLabels(controls?: RoleSignals | null): string[] {
   const grants = portalGrantsFromControls(controls);
-  if (grants.admin) return ["Admin"];
   const labels: string[] = [];
-  if (grants.renter || !grants.host) labels.push("Renter");
-  if (grants.host) labels.push("Host");
+  if (grants.admin) {
+    labels.push("Admin");
+  } else {
+    if (grants.renter || !grants.host) labels.push("Renter");
+    if (grants.host) labels.push("Host");
+  }
+  if (showAiuditorNav(controls)) labels.push("AIuditor");
   return labels;
 }

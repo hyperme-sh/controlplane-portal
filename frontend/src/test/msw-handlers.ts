@@ -673,25 +673,47 @@ export const handlers = [
         revoked_at: null,
         purpose: "renter",
       },
+      {
+        id: "c0ffeeee-0000-4000-8000-0000000000aa",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        key_prefix: "ir11aa22",
+        name: "ir-bot",
+        scopes: [],
+        created_at: "2020-01-01T00:00:00Z",
+        revoked_at: null,
+        purpose: "ir",
+      },
     ])
   ),
-  http.post(`${KEYS_BASE}/api/v1/api-keys`, async () =>
-    HttpResponse.json(
+  http.post(`${KEYS_BASE}/api/v1/api-keys`, async ({ request }) => {
+    let purpose = "renter";
+    let name: string | null = "new-key";
+    try {
+      const body = (await request.json()) as {
+        purpose?: string;
+        name?: string | null;
+      };
+      if (body.purpose) purpose = body.purpose;
+      if (body.name !== undefined) name = body.name;
+    } catch {
+      /* keep defaults */
+    }
+    return HttpResponse.json(
       {
         id: "cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd",
         tenant_id: "00000000-0000-0000-0000-000000000001",
         key_prefix: "cc33dd44",
-        name: "new-key",
+        name,
         scopes: [],
         created_at: "2020-01-01T00:00:00Z",
         revoked_at: null,
         secret_plaintext: "secret-once",
         api_key: "cc33dd44.secret-once",
-        purpose: "renter",
+        purpose,
       },
       { status: 201 }
-    )
-  ),
+    );
+  }),
   http.delete(
     `${KEYS_BASE}/api/v1/api-keys/:key_id`,
     () => new HttpResponse(null, { status: 204 })
@@ -786,6 +808,56 @@ export const handlers = [
       },
       { status: 201 }
     )
+  ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/audit`, ({ params }) =>
+    HttpResponse.json({
+      events: [
+        {
+          event_id: "e0000000-0000-4000-8000-000000000001",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          lease_id: String(params.lease_id),
+          status: "offered",
+          kind: "p2_loaded_model",
+          class_id: "agx-large",
+          catalog_id: "llama-3.1-8b-q4",
+          recorded_at: "2020-01-02T00:00:00Z",
+          reason: "",
+        },
+        {
+          event_id: "e0000000-0000-4000-8000-000000000002",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          lease_id: String(params.lease_id),
+          status: "paid",
+          kind: "p2_loaded_model",
+          class_id: "agx-large",
+          catalog_id: "llama-3.1-8b-q4",
+          recorded_at: "2020-01-02T00:01:00Z",
+          reason: "",
+        },
+        {
+          event_id: "e0000000-0000-4000-8000-000000000003",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          lease_id: String(params.lease_id),
+          status: "starting",
+          kind: "p2_loaded_model",
+          class_id: "agx-large",
+          catalog_id: "llama-3.1-8b-q4",
+          recorded_at: "2020-01-02T00:02:00Z",
+          reason: "",
+        },
+        {
+          event_id: "e0000000-0000-4000-8000-000000000004",
+          tenant_id: "00000000-0000-0000-0000-000000000001",
+          lease_id: String(params.lease_id),
+          status: "active",
+          kind: "p2_loaded_model",
+          class_id: "agx-large",
+          catalog_id: "llama-3.1-8b-q4",
+          recorded_at: "2020-01-02T00:03:00Z",
+          reason: "",
+        },
+      ],
+    })
   ),
   http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id`, ({ params }) =>
     HttpResponse.json({

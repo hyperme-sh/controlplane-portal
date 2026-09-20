@@ -154,6 +154,23 @@ export const hypermeshPathBRunQueryKey = (
   runId: string | null
 ) => ["hypermesh", "path-b", "runs", tenantId, runId] as const;
 
+export type LeaseAuditEvent = {
+  event_id: string;
+  tenant_id: string;
+  lease_id: string;
+  status: string;
+  kind: string;
+  class_id: string;
+  catalog_id: string;
+  recorded_at: string;
+  reason: string;
+};
+
+export const hypermeshLeaseAuditQueryKey = (
+  tenantId: string | null,
+  leaseId: string | null
+) => ["hypermesh", "leases", tenantId, leaseId, "audit"] as const;
+
 export function useHypermeshHosts(enabled: boolean) {
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
@@ -185,6 +202,24 @@ export function useHypermeshLease(leaseId: string | null) {
       hypermeshFetch<HypermeshLease>(
         `/api/v1/hypermesh/leases/${leaseId as string}`
       ),
+  });
+}
+
+export function useHypermeshLeaseAudit(
+  leaseId: string | null,
+  enabled = true
+) {
+  const { tenantId } = useTenant();
+  const edgeOn = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshLeaseAuditQueryKey(tenantId, leaseId),
+    enabled: edgeOn && enabled && Boolean(leaseId),
+    queryFn: async () => {
+      const body = await hypermeshFetch<{ events?: LeaseAuditEvent[] }>(
+        `/api/v1/hypermesh/leases/${leaseId as string}/audit`
+      );
+      return body.events ?? [];
+    },
   });
 }
 

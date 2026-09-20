@@ -10,6 +10,7 @@ import {
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import {
+  showAiuditorNav,
   showHostNav,
   showRenterNav,
   stackedGrantLabels,
@@ -62,11 +63,18 @@ const HOST_LINKS = [
   { href: "/dashboard/hypermesh/performance", label: "Performance" },
 ] as const;
 
+const AIUDITOR_LINKS = [
+  { href: "/dashboard/hypermesh/aiuditor", label: "Home" },
+  { href: "/dashboard/hypermesh/aiuditor/receipts", label: "Receipts" },
+  { href: "/dashboard/hypermesh/aiuditor/keys", label: "Keys" },
+] as const;
+
 export function RoleNav() {
   const pathname = usePathname() ?? "/dashboard/hypermesh";
   const { data: controls } = usePortalControls();
   const renterOn = showRenterNav(controls);
   const hostOn = showHostNav(controls);
+  const aiuditorOn = showAiuditorNav(controls);
   const labels = stackedGrantLabels(controls);
 
   return (
@@ -102,6 +110,14 @@ export function RoleNav() {
           homeHref="/dashboard/hypermesh/host"
           pathname={pathname}
           links={HOST_LINKS}
+        />
+      )}
+      {aiuditorOn && (
+        <NavBlock
+          label="AIuditor"
+          homeHref="/dashboard/hypermesh/aiuditor"
+          pathname={pathname}
+          links={AIUDITOR_LINKS}
         />
       )}
     </div>

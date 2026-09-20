@@ -18,6 +18,7 @@ import {
   canUseHostSell,
   checkoutHoldCopy,
   portalGrantsFromControls,
+  showAiuditorNav,
   showHostNav,
   showRenterNav,
 } from "@/app/dashboard/hypermesh/role";
@@ -275,6 +276,12 @@ describe("HypermeshPortal", () => {
     expect(showRenterNav({ groups: [] })).toBe(true);
     expect(showHostNav({ groups: ["host"] })).toBe(true);
     expect(showRenterNav({ groups: ["host"] })).toBe(false);
+    expect(showAiuditorNav({ org_admin: true })).toBe(true);
+    expect(showAiuditorNav({ can_use_ir_door: true })).toBe(true);
+    expect(showAiuditorNav({ can_export_ir_receipts: true })).toBe(true);
+    expect(showAiuditorNav({ groups: ["renter"], can_checkout: true })).toBe(
+      false
+    );
     expect(canStartRenterCheckout({ can_checkout: false })).toBe(false);
     expect(checkoutHoldCopy({ can_checkout: true })).toBeNull();
     expect(
@@ -340,6 +347,7 @@ describe("HypermeshPortal", () => {
       "/dashboard/hypermesh/performance"
     );
     expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /Hypermesh role/i })).not.toBeInTheDocument();
   });
 
@@ -357,6 +365,7 @@ describe("HypermeshPortal", () => {
     });
     expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Earnings$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Node$/i })).not.toBeInTheDocument();
@@ -423,6 +432,12 @@ describe("HypermeshPortal", () => {
     expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /^AIuditor$/i })).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/receipts"]')
+    ).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Performance$/i })).not.toBeInTheDocument();

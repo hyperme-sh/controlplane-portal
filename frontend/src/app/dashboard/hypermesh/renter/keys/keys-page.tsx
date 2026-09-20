@@ -19,7 +19,9 @@ export function RenterKeysPage() {
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState<KeyPurpose>("renter");
   const [lastSecret, setLastSecret] = useState<string | null>(null);
-  const list = Array.isArray(keys.data) ? keys.data : [];
+  const list = (Array.isArray(keys.data) ? keys.data : []).filter(
+    (key) => key.purpose !== "ir"
+  );
 
   return (
     <div className="space-y-6">
