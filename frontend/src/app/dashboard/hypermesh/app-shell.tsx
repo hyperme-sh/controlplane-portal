@@ -65,6 +65,7 @@ const HOST_LINKS = [
 
 const AIUDITOR_LINKS = [
   { href: "/dashboard/hypermesh/aiuditor", label: "Home" },
+  { href: "/dashboard/hypermesh/aiuditor/org", label: "Org" },
   { href: "/dashboard/hypermesh/aiuditor/receipts", label: "Receipts" },
   { href: "/dashboard/hypermesh/aiuditor/keys", label: "Keys" },
 ] as const;
