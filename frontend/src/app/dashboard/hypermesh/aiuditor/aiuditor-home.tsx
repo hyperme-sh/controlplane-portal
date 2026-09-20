@@ -52,6 +52,16 @@ export function AiuditorHome() {
               Invite and assign need an org admin grant.
             </span>
           )}
+          {" · "}
+          {controls?.org_admin ||
+          controls?.can_use_ir_door ||
+          controls?.can_export_ir_receipts ? (
+            <Link href="/dashboard/hypermesh/aiuditor/inbox">Open inbox</Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Approval inbox needs an AIuditor grant.
+            </span>
+          )}
         </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-aiuditor-audit">

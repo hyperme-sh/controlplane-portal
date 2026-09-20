@@ -9,6 +9,7 @@ import { AiuditorHome } from "@/app/dashboard/hypermesh/aiuditor/aiuditor-home";
 import { AiuditorKeysPage } from "@/app/dashboard/hypermesh/aiuditor/keys/keys-page";
 import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page";
 import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
+import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
 import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
@@ -99,6 +100,11 @@ describe("AIuditor portal chrome", () => {
     });
     expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/inbox"]')
+    ).toBeTruthy();
   });
 
   it("labels grant, IR receipts, and IR keys on the AIuditor home", async () => {
@@ -130,7 +136,30 @@ describe("AIuditor portal chrome", () => {
       "href",
       "/dashboard/hypermesh/aiuditor/org"
     );
+    expect(screen.getByRole("link", { name: /Open inbox/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/inbox"
+    );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
+  });
+
+  it("resolves a held ask from the AIuditor inbox", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/inbox";
+    renderInShell(<AiuditorInboxPage />);
+    await waitFor(() => {
+      expect(screen.getByText("renter@example.com")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Inbox$/i })).toBeInTheDocument();
+    expect(screen.getByText("incident_triage")).toBeInTheDocument();
+    expect(screen.queryByText(/secret prompt/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Allow once/i }));
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {

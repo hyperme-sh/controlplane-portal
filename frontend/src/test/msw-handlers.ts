@@ -979,6 +979,45 @@ export const handlers = [
         role: "host",
       })
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/approvals`, () =>
+    HttpResponse.json([
+      {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        lease_id: "1ea5e000-0000-4000-8000-000000000001",
+        connection_id: null,
+        purpose: "renter",
+        who: "renter@example.com",
+        why: "completion",
+        prompt_class: "incident_triage",
+        status: "held",
+        decision: null,
+        resolved_by: null,
+        created_at: "2026-09-20T17:00:00Z",
+        expires_at: "2026-09-20T17:15:00Z",
+        resolved_at: null,
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/approvals/:id/resolve`, async ({ request, params }) => {
+    const body = (await request.json()) as { decision?: string };
+    return HttpResponse.json({
+      id: params.id,
+      tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      lease_id: "1ea5e000-0000-4000-8000-000000000001",
+      connection_id: null,
+      purpose: "renter",
+      who: "renter@example.com",
+      why: "completion",
+      prompt_class: "incident_triage",
+      status: body.decision === "deny" ? "denied" : "allowed",
+      decision: body.decision ?? "deny",
+      resolved_by: "11111111-1111-1111-1111-111111111111",
+      created_at: "2026-09-20T17:00:00Z",
+      expires_at: "2026-09-20T17:15:00Z",
+      resolved_at: "2026-09-20T17:05:00Z",
+    });
+  }),
   http.get(`${ROUTER_BASE}/v1/ir/receipts`, () =>
     HttpResponse.json({
       receipts: [
