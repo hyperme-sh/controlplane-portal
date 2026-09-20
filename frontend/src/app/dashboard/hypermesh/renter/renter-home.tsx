@@ -16,7 +16,9 @@ export function RenterHome() {
   const catalog = useHypermeshCatalog();
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases));
   const keys = useApiKeysList();
-  const keyRows = Array.isArray(keys.data) ? keys.data : [];
+  const keyRows = (Array.isArray(keys.data) ? keys.data : []).filter(
+    (key) => key.purpose !== "ir"
+  );
 
   return (
     <div className="space-y-6">

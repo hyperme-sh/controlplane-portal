@@ -8,11 +8,14 @@ import {
   LeaseBillingFields,
   PAY_MOTION_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
-import { useHypermeshLease } from "@/hooks/use-hypermesh";
+import { downloadJson } from "@/app/dashboard/hypermesh/aiuditor/export-json";
+import { useHypermeshLease, useHypermeshLeaseAudit } from "@/hooks/use-hypermesh";
 
 export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
   const lease = useHypermeshLease(leaseId);
+  const audit = useHypermeshLeaseAudit(leaseId);
   const row = lease.data;
+  const events = audit.data ?? [];
   return (
     <div className="space-y-6">
       <header>
@@ -41,6 +44,49 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
             </p>
             <LeaseBillingFields lease={row} />
             <p className="hm-muted mt-3 text-sm">{PAY_MOTION_COPY}</p>
+          </>
+        )}
+      </section>
+      <section className="hm-panel" aria-labelledby="hm-aiuditor-lease-audit">
+        <h2 id="hm-aiuditor-lease-audit">AIuditor lease audit</h2>
+        <p className="hm-muted mb-2 text-sm">
+          Status changes only. No prompt bodies.
+        </p>
+        {audit.isLoading ? (
+          <p className="hm-muted text-sm">Loading audit</p>
+        ) : events.length === 0 ? (
+          <p className="hm-muted text-sm">No audit events.</p>
+        ) : (
+          <>
+            <div className="mb-3">
+              <button
+                type="button"
+                className="hm-btn"
+                onClick={() =>
+                  downloadJson(`aiuditor-lease-${leaseId}-audit.json`, events)
+                }
+              >
+                Export audit
+              </button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.event_id}>
+                    <td className="hm-mono text-xs">{event.recorded_at}</td>
+                    <td>{event.status}</td>
+                    <td>{event.reason || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </>
         )}
       </section>

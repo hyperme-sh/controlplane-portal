@@ -133,6 +133,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /^AIuditor$/i })).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: /Get started/i })[0]
     ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
@@ -627,6 +628,12 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
     expect(screen.getByText("cs_test_hm_lease_1")).toBeInTheDocument();
     expect(screen.getByText(/One motion: Stripe cash in, lease out/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /AIuditor lease audit/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText("offered")).toBeInTheDocument();
+    expect(screen.getByText("paid")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Export audit/i })).toBeInTheDocument();
     expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/allocated/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
