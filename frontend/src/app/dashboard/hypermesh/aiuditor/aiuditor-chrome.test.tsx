@@ -250,6 +250,13 @@ describe("AIuditor portal chrome", () => {
     await user.type(screen.getByLabelText(/^Title$/i), "Second AGX");
     await user.type(screen.getByLabelText(/^Class id$/i), "agx-large");
     await user.click(screen.getByRole("button", { name: /Add service/i }));
+    await user.type(screen.getByLabelText(/^Renter$/i), "acme-renter");
+    const allocateButtons = screen.getAllByRole("button", { name: /^Allocate$/i });
+    await user.click(allocateButtons[2]);
+    await waitFor(() => {
+      expect(screen.getByText(/Signed eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {

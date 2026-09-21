@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import {
+  useAllocateCatalogService,
   useAiuditorCatalog,
   useCreateCatalogService,
 } from "@/hooks/use-aiuditor-catalog";
@@ -15,10 +16,12 @@ export function AiuditorServicesPage() {
   );
   const catalog = useAiuditorCatalog(allowed);
   const create = useCreateCatalogService();
+  const allocate = useAllocateCatalogService();
   const rows = catalog.data ?? [];
   const [title, setTitle] = useState("");
   const [backend, setBackend] = useState("hypermesh_class");
   const [pin, setPin] = useState("");
+  const [renter, setRenter] = useState("");
 
   return (
     <div className="space-y-6">
@@ -27,7 +30,7 @@ export function AiuditorServicesPage() {
         <p className="hm-muted mt-1 text-sm">
           AIuditor catalog. A row names a Hypermesh P1 class, a Hypermesh P2
           catalog id, or a provider connection. TURN, oracles, and payments stay
-          siblings. Allocate is next.
+          siblings. Allocate picks a live connection and signs a Contract.
         </p>
       </header>
       {!allowed ? (
@@ -90,6 +93,26 @@ export function AiuditorServicesPage() {
                 Add service
               </button>
             </div>
+            <div className="mt-3">
+              <label htmlFor="hm-aiuditor-service-renter">Renter</label>
+              <input
+                id="hm-aiuditor-service-renter"
+                value={renter}
+                onChange={(e) => setRenter(e.target.value)}
+              />
+            </div>
+            {allocate.data ? (
+              <p className="hm-muted mt-2 text-sm">
+                Signed {allocate.data.contract.id}
+                {allocate.data.checkout_url ? (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href={allocate.data.checkout_url}>Open host checkout</a>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </section>
           <section className="hm-panel" aria-labelledby="hm-aiuditor-service-list">
             <h2 id="hm-aiuditor-service-list">Leasable services</h2>
@@ -104,6 +127,7 @@ export function AiuditorServicesPage() {
                     <th>Title</th>
                     <th>Backend</th>
                     <th>Pin</th>
+                    <th>Grant</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -113,6 +137,23 @@ export function AiuditorServicesPage() {
                       <td>{row.backend}</td>
                       <td>
                         {row.class_id ?? row.catalog_id ?? row.connection_id ?? "—"}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="hm-btn"
+                          disabled={allocate.isPending || !renter.trim()}
+                          onClick={() =>
+                            allocate.mutate({
+                              serviceId: row.id,
+                              renter: renter.trim(),
+                              success_url: `${window.location.origin}/dashboard/hypermesh/aiuditor/services`,
+                              cancel_url: `${window.location.origin}/dashboard/hypermesh/aiuditor/services`,
+                            })
+                          }
+                        >
+                          Allocate
+                        </button>
                       </td>
                     </tr>
                   ))}
