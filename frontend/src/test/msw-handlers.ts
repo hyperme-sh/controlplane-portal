@@ -1152,6 +1152,38 @@ export const handlers = [
       { status: 201 }
     );
   }),
+  http.post(`${GW_BASE}/api/v1/aiuditor/catalog/:id/allocate`, ({ params }) =>
+    HttpResponse.json(
+      {
+        service_id: params.id,
+        connection_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        backend: "provider",
+        lease_id: null,
+        purpose: "lease",
+        checkout_url: null,
+        exp: "2026-10-20T00:00:00Z",
+        contract: {
+          id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+          tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          parties: [
+            { role: "renter", subject: "acme-renter" },
+            { role: "host", subject: "https://llm.example/v1" },
+          ],
+          meters: ["token_digest_count"],
+          rail: "stripe",
+          until: "2026-10-20T00:00:00Z",
+          dispute_tip: null,
+          connection_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          lease_id: null,
+          status: "signed",
+          signed_by: "operator@example.com",
+          created_at: "2026-09-20T18:20:00Z",
+          signed_at: "2026-09-20T18:20:00Z",
+        },
+      },
+      { status: 201 }
+    )
+  ),
   http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/sign`, ({ params }) =>
     HttpResponse.json({
       id: params.id,

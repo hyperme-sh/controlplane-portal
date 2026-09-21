@@ -19,6 +19,21 @@ export type AiuditorCatalogService = {
   created_at: string;
 };
 
+export type AiuditorAllocation = {
+  service_id: string;
+  connection_id: string;
+  backend: string;
+  lease_id: string | null;
+  purpose: string;
+  checkout_url: string | null;
+  exp: string | null;
+  contract: {
+    id: string;
+    status: string;
+    until: string;
+  };
+};
+
 export const catalogQueryKey = (tenantId: string | null) =>
   ["aiuditor", "catalog", tenantId] as const;
 
@@ -48,6 +63,33 @@ export function useCreateCatalogService() {
         method: "POST",
         body: JSON.stringify(body),
       }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: catalogQueryKey(tenantId) });
+    },
+  });
+}
+
+export function useAllocateCatalogService() {
+  const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: ({
+      serviceId,
+      ...body
+    }: {
+      serviceId: string;
+      renter: string;
+      reserved_hours?: number;
+      success_url?: string;
+      cancel_url?: string;
+    }) =>
+      hypermeshFetch<AiuditorAllocation>(
+        `/api/v1/aiuditor/catalog/${serviceId}/allocate`,
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+        }
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: catalogQueryKey(tenantId) });
     },
