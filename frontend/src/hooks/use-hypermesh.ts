@@ -83,10 +83,44 @@ export type HardwareClass = {
   id: string;
   vendor: string;
   sku: string;
+  module?: string;
   hourly_rate_cents: number;
   public_sku: boolean;
   advertised_envelope?: string | null;
 };
+
+export type PathAAttest = {
+  sku: string;
+  vendor: string;
+  module: string;
+  intake_result?: string;
+  identity: string;
+};
+
+export type DeviceCreateBody = {
+  class_id: string;
+  host_org_id: string;
+  serial: string;
+  path_a: PathAAttest;
+  role?: "host";
+};
+
+export type DeviceCreated = HostStatus & {
+  issued_enroll_token?: string | null;
+};
+
+export function pathAFromClass(
+  cls: Pick<HardwareClass, "id" | "sku" | "vendor" | "module">,
+  serial: string
+): PathAAttest {
+  return {
+    sku: cls.sku,
+    vendor: cls.vendor,
+    module: cls.module?.trim() || cls.sku,
+    intake_result: "accepted",
+    identity: serial,
+  };
+}
 
 /** T1 Path B / AGX bench run. Bind only these fields — do not invent extras. */
 export type PathBRun = {
@@ -450,6 +484,25 @@ export function useMintEnrollToken() {
     },
     onError: (e: Error) => {
       toast.error(e.message || "Enroll token failed");
+    },
+  });
+}
+
+export function useCreateHostDevice() {
+  const { tenantId } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: DeviceCreateBody) => {
+      return hypermeshFetch<DeviceCreated>("/api/v1/hypermesh/devices", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Register box failed");
     },
   });
 }

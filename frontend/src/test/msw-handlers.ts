@@ -951,6 +951,7 @@ export const handlers = [
         id: "agx-large",
         vendor: "NVIDIA",
         sku: "AGX Orin 64GB",
+        module: "AGX Orin 64GB",
         hourly_rate_cents: 800,
         public_sku: true,
       },
@@ -958,11 +959,35 @@ export const handlers = [
         id: "nx-volume",
         vendor: "Seeed",
         sku: "Super J4012",
+        module: "Orin NX 16GB",
         hourly_rate_cents: 200,
         public_sku: true,
       },
     ])
   ),
+  http.post(`${GW_BASE}/api/v1/hypermesh/devices`, async ({ request }) => {
+    const body = (await request.json()) as {
+      class_id?: string;
+      host_org_id?: string;
+      serial?: string;
+    };
+    return HttpResponse.json(
+      {
+        id: "a6400000-0640-4000-8000-000000000099",
+        tenant_id: "00000000-0000-0000-0000-000000000001",
+        class_id: body.class_id ?? "agx-large",
+        host_org_id: body.host_org_id ?? "f1be0000-1ab5-4000-8000-000000000001",
+        serial: body.serial ?? "NEW-BOX",
+        path_b_state: "never-run",
+        sell_state: "n/a",
+        enrolled: false,
+        last_heartbeat_at: null,
+        last_path_b_at: null,
+        issued_enroll_token: "enroll-once-token",
+      },
+      { status: 201 }
+    );
+  }),
   http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () =>
     new HttpResponse(null, { status: 404 })
   ),

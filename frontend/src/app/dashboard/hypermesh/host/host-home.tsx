@@ -18,12 +18,19 @@ import {
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useTenant } from "@/lib/tenant-context";
 
 export function HostHome() {
+  const { tenantId } = useTenant();
   const { data: controls } = usePortalControls();
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
+  const listed = hosts.data ?? [];
+  const boxTenant =
+    tenantId?.trim() ||
+    listed.find((row) => row.tenant_id?.trim())?.tenant_id ||
+    null;
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
   const payouts = useHypermeshPayouts(canHost);
   const pause = useCreateSellPause();
@@ -36,6 +43,20 @@ export function HostHome() {
           Hypermesh / Hyperme.sh node posture and earnings. Certified or not.
         </p>
       </header>
+      <section className="hm-panel" aria-labelledby="hm-host-box">
+        <h2 id="hm-host-box">For the box</h2>
+        <p className="hm-muted mb-2 text-sm">
+          Tenant id and enroll token are on Enroll. Paste both into agent.env.
+        </p>
+        {boxTenant ? (
+          <p className="hm-mono mb-2 break-all text-xs">
+            HYPERMESH_TENANT_ID={boxTenant}
+          </p>
+        ) : null}
+        <p>
+          <Link href="/dashboard/hypermesh/host/enroll">Open enroll</Link>
+        </p>
+      </section>
       <section className="hm-panel" aria-labelledby="hm-host-status">
         <h2 id="hm-host-status">Status</h2>
         {hosts.isLoading ? (
