@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+
+import {
+  useAiuditorContracts,
+  useCreateContract,
+  useSignContract,
+} from "@/hooks/use-aiuditor-contracts";
+import { usePortalControls } from "@/hooks/use-portal-controls";
+
+export function AiuditorContractsPage() {
+  const { data: controls } = usePortalControls();
+  const allowed = Boolean(
+    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
+  );
+  const contracts = useAiuditorContracts(allowed);
+  const create = useCreateContract();
+  const sign = useSignContract();
+  const rows = contracts.data ?? [];
+  const [renter, setRenter] = useState("");
+  const [host, setHost] = useState("");
+  const [until, setUntil] = useState("");
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1>Contracts</h1>
+        <p className="hm-muted mt-1 text-sm">
+          Spine §D: parties, meters, rail, until, dispute tip. 1.x rail is
+          Stripe. Named human signs. Not a handoff package.
+        </p>
+      </header>
+      {!allowed ? (
+        <p className="hm-muted text-sm">Contracts need an AIuditor grant.</p>
+      ) : (
+        <>
+          <section className="hm-panel" aria-labelledby="hm-aiuditor-contract-add">
+            <h2 id="hm-aiuditor-contract-add">Draft</h2>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <div>
+                <label htmlFor="hm-aiuditor-contract-renter">Renter</label>
+                <input
+                  id="hm-aiuditor-contract-renter"
+                  value={renter}
+                  onChange={(e) => setRenter(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="hm-aiuditor-contract-host">Host</label>
+                <input
+                  id="hm-aiuditor-contract-host"
+                  value={host}
+                  onChange={(e) => setHost(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="hm-aiuditor-contract-until">Until</label>
+                <input
+                  id="hm-aiuditor-contract-until"
+                  type="datetime-local"
+                  value={until}
+                  onChange={(e) => setUntil(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="hm-btn"
+                disabled={create.isPending || !renter || !host || !until}
+                onClick={() =>
+                  create.mutate({
+                    parties: [
+                      { role: "renter", subject: renter.trim() },
+                      { role: "host", subject: host.trim() },
+                    ],
+                    meters: ["wall_time", "capacity_block"],
+                    rail: "stripe",
+                    until: new Date(until).toISOString(),
+                  })
+                }
+              >
+                Draft contract
+              </button>
+            </div>
+          </section>
+          <section className="hm-panel" aria-labelledby="hm-aiuditor-contract-list">
+            <h2 id="hm-aiuditor-contract-list">Signed and draft</h2>
+            {contracts.isLoading ? (
+              <p className="hm-muted text-sm">Loading contracts</p>
+            ) : rows.length === 0 ? (
+              <p className="hm-muted text-sm">No contracts.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Parties</th>
+                    <th>Rail</th>
+                    <th>Until</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        {row.parties
+                          .map((party) => `${party.role}:${party.subject}`)
+                          .join(" · ")}
+                      </td>
+                      <td>{row.rail}</td>
+                      <td>{row.until}</td>
+                      <td>{row.status}</td>
+                      <td>
+                        {row.status === "draft" ? (
+                          <button
+                            type="button"
+                            className="hm-btn"
+                            disabled={sign.isPending}
+                            onClick={() => sign.mutate(row.id)}
+                          >
+                            Sign
+                          </button>
+                        ) : (
+                          row.signed_by ?? "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

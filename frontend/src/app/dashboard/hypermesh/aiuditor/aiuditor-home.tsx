@@ -72,6 +72,18 @@ export function AiuditorHome() {
               Policy needs an AIuditor grant.
             </span>
           )}
+          {" · "}
+          {controls?.org_admin ||
+          controls?.can_use_ir_door ||
+          controls?.can_export_ir_receipts ? (
+            <Link href="/dashboard/hypermesh/aiuditor/contracts">
+              Open contracts
+            </Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Contracts need an AIuditor grant.
+            </span>
+          )}
         </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-aiuditor-audit">

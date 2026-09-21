@@ -10,6 +10,7 @@ import { AiuditorKeysPage } from "@/app/dashboard/hypermesh/aiuditor/keys/keys-p
 import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page";
 import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
 import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
+import { AiuditorContractsPage } from "@/app/dashboard/hypermesh/aiuditor/contracts/contracts-page";
 import { AiuditorPolicyPage } from "@/app/dashboard/hypermesh/aiuditor/policy/policy-page";
 import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
@@ -111,6 +112,11 @@ describe("AIuditor portal chrome", () => {
         .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/policy"]')
     ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/contracts"]')
+    ).toBeTruthy();
   });
 
   it("labels grant, IR receipts, and IR keys on the AIuditor home", async () => {
@@ -149,6 +155,10 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByRole("link", { name: /Open policy/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/aiuditor/policy"
+    );
+    expect(screen.getByRole("link", { name: /Open contracts/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/contracts"
     );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
   });
@@ -189,6 +199,24 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByRole("option", { name: /^renter$/i })).toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Add rule/i }));
+  });
+
+  it("signs a draft spine contract on AIuditor contracts", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/contracts";
+    renderInShell(<AiuditorContractsPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Sign$/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Contracts$/i })).toBeInTheDocument();
+    expect(screen.getByText("stripe")).toBeInTheDocument();
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Sign$/i }));
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {
