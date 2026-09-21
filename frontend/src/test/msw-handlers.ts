@@ -979,6 +979,124 @@ export const handlers = [
         role: "host",
       })
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/connections`, () =>
+    HttpResponse.json([
+      {
+        id: "b6400000-0640-4000-8000-000000000001",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        kind: "host",
+        purpose: "lease",
+        device_id: "a6400000-0640-4000-8000-000000000001",
+        endpoint: null,
+        credential_ref: null,
+        lease_id: null,
+        status: "ready",
+        created_at: "2026-09-20T17:00:00Z",
+      },
+      {
+        id: "b6400000-0640-4000-8000-000000000002",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        kind: "host",
+        purpose: "auditor",
+        device_id: "a6400000-0640-4000-8000-000000000001",
+        endpoint: null,
+        credential_ref: null,
+        lease_id: null,
+        status: "ready",
+        created_at: "2026-09-20T17:01:00Z",
+      },
+      {
+        id: "b6400000-0640-4000-8000-000000000003",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        kind: "provider",
+        purpose: "auditor",
+        device_id: null,
+        endpoint: "https://provider.example/v1",
+        credential_ref: "hashed-only",
+        lease_id: null,
+        status: "ready",
+        created_at: "2026-09-20T17:02:00Z",
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/connections`, async ({ request }) => {
+    const body = (await request.json()) as {
+      kind?: string;
+      purpose?: string;
+      device_id?: string;
+      endpoint?: string;
+    };
+    return HttpResponse.json(
+      {
+        id: "b6400000-0640-4000-8000-000000000099",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        kind: body.kind ?? "host",
+        purpose: body.purpose ?? "lease",
+        device_id: body.device_id ?? null,
+        endpoint: body.endpoint ?? null,
+        credential_ref: null,
+        lease_id: null,
+        status: "ready",
+        created_at: "2026-09-20T18:00:00Z",
+      },
+      { status: 201 }
+    );
+  }),
+  http.post(`${GW_BASE}/api/v1/aiuditor/connections/:id/assign`, ({ params }) =>
+    HttpResponse.json({
+      id: params.id,
+      tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      kind: "host",
+      purpose: "lease",
+      device_id: "a6400000-0640-4000-8000-000000000001",
+      endpoint: null,
+      credential_ref: null,
+      lease_id: "1ea5e000-0000-4000-8000-000000000001",
+      status: "ready",
+      created_at: "2026-09-20T17:00:00Z",
+    })
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/connections/:id/ticket`, ({ params }) =>
+    HttpResponse.json(
+      {
+        connection_id: params.id,
+        lease_id: "1ea5e000-0000-4000-8000-0000000000aa",
+        purpose: "ir",
+        device_id: "a6400000-0640-4000-8000-000000000001",
+        exp: "2026-09-21T17:00:00Z",
+      },
+      { status: 201 }
+    )
+  ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/violations`, () =>
+    HttpResponse.json([
+      {
+        id: "c6400000-0640-4000-8000-000000000001",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        contract_id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        lease_id: null,
+        kind: "term",
+        action: "refund",
+        reason: "until passed",
+        created_at: "2026-09-20T18:00:00Z",
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/violations`, ({ params }) =>
+    HttpResponse.json(
+      {
+        id: "c6400000-0640-4000-8000-000000000099",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        contract_id: params.id,
+        lease_id: null,
+        kind: "abuse",
+        action: "stop",
+        reason: "filed from desk",
+        created_at: "2026-09-20T18:30:00Z",
+      },
+      { status: 201 }
+    )
+  ),
   http.get(`${GW_BASE}/api/v1/aiuditor/approvals`, () =>
     HttpResponse.json([
       {

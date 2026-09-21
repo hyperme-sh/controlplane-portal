@@ -446,6 +446,11 @@ describe("HypermeshPortal", () => {
     expect(
       screen
         .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/connections"]')
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/inbox"]')
     ).toBeTruthy();
     expect(
@@ -462,6 +467,11 @@ describe("HypermeshPortal", () => {
       screen
         .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/services"]')
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/violations"]')
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
