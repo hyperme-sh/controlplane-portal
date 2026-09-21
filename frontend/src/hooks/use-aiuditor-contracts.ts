@@ -22,7 +22,7 @@ export type AiuditorContract = {
   dispute_tip: string | null;
   connection_id: string | null;
   lease_id: string | null;
-  status: "draft" | "signed";
+  status: "draft" | "signed" | "suspended";
   signed_by: string | null;
   created_at: string;
   signed_at: string | null;
@@ -62,6 +62,29 @@ export function useCreateContract() {
     },
   });
 }
+
+export function useEvaluateContract() {
+  const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: (contractId: string) =>
+      hypermeshFetch<AiuditorContractViolation[]>(
+        `/api/v1/aiuditor/contracts/${contractId}/evaluate`,
+        { method: "POST" }
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: contractsQueryKey(tenantId) });
+    },
+  });
+}
+
+export type AiuditorContractViolation = {
+  id: string;
+  contract_id: string;
+  kind: string;
+  action: string;
+  reason: string | null;
+};
 
 export function useSignContract() {
   const queryClient = useQueryClient();

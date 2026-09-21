@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   useAiuditorContracts,
   useCreateContract,
+  useEvaluateContract,
   useSignContract,
 } from "@/hooks/use-aiuditor-contracts";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -17,6 +18,7 @@ export function AiuditorContractsPage() {
   const contracts = useAiuditorContracts(allowed);
   const create = useCreateContract();
   const sign = useSignContract();
+  const evaluate = useEvaluateContract();
   const rows = contracts.data ?? [];
   const [renter, setRenter] = useState("");
   const [host, setHost] = useState("");
@@ -121,8 +123,17 @@ export function AiuditorContractsPage() {
                           >
                             Sign
                           </button>
+                        ) : row.status === "signed" ? (
+                          <button
+                            type="button"
+                            className="hm-btn"
+                            disabled={evaluate.isPending}
+                            onClick={() => evaluate.mutate(row.id)}
+                          >
+                            Evaluate
+                          </button>
                         ) : (
-                          row.signed_by ?? "—"
+                          row.signed_by ?? "suspended"
                         )}
                       </td>
                     </tr>
