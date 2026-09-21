@@ -245,6 +245,10 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByText("Llama 8B")).toBeInTheDocument();
     expect(screen.getByText("Hosted chat")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /^hypermesh_class$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(3)
+    expect(screen.queryByRole("option", { name: /^turn$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /oracle/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /payment/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Title$/i), "Second AGX");
