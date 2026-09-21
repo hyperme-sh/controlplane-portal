@@ -30,7 +30,7 @@ export function AiuditorServicesPage() {
         <p className="hm-muted mt-1 text-sm">
           AIuditor catalog. A row names a Hypermesh P1 class, a Hypermesh P2
           catalog id, or a provider connection. TURN, oracles, and payments stay
-          siblings. Allocate picks a live connection and signs a Contract.
+          siblings until they cite the same Contract. They are not backends.
         </p>
       </header>
       {!allowed ? (
