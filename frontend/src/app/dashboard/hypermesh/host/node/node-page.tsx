@@ -11,7 +11,12 @@ import {
   PathBRunsTable,
   useSelectedHostId,
 } from "@/app/dashboard/hypermesh/components/path-b-panels";
-import { certifiedLabel, CopyId, sellLabel } from "@/app/dashboard/hypermesh/brand-axes";
+import {
+  certifiedLabel,
+  CopyId,
+  sellLabel,
+  tunnelLabel,
+} from "@/app/dashboard/hypermesh/brand-axes";
 import {
   useHypermeshClasses,
   useHypermeshHosts,
@@ -62,6 +67,7 @@ export function HostNodePage() {
           <p>Class: {host.class_id}</p>
           <p>Certification: {certifiedLabel(host.path_b_state)}</p>
           <p>Sell: {sellLabel(host.sell_state)}</p>
+          <p>Tunnel: {tunnelLabel(host)}</p>
           <p>
             Org <CopyId value={host.host_org_id} label="org id" />
           </p>

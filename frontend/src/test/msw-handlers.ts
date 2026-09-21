@@ -779,6 +779,9 @@ export const handlers = [
           enrolled: true,
           last_heartbeat_at: "2020-01-02T00:00:00Z",
           last_path_b_at: "2020-01-02T00:00:00Z",
+          tunnel_status: "allocated",
+          tunnel_peer_set: true,
+          tunnel_ack_applied: false,
         },
         {
           id: "a6400000-0640-4000-8000-000000000002",
@@ -791,6 +794,9 @@ export const handlers = [
           enrolled: false,
           last_heartbeat_at: null,
           last_path_b_at: null,
+          tunnel_status: "none",
+          tunnel_peer_set: false,
+          tunnel_ack_applied: false,
         },
       ]);
     }

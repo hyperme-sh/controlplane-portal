@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
-import { certifiedLabel, sellLabel } from "@/app/dashboard/hypermesh/brand-axes";
+import { certifiedLabel, sellLabel, tunnelLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { RenterCheckoutPage } from "@/app/dashboard/hypermesh/renter/checkout/checkout-page";
@@ -329,6 +329,39 @@ describe("HypermeshPortal", () => {
     expect(sellLabel("draining")).toBe("sell_pause");
     expect(sellLabel("off")).toBe("sell_pause");
     expect(sellLabel("n/a")).toBe("sell_pause");
+  });
+
+  it("maps tunnel posture without printing WireGuard material", () => {
+    expect(tunnelLabel({ tunnel_status: "none" })).toBe("not allocated");
+    expect(tunnelLabel({})).toBe("not allocated");
+    expect(
+      tunnelLabel({
+        tunnel_status: "allocated",
+        tunnel_peer_set: false,
+        tunnel_ack_applied: false,
+      })
+    ).toBe("peer missing");
+    expect(
+      tunnelLabel({
+        tunnel_status: "allocated",
+        tunnel_peer_set: true,
+        tunnel_ack_applied: false,
+      })
+    ).toBe("waiting on the box");
+    expect(
+      tunnelLabel({
+        tunnel_status: "allocated",
+        tunnel_peer_set: true,
+        tunnel_ack_applied: true,
+      })
+    ).toBe("applied");
+    expect(
+      tunnelLabel({
+        tunnel_status: "revoked",
+        tunnel_peer_set: true,
+        tunnel_ack_applied: true,
+      })
+    ).toBe("revoked");
   });
 
   it("shows both renter and host nav when the person holds both", async () => {

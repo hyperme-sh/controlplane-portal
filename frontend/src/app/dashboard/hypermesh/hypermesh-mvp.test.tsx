@@ -855,6 +855,10 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/Sell: n\/a/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sell: draining/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sell: off/)).not.toBeInTheDocument();
+    expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
+    expect(screen.getByText("Tunnel: not allocated")).toBeInTheDocument();
+    expect(screen.queryByText(/peer_public_key/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/server_public_key/i)).not.toBeInTheDocument();
   });
 
   it("mints an enroll token without exposing WireGuard keys", async () => {
