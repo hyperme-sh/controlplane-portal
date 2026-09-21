@@ -1094,6 +1094,64 @@ export const handlers = [
       },
     ])
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/catalog`, () =>
+    HttpResponse.json([
+      {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        title: "AGX reserved box",
+        backend: "hypermesh_class",
+        class_id: "agx-large",
+        catalog_id: null,
+        connection_id: null,
+        meters: ["wall_time", "capacity_block"],
+        created_at: "2026-09-20T18:00:00Z",
+      },
+      {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        title: "Llama 8B",
+        backend: "hypermesh_catalog",
+        class_id: null,
+        catalog_id: "llama-3.1-8b-q4",
+        connection_id: null,
+        meters: ["wall_time", "capacity_block"],
+        created_at: "2026-09-20T18:01:00Z",
+      },
+      {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccc03",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        title: "Hosted chat",
+        backend: "provider",
+        class_id: null,
+        catalog_id: null,
+        connection_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        meters: ["token_digest_count"],
+        created_at: "2026-09-20T18:02:00Z",
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/catalog`, async ({ request }) => {
+    const body = (await request.json()) as {
+      title?: string;
+      backend?: string;
+      class_id?: string;
+    };
+    return HttpResponse.json(
+      {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccc99",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        title: body.title ?? "New service",
+        backend: body.backend ?? "hypermesh_class",
+        class_id: body.class_id ?? "agx-large",
+        catalog_id: null,
+        connection_id: null,
+        meters: ["wall_time", "capacity_block"],
+        created_at: "2026-09-20T18:10:00Z",
+      },
+      { status: 201 }
+    );
+  }),
   http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/sign`, ({ params }) =>
     HttpResponse.json({
       id: params.id,

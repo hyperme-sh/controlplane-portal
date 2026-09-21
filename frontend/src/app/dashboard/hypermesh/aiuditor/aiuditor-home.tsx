@@ -18,8 +18,8 @@ export function AiuditorHome() {
         <p className="hm-signal text-xs uppercase tracking-widest">AIuditor</p>
         <h1>AIuditor</h1>
         <p className="hm-muted mt-1 text-sm">
-          Grant, audit, and IR. Catalog, hosts, checkout, and payout stay on
-          Hypermesh.
+          Grant, audit, and IR. Hypermesh classes, hosts, checkout, and payout
+          stay on Hypermesh. This catalog names those backends.
         </p>
       </header>
       <section className="hm-panel" aria-labelledby="hm-aiuditor-door">
@@ -82,6 +82,18 @@ export function AiuditorHome() {
           ) : (
             <span className="hm-muted text-sm">
               Contracts need an AIuditor grant.
+            </span>
+          )}
+          {" · "}
+          {controls?.org_admin ||
+          controls?.can_use_ir_door ||
+          controls?.can_export_ir_receipts ? (
+            <Link href="/dashboard/hypermesh/aiuditor/services">
+              Open services
+            </Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Services need an AIuditor grant.
             </span>
           )}
         </p>

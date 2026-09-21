@@ -11,6 +11,7 @@ import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page
 import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
 import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
 import { AiuditorContractsPage } from "@/app/dashboard/hypermesh/aiuditor/contracts/contracts-page";
+import { AiuditorServicesPage } from "@/app/dashboard/hypermesh/aiuditor/services/services-page";
 import { AiuditorPolicyPage } from "@/app/dashboard/hypermesh/aiuditor/policy/policy-page";
 import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
@@ -117,6 +118,11 @@ describe("AIuditor portal chrome", () => {
         .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/contracts"]')
     ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/services"]')
+    ).toBeTruthy();
   });
 
   it("labels grant, IR receipts, and IR keys on the AIuditor home", async () => {
@@ -159,6 +165,10 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByRole("link", { name: /Open contracts/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/aiuditor/contracts"
+    );
+    expect(screen.getByRole("link", { name: /Open services/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/services"
     );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
   });
@@ -217,6 +227,29 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByText("stripe")).toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Sign$/i }));
+  });
+
+  it("lists P1, P2, and a provider on AIuditor services", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/services";
+    renderInShell(<AiuditorServicesPage />);
+    await waitFor(() => {
+      expect(screen.getByText("AGX reserved box")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Services$/i })).toBeInTheDocument();
+    expect(screen.getByText("Llama 8B")).toBeInTheDocument();
+    expect(screen.getByText("Hosted chat")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^hypermesh_class$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Title$/i), "Second AGX");
+    await user.type(screen.getByLabelText(/^Class id$/i), "agx-large");
+    await user.click(screen.getByRole("button", { name: /Add service/i }));
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {
