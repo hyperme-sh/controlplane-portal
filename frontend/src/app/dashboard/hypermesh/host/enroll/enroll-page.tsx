@@ -1,39 +1,174 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
-import { certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
+import { CopyId, certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
+import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import {
+  pathAFromClass,
+  useCreateHostDevice,
   useDeenrollDevice,
+  useHypermeshClasses,
   useHypermeshHosts,
   useMintEnrollToken,
+  type HardwareClass,
 } from "@/hooks/use-hypermesh";
-import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { resolveHostOrgId } from "@/lib/hypermesh-host-org";
+import { useTenant } from "@/lib/tenant-context";
+
+function hostTenantId(
+  sessionTenant: string | null,
+  hosts: readonly { tenant_id?: string }[]
+): string | null {
+  if (sessionTenant?.trim()) return sessionTenant.trim();
+  const fromHost = hosts.find((row) => row.tenant_id?.trim())?.tenant_id;
+  return fromHost?.trim() || null;
+}
+
+function publicHostClasses(rows: HardwareClass[] | undefined): HardwareClass[] {
+  return (rows ?? []).filter((row) => row.public_sku !== false);
+}
 
 export function HostEnrollPage() {
+  const { tenantId } = useTenant();
   const { data: controls } = usePortalControls();
   const canEnroll = canUseHostSell(controls);
   const hosts = useHypermeshHosts(
     canEnroll && Boolean(controls?.can_see_host_status)
   );
+  const classes = useHypermeshClasses();
   const mint = useMintEnrollToken();
   const retire = useDeenrollDevice();
+  const create = useCreateHostDevice();
   const [token, setToken] = useState<string | null>(null);
+  const [issuedTenant, setIssuedTenant] = useState<string | null>(null);
+  const [serial, setSerial] = useState("");
+  const listed = hosts.data ?? [];
+  const choices = publicHostClasses(classes.data);
+  const [classId, setClassId] = useState("");
+  const selectedClass =
+    choices.find((row) => row.id === classId) ?? choices[0] ?? null;
+  const tenant = issuedTenant || hostTenantId(tenantId, listed);
+  const hostOrgId = resolveHostOrgId(listed);
+  const serialTrimmed = serial.trim();
+
+  const registerReady = useMemo(
+    () =>
+      canEnroll &&
+      Boolean(hostOrgId) &&
+      Boolean(selectedClass) &&
+      serialTrimmed.length > 0,
+    [canEnroll, hostOrgId, selectedClass, serialTrimmed]
+  );
 
   return (
     <div className="space-y-6">
       <header>
-        <h1>Enroll</h1>
+        <h1>Enroll a box</h1>
         <p className="hm-muted mt-1 text-sm">
-          Mint an enroll token for the host agent. Token shown once. No WireGuard
-          keys on this page.
+          Register the box, then copy the tenant id and enroll token into
+          agent.env. Token shown once. No WireGuard keys on this page.
         </p>
       </header>
-      <section className="hm-panel">
+
+      <section className="hm-panel" aria-labelledby="hm-host-tenant">
+        <h2 id="hm-host-tenant">Tenant id</h2>
+        <p className="hm-muted mb-2 text-sm">
+          Paste as <span className="hm-mono">HYPERMESH_TENANT_ID</span> on the
+          box. Same tenant as this session.
+        </p>
+        {tenant ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="hm-mono break-all text-sm">{tenant}</p>
+            <CopyId value={tenant} label="tenant id" />
+          </div>
+        ) : (
+          <p className="hm-muted text-sm">
+            Use{" "}
+            <Link href="/dashboard/hypermesh/enroll">Get started</Link> to
+            select the marketplace tenant first.
+          </p>
+        )}
+      </section>
+
+      <section className="hm-panel" aria-labelledby="hm-host-register">
+        <h2 id="hm-host-register">Register a box</h2>
+        <p className="hm-muted mb-3 text-sm">
+          First enroll issues the token. NVIDIA AGX Orin 64GB or Seeed Super
+          J4012.
+        </p>
+        {!canEnroll ? (
+          <p className="hm-muted text-sm">
+            Host organization membership is required. Open{" "}
+            <Link href="/dashboard/hypermesh/enroll">Get started</Link>.
+          </p>
+        ) : !hostOrgId ? (
+          <p className="hm-muted text-sm">
+            Add host organization membership on{" "}
+            <Link href="/dashboard/hypermesh/enroll">Get started</Link> first,
+            then register the box.
+          </p>
+        ) : (
+          <form
+            className="space-y-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!selectedClass || !hostOrgId || !serialTrimmed) return;
+              const created = await create.mutateAsync({
+                class_id: selectedClass.id,
+                host_org_id: hostOrgId,
+                serial: serialTrimmed,
+                path_a: pathAFromClass(selectedClass, serialTrimmed),
+                role: "host",
+              });
+              setToken(created.issued_enroll_token ?? null);
+              setIssuedTenant(created.tenant_id ?? null);
+              setSerial("");
+            }}
+          >
+            <label htmlFor="hm-host-serial">
+              Serial
+              <input
+                id="hm-host-serial"
+                name="serial"
+                value={serial}
+                onChange={(event) => setSerial(event.target.value)}
+                autoComplete="off"
+              />
+            </label>
+            <label htmlFor="hm-host-class">
+              Class
+              <select
+                id="hm-host-class"
+                name="class_id"
+                value={selectedClass?.id ?? ""}
+                onChange={(event) => setClassId(event.target.value)}
+              >
+                {choices.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.sku} ({row.id})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="hm-btn"
+              disabled={!registerReady || create.isPending}
+            >
+              Register box
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section className="hm-panel" aria-labelledby="hm-host-listed">
+        <h2 id="hm-host-listed">Registered boxes</h2>
         {hosts.isLoading ? (
           <p className="hm-muted text-sm">Loading hosts</p>
-        ) : (hosts.data ?? []).length === 0 ? (
+        ) : listed.length === 0 ? (
           <p className="hm-muted text-sm">No hosts registered.</p>
         ) : (
           <table>
@@ -46,7 +181,7 @@ export function HostEnrollPage() {
               </tr>
             </thead>
             <tbody>
-              {(hosts.data ?? []).map((host) => (
+              {listed.map((host) => (
                 <tr key={host.id}>
                   <td className="hm-mono">{host.serial}</td>
                   <td>{certifiedLabel(host.path_b_state)}</td>
@@ -61,6 +196,7 @@ export function HostEnrollPage() {
                           onClick={async () => {
                             const res = await mint.mutateAsync(host.id);
                             setToken(res.enroll_token);
+                            setIssuedTenant(host.tenant_id ?? null);
                           }}
                         >
                           Mint enroll token
@@ -83,10 +219,26 @@ export function HostEnrollPage() {
             </tbody>
           </table>
         )}
-        {token && (
-          <p className="hm-mono mt-3 break-all text-xs">Copy now: {token}</p>
-        )}
       </section>
+
+      {token && (
+        <section className="hm-panel" aria-labelledby="hm-host-token">
+          <h2 id="hm-host-token">Enroll token</h2>
+          <p className="hm-muted mb-2 text-sm">
+            Paste as <span className="hm-mono">HYPERMESH_ENROLL_TOKEN</span>.
+            Shown once.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="hm-mono break-all text-xs">Copy now: {token}</p>
+            <CopyId value={token} label="enroll token" />
+          </div>
+          {tenant && (
+            <pre className="hm-mono mt-3 overflow-x-auto text-xs">
+              {`HYPERMESH_TENANT_ID=${tenant}\nHYPERMESH_ENROLL_TOKEN=${token}`}
+            </pre>
+          )}
+        </section>
+      )}
     </div>
   );
 }

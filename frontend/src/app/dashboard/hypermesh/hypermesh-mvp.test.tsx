@@ -23,6 +23,7 @@ import { RenterHostsPage } from "@/app/dashboard/hypermesh/renter/hosts/hosts-pa
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
+import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
 import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -107,6 +108,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");
     localStorage.removeItem("hypermesh-last-role");
+    sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
     nav.pathname = "/dashboard/hypermesh/renter";
     nav.search = new URLSearchParams();
     setGatewayAuthSnapshot({
@@ -863,10 +865,14 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: /Mint enroll token/i }).length).toBeGreaterThan(0);
     });
+    expect(screen.getByRole("heading", { name: /^Tenant id$/i })).toBeInTheDocument();
+    expect(screen.getByText("00000000-0000-0000-0000-000000000001")).toBeInTheDocument();
+    expect(screen.getByText(/HYPERMESH_TENANT_ID/)).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: /Mint enroll token/i })[0]);
     await waitFor(() => {
-      expect(screen.getByText(/enroll-once-token/)).toBeInTheDocument();
+      expect(screen.getAllByText(/enroll-once-token/).length).toBeGreaterThan(0);
     });
+    expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
     expect(screen.queryByText(/peer_private_key/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/WireGuard/i)).toBeInTheDocument();
   });
@@ -893,6 +899,72 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(retired).toBe("a6400000-0640-4000-8000-000000000001");
     });
+  });
+
+  it("registers a first box and shows the issued enroll token", async () => {
+    const user = userEvent.setup();
+    let created: Record<string, unknown> | undefined;
+    stubPortalControls(HOST_SESSION);
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
+        const view = new URL(request.url).searchParams.get("view");
+        if (view === "portal") return HttpResponse.json([]);
+        return HttpResponse.json([]);
+      }),
+      http.post(`${GW_BASE}/api/v1/hypermesh/devices`, async ({ request }) => {
+        created = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            id: "a6400000-0640-4000-8000-000000000099",
+            tenant_id: "00000000-0000-0000-0000-000000000001",
+            class_id: "agx-large",
+            host_org_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008",
+            serial: "AGX-NEW-01",
+            path_b_state: "never-run",
+            sell_state: "n/a",
+            enrolled: false,
+            last_heartbeat_at: null,
+            last_path_b_at: null,
+            issued_enroll_token: "enroll-once-token",
+          },
+          { status: 201 }
+        );
+      })
+    );
+    window.sessionStorage.setItem(
+      HOST_ORG_STORAGE_KEY,
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
+    );
+    nav.pathname = "/dashboard/hypermesh/host/enroll";
+    renderInShell(<HostEnrollPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Register box/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText("No hosts registered.")).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
+    });
+    await user.type(screen.getByLabelText(/^Serial$/i), "AGX-NEW-01");
+    await user.click(screen.getByRole("button", { name: /Register box/i }));
+    await waitFor(() => {
+      expect(screen.getAllByText(/enroll-once-token/).length).toBeGreaterThan(0);
+    });
+    expect(created).toEqual({
+      class_id: "agx-large",
+      host_org_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008",
+      serial: "AGX-NEW-01",
+      path_a: {
+        sku: "AGX Orin 64GB",
+        vendor: "NVIDIA",
+        module: "AGX Orin 64GB",
+        intake_result: "accepted",
+        identity: "AGX-NEW-01",
+      },
+      role: "host",
+    });
+    expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
   });
 
   it("keeps earnings visibility when the payouts endpoint is missing", async () => {

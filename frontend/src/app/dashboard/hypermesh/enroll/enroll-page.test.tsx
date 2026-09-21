@@ -9,6 +9,7 @@ import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshEnrollPage } from "@/app/dashboard/hypermesh/enroll/enroll-page";
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
+import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
 import { TENANT_STORAGE_KEY, TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -100,6 +101,7 @@ describe("Hypermesh get-started enrollment", () => {
   afterEach(() => {
     cleanup();
     localStorage.removeItem(TENANT_STORAGE_KEY);
+    sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
     nav.pathname = "/dashboard/hypermesh/enroll";
     Reflect.deleteProperty(window, "ethereum");
   });
@@ -370,6 +372,13 @@ describe("Hypermesh get-started enrollment", () => {
       false
     );
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Register a box/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/host/enroll"
+    );
+    expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBe(
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
+    );
   });
 
   it("shows the grant server error without inventing a users or tenants POST", async () => {

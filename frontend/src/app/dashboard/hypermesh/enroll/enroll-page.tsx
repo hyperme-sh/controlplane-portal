@@ -19,6 +19,10 @@ import {
   requestSiweNonce,
   type WalletBindingResponse,
 } from "@/lib/enrollment-auth";
+import {
+  hostOrgFromGrant,
+  persistHostOrgId,
+} from "@/lib/hypermesh-host-org";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
 import {
   getInjectedEthereum,
@@ -100,11 +104,12 @@ export function HypermeshEnrollPage() {
     if (oidcToken) {
       setGranting(true);
       try {
-        await grantEnrollment(
+        const grant = await grantEnrollment(
           oidcToken,
           HYPERMESH_MARKETPLACE_TENANT_ID,
           addHost ? ["renter", "host"] : undefined
         );
+        persistHostOrgId(hostOrgFromGrant(grant.host));
         void queryClient.invalidateQueries({
           queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
         });
@@ -333,6 +338,19 @@ export function HypermeshEnrollPage() {
           </p>
         )}
       </section>
+
+      {(addHost || holdsHostOrg) && (
+        <section className="hm-panel" aria-labelledby="hm-enroll-box">
+          <h2 id="hm-enroll-box">For the box</h2>
+          <p className="hm-muted mb-2 text-sm">
+            Host membership is not the enroll token. Register the box next.
+            The tenant id and token live on host enroll, not this page.
+          </p>
+          <p>
+            <Link href="/dashboard/hypermesh/host/enroll">Register a box</Link>
+          </p>
+        </section>
+      )}
     </div>
   );
 }
