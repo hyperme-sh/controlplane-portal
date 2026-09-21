@@ -1080,6 +1080,20 @@ export const handlers = [
       { status: 201 }
     );
   }),
+  http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/evaluate`, ({ params }) =>
+    HttpResponse.json([
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        contract_id: params.id,
+        lease_id: null,
+        kind: "term",
+        action: "refund",
+        reason: null,
+        created_at: "2026-09-20T18:00:00Z",
+      },
+    ])
+  ),
   http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/sign`, ({ params }) =>
     HttpResponse.json({
       id: params.id,
