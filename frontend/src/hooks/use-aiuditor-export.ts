@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 
-import { downloadJson } from "@/app/dashboard/hypermesh/aiuditor/export-json";
+import { downloadJson } from "@/app/dashboard/aiuditor/export-json";
 import { hypermeshFetch } from "@/lib/portal-fetch";
 
 export type AiuditorGrantExport = {

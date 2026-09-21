@@ -5,18 +5,19 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AiuditorHome } from "@/app/dashboard/hypermesh/aiuditor/aiuditor-home";
-import { AiuditorKeysPage } from "@/app/dashboard/hypermesh/aiuditor/keys/keys-page";
-import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page";
-import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
-import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
-import * as exportJson from "@/app/dashboard/hypermesh/aiuditor/export-json";
-import { AiuditorConnectionsPage } from "@/app/dashboard/hypermesh/aiuditor/connections/connections-page";
-import { AiuditorContractsPage } from "@/app/dashboard/hypermesh/aiuditor/contracts/contracts-page";
-import { AiuditorViolationsPage } from "@/app/dashboard/hypermesh/aiuditor/violations/violations-page";
-import { AiuditorServicesPage } from "@/app/dashboard/hypermesh/aiuditor/services/services-page";
-import { AiuditorPolicyPage } from "@/app/dashboard/hypermesh/aiuditor/policy/policy-page";
-import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
+import { AiuditorHome } from "@/app/dashboard/aiuditor/aiuditor-home";
+import { AiuditorKeysPage } from "@/app/dashboard/aiuditor/keys/keys-page";
+import { AiuditorOrgPage } from "@/app/dashboard/aiuditor/org/org-page";
+import { isStandingOrgGroup } from "@/app/dashboard/aiuditor/org/standing-groups";
+import { AiuditorInboxPage } from "@/app/dashboard/aiuditor/inbox/inbox-page";
+import * as exportJson from "@/app/dashboard/aiuditor/export-json";
+import { AiuditorConnectionsPage } from "@/app/dashboard/aiuditor/connections/connections-page";
+import { AiuditorContractsPage } from "@/app/dashboard/aiuditor/contracts/contracts-page";
+import { AiuditorViolationsPage } from "@/app/dashboard/aiuditor/violations/violations-page";
+import { AiuditorServicesPage } from "@/app/dashboard/aiuditor/services/services-page";
+import { AiuditorPolicyPage } from "@/app/dashboard/aiuditor/policy/policy-page";
+import { AiuditorReceiptsPage } from "@/app/dashboard/aiuditor/receipts/receipts-page";
+import { AiuditorAppShell } from "@/app/dashboard/aiuditor/app-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
@@ -27,7 +28,7 @@ const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
 
 const nav = {
-  pathname: "/dashboard/hypermesh/aiuditor",
+  pathname: "/dashboard/aiuditor",
   search: new URLSearchParams(),
 };
 
@@ -66,16 +67,20 @@ function stubPortalControls(overrides: Record<string, unknown>) {
   );
 }
 
-function renderInShell(ui: ReactNode) {
+function renderInShell(ui: ReactNode, shell: "hypermesh" | "aiuditor" = "aiuditor") {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  const frame =
+    shell === "hypermesh" ? (
+      <HypermeshAppShell>{ui}</HypermeshAppShell>
+    ) : (
+      <AiuditorAppShell>{ui}</AiuditorAppShell>
+    );
   return render(
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
-        <TenantProvider>
-          <HypermeshAppShell>{ui}</HypermeshAppShell>
-        </TenantProvider>
+        <TenantProvider>{frame}</TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
   );
@@ -87,7 +92,7 @@ describe("AIuditor portal chrome", () => {
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");
     localStorage.removeItem("hypermesh-last-role");
-    nav.pathname = "/dashboard/hypermesh/aiuditor";
+    nav.pathname = "/dashboard/aiuditor";
     nav.search = new URLSearchParams();
   });
 
@@ -100,42 +105,20 @@ describe("AIuditor portal chrome", () => {
       can_export_ir_receipts: true,
     });
     nav.pathname = "/dashboard/hypermesh";
-    renderInShell(<HypermeshPortal />);
+    renderInShell(<HypermeshPortal />, "hypermesh");
     await waitFor(() => {
-      expect(screen.getByRole("navigation", { name: /^AIuditor$/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /^AIuditor$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/aiuditor"
+    );
     expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/connections"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/inbox"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/policy"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/contracts"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/services"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/violations"]')
-    ).toBeTruthy();
+      screen.queryByRole("link", { name: /^Connections$/i })
+    ).not.toBeInTheDocument();
   });
 
   it("labels grant, IR receipts, and IR keys on the AIuditor home", async () => {
@@ -148,48 +131,53 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor";
+    nav.pathname = "/dashboard/aiuditor";
     renderInShell(<AiuditorHome />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open IR receipts/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^AIuditor$/i })).toBeInTheDocument();
+    expect(screen.getByText(/Role global/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Hypermesh$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh"
+    );
     expect(screen.getByRole("heading", { name: /^AIuditor door$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open IR receipts/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/receipts"
+      "/dashboard/aiuditor/receipts"
     );
     expect(screen.getByRole("link", { name: /Open IR keys/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/keys"
+      "/dashboard/aiuditor/keys"
     );
     expect(screen.getByRole("link", { name: /Open org/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/org"
+      "/dashboard/aiuditor/org"
     );
     expect(screen.getByRole("link", { name: /Open connections/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/connections"
+      "/dashboard/aiuditor/connections"
     );
     expect(screen.getByRole("link", { name: /Open inbox/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/inbox"
+      "/dashboard/aiuditor/inbox"
     );
     expect(screen.getByRole("link", { name: /Open policy/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/policy"
+      "/dashboard/aiuditor/policy"
     );
     expect(screen.getByRole("link", { name: /Open contracts/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/contracts"
+      "/dashboard/aiuditor/contracts"
     );
     expect(screen.getByRole("link", { name: /Open services/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/services"
+      "/dashboard/aiuditor/services"
     );
     expect(screen.getByRole("link", { name: /Open violations/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/aiuditor/violations"
+      "/dashboard/aiuditor/violations"
     );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
   });
@@ -201,7 +189,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/inbox";
+    nav.pathname = "/dashboard/aiuditor/inbox";
     renderInShell(<AiuditorInboxPage />);
     await waitFor(() => {
       expect(screen.getByText("renter@example.com")).toBeInTheDocument();
@@ -220,7 +208,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/policy";
+    nav.pathname = "/dashboard/aiuditor/policy";
     renderInShell(<AiuditorPolicyPage />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Remove/i })).toBeInTheDocument();
@@ -239,7 +227,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/contracts";
+    nav.pathname = "/dashboard/aiuditor/contracts";
     renderInShell(<AiuditorContractsPage />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /^Sign$/i })).toBeInTheDocument();
@@ -258,7 +246,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/contracts";
+    nav.pathname = "/dashboard/aiuditor/contracts";
     renderInShell(<AiuditorContractsPage />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Export JSON/i })).toBeInTheDocument();
@@ -282,7 +270,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/services";
+    nav.pathname = "/dashboard/aiuditor/services";
     renderInShell(<AiuditorServicesPage />);
     await waitFor(() => {
       expect(screen.getByText("AGX reserved box")).toBeInTheDocument();
@@ -316,7 +304,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/connections";
+    nav.pathname = "/dashboard/aiuditor/connections";
     renderInShell(<AiuditorConnectionsPage />);
     await waitFor(() => {
       expect(screen.getByText("https://provider.example/v1")).toBeInTheDocument();
@@ -346,7 +334,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/violations";
+    nav.pathname = "/dashboard/aiuditor/violations";
     renderInShell(<AiuditorViolationsPage />);
     await waitFor(() => {
       expect(screen.getByText("until passed")).toBeInTheDocument();
@@ -370,7 +358,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/receipts";
+    nav.pathname = "/dashboard/aiuditor/receipts";
     renderInShell(<AiuditorReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByText("incident_triage")).toBeInTheDocument();
@@ -388,7 +376,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/keys";
+    nav.pathname = "/dashboard/aiuditor/keys";
     renderInShell(<AiuditorKeysPage />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Mint IR key/i })).toBeInTheDocument();
@@ -409,7 +397,7 @@ describe("AIuditor portal chrome", () => {
       can_invite_members: true,
       can_assign_group: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/org";
+    nav.pathname = "/dashboard/aiuditor/org";
     renderInShell(<AiuditorOrgPage />);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Invite member/i })).toBeInTheDocument();
@@ -436,7 +424,7 @@ describe("AIuditor portal chrome", () => {
       can_use_ir_door: true,
       can_export_ir_receipts: true,
     });
-    nav.pathname = "/dashboard/hypermesh/aiuditor/org";
+    nav.pathname = "/dashboard/aiuditor/org";
     renderInShell(<AiuditorOrgPage />);
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Org$/i })).toBeInTheDocument();

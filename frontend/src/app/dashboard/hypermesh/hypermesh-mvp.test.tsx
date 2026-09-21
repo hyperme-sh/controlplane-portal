@@ -135,7 +135,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /^AIuditor$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/aiuditor"
+    );
     expect(
       screen.getAllByRole("link", { name: /Get started/i })[0]
     ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
@@ -712,6 +716,57 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("offered")).toBeInTheDocument();
     expect(screen.getByText("paid")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Export audit/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Renew$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Complete$/i })).toBeInTheDocument();
+    cleanup();
+    const user = userEvent.setup();
+    let renewed: Record<string, unknown> | undefined;
+    let completed = false;
+    server.use(
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/renew`, async ({ request }) => {
+        renewed = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          id: "1ea5e000-0000-4000-8000-000000000001",
+          kind: "p2_loaded_model",
+          status: "active",
+          catalog_id: "llama-3.1-8b-q4",
+          class_id: "agx-large",
+          gross_cents: 1200,
+          usage: { token_count: 0, loaded_hours: 0 },
+          checkout_url: null,
+          created_at: "2020-01-02T00:00:00Z",
+        });
+      }),
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/complete`, () => {
+        completed = true;
+        return HttpResponse.json({
+          id: "1ea5e000-0000-4000-8000-000000000001",
+          kind: "p2_loaded_model",
+          status: "ended",
+          catalog_id: "llama-3.1-8b-q4",
+          class_id: "agx-large",
+          gross_cents: 1200,
+          usage: { token_count: 0, loaded_hours: 0 },
+          checkout_url: null,
+          created_at: "2020-01-02T00:00:00Z",
+        });
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001";
+    renderInShell(
+      <RenterLeaseDetailPage leaseId="1ea5e000-0000-4000-8000-000000000001" />
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Renew$/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: /^Renew$/i }));
+    await waitFor(() => {
+      expect(renewed).toEqual({ reserved_hours: 1 });
+    });
+    await user.click(screen.getByRole("button", { name: /^Complete$/i }));
+    await waitFor(() => {
+      expect(completed).toBe(true);
+    });
     expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/allocated/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
@@ -814,6 +869,30 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(screen.queryByText(/peer_private_key/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/WireGuard/i)).toBeInTheDocument();
+  });
+
+  it("retires an enrolled box", async () => {
+    const user = userEvent.setup();
+    let retired = "";
+    stubPortalControls(HOST_SESSION);
+    server.use(
+      http.post(
+        `${GW_BASE}/api/v1/hypermesh/devices/:device_id/deenroll`,
+        ({ params }) => {
+          retired = String(params.device_id);
+          return HttpResponse.json({ id: retired, enrolled: false });
+        }
+      )
+    );
+    nav.pathname = "/dashboard/hypermesh/host/enroll";
+    renderInShell(<HostEnrollPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Retire box/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: /Retire box/i }));
+    await waitFor(() => {
+      expect(retired).toBe("a6400000-0640-4000-8000-000000000001");
+    });
   });
 
   it("keeps earnings visibility when the payouts endpoint is missing", async () => {

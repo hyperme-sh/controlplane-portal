@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
+import { isStandingOrgGroup } from "@/app/dashboard/aiuditor/org/standing-groups";
 import { useGroupMembers } from "@/hooks/use-group-members";
 import { useAddGroupMember, useRemoveGroupMember } from "@/hooks/use-group-mutations";
 import { useGroupsList } from "@/hooks/use-groups";

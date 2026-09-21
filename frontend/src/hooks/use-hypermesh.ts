@@ -369,6 +369,77 @@ export function useCreateSellPause() {
   });
 }
 
+export function useRenewLease() {
+  const { tenantId } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { leaseId: string; reservedHours?: number }) => {
+      return hypermeshFetch<HypermeshLease>(
+        `/api/v1/hypermesh/leases/${input.leaseId}/renew`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            reserved_hours: input.reservedHours ?? 1,
+          }),
+        }
+      );
+    },
+    onSuccess: (_lease, input) => {
+      toast.success("Lease renewed");
+      void qc.invalidateQueries({ queryKey: hypermeshLeasesQueryKey(tenantId) });
+      void qc.invalidateQueries({
+        queryKey: [...hypermeshLeasesQueryKey(tenantId), input.leaseId],
+      });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Renew failed");
+    },
+  });
+}
+
+export function useCompleteLease() {
+  const { tenantId } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (leaseId: string) => {
+      return hypermeshFetch<HypermeshLease>(
+        `/api/v1/hypermesh/leases/${leaseId}/complete`,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+    },
+    onSuccess: (_lease, leaseId) => {
+      toast.success("Lease completed");
+      void qc.invalidateQueries({ queryKey: hypermeshLeasesQueryKey(tenantId) });
+      void qc.invalidateQueries({
+        queryKey: [...hypermeshLeasesQueryKey(tenantId), leaseId],
+      });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Complete failed");
+    },
+  });
+}
+
+export function useDeenrollDevice() {
+  const { tenantId } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (deviceId: string) => {
+      return hypermeshFetch<HostStatus>(
+        `/api/v1/hypermesh/devices/${deviceId}/deenroll`,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+    },
+    onSuccess: () => {
+      toast.success("Box retired");
+      void qc.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Retire failed");
+    },
+  });
+}
+
 export function useMintEnrollToken() {
   return useMutation({
     mutationFn: async (deviceId: string) => {

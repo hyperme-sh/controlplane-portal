@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { showAiuditorNav } from "@/app/dashboard/hypermesh/role";
 import { TenantSwitcher } from "@/components/tenant-switcher";
 import { ThemeModeToggle } from "@/components/theme-mode-toggle";
 import { canManageApiKeys, useAccountMe } from "@/hooks/use-account-me";
@@ -13,6 +14,7 @@ const navItems: {
   href: string;
   label: string;
   adminOnly?: boolean;
+  aiuditorOnly?: boolean;
 }[] = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/dashboard/users", label: "Users" },
@@ -21,6 +23,7 @@ const navItems: {
   { href: "/dashboard/acl", label: "ACL" },
   { href: "/dashboard/marketplace", label: "Marketplace" },
   { href: "/dashboard/hypermesh", label: "Hypermesh" },
+  { href: "/dashboard/aiuditor", label: "AIuditor", aiuditorOnly: true },
   { href: "/dashboard/ai", label: "AI" },
   { href: "/dashboard/payments", label: "Payments" },
   { href: "/dashboard/settings", label: "Settings" },
@@ -33,6 +36,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { data: controls } = usePortalControls();
   const showAdmin =
     canManageApiKeys(me?.role?.name) || Boolean(controls?.can_mint_keys);
+  const showAiuditor = showAiuditorNav(controls);
 
   return (
     <div className="flex min-h-screen">
@@ -43,6 +47,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <nav className="flex flex-col gap-1 text-sm">
           {navItems.map((item) => {
             if (item.adminOnly && !showAdmin) return null;
+            if (item.aiuditorOnly && !showAiuditor) return null;
             const active =
               pathname === item.href ||
               (item.href !== "/dashboard" &&

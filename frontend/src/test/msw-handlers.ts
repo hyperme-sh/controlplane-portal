@@ -983,6 +983,50 @@ export const handlers = [
         role: "host",
       })
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/meta`, () =>
+    HttpResponse.json({
+      role: "global",
+      writer: "market",
+      parent: false,
+    })
+  ),
+  http.post(
+    `${GW_BASE}/api/v1/hypermesh/leases/:lease_id/renew`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { reserved_hours?: number };
+      return HttpResponse.json({
+        id: String(params.lease_id),
+        kind: "p2_loaded_model",
+        status: "active",
+        catalog_id: "llama-3.1-8b-q4",
+        class_id: "agx-large",
+        gross_cents: 1200,
+        usage: { token_count: 0, loaded_hours: 0 },
+        checkout_url: null,
+        created_at: "2020-01-02T00:00:00Z",
+        reserved_hours: body.reserved_hours ?? 1,
+      });
+    }
+  ),
+  http.post(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/complete`, ({ params }) =>
+    HttpResponse.json({
+      id: String(params.lease_id),
+      kind: "p2_loaded_model",
+      status: "ended",
+      catalog_id: "llama-3.1-8b-q4",
+      class_id: "agx-large",
+      gross_cents: 1200,
+      usage: { token_count: 0, loaded_hours: 0 },
+      checkout_url: null,
+      created_at: "2020-01-02T00:00:00Z",
+    })
+  ),
+  http.post(`${GW_BASE}/api/v1/hypermesh/devices/:device_id/deenroll`, ({ params }) =>
+    HttpResponse.json({
+      id: String(params.device_id),
+      enrolled: false,
+    })
+  ),
   http.get(`${GW_BASE}/api/v1/aiuditor/connections`, () =>
     HttpResponse.json([
       {

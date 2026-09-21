@@ -147,8 +147,8 @@ export function AiuditorServicesPage() {
                             allocate.mutate({
                               serviceId: row.id,
                               renter: renter.trim(),
-                              success_url: `${window.location.origin}/dashboard/hypermesh/aiuditor/services`,
-                              cancel_url: `${window.location.origin}/dashboard/hypermesh/aiuditor/services`,
+                              success_url: `${window.location.origin}/dashboard/aiuditor/services`,
+                              cancel_url: `${window.location.origin}/dashboard/aiuditor/services`,
                             })
                           }
                         >

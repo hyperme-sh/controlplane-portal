@@ -1,6 +1,6 @@
 "use client";
 
-import { downloadJson } from "@/app/dashboard/hypermesh/aiuditor/export-json";
+import { downloadJson } from "@/app/dashboard/aiuditor/export-json";
 import { useIrReceipts } from "@/hooks/use-ir-receipts";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
