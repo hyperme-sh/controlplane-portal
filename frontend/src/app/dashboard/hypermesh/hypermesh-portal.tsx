@@ -118,6 +118,10 @@ function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
               )}
               <p className="mt-3">
                 <Link href="/dashboard/hypermesh/renter/catalog">Open catalog</Link>
+                {" · "}
+                <Link href="/dashboard/hypermesh/renter/hosts">Open hosts</Link>
+                {" · "}
+                <Link href="/dashboard/hypermesh/renter/hardware">Your Model</Link>
               </p>
             </section>
           )}
@@ -180,6 +184,8 @@ function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
               </div>
               <p className="mt-3">
                 <Link href="/dashboard/hypermesh/host">Open host home</Link>
+                {" · "}
+                <Link href="/dashboard/hypermesh/host/enroll">Open enroll</Link>
                 {" · "}
                 <Link href="/dashboard/hypermesh/performance">
                   Open performance

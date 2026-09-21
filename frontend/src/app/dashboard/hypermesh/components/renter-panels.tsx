@@ -26,6 +26,44 @@ export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lea
 export const PAY_MOTION_COPY =
   "One motion: Stripe cash in, lease out. Stripe does not settle the lease. The contract unit is USDC.";
 
+export function HostsTable({ hosts }: { hosts: RenterHost[] }) {
+  if (hosts.length === 0) {
+    return <p className="hm-muted text-sm">{EMPTY_RENTER_HOSTS_COPY}</p>;
+  }
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Host</th>
+          <th>Class</th>
+          <th>Certified</th>
+          <th>Online</th>
+          <th>Sell</th>
+        </tr>
+      </thead>
+      <tbody>
+        {hosts.map((host) => {
+          const mark = host.certified ? "certified" : "not";
+          const sell = sellLabel(host.sell_state);
+          return (
+            <tr key={host.device_id}>
+              <td>{host.public_label}</td>
+              <td>{host.class_id}</td>
+              <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
+              <td>{host.online ? "online" : "offline"}</td>
+              <td>
+                <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
+                  {sell}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function HostChooser({
   hosts,
   selectedId,

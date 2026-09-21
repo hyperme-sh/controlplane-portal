@@ -223,7 +223,10 @@ export function useHypermeshLeaseAudit(
   });
 }
 
-export function useHypermeshRenterHosts(catalogId: string | null) {
+export function useHypermeshRenterHosts(
+  catalogId: string | null,
+  enabled?: boolean
+) {
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
   const query = catalogId
@@ -231,7 +234,7 @@ export function useHypermeshRenterHosts(catalogId: string | null) {
     : "";
   return useQuery({
     queryKey: hypermeshRenterHostsQueryKey(tenantId, catalogId),
-    enabled: edgeOn && Boolean(catalogId),
+    enabled: edgeOn && (enabled ?? Boolean(catalogId)),
     queryFn: () =>
       hypermeshFetch<RenterHost[]>(`/api/v1/hypermesh/renter/hosts${query}`),
   });
