@@ -999,6 +999,41 @@ export const handlers = [
       },
     ])
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/policies`, () =>
+    HttpResponse.json([
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        purpose: "renter",
+        prompt_class: null,
+        connection_id: null,
+        disposition: "hold",
+        created_at: "2026-09-20T17:00:00Z",
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/policies`, async ({ request }) => {
+    const body = (await request.json()) as {
+      purpose?: string;
+      disposition?: string;
+      prompt_class?: string;
+    };
+    return HttpResponse.json(
+      {
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        purpose: body.purpose ?? "renter",
+        prompt_class: body.prompt_class ?? null,
+        connection_id: null,
+        disposition: body.disposition ?? "hold",
+        created_at: "2026-09-20T17:10:00Z",
+      },
+      { status: 201 }
+    );
+  }),
+  http.delete(`${GW_BASE}/api/v1/aiuditor/policies/:id`, () =>
+    new HttpResponse(null, { status: 204 })
+  ),
   http.post(`${GW_BASE}/api/v1/aiuditor/approvals/:id/resolve`, async ({ request, params }) => {
     const body = (await request.json()) as { decision?: string };
     return HttpResponse.json({
