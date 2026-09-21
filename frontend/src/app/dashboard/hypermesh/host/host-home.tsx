@@ -55,6 +55,8 @@ export function HostHome() {
         ) : null}
         <p>
           <Link href="/dashboard/hypermesh/host/enroll">Open enroll</Link>
+          {" · "}
+          <Link href="/dashboard/hypermesh/host/audit">Open audit</Link>
         </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-host-status">

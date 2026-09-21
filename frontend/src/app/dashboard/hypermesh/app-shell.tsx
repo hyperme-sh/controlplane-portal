@@ -53,6 +53,7 @@ const RENTER_LINKS = [
   { href: "/dashboard/hypermesh/renter/hosts", label: "Hosts" },
   { href: "/dashboard/hypermesh/renter/hardware", label: "Your Model" },
   { href: "/dashboard/hypermesh/renter/leases", label: "Leases" },
+  { href: "/dashboard/hypermesh/renter/access", label: "Call" },
   { href: "/dashboard/hypermesh/renter/receipts", label: "Receipts" },
   { href: "/dashboard/hypermesh/renter/keys", label: "Keys" },
 ] as const;
@@ -62,6 +63,7 @@ const HOST_LINKS = [
   { href: "/dashboard/hypermesh/host/enroll", label: "Enroll" },
   { href: "/dashboard/hypermesh/host/earnings", label: "Earnings" },
   { href: "/dashboard/hypermesh/host/node", label: "Node" },
+  { href: "/dashboard/hypermesh/host/audit", label: "Audit" },
   { href: "/dashboard/hypermesh/performance", label: "Performance" },
 ] as const;
 
