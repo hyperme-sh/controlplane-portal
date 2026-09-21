@@ -19,8 +19,10 @@ import {
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useTenant } from "@/lib/tenant-context";
 
 export function HostNodePage() {
+  const { tenantId } = useTenant();
   const { data: controls } = usePortalControls();
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
@@ -36,7 +38,18 @@ export function HostNodePage() {
     <div className="space-y-6">
       <header>
         <h1>Node</h1>
+        <p className="hm-muted mt-1 text-sm">
+          Box posture for this host. Tenant id is the same as enroll.
+        </p>
       </header>
+      {(tenantId || rows[0]?.tenant_id) && (
+        <section className="hm-panel" aria-labelledby="hm-node-tenant">
+          <h2 id="hm-node-tenant">Tenant id</h2>
+          <p className="hm-mono break-all text-sm">
+            HYPERMESH_TENANT_ID={tenantId || rows[0]?.tenant_id}
+          </p>
+        </section>
+      )}
       <section className="hm-panel">
         <StatusChips hosts={hosts.data ?? []} />
         <div className="mt-3">

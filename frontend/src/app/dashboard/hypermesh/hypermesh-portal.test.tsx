@@ -132,6 +132,18 @@ describe("HypermeshPortal", () => {
       "href",
       "/dashboard/hypermesh/renter/catalog"
     );
+    expect(screen.getByRole("link", { name: /Open hosts/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/hosts"
+    );
+    expect(screen.getByRole("link", { name: /^Your Model$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/hardware"
+    );
+    expect(screen.getByRole("link", { name: /Open enroll/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/host/enroll"
+    );
     expect(screen.getByRole("heading", { name: /Pay/i })).toBeInTheDocument();
     expect(
       screen.getByText(/One motion: Stripe cash in, lease out/i)

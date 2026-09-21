@@ -50,6 +50,8 @@ export function TestPlaneBanner() {
 const RENTER_LINKS = [
   { href: "/dashboard/hypermesh/renter", label: "Home" },
   { href: "/dashboard/hypermesh/renter/catalog", label: "Catalog" },
+  { href: "/dashboard/hypermesh/renter/hosts", label: "Hosts" },
+  { href: "/dashboard/hypermesh/renter/hardware", label: "Your Model" },
   { href: "/dashboard/hypermesh/renter/leases", label: "Leases" },
   { href: "/dashboard/hypermesh/renter/receipts", label: "Receipts" },
   { href: "/dashboard/hypermesh/renter/keys", label: "Keys" },

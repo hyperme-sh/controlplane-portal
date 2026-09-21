@@ -898,16 +898,20 @@ export const handlers = [
   ),
   http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, ({ request }) => {
     const catalogId = new URL(request.url).searchParams.get("catalog_id");
+    const selling = {
+      device_id: "a6400000-0640-4000-8000-000000000001",
+      public_label: "agx-large a6400000",
+      class_id: "agx-large",
+      certified: true,
+      online: true,
+      sell_state: "selling",
+    };
+    if (!catalogId) {
+      return HttpResponse.json([selling]);
+    }
     if (catalogId === "certified-demo") {
       return HttpResponse.json([
-        {
-          device_id: "a6400000-0640-4000-8000-000000000001",
-          public_label: "agx-large a6400000",
-          class_id: "agx-large",
-          certified: true,
-          online: true,
-          sell_state: "selling",
-        },
+        selling,
         {
           device_id: "c1a55000-0c1a-4000-8000-000000000003",
           public_label: "agx-large c1a55000",
