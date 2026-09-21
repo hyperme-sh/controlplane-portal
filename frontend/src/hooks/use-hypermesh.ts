@@ -28,6 +28,9 @@ export type HostStatus = {
   enrolled: boolean;
   last_heartbeat_at: string | null;
   last_path_b_at: string | null;
+  tunnel_status?: "none" | "allocated" | "revoked";
+  tunnel_peer_set?: boolean;
+  tunnel_ack_applied?: boolean;
   last_uptime_s?: number | null;
   ticket_id?: string | null;
 };

@@ -176,3 +176,23 @@ export function sellLabel(state: string): SellLabel {
   if (state === "paused") return "paused";
   return "sell_pause";
 }
+
+export type TunnelLabel =
+  | "not allocated"
+  | "revoked"
+  | "peer missing"
+  | "waiting on the box"
+  | "applied";
+
+/** Host desk posture. Never the peer key, endpoint, or client address. */
+export function tunnelLabel(host: {
+  tunnel_status?: string;
+  tunnel_peer_set?: boolean;
+  tunnel_ack_applied?: boolean;
+}): TunnelLabel {
+  if (host.tunnel_status === "revoked") return "revoked";
+  if (host.tunnel_status !== "allocated") return "not allocated";
+  if (!host.tunnel_peer_set) return "peer missing";
+  if (!host.tunnel_ack_applied) return "waiting on the box";
+  return "applied";
+}
