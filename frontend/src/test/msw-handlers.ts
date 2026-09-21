@@ -1034,6 +1034,72 @@ export const handlers = [
   http.delete(`${GW_BASE}/api/v1/aiuditor/policies/:id`, () =>
     new HttpResponse(null, { status: 204 })
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/contracts`, () =>
+    HttpResponse.json([
+      {
+        id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        parties: [
+          { role: "renter", subject: "renter@example.com" },
+          { role: "host", subject: "agx-host" },
+        ],
+        meters: ["wall_time", "capacity_block"],
+        rail: "stripe",
+        until: "2026-12-01T00:00:00Z",
+        dispute_tip: null,
+        connection_id: null,
+        lease_id: null,
+        status: "draft",
+        signed_by: null,
+        created_at: "2026-09-20T17:00:00Z",
+        signed_at: null,
+      },
+    ])
+  ),
+  http.post(`${GW_BASE}/api/v1/aiuditor/contracts`, async ({ request }) => {
+    const body = (await request.json()) as {
+      parties?: { role: string; subject: string }[];
+      until?: string;
+    };
+    return HttpResponse.json(
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+        tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        parties: body.parties ?? [],
+        meters: ["wall_time", "capacity_block"],
+        rail: "stripe",
+        until: body.until ?? "2026-12-01T00:00:00Z",
+        dispute_tip: null,
+        connection_id: null,
+        lease_id: null,
+        status: "draft",
+        signed_by: null,
+        created_at: "2026-09-20T17:20:00Z",
+        signed_at: null,
+      },
+      { status: 201 }
+    );
+  }),
+  http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/sign`, ({ params }) =>
+    HttpResponse.json({
+      id: params.id,
+      tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      parties: [
+        { role: "renter", subject: "renter@example.com" },
+        { role: "host", subject: "agx-host" },
+      ],
+      meters: ["wall_time", "capacity_block"],
+      rail: "stripe",
+      until: "2026-12-01T00:00:00Z",
+      dispute_tip: null,
+      connection_id: null,
+      lease_id: null,
+      status: "signed",
+      signed_by: "11111111-1111-1111-1111-111111111111",
+      created_at: "2026-09-20T17:00:00Z",
+      signed_at: "2026-09-20T17:25:00Z",
+    })
+  ),
   http.post(`${GW_BASE}/api/v1/aiuditor/approvals/:id/resolve`, async ({ request, params }) => {
     const body = (await request.json()) as { decision?: string };
     return HttpResponse.json({
