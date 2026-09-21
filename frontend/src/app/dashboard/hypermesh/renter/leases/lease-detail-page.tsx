@@ -8,13 +8,21 @@ import {
   LeaseBillingFields,
   PAY_MOTION_COPY,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
-import { downloadJson } from "@/app/dashboard/hypermesh/aiuditor/export-json";
-import { useHypermeshLease, useHypermeshLeaseAudit } from "@/hooks/use-hypermesh";
+import { downloadJson } from "@/app/dashboard/aiuditor/export-json";
+import {
+  useCompleteLease,
+  useHypermeshLease,
+  useHypermeshLeaseAudit,
+  useRenewLease,
+} from "@/hooks/use-hypermesh";
 
 export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
   const lease = useHypermeshLease(leaseId);
   const audit = useHypermeshLeaseAudit(leaseId);
+  const renew = useRenewLease();
+  const complete = useCompleteLease();
   const row = lease.data;
+  const active = row?.status === "active";
   const events = audit.data ?? [];
   return (
     <div className="space-y-6">
@@ -43,6 +51,32 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
               Token count: {row.usage?.token_count ?? 0}
             </p>
             <LeaseBillingFields lease={row} />
+            {active && (
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="hm-btn"
+                  disabled={renew.isPending}
+                  onClick={() => renew.mutate({ leaseId: row.id })}
+                >
+                  Renew
+                </button>
+                <button
+                  type="button"
+                  className="hm-btn"
+                  disabled={complete.isPending}
+                  onClick={() => complete.mutate(row.id)}
+                >
+                  Complete
+                </button>
+              </div>
+            )}
+            {renew.isError && (
+              <p className="hm-fail mt-2 text-sm">{renew.error.message}</p>
+            )}
+            {complete.isError && (
+              <p className="hm-fail mt-2 text-sm">{complete.error.message}</p>
+            )}
             <p className="hm-muted mt-3 text-sm">{PAY_MOTION_COPY}</p>
           </>
         )}

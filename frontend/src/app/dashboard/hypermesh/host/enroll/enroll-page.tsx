@@ -3,7 +3,11 @@
 import { useState } from "react";
 
 import { certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
-import { useHypermeshHosts, useMintEnrollToken } from "@/hooks/use-hypermesh";
+import {
+  useDeenrollDevice,
+  useHypermeshHosts,
+  useMintEnrollToken,
+} from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -14,6 +18,7 @@ export function HostEnrollPage() {
     canEnroll && Boolean(controls?.can_see_host_status)
   );
   const mint = useMintEnrollToken();
+  const retire = useDeenrollDevice();
   const [token, setToken] = useState<string | null>(null);
 
   return (
@@ -48,17 +53,29 @@ export function HostEnrollPage() {
                   <td>{host.enrolled ? "yes" : "no"}</td>
                   <td>
                     {canEnroll && (
-                      <button
-                        type="button"
-                        className="hm-btn"
-                        disabled={mint.isPending}
-                        onClick={async () => {
-                          const res = await mint.mutateAsync(host.id);
-                          setToken(res.enroll_token);
-                        }}
-                      >
-                        Mint enroll token
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="hm-btn"
+                          disabled={mint.isPending}
+                          onClick={async () => {
+                            const res = await mint.mutateAsync(host.id);
+                            setToken(res.enroll_token);
+                          }}
+                        >
+                          Mint enroll token
+                        </button>
+                        {host.enrolled && (
+                          <button
+                            type="button"
+                            className="hm-btn"
+                            disabled={retire.isPending}
+                            onClick={() => retire.mutate(host.id)}
+                          >
+                            Retire box
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>

@@ -65,19 +65,6 @@ const HOST_LINKS = [
   { href: "/dashboard/hypermesh/performance", label: "Performance" },
 ] as const;
 
-const AIUDITOR_LINKS = [
-  { href: "/dashboard/hypermesh/aiuditor", label: "Home" },
-  { href: "/dashboard/hypermesh/aiuditor/connections", label: "Connections" },
-  { href: "/dashboard/hypermesh/aiuditor/inbox", label: "Inbox" },
-  { href: "/dashboard/hypermesh/aiuditor/policy", label: "Policy" },
-  { href: "/dashboard/hypermesh/aiuditor/contracts", label: "Contracts" },
-  { href: "/dashboard/hypermesh/aiuditor/violations", label: "Violations" },
-  { href: "/dashboard/hypermesh/aiuditor/services", label: "Services" },
-  { href: "/dashboard/hypermesh/aiuditor/org", label: "Org" },
-  { href: "/dashboard/hypermesh/aiuditor/receipts", label: "Receipts" },
-  { href: "/dashboard/hypermesh/aiuditor/keys", label: "Keys" },
-] as const;
-
 export function RoleNav() {
   const pathname = usePathname() ?? "/dashboard/hypermesh";
   const { data: controls } = usePortalControls();
@@ -103,6 +90,11 @@ export function RoleNav() {
         <Link href="/dashboard/hypermesh" className="hm-org-link">
           Desk
         </Link>
+        {aiuditorOn && (
+          <Link href="/dashboard/aiuditor" className="hm-org-link">
+            AIuditor
+          </Link>
+        )}
         <BrandControls />
       </div>
       {renterOn && (
@@ -119,14 +111,6 @@ export function RoleNav() {
           homeHref="/dashboard/hypermesh/host"
           pathname={pathname}
           links={HOST_LINKS}
-        />
-      )}
-      {aiuditorOn && (
-        <NavBlock
-          label="AIuditor"
-          homeHref="/dashboard/hypermesh/aiuditor"
-          pathname={pathname}
-          links={AIUDITOR_LINKS}
         />
       )}
     </div>

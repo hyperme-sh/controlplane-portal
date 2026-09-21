@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useAiuditorMeta } from "@/hooks/use-aiuditor-meta";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
@@ -10,6 +11,7 @@ export function AiuditorHome() {
   const leases = useHypermeshLeases(
     Boolean(controls?.can_see_leases || controls?.org_admin)
   );
+  const meta = useAiuditorMeta(true);
   const rows = leases.data ?? [];
 
   return (
@@ -18,9 +20,14 @@ export function AiuditorHome() {
         <p className="hm-signal text-xs uppercase tracking-widest">AIuditor</p>
         <h1>AIuditor</h1>
         <p className="hm-muted mt-1 text-sm">
-          Grant, audit, and IR. Hypermesh classes, hosts, checkout, and payout
-          stay on Hypermesh. This catalog names those backends.
+          Grant, audit, and IR. Hypermesh is the capacity desk this plane
+          allocates.
         </p>
+        {meta.data ? (
+          <p className="hm-mono mt-2 text-xs">
+            Role {meta.data.role} · writer {meta.data.writer}
+          </p>
+        ) : null}
       </header>
       <section className="hm-panel" aria-labelledby="hm-aiuditor-door">
         <h2 id="hm-aiuditor-door">AIuditor door</h2>
@@ -30,7 +37,7 @@ export function AiuditorHome() {
         </p>
         <p>
           {controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/receipts">
+            <Link href="/dashboard/aiuditor/receipts">
               Open IR receipts
             </Link>
           ) : (
@@ -40,13 +47,13 @@ export function AiuditorHome() {
           )}
           {" · "}
           {controls?.can_use_ir_door ? (
-            <Link href="/dashboard/hypermesh/aiuditor/keys">Open IR keys</Link>
+            <Link href="/dashboard/aiuditor/keys">Open IR keys</Link>
           ) : (
             <span className="hm-muted text-sm">IR keys need an IR grant.</span>
           )}
           {" · "}
           {controls?.can_invite_members || controls?.can_assign_group ? (
-            <Link href="/dashboard/hypermesh/aiuditor/org">Open org</Link>
+            <Link href="/dashboard/aiuditor/org">Open org</Link>
           ) : (
             <span className="hm-muted text-sm">
               Invite and assign need an org admin grant.
@@ -56,7 +63,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/connections">
+            <Link href="/dashboard/aiuditor/connections">
               Open connections
             </Link>
           ) : (
@@ -68,7 +75,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/inbox">Open inbox</Link>
+            <Link href="/dashboard/aiuditor/inbox">Open inbox</Link>
           ) : (
             <span className="hm-muted text-sm">
               Approval inbox needs an AIuditor grant.
@@ -78,7 +85,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/policy">Open policy</Link>
+            <Link href="/dashboard/aiuditor/policy">Open policy</Link>
           ) : (
             <span className="hm-muted text-sm">
               Policy needs an AIuditor grant.
@@ -88,7 +95,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/contracts">
+            <Link href="/dashboard/aiuditor/contracts">
               Open contracts
             </Link>
           ) : (
@@ -100,7 +107,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/services">
+            <Link href="/dashboard/aiuditor/services">
               Open services
             </Link>
           ) : (
@@ -112,7 +119,7 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
-            <Link href="/dashboard/hypermesh/aiuditor/violations">
+            <Link href="/dashboard/aiuditor/violations">
               Open violations
             </Link>
           ) : (
@@ -136,7 +143,8 @@ export function AiuditorHome() {
             {rows.map((lease) => (
               <li key={lease.id}>
                 <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
-                  {lease.catalog_id ?? lease.class_id} · {lease.status}
+                  Open on Hypermesh · {lease.catalog_id ?? lease.class_id} ·{" "}
+                  {lease.status}
                 </Link>
               </li>
             ))}

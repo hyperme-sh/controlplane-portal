@@ -444,47 +444,11 @@ describe("HypermeshPortal", () => {
     expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /^AIuditor$/i })).toBeInTheDocument();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/receipts"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/org"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/connections"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/inbox"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/policy"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/contracts"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/services"]')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole("navigation", { name: /^AIuditor$/i })
-        .querySelector('a[href="/dashboard/hypermesh/aiuditor/violations"]')
-    ).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/aiuditor"
+    );
     expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Performance$/i })).not.toBeInTheDocument();
