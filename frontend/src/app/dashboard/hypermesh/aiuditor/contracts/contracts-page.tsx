@@ -8,6 +8,7 @@ import {
   useEvaluateContract,
   useSignContract,
 } from "@/hooks/use-aiuditor-contracts";
+import { useExportGrants } from "@/hooks/use-aiuditor-export";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 export function AiuditorContractsPage() {
@@ -19,6 +20,7 @@ export function AiuditorContractsPage() {
   const create = useCreateContract();
   const sign = useSignContract();
   const evaluate = useEvaluateContract();
+  const exportGrants = useExportGrants();
   const rows = contracts.data ?? [];
   const [renter, setRenter] = useState("");
   const [host, setHost] = useState("");
@@ -86,7 +88,17 @@ export function AiuditorContractsPage() {
             </div>
           </section>
           <section className="hm-panel" aria-labelledby="hm-aiuditor-contract-list">
-            <h2 id="hm-aiuditor-contract-list">Signed and draft</h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="hm-aiuditor-contract-list">Signed and draft</h2>
+              <button
+                type="button"
+                className="hm-btn"
+                disabled={exportGrants.isPending}
+                onClick={() => exportGrants.mutate()}
+              >
+                Export JSON
+              </button>
+            </div>
             {contracts.isLoading ? (
               <p className="hm-muted text-sm">Loading contracts</p>
             ) : rows.length === 0 ? (
