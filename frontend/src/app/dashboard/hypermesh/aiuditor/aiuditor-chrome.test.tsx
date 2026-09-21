@@ -11,7 +11,9 @@ import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page
 import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
 import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
 import * as exportJson from "@/app/dashboard/hypermesh/aiuditor/export-json";
+import { AiuditorConnectionsPage } from "@/app/dashboard/hypermesh/aiuditor/connections/connections-page";
 import { AiuditorContractsPage } from "@/app/dashboard/hypermesh/aiuditor/contracts/contracts-page";
+import { AiuditorViolationsPage } from "@/app/dashboard/hypermesh/aiuditor/violations/violations-page";
 import { AiuditorServicesPage } from "@/app/dashboard/hypermesh/aiuditor/services/services-page";
 import { AiuditorPolicyPage } from "@/app/dashboard/hypermesh/aiuditor/policy/policy-page";
 import { AiuditorReceiptsPage } from "@/app/dashboard/hypermesh/aiuditor/receipts/receipts-page";
@@ -107,6 +109,11 @@ describe("AIuditor portal chrome", () => {
     expect(
       screen
         .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/connections"]')
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/inbox"]')
     ).toBeTruthy();
     expect(
@@ -123,6 +130,11 @@ describe("AIuditor portal chrome", () => {
       screen
         .getByRole("navigation", { name: /^AIuditor$/i })
         .querySelector('a[href="/dashboard/hypermesh/aiuditor/services"]')
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("navigation", { name: /^AIuditor$/i })
+        .querySelector('a[href="/dashboard/hypermesh/aiuditor/violations"]')
     ).toBeTruthy();
   });
 
@@ -155,6 +167,10 @@ describe("AIuditor portal chrome", () => {
       "href",
       "/dashboard/hypermesh/aiuditor/org"
     );
+    expect(screen.getByRole("link", { name: /Open connections/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/connections"
+    );
     expect(screen.getByRole("link", { name: /Open inbox/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/aiuditor/inbox"
@@ -170,6 +186,10 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByRole("link", { name: /Open services/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/aiuditor/services"
+    );
+    expect(screen.getByRole("link", { name: /Open violations/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/aiuditor/violations"
     );
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
   });
@@ -287,6 +307,62 @@ describe("AIuditor portal chrome", () => {
       expect(screen.getByText(/Signed eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/i)).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+  });
+
+  it("lists host and provider connections without credentials", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/connections";
+    renderInShell(<AiuditorConnectionsPage />);
+    await waitFor(() => {
+      expect(screen.getByText("https://provider.example/v1")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Connections$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Assign lease/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mint IR/i })).toBeInTheDocument();
+    expect(screen.getByText("classify hop")).toBeInTheDocument();
+    expect(screen.queryByText(/hashed-only/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText(/^Device id$/i),
+      "a6400000-0640-4000-8000-000000000001"
+    );
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await user.click(screen.getByRole("button", { name: /Mint IR/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/IR grant ir/i)).toBeInTheDocument();
+    });
+  });
+
+  it("lists and files violations without a chain court", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/violations";
+    renderInShell(<AiuditorViolationsPage />);
+    await waitFor(() => {
+      expect(screen.getByText("until passed")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: /^Violations$/i })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /^term$/i })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /^refund$/i })).toBeInTheDocument();
+    expect(screen.getByText(/not an on-chain court/i)).toBeInTheDocument();
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText(/^Contract$/i),
+      "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    );
+    await user.click(screen.getByRole("button", { name: /File violation/i }));
+    await user.click(screen.getByRole("button", { name: /^Evaluate$/i }));
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {

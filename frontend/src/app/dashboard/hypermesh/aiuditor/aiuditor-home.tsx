@@ -56,6 +56,18 @@ export function AiuditorHome() {
           {controls?.org_admin ||
           controls?.can_use_ir_door ||
           controls?.can_export_ir_receipts ? (
+            <Link href="/dashboard/hypermesh/aiuditor/connections">
+              Open connections
+            </Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Connections need an AIuditor grant.
+            </span>
+          )}
+          {" · "}
+          {controls?.org_admin ||
+          controls?.can_use_ir_door ||
+          controls?.can_export_ir_receipts ? (
             <Link href="/dashboard/hypermesh/aiuditor/inbox">Open inbox</Link>
           ) : (
             <span className="hm-muted text-sm">
@@ -94,6 +106,18 @@ export function AiuditorHome() {
           ) : (
             <span className="hm-muted text-sm">
               Services need an AIuditor grant.
+            </span>
+          )}
+          {" · "}
+          {controls?.org_admin ||
+          controls?.can_use_ir_door ||
+          controls?.can_export_ir_receipts ? (
+            <Link href="/dashboard/hypermesh/aiuditor/violations">
+              Open violations
+            </Link>
+          ) : (
+            <span className="hm-muted text-sm">
+              Violations need an AIuditor grant.
             </span>
           )}
         </p>

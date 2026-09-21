@@ -74,16 +74,22 @@ export function useEvaluateContract() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: contractsQueryKey(tenantId) });
+      void queryClient.invalidateQueries({
+        queryKey: ["aiuditor", "violations", tenantId],
+      });
     },
   });
 }
 
 export type AiuditorContractViolation = {
   id: string;
+  tenant_id?: string;
   contract_id: string;
+  lease_id?: string | null;
   kind: string;
   action: string;
   reason: string | null;
+  created_at?: string;
 };
 
 export function useSignContract() {

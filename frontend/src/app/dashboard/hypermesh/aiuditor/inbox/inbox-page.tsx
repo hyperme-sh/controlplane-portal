@@ -69,6 +69,19 @@ export function AiuditorInboxPage() {
                       onClick={() =>
                         resolve.mutate({
                           approvalId: row.id,
+                          decision: "allow_session",
+                        })
+                      }
+                    >
+                      Allow session
+                    </button>
+                    <button
+                      type="button"
+                      className="hm-btn"
+                      disabled={resolve.isPending}
+                      onClick={() =>
+                        resolve.mutate({
+                          approvalId: row.id,
                           decision: "deny",
                         })
                       }
