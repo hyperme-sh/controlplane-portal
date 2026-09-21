@@ -10,6 +10,7 @@ import { AiuditorKeysPage } from "@/app/dashboard/hypermesh/aiuditor/keys/keys-p
 import { AiuditorOrgPage } from "@/app/dashboard/hypermesh/aiuditor/org/org-page";
 import { isStandingOrgGroup } from "@/app/dashboard/hypermesh/aiuditor/org/standing-groups";
 import { AiuditorInboxPage } from "@/app/dashboard/hypermesh/aiuditor/inbox/inbox-page";
+import * as exportJson from "@/app/dashboard/hypermesh/aiuditor/export-json";
 import { AiuditorContractsPage } from "@/app/dashboard/hypermesh/aiuditor/contracts/contracts-page";
 import { AiuditorServicesPage } from "@/app/dashboard/hypermesh/aiuditor/services/services-page";
 import { AiuditorPolicyPage } from "@/app/dashboard/hypermesh/aiuditor/policy/policy-page";
@@ -227,6 +228,31 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByText("stripe")).toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Sign$/i }));
+  });
+
+  it("exports grant JSON without prompt bodies from AIuditor contracts", async () => {
+    const user = userEvent.setup();
+    const download = vi.spyOn(exportJson, "downloadJson");
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    nav.pathname = "/dashboard/hypermesh/aiuditor/contracts";
+    renderInShell(<AiuditorContractsPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Export JSON/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/secret prompt/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Export JSON/i }));
+    await waitFor(() => {
+      expect(download).toHaveBeenCalled();
+    });
+    const [filename, data] = download.mock.calls[0];
+    expect(filename).toBe("aiuditor-grants.json");
+    expect(JSON.stringify(data)).not.toMatch(/secret prompt|ticket|credential/i);
+    download.mockRestore();
   });
 
   it("lists P1, P2, and a provider on AIuditor services", async () => {

@@ -1034,6 +1034,28 @@ export const handlers = [
   http.delete(`${GW_BASE}/api/v1/aiuditor/policies/:id`, () =>
     new HttpResponse(null, { status: 204 })
   ),
+  http.get(`${GW_BASE}/api/v1/aiuditor/export`, () =>
+    HttpResponse.json({
+      tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      exported_at: "2026-09-20T18:00:00Z",
+      contracts: [
+        {
+          id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          tenant_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          parties: [
+            { role: "renter", subject: "renter@example.com" },
+            { role: "host", subject: "agx-host" },
+          ],
+          meters: ["wall_time", "capacity_block"],
+          rail: "stripe",
+          until: "2026-12-01T00:00:00Z",
+          status: "draft",
+        },
+      ],
+      violations: [],
+      approvals: [{ who: "renter-key", why: "completion", status: "held" }],
+    })
+  ),
   http.get(`${GW_BASE}/api/v1/aiuditor/contracts`, () =>
     HttpResponse.json([
       {
