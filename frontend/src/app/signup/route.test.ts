@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const signIn = vi.fn();
+const auth = vi.fn();
+
+vi.mock("@/auth", () => ({
+  auth: () => auth(),
+  signIn: (...args: unknown[]) => signIn(...args),
+}));
+
+import { GET } from "@/app/signup/route";
+
+afterEach(() => {
+  signIn.mockReset();
+  auth.mockReset();
+});
+
+function signupRequest(query: string) {
+  return new Request(`http://portal.test.hyperme.sh/signup${query}`);
+}
+
+describe("GET /signup", () => {
+  it("opens registration for the enroll callback", async () => {
+    auth.mockResolvedValue(null);
+
+    await GET(
+      signupRequest(
+        "?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Drenter",
+      ),
+    );
+
+    expect(signIn).toHaveBeenCalledWith(
+      "keycloak",
+      { redirectTo: "/dashboard/hypermesh/enroll?as=renter" },
+      { prompt: "create" },
+    );
+  });
+
+  it("retries on the signup path", async () => {
+    auth.mockResolvedValue(null);
+
+    const response = await GET(
+      signupRequest(
+        "?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll&error=OAuthSignin",
+      ),
+    );
+    const html = await response?.text();
+
+    expect(response?.status).toBe(200);
+    expect(html).toContain(
+      'href="/signup?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll"',
+    );
+    expect(html).not.toMatch(/Keycloak/i);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+});

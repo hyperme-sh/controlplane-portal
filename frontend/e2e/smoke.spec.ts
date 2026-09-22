@@ -44,8 +44,22 @@ test.describe("local stack smoke", () => {
     );
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("response_type")).toBe("code");
+    expect(url.searchParams.get("prompt")).toBeNull();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
     await expect(page.getByText("API key mode")).toHaveCount(0);
+  });
+
+  test("signup opens registration", async ({ page }) => {
+    await page.goto(
+      "/signup?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Drenter",
+    );
+    await expect(page).toHaveURL(/\/protocol\/openid-connect\/auth/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("prompt")).toBe("create");
+    expect(url.searchParams.get("client_id")).toBe("controlplane-frontend");
+    expect(url.searchParams.get("redirect_uri")).toContain(
+      "/api/auth/callback/keycloak",
+    );
   });
 
   test("unauthenticated user leaves the dashboard for the identity provider", async ({
