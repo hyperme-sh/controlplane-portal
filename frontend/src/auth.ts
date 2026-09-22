@@ -1,9 +1,15 @@
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 
+const keycloakIssuer =
+  process.env.AUTH_KEYCLOAK_ISSUER ??
+  "http://localhost:8081/realms/controlplane";
+
 /**
  * Server-mediated OIDC via Keycloak (public client: empty client secret + PKCE).
  * Env: AUTH_SECRET, AUTH_KEYCLOAK_ISSUER, AUTH_KEYCLOAK_ID, optional AUTH_KEYCLOAK_SECRET.
+ * The authorization URL is fixed so /login can redirect without a discovery fetch.
+ * Token exchange still uses the issuer's well-known document.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -11,9 +17,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Keycloak({
       clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
       clientSecret: process.env.AUTH_KEYCLOAK_SECRET ?? "",
-      issuer:
-        process.env.AUTH_KEYCLOAK_ISSUER ??
-        "http://localhost:8081/realms/controlplane",
+      issuer: keycloakIssuer,
+      authorization: `${keycloakIssuer.replace(/\/$/, "")}/protocol/openid-connect/auth`,
     }),
   ],
   callbacks: {
