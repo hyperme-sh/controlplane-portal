@@ -995,8 +995,19 @@ export const handlers = [
     );
   }),
   http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () =>
-    new HttpResponse(null, { status: 404 })
+    HttpResponse.json([
+      {
+        lease_id: "1ea5e000-0000-4000-8000-000000000001",
+        kind: "p2_loaded_model",
+        status: "pending",
+        gross_cents: 2500,
+        net_cents: 1800,
+        net_usdc_atoms: 18000000,
+        host_paid: false,
+      },
+    ])
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/scorecards`, () => HttpResponse.json([])),
   http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async () =>
     HttpResponse.json(
       {

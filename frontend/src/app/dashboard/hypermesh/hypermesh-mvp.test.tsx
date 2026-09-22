@@ -973,8 +973,23 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
   });
 
+  it("lists owed payouts and does not mark them sent", async () => {
+    stubPortalControls(HOST_SESSION);
+    nav.pathname = "/dashboard/hypermesh/host/earnings";
+    renderInShell(<HostEarningsPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Owed\. Not sent/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("1ea5e000-0000-4000-8000-000000000001")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
+  });
+
   it("keeps earnings visibility when the payouts endpoint is missing", async () => {
     stubPortalControls(HOST_SESSION);
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () => new HttpResponse(null, { status: 404 }))
+    );
     nav.pathname = "/dashboard/hypermesh/host/earnings";
     renderInShell(<HostEarningsPage />);
     await waitFor(() => {
@@ -1019,6 +1034,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       "href",
       "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
     );
+    expect(screen.getByText(/Tok\/s stay unknown/i)).toBeInTheDocument();
     expect(screen.getByText(/127\.0\.0\.1:8015/)).toBeInTheDocument();
     expect(screen.queryByText(/peer_public_key/i)).not.toBeInTheDocument();
   });
