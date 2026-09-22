@@ -157,6 +157,7 @@ export type ScorecardRecord = {
   image_hash: string;
   runtime: string;
   prompt_pack: string;
+  image_digest?: string | null;
   sample_ms: number | null;
   decode_tok_s: number | null;
   sustained: boolean;
