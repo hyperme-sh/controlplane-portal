@@ -1,13 +1,36 @@
-import { test, expect } from "@playwright/test";
+import http from "node:http";
+
+import { expect, test } from "@playwright/test";
+
+/**
+ * Playwright continues a redirect without calling page.route, so a route
+ * stub never sees the identity-provider hop. Answer that hop locally.
+ * The issuer in CI is http://127.0.0.1:8081/realms/controlplane.
+ */
+const issuer = new URL(
+  process.env.AUTH_KEYCLOAK_ISSUER ??
+    "http://127.0.0.1:8081/realms/controlplane"
+);
 
 test.describe("local stack smoke", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.route("**/protocol/openid-connect/auth**", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<!doctype html><title>Sign in</title>",
-      });
+  test.describe.configure({ mode: "serial" });
+
+  let idp: http.Server;
+
+  test.beforeAll(async () => {
+    idp = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><title>Sign in</title>");
+    });
+    await new Promise<void>((resolve, reject) => {
+      idp.once("error", reject);
+      idp.listen(Number(issuer.port || 80), "127.0.0.1", () => resolve());
+    });
+  });
+
+  test.afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      idp.close((err) => (err ? reject(err) : resolve()));
     });
   });
 
