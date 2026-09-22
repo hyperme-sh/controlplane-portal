@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   isProtectedDashboardPath,
+  loginCallbackUrl,
+  safeCallbackUrl,
   shouldRedirectToLogin,
 } from "./auth-guard";
 
@@ -24,5 +26,21 @@ describe("auth-guard", () => {
   it("does not redirect public paths when logged out", () => {
     expect(shouldRedirectToLogin("/login", false)).toBe(false);
     expect(shouldRedirectToLogin("/", false)).toBe(false);
+  });
+
+  it("sends a logged-out enroll visit back to login with that path", () => {
+    expect(loginCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll"
+    );
+  });
+
+  it("keeps callback paths on this site", () => {
+    expect(safeCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
+      "/dashboard/hypermesh/enroll"
+    );
+    expect(safeCallbackUrl("https://github.com/FyberLabs/panopticon")).toBe(
+      "/dashboard"
+    );
+    expect(safeCallbackUrl("//evil.example")).toBe("/dashboard");
   });
 });
