@@ -166,6 +166,10 @@ export function HypermeshEnrollPage() {
           Join as a renter to reserve an hour, or join as a host and then
           register the box.
         </p>
+        <p className="hm-muted mt-1 text-sm">
+          This is the test plane. An account created here does not move to
+          production, and it can be lost when this deployment is replaced.
+        </p>
       </header>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-join">

@@ -112,6 +112,7 @@ describe("Hypermesh get-started enrollment", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Get started$/i })).toBeInTheDocument();
     });
+    expect(screen.getByText(/does not move to production/i)).toBeInTheDocument();
     expect(screen.getByText(/Signed in as/i)).toBeInTheDocument();
     expect(screen.getByText("renter@test.hyperme.sh")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Bind wallet/i })).toBeInTheDocument();
