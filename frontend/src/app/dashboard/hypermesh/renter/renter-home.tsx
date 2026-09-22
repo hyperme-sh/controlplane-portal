@@ -58,6 +58,8 @@ export function RenterHome() {
             <Link href="/dashboard/hypermesh/renter/hosts">Open hosts</Link>
             {" · "}
             <Link href="/dashboard/hypermesh/renter/hardware">Your Model</Link>
+            {" · "}
+            <Link href="/dashboard/hypermesh/renter/access">Call your lease</Link>
           </p>
         </section>
       )}

@@ -6,11 +6,13 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
+import { HostAuditPage } from "@/app/dashboard/hypermesh/host/audit/audit-page";
 import { HostEarningsPage } from "@/app/dashboard/hypermesh/host/earnings/earnings-page";
 import { HostEnrollPage } from "@/app/dashboard/hypermesh/host/enroll/enroll-page";
 import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
 import { HostNodePage } from "@/app/dashboard/hypermesh/host/node/node-page";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
+import { RenterAccessPage } from "@/app/dashboard/hypermesh/renter/access/access-page";
 import { RenterCatalogPage } from "@/app/dashboard/hypermesh/renter/catalog/catalog-page";
 import { RenterCheckoutPage } from "@/app/dashboard/hypermesh/renter/checkout/checkout-page";
 import { RenterCheckoutReturnPage } from "@/app/dashboard/hypermesh/renter/checkout/return/return-page";
@@ -980,5 +982,44 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(screen.getByText(/Pending net/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
+  });
+
+  it("shows a renter how to call the router without sending a prompt", async () => {
+    stubPortalControls(RENTER_SESSION);
+    nav.pathname = "/dashboard/hypermesh/renter/access";
+    renderInShell(<RenterAccessPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /Call your lease/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(document.body.textContent).toContain(
+        "1ea5e000-0000-4000-8000-000000000001"
+      );
+    });
+    expect(screen.getByRole("heading", { name: /^UI$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^CLI$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /SDK \/ LLM/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/chat\.test\.hyperme\.sh/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();
+  });
+
+  it("shows host audit for this box and keeps the witness on loopback", async () => {
+    stubPortalControls(HOST_SESSION);
+    nav.pathname = "/dashboard/hypermesh/host/audit";
+    renderInShell(<HostAuditPage />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /^Audit$/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
+    });
+    expect(screen.getByText("active")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open audit/i })).toHaveAttribute(
+      "href",
+      "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
+    );
+    expect(screen.getByText(/127\.0\.0\.1:8015/)).toBeInTheDocument();
+    expect(screen.queryByText(/peer_public_key/i)).not.toBeInTheDocument();
   });
 });
