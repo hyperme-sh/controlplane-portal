@@ -101,4 +101,44 @@ describe("GroupsPage", () => {
       expect(posted).toEqual({ legal_name: "New Org" });
     });
   });
+
+  it("links the identity-provider org on the selected enterprise", async () => {
+    const user = userEvent.setup();
+    let posted: unknown;
+    server.use(
+      http.get(
+        `${USER_BASE}/api/v1/organizations/:organizationId/idp-links`,
+        () => HttpResponse.json({ items: [] })
+      ),
+      http.post(
+        `${USER_BASE}/api/v1/organizations/:organizationId/idp-links`,
+        async ({ request }) => {
+          posted = await request.json();
+          return HttpResponse.json(
+            {
+              id: "66666666-6666-6666-6666-666666666666",
+              tenant_id: "00000000-0000-0000-0000-000000000001",
+              organization_id: "44444444-4444-4444-4444-444444444444",
+              provider: "google",
+              external_key: "acme.com",
+            },
+            { status: 201 }
+          );
+        }
+      )
+    );
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Acme LLC")).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("combobox", { name: "Enterprise" }));
+    await user.click(screen.getByRole("option", { name: "Acme LLC" }));
+    await user.click(screen.getByRole("combobox", { name: "Provider" }));
+    await user.click(screen.getByRole("option", { name: "Google" }));
+    await user.type(screen.getByLabelText(/Organization key/i), "acme.com");
+    await user.click(screen.getByRole("button", { name: /^Link$/i }));
+    await waitFor(() => {
+      expect(posted).toEqual({ provider: "google", external_key: "acme.com" });
+    });
+  });
 });

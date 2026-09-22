@@ -16,6 +16,11 @@ import {
 import { useAddGroupMember, useCreateGroup } from "@/hooks/use-group-mutations";
 import { useGroupsList } from "@/hooks/use-groups";
 import {
+  useLinkOrganizationIdp,
+  useOrganizationIdpLinks,
+  useUnlinkOrganizationIdp,
+} from "@/hooks/use-organization-idp-links";
+import {
   useCreateOrganization,
   useOrganizationsList,
 } from "@/hooks/use-organizations";
@@ -53,8 +58,8 @@ export function GroupsPage() {
         <div>
           <h1 className="text-xl font-semibold">Groups &amp; organizations</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tenant-scoped directory on user-service. Groups hold members; orgs
-            are legal names in this tenant.
+            Tenant-scoped directory on user-service. An organization owner can
+            link the identity-provider org on this sign-in.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -111,6 +116,8 @@ export function GroupsPage() {
         </CardContent>
       </Card>
 
+      <OrganizationIdpCard orgs={orgs} />
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Add group member</CardTitle>
@@ -151,6 +158,129 @@ export function GroupsPage() {
         />
       )}
     </div>
+  );
+}
+
+function OrganizationIdpCard({
+  orgs,
+}: {
+  orgs: { id: string; legal_name: string }[];
+}) {
+  const [orgId, setOrgId] = useState("");
+  const [provider, setProvider] = useState("microsoft");
+  const [externalKey, setExternalKey] = useState("");
+  const links = useOrganizationIdpLinks(orgId || null);
+  const linkIdp = useLinkOrganizationIdp();
+  const unlinkIdp = useUnlinkOrganizationIdp();
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Identity provider</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Link the organization on this sign-in. Microsoft requires a Global
+          Administrator of that tenant. A personal account cannot be linked.
+        </p>
+        {orgs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Create an organization before linking an identity provider.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-48 space-y-1">
+              <Label>Enterprise</Label>
+              <Select
+                value={orgId}
+                onValueChange={(value) => {
+                  if (value) setOrgId(value);
+                }}
+              >
+                <SelectTrigger aria-label="Enterprise">
+                  <SelectValue placeholder="Pick an organization" />
+                </SelectTrigger>
+                <SelectContent>
+                  {orgs.map((org) => (
+                    <SelectItem key={org.id} value={org.id}>
+                      {org.legal_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="min-w-40 space-y-1">
+              <Label>Provider</Label>
+              <Select
+                value={provider}
+                onValueChange={(value) => {
+                  if (value) setProvider(value);
+                }}
+              >
+                <SelectTrigger aria-label="Provider">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="microsoft">Microsoft</SelectItem>
+                  <SelectItem value="google">Google</SelectItem>
+                  <SelectItem value="github">GitHub</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="min-w-56 space-y-1">
+              <Label htmlFor="idp-external-key">Organization key</Label>
+              <Input
+                id="idp-external-key"
+                value={externalKey}
+                onChange={(event) => setExternalKey(event.target.value)}
+                placeholder="Tenant, domain, or GitHub org"
+              />
+            </div>
+            <Button
+              type="button"
+              disabled={linkIdp.isPending || !orgId || !externalKey.trim()}
+              onClick={() =>
+                linkIdp.mutate(
+                  {
+                    organizationId: orgId,
+                    provider,
+                    externalKey: externalKey.trim(),
+                  },
+                  { onSuccess: () => setExternalKey("") }
+                )
+              }
+            >
+              Link
+            </Button>
+          </div>
+        )}
+        {orgId && links.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading links…</p>
+        ) : null}
+        {orgId && links.isError ? (
+          <p className="text-sm text-destructive">
+            {(links.error as Error).message}
+          </p>
+        ) : null}
+        {links.data?.items.map((item) => (
+          <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+            <span>
+              {item.provider} {item.external_key}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={unlinkIdp.isPending}
+              onClick={() =>
+                unlinkIdp.mutate({ organizationId: orgId, linkId: item.id })
+              }
+            >
+              Unlink
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 
