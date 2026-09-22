@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isProtectedDashboardPath,
   loginCallbackUrl,
+  loginHandoff,
   safeCallbackUrl,
   shouldRedirectToLogin,
 } from "./auth-guard";
@@ -32,6 +33,34 @@ describe("auth-guard", () => {
     expect(loginCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
       "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll"
     );
+  });
+
+  it("sends a logged-out visit straight to the provider", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: false,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+      })
+    ).toEqual({ kind: "provider", url: "/dashboard/hypermesh/enroll" });
+  });
+
+  it("continues a logged-in visit to the callback", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: true,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+      })
+    ).toEqual({ kind: "callback", url: "/dashboard/hypermesh/enroll" });
+  });
+
+  it("stays put when sign-in already failed", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: false,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+        error: "OAuthSignin",
+      })
+    ).toEqual({ kind: "failed", url: "/dashboard/hypermesh/enroll" });
   });
 
   it("keeps callback paths on this site", () => {
