@@ -10,6 +10,7 @@ import {
 import {
   useHypermeshHosts,
   useHypermeshLeases,
+  useHypermeshScorecards,
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -23,6 +24,8 @@ export function HostAuditPage() {
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
+  const scorecards = useHypermeshScorecards(canHost);
+  const cards = scorecards.data?.items ?? [];
   const boxes = hosts.data ?? [];
   const rows = leases.data ?? [];
 
@@ -84,6 +87,26 @@ export function HostAuditPage() {
               ))}
             </tbody>
           </table>
+        )}
+      </section>
+
+      <section className="hm-panel" aria-labelledby="hm-audit-scorecard">
+        <h2 id="hm-audit-scorecard">Scorecard</h2>
+        {cards.length === 0 ? (
+          <p className="hm-muted text-sm">No measured sample. Tok/s stay unknown.</p>
+        ) : (
+          cards.map((card) => (
+            <div key={card.id} className="mt-3">
+              <h3 className="hm-mono text-sm">{card.catalog_id}</h3>
+              <p>Pack: {card.prompt_pack}</p>
+              <p>Runtime: {card.runtime}</p>
+              <p>
+                Decode tok/s:{" "}
+                {card.decode_tok_s == null ? "unknown" : card.decode_tok_s}
+              </p>
+              <p>Sustained: {card.sustained ? "yes" : "no"}</p>
+            </div>
+          ))
         )}
       </section>
 

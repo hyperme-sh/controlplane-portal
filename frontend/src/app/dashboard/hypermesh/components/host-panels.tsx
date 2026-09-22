@@ -102,6 +102,31 @@ export function EarningsCard({
           when the API returns net_cents.
         </p>
       )}
+      {!payoutsMissing && payouts.length > 0 && (
+        <div className="mb-2">
+          <p className="hm-muted mb-2 text-xs">Owed. Not sent.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Lease</th>
+                <th>Status</th>
+                <th>Net</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payouts.map((row) => (
+                <tr key={row.lease_id}>
+                  <td className="hm-mono text-xs">{row.lease_id}</td>
+                  <td>{row.status ?? "pending"}</td>
+                  <td>
+                    <PriceLabel cents={row.net_cents} unit="total" empty="—" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <p>
         Pending net:{" "}
         <PriceLabel

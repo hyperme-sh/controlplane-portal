@@ -148,6 +148,22 @@ export type PathBDeviceRuns = {
   runs: PathBRun[];
 };
 
+export type ScorecardRecord = {
+  id: string;
+  device_id: string;
+  catalog_id: string;
+  class_id: string;
+  serial: string;
+  image_hash: string;
+  runtime: string;
+  prompt_pack: string;
+  sample_ms: number | null;
+  decode_tok_s: number | null;
+  sustained: boolean;
+  thermal_c: number | null;
+  recorded_at: string;
+};
+
 export type PayoutDue = {
   lease_id: string;
   host_org_id?: string;
@@ -159,6 +175,7 @@ export type PayoutDue = {
   stripe_cut_cents?: number;
   platform_take_cents?: number;
   net_usdc_atoms?: number | null;
+  host_paid?: boolean;
 };
 
 export const hypermeshHostsQueryKey = (tenantId: string | null) =>
@@ -324,6 +341,21 @@ export function useHypermeshPathBRun(runId: string | null, enabled: boolean) {
       hypermeshFetch<PathBRun>(
         `/api/v1/hypermesh/path-b/runs/${runId as string}`
       ),
+  });
+}
+
+export function useHypermeshScorecards(enabled: boolean) {
+  const { tenantId } = useTenant();
+  const edgeOn = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: ["hypermesh", "scorecards", tenantId] as const,
+    enabled: edgeOn && enabled,
+    queryFn: async () => {
+      const rows = await hypermeshFetchAllowMissing<ScorecardRecord[]>(
+        "/api/v1/hypermesh/scorecards"
+      );
+      return { items: rows ?? [], endpointMissing: rows === null };
+    },
   });
 }
 
