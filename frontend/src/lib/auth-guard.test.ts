@@ -33,6 +33,21 @@ describe("auth-guard", () => {
     expect(loginCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
       "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll"
     );
+    expect(loginCallbackUrl("/dashboard/hypermesh/enroll", "?as=host")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Dhost"
+    );
+  });
+
+  it("sends a logged-out host or renter page through join", () => {
+    expect(loginCallbackUrl("/dashboard/hypermesh/host/enroll")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Dhost%26next%3D%252Fdashboard%252Fhypermesh%252Fhost%252Fenroll"
+    );
+    expect(loginCallbackUrl("/dashboard/hypermesh/renter/catalog")).toContain(
+      "as%3Drenter"
+    );
+    expect(loginCallbackUrl("/dashboard/hypermesh/renter/hosts")).toContain(
+      "as%3Drenter"
+    );
   });
 
   it("sends a logged-out visit straight to the provider", () => {

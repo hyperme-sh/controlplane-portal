@@ -112,12 +112,11 @@ describe("Hypermesh get-started enrollment", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Get started$/i })).toBeInTheDocument();
     });
-    expect(screen.getByText(/Signed in with Panopticon Keycloak/i)).toBeInTheDocument();
+    expect(screen.getByText(/Signed in as/i)).toBeInTheDocument();
     expect(screen.getByText("renter@test.hyperme.sh")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Bind wallet/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: /Also add host organization membership/i })
-    ).not.toBeChecked();
+    expect(screen.getByRole("button", { name: /Join as a renter/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Join as a host/i })).toBeEnabled();
     expect(screen.queryByRole("checkbox", { name: /org admin/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
@@ -173,7 +172,7 @@ describe("Hypermesh get-started enrollment", () => {
     renderEnroll();
     await user.click(screen.getByRole("button", { name: /Bind wallet/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Wallet bound to this Keycloak person/i)).toBeInTheDocument();
+      expect(screen.getByText(/Wallet bound to this account/i)).toBeInTheDocument();
     });
     expect(screen.getByText(WALLET)).toBeInTheDocument();
     expect(nonceAuth).toBe("Bearer keycloak-jwt");
@@ -235,9 +234,9 @@ describe("Hypermesh get-started enrollment", () => {
     await waitFor(() => {
       expect(screen.getByText("signature does not recover")).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Wallet bound to this Keycloak person/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Wallet bound to this account/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/bound:true/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });
@@ -301,11 +300,11 @@ describe("Hypermesh get-started enrollment", () => {
     renderEnroll();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /Use marketplace tenant/i })
+        screen.getByRole("button", { name: /Join as a renter/i })
       ).toBeInTheDocument();
     });
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });
@@ -357,10 +356,7 @@ describe("Hypermesh get-started enrollment", () => {
       can_see_leases: true,
     });
     renderEnroll();
-    await user.click(
-      screen.getByRole("checkbox", { name: /Also add host organization membership/i })
-    );
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a host/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });
@@ -400,7 +396,7 @@ describe("Hypermesh get-started enrollment", () => {
     );
     stubPortalControls({});
     renderEnroll();
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText("identified person has no email")).toBeInTheDocument();
     });
@@ -421,7 +417,7 @@ describe("Hypermesh get-started enrollment", () => {
     );
     stubPortalControls({});
     renderEnroll();
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText("Not a member of this tenant")).toBeInTheDocument();
     });
@@ -455,7 +451,7 @@ describe("Hypermesh get-started enrollment", () => {
       })
     );
     renderEnroll();
-    await user.click(screen.getByRole("button", { name: /Use marketplace tenant/i }));
+    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });

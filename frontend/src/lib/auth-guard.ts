@@ -18,8 +18,26 @@ export function safeCallbackUrl(raw: string | null | undefined): string {
   return raw;
 }
 
-export function loginCallbackUrl(pathname: string): string {
-  return `/login?callbackUrl=${encodeURIComponent(safeCallbackUrl(pathname))}`;
+/**
+ * A logged-out visit to Hypermesh joins first. Host paths join as a host.
+ * The original path comes back as `next` after the membership exists.
+ */
+export function hypermeshJoinTarget(pathname: string, search = ""): string {
+  const query = search ? (search.startsWith("?") ? search : `?${search}`) : "";
+  if (pathname === "/dashboard/hypermesh/enroll") {
+    return `${pathname}${query}`;
+  }
+  const role = pathname.includes("/host/") ? "host" : "renter";
+  const next = encodeURIComponent(`${pathname}${query}`);
+  return `/dashboard/hypermesh/enroll?as=${role}&next=${next}`;
+}
+
+export function loginCallbackUrl(pathname: string, search = ""): string {
+  const query = search ? (search.startsWith("?") ? search : `?${search}`) : "";
+  const target = pathname.startsWith("/dashboard/hypermesh")
+    ? hypermeshJoinTarget(pathname, query)
+    : `${pathname}${query}`;
+  return `/login?callbackUrl=${encodeURIComponent(safeCallbackUrl(target))}`;
 }
 
 /**

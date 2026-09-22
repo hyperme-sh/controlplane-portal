@@ -7,7 +7,9 @@ export default auth((req) => {
   const pathname = req.nextUrl.pathname;
   const allowed = loggedIn;
   if (shouldRedirectToLogin(pathname, allowed)) {
-    return NextResponse.redirect(new URL(loginCallbackUrl(pathname), req.url));
+    return NextResponse.redirect(
+      new URL(loginCallbackUrl(pathname, req.nextUrl.search), req.url)
+    );
   }
   return NextResponse.next();
 });

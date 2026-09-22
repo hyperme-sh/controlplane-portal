@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -36,7 +37,24 @@ function oidcAccessTokenFromSession(session: { accessToken?: string } | null): s
   return token ? token : null;
 }
 
+function joinRole(raw: string | null): "renter" | "host" {
+  return raw === "host" ? "host" : "renter";
+}
+
+function safeHypermeshNext(raw: string | null): string | null {
+  if (!raw || !raw.startsWith("/dashboard/hypermesh/") || raw.startsWith("//")) {
+    return null;
+  }
+  if (raw.includes("\\") || raw.startsWith("/dashboard/hypermesh/enroll")) {
+    return null;
+  }
+  return raw;
+}
+
 export function HypermeshEnrollPage() {
+  const searchParams = useSearchParams();
+  const askedRole = joinRole(searchParams.get("as"));
+  const nextHref = safeHypermeshNext(searchParams.get("next"));
   const { data: session, status } = useSession();
   const { mode } = useAuthTransport();
   const { tenantId, setTenantId } = useTenant();
@@ -53,7 +71,8 @@ export function HypermeshEnrollPage() {
   const [binding, setBinding] = useState(false);
   const [grantError, setGrantError] = useState<string | null>(null);
   const [granting, setGranting] = useState(false);
-  const [addHost, setAddHost] = useState(false);
+  const [joinedHost, setJoinedHost] = useState(false);
+  const [joinedRenter, setJoinedRenter] = useState(false);
 
   const signedIn = mode === "oidc" && status === "authenticated";
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
@@ -72,7 +91,7 @@ export function HypermeshEnrollPage() {
     setWalletError(null);
     setWalletBinding(null);
     if (!oidcToken) {
-      setWalletError("Sign in with Keycloak first. Email is not a signer.");
+      setWalletError("Sign in first. Email is not a signer.");
       return;
     }
     const eth = getInjectedEthereum();
@@ -99,74 +118,139 @@ export function HypermeshEnrollPage() {
     }
   }
 
-  async function onUseMarketplaceTenant() {
+  async function onJoin(role: "renter" | "host") {
     setGrantError(null);
-    if (oidcToken) {
-      setGranting(true);
-      try {
-        const grant = await grantEnrollment(
-          oidcToken,
-          HYPERMESH_MARKETPLACE_TENANT_ID,
-          addHost ? ["renter", "host"] : undefined
-        );
-        persistHostOrgId(hostOrgFromGrant(grant.host));
-        void queryClient.invalidateQueries({
-          queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
-        });
-      } catch (err) {
-        setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
-      } finally {
-        setGranting(false);
-      }
+    if (!oidcToken) {
+      setGrantError("Sign in before joining.");
+      return;
     }
-    setTenantId(HYPERMESH_MARKETPLACE_TENANT_ID);
+    setGranting(true);
+    try {
+      const grant = await grantEnrollment(
+        oidcToken,
+        HYPERMESH_MARKETPLACE_TENANT_ID,
+        role === "host" ? ["renter", "host"] : undefined
+      );
+      persistHostOrgId(hostOrgFromGrant(grant.host));
+      if (role === "host") setJoinedHost(true);
+      setJoinedRenter(true);
+      void queryClient.invalidateQueries({
+        queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
+      });
+      setTenantId(HYPERMESH_MARKETPLACE_TENANT_ID);
+    } catch (err) {
+      setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
+    } finally {
+      setGranting(false);
+    }
   }
+
+  const renterDone =
+    (holdsRenter || joinedRenter) && onMarketplace && tenantSessionReady;
+  const hostDone = (holdsHostOrg || joinedHost) && onMarketplace && tenantSessionReady;
+  const boxHref =
+    nextHref && nextHref.includes("/host/")
+      ? nextHref
+      : "/dashboard/hypermesh/host/enroll";
+  const catalogHref =
+    nextHref && !nextHref.includes("/host/")
+      ? nextHref
+      : "/dashboard/hypermesh/renter/catalog";
+  const hostFirst = askedRole === "host";
 
   return (
     <div className="space-y-6">
       <header>
         <h1>Get started</h1>
         <p className="hm-muted mt-1 text-sm">
-          Keycloak OIDC first. Then switch the marketplace tenant so checkout
-          can send a tenant-session JWT. Not a second login. Not box enroll.
+          Join as a renter to reserve an hour, or join as a host and then
+          register the box.
         </p>
       </header>
 
-      <section className="hm-panel" aria-labelledby="hm-enroll-oidc">
-        <h2 id="hm-enroll-oidc">1. Keycloak session</h2>
+      <section className="hm-panel" aria-labelledby="hm-enroll-join">
+        <h2 id="hm-enroll-join">{hostFirst ? "Host a box" : "Rent"}</h2>
         {signedIn ? (
           <p className="text-sm">
-            Signed in with Panopticon Keycloak
+            Signed in
             {sessionEmail ? (
               <>
                 {" "}
                 as <span className="hm-mono">{sessionEmail}</span>
               </>
-            ) : (
-              "."
-            )}
+            ) : null}
+            .
           </p>
         ) : (
           <p className="hm-muted text-sm">
-            Sign in with Keycloak on the existing login page. No password grant.
-            No second Hypermesh IdP.
+            Sign in on the login page, then come back here to join.
           </p>
         )}
         {!signedIn && (
           <div className="mt-3">
             <Link href="/login" className="hm-org-link">
-              Sign in with Keycloak
+              Sign in
             </Link>
           </div>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {hostFirst ? (
+            <>
+              <JoinButton
+                label="Join as a host"
+                disabled={!signedIn || granting || hostDone}
+                onClick={() => void onJoin("host")}
+              />
+              <JoinButton
+                label="Join as a renter"
+                disabled={!signedIn || granting || renterDone}
+                onClick={() => void onJoin("renter")}
+              />
+            </>
+          ) : (
+            <>
+              <JoinButton
+                label="Join as a renter"
+                disabled={!signedIn || granting || renterDone}
+                onClick={() => void onJoin("renter")}
+              />
+              <JoinButton
+                label="Join as a host"
+                disabled={!signedIn || granting || hostDone}
+                onClick={() => void onJoin("host")}
+              />
+            </>
+          )}
+        </div>
+        {granting && <p className="hm-muted mt-2 text-sm">Joining…</p>}
+        {grantError && <p className="hm-fail mt-2 text-sm">{grantError}</p>}
+        {onMarketplace && switching && (
+          <p className="hm-muted mt-2 text-sm">Switching tenant…</p>
+        )}
+        {onMarketplace && tenantSessionReady && (
+          <p className="hm-pass mt-2 text-sm">Tenant session ready.</p>
+        )}
+        {onMarketplace && !switching && switchError && (
+          <p className="hm-fail mt-2 text-sm">{switchError}</p>
+        )}
+        {renterDone && (
+          <p className="mt-3 text-sm">
+            <Link href={catalogHref}>Open the catalog</Link>
+          </p>
+        )}
+        {(joinedHost || holdsHostOrg) && (
+          <p className="mt-3 text-sm">
+            Host membership is not the enroll token.{" "}
+            <Link href={boxHref}>Register a box</Link>
+          </p>
         )}
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-wallet">
-        <h2 id="hm-enroll-wallet">2. Wallet bind</h2>
+        <h2 id="hm-enroll-wallet">Wallet</h2>
         <p className="hm-muted mb-2 text-sm">
-          EIP-4361 SIWE binds one wallet to this Keycloak person. Not a second
-          login. Email is not a signer. Not crypto checkout. A bind failure
-          does not block checkout.
+          Optional. Binds one wallet to this account. Email is not a signer.
+          A bind failure does not block checkout.
         </p>
         <button
           type="button"
@@ -179,71 +263,17 @@ export function HypermeshEnrollPage() {
         {binding && <p className="hm-muted mt-2 text-sm">Binding wallet…</p>}
         {walletBound && walletBinding && (
           <p className="hm-pass mt-2 text-sm">
-            Wallet bound to this Keycloak person{" "}
+            Wallet bound to this account{" "}
             <span className="hm-mono">{walletBinding.wallet_address}</span>
           </p>
         )}
         {walletError && <p className="hm-fail mt-2 text-sm">{walletError}</p>}
       </section>
 
-      <section className="hm-panel" aria-labelledby="hm-enroll-tenant">
-        <h2 id="hm-enroll-tenant">3. Marketplace tenant</h2>
-        <p className="hm-muted mb-2 text-sm">
-          Existing tenant. Do not POST /api/v1/tenants/. Grant writes
-          membership, then switch uses the OIDC access token on POST
-          /auth/switch-tenant with that tenant_id. Omitting held_roles grants
-          renter.
-        </p>
-        <label className="mb-3 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={addHost}
-            onChange={(e) => setAddHost(e.target.checked)}
-          />
-          Also add host organization membership
-        </label>
-        <button
-          type="button"
-          className="hm-btn"
-          disabled={granting || (onMarketplace && tenantSessionReady)}
-          onClick={() => void onUseMarketplaceTenant()}
-        >
-          Use marketplace tenant
-        </button>
-        {granting && (
-          <p className="hm-muted mt-2 text-sm">Granting marketplace membership…</p>
-        )}
-        {grantError && <p className="hm-fail mt-2 text-sm">{grantError}</p>}
-        {onMarketplace && switching && (
-          <p className="hm-muted mt-2 text-sm">Switching tenant…</p>
-        )}
-        {onMarketplace && tenantSessionReady && (
-          <p className="hm-pass mt-2 text-sm">
-            Tenant session ready. Checkout will send this JWT, not the raw OIDC
-            token.
-          </p>
-        )}
-        {onMarketplace && !switching && switchError && (
-          <p className="hm-fail mt-2 text-sm">{switchError}</p>
-        )}
-        {onMarketplace && !switching && !tenantSessionReady && !switchError && (
-          <p className="hm-muted mt-2 text-sm">
-            Waiting for POST /auth/switch-tenant.
-          </p>
-        )}
-        {!onMarketplace && tenantId ? (
-          <p className="hm-muted mt-2 text-sm">
-            A different tenant is selected. Use marketplace tenant to switch.
-          </p>
-        ) : null}
-      </section>
-
       <section className="hm-panel" aria-labelledby="hm-enroll-grants">
-        <h2 id="hm-enroll-grants">4. Grants you hold</h2>
+        <h2 id="hm-enroll-grants">What you hold</h2>
         <p className="hm-muted mb-2 text-sm">
-          Existing portal-controls only. Host organization membership is not
-          box enroll. Org admin is not the seeded network admin. No payment
-          role.
+          Host membership is not the box enroll token.
         </p>
         {controlsLoading ? (
           <p className="hm-muted text-sm">Loading controls</p>
@@ -285,10 +315,10 @@ export function HypermeshEnrollPage() {
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-key">
-        <h2 id="hm-enroll-key">5. API key for CLI</h2>
+        <h2 id="hm-enroll-key">API key</h2>
         <p className="hm-muted mb-2 text-sm">
-          CLI and agents use this key after the workflow. This page does not
-          redirect a CLI through OIDC or SIWE.
+          After you join as a renter, mint a key for the CLI and your tools.
+          Shown once.
         </p>
         {controls?.can_mint_keys ? (
           <>
@@ -323,34 +353,22 @@ export function HypermeshEnrollPage() {
         )}
       </section>
 
-      <section className="hm-panel" aria-labelledby="hm-enroll-next">
-        <h2 id="hm-enroll-next">6. Checkout</h2>
-        {holdsRenter && tenantSessionReady ? (
-          <p className="text-sm">
-            Open the{" "}
-            <Link href="/dashboard/hypermesh/renter/catalog">catalog</Link>.
-            Lease checkout forwards the tenant-session Authorization header.
-          </p>
-        ) : (
-          <p className="hm-muted text-sm">
-            Catalog checkout waits until this Keycloak user is a marketplace
-            tenant member and switch-tenant has minted a tenant-session JWT.
-          </p>
-        )}
-      </section>
-
-      {(addHost || holdsHostOrg) && (
-        <section className="hm-panel" aria-labelledby="hm-enroll-box">
-          <h2 id="hm-enroll-box">For the box</h2>
-          <p className="hm-muted mb-2 text-sm">
-            Host membership is not the enroll token. Register the box next.
-            The tenant id and token live on host enroll, not this page.
-          </p>
-          <p>
-            <Link href="/dashboard/hypermesh/host/enroll">Register a box</Link>
-          </p>
-        </section>
-      )}
     </div>
+  );
+}
+
+function JoinButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="hm-btn" disabled={disabled} onClick={onClick}>
+      {label}
+    </button>
   );
 }
