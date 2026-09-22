@@ -14,22 +14,25 @@ import { Button } from "@/components/ui/button";
 import { ssoBrokersFromEnv } from "@/lib/sso-providers";
 
 const ENROLL_HREF = "/dashboard/hypermesh/enroll";
-const MACHINE_ACCESS_HREF =
-  "https://github.com/FyberLabs/panopticon/blob/main/docs/phase3-auth-flows.md";
+const API_ACCESS_HREF = "https://hyperme.sh/access";
 
-function startLocalSignIn() {
-  return signIn("keycloak", { redirectTo: "/dashboard" });
+function startLocalSignIn(redirectTo: string) {
+  return signIn("keycloak", { redirectTo });
 }
 
-function startBrokerSignIn(alias: string) {
+function startBrokerSignIn(alias: string, redirectTo: string) {
   return signIn(
     "keycloak",
-    { redirectTo: "/dashboard" },
+    { redirectTo },
     { kc_idp_hint: alias }
   );
 }
 
-export function LoginClient() {
+export function LoginClient({
+  callbackUrl = "/dashboard",
+}: {
+  callbackUrl?: string;
+}) {
   const ssoBrokers = ssoBrokersFromEnv();
 
   return (
@@ -45,7 +48,7 @@ export function LoginClient() {
         <CardContent className="space-y-6">
           <form
             action={async () => {
-              await startLocalSignIn();
+              await startLocalSignIn(callbackUrl);
             }}
           >
             <Button type="submit" className="w-full">
@@ -62,7 +65,7 @@ export function LoginClient() {
                   variant="outline"
                   className="w-full"
                   onClick={() => {
-                    void startBrokerSignIn(broker.alias);
+                    void startBrokerSignIn(broker.alias, callbackUrl);
                   }}
                 >
                   Sign in with {broker.label}
@@ -82,10 +85,10 @@ export function LoginClient() {
             </p>
             <p>
               <a
-                href={MACHINE_ACCESS_HREF}
+                href={API_ACCESS_HREF}
                 className="text-xs text-muted-foreground underline-offset-4 hover:underline"
               >
-                API / machine access
+                API access
               </a>
             </p>
           </div>

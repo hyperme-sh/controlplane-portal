@@ -53,9 +53,10 @@ describe("LoginClient", () => {
     expect(
       screen.getByRole("link", { name: /Get started/i })
     ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
-    expect(
-      screen.getByRole("link", { name: "API / machine access" })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "API access" })).toHaveAttribute(
+      "href",
+      "https://hyperme.sh/access"
+    );
 
     expect(
       screen.queryByText(/no second Hypermesh IdP/i)
@@ -149,5 +150,18 @@ describe("LoginClient", () => {
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard" });
     expect(signIn.mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("returns Get started visitors to enroll after sign in", async () => {
+    render(
+      <AuthTransportProvider>
+        <LoginClient callbackUrl="/dashboard/hypermesh/enroll" />
+      </AuthTransportProvider>
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(signIn).toHaveBeenCalledWith("keycloak", {
+      redirectTo: "/dashboard/hypermesh/enroll",
+    });
   });
 });

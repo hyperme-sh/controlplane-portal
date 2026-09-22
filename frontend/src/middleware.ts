@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { shouldRedirectToLogin } from "@/lib/auth-guard";
+import { loginCallbackUrl, shouldRedirectToLogin } from "@/lib/auth-guard";
 import { NextResponse } from "next/server";
 
 export default auth((req) => {
@@ -7,7 +7,7 @@ export default auth((req) => {
   const pathname = req.nextUrl.pathname;
   const allowed = loggedIn;
   if (shouldRedirectToLogin(pathname, allowed)) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return NextResponse.redirect(new URL(loginCallbackUrl(pathname), req.url));
   }
   return NextResponse.next();
 });
