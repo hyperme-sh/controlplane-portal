@@ -36,6 +36,22 @@ describe("GET /signup", () => {
     );
   });
 
+  it("starts the identity provider and returns to the registration form", async () => {
+    auth.mockResolvedValue(null);
+
+    await GET(
+      signupRequest(
+        "?provider=google&callbackUrl=%2Fdashboard%2Fregister",
+      ),
+    );
+
+    expect(signIn).toHaveBeenCalledWith(
+      "keycloak",
+      { redirectTo: "/dashboard/register" },
+      { kc_idp_hint: "google" },
+    );
+  });
+
   it("retries on the signup path", async () => {
     auth.mockResolvedValue(null);
 

@@ -26,6 +26,8 @@ const navItems: {
   { href: "/dashboard/aiuditor", label: "AIuditor", aiuditorOnly: true },
   { href: "/dashboard/ai", label: "AI" },
   { href: "/dashboard/payments", label: "Payments" },
+  { href: "/dashboard/register", label: "Register" },
+  { href: "/dashboard/machines", label: "Machines" },
   { href: "/dashboard/settings", label: "Settings" },
   { href: "/dashboard/api-keys", label: "API keys", adminOnly: true },
 ];
