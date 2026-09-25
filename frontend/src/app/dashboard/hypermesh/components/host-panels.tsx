@@ -7,12 +7,21 @@ import {
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
-import type { HostStatus, HypermeshLease, PayoutDue } from "@/hooks/use-hypermesh";
+import {
+  useHypermeshCatalog,
+  type HostStatus,
+  type HypermeshLease,
+  type PayoutDue,
+} from "@/hooks/use-hypermesh";
 
 const TAKE_COPY =
   "After Stripe, Hypermesh takes 8% on Your Model and 12% on Full Model. Figures are host net.";
 
 export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
+  const catalog = useHypermeshCatalog();
+  const names = new Map(
+    (catalog.data ?? []).map((entry) => [entry.id, entry.artifact_name])
+  );
   if (hosts.length === 0) {
     return <p className="hm-muted text-sm">No hosts enrolled.</p>;
   }
@@ -22,6 +31,7 @@ export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
         const online = host.enrolled && Boolean(host.last_heartbeat_at);
         const certified = certifiedLabel(host.path_b_state);
         const sell = sellLabel(host.sell_state);
+        const models = host.certified_catalog_ids ?? [];
         return (
           <div key={host.id} className="hm-chips" aria-label={`status ${host.serial}`}>
             <span className={host.enrolled ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
@@ -36,6 +46,11 @@ export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
             <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
               {sell}
             </span>
+            {models.map((id) => (
+              <span key={id} className="hm-chip hm-pass">
+                {names.get(id) ?? id} Certified
+              </span>
+            ))}
           </div>
         );
       })}

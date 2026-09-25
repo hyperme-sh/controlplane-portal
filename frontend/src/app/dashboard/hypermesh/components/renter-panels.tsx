@@ -8,6 +8,13 @@ import {
   sellLabel,
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
+import {
+  catalogLabel,
+  certifiedCatalogIds,
+  certifiedHostRefs,
+  isCertifiedPair,
+  leasableWithoutPair,
+} from "@/app/dashboard/hypermesh/certified-map";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import {
@@ -26,7 +33,89 @@ export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lea
 export const PAY_MOTION_COPY =
   "One motion: Stripe cash in, lease out. Stripe does not settle the lease. The contract unit is USDC.";
 
-export function HostsTable({ hosts }: { hosts: RenterHost[] }) {
+type ChooserSelection = {
+  catalog?: CatalogEntry[];
+  selectedHostId?: string | null;
+  selectedCatalogId?: string | null;
+  onSelectHost?: (deviceId: string) => void;
+  onSelectCatalog?: (catalogId: string) => void;
+};
+
+function CertifiedChip({
+  label,
+  highlighted,
+  pressed,
+  onClick,
+}: {
+  label: string;
+  highlighted: boolean;
+  pressed: boolean;
+  onClick?: () => void;
+}) {
+  const className = highlighted ? "hm-chip hm-pass hm-match" : "hm-chip hm-pass";
+  const text = `${label} Certified`;
+  if (!onClick) {
+    return <span className={className}>{text}</span>;
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      {text}
+    </button>
+  );
+}
+
+function HostPairMarks({
+  host,
+  catalog,
+  selectedHostId,
+  selectedCatalogId,
+  onSelectCatalog,
+}: {
+  host: RenterHost;
+  catalog: CatalogEntry[];
+  selectedHostId: string | null;
+  selectedCatalogId: string | null;
+  onSelectCatalog?: (catalogId: string) => void;
+}) {
+  const ids = certifiedCatalogIds(host);
+  const selected = selectedHostId === host.device_id;
+  const focus = catalog.find((entry) => entry.id === selectedCatalogId);
+  const pending = Boolean(selected && focus && leasableWithoutPair(host, focus));
+  if (ids.length === 0 && !pending) return null;
+  return (
+    <div className="hm-chips">
+      {ids.map((id) => (
+        <CertifiedChip
+          key={id}
+          label={catalogLabel(catalog, id)}
+          highlighted={selected || selectedCatalogId === id}
+          pressed={selectedCatalogId === id}
+          onClick={onSelectCatalog ? () => onSelectCatalog(id) : undefined}
+        />
+      ))}
+      {pending ? <span className="hm-chip hm-hold">Not yet certified</span> : null}
+    </div>
+  );
+}
+
+function hostMatchesCatalog(host: RenterHost, catalogId: string | null): boolean {
+  if (!catalogId) return false;
+  return isCertifiedPair(host, catalogId);
+}
+
+export function HostsTable({
+  hosts,
+  catalog = [],
+  selectedHostId = null,
+  selectedCatalogId = null,
+  onSelectHost,
+  onSelectCatalog,
+}: { hosts: RenterHost[] } & ChooserSelection) {
   if (hosts.length === 0) {
     return <p className="hm-muted text-sm">{EMPTY_RENTER_HOSTS_COPY}</p>;
   }
@@ -45,9 +134,33 @@ export function HostsTable({ hosts }: { hosts: RenterHost[] }) {
         {hosts.map((host) => {
           const mark = host.certified ? "certified" : "not";
           const sell = sellLabel(host.sell_state);
+          const matched = hostMatchesCatalog(host, selectedCatalogId);
           return (
-            <tr key={host.device_id}>
-              <td>{host.public_label}</td>
+            <tr
+              key={host.device_id}
+              data-certified-match={selectedCatalogId ? String(matched) : undefined}
+              className={matched ? "hm-match" : undefined}
+            >
+              <td>
+                {onSelectHost ? (
+                  <button
+                    type="button"
+                    aria-pressed={selectedHostId === host.device_id}
+                    onClick={() => onSelectHost(host.device_id)}
+                  >
+                    {host.public_label}
+                  </button>
+                ) : (
+                  host.public_label
+                )}
+                <HostPairMarks
+                  host={host}
+                  catalog={catalog}
+                  selectedHostId={selectedHostId}
+                  selectedCatalogId={selectedCatalogId}
+                  onSelectCatalog={onSelectCatalog}
+                />
+              </td>
               <td>{host.class_id}</td>
               <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
               <td>{host.online ? "online" : "offline"}</td>
@@ -68,11 +181,14 @@ export function HostChooser({
   hosts,
   selectedId,
   onSelect,
+  catalog = [],
+  selectedCatalogId = null,
+  onSelectCatalog,
 }: {
   hosts: RenterHost[];
   selectedId: string | null;
   onSelect: (deviceId: string) => void;
-}) {
+} & ChooserSelection) {
   if (hosts.length === 0) {
     return <p className="hm-muted text-sm">{EMPTY_RENTER_HOSTS_COPY}</p>;
   }
@@ -93,8 +209,13 @@ export function HostChooser({
           {hosts.map((host) => {
             const mark = host.certified ? "certified" : "not";
             const sell = sellLabel(host.sell_state);
+            const matched = hostMatchesCatalog(host, selectedCatalogId);
             return (
-              <tr key={host.device_id}>
+              <tr
+                key={host.device_id}
+                data-certified-match={selectedCatalogId ? String(matched) : undefined}
+                className={matched ? "hm-match" : undefined}
+              >
                 <td>
                   <input
                     type="radio"
@@ -105,6 +226,13 @@ export function HostChooser({
                     onChange={() => onSelect(host.device_id)}
                   />{" "}
                   <span>{host.public_label}</span>
+                  <HostPairMarks
+                    host={host}
+                    catalog={catalog}
+                    selectedHostId={selectedId}
+                    selectedCatalogId={selectedCatalogId}
+                    onSelectCatalog={onSelectCatalog}
+                  />
                 </td>
                 <td>{host.class_id}</td>
                 <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
@@ -145,7 +273,14 @@ export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   );
 }
 
-export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
+export function ModelCards({
+  entries,
+  hosts = [],
+  selectedHostId = null,
+  selectedCatalogId = null,
+  onSelectHost,
+  onSelectCatalog,
+}: { entries: CatalogEntry[]; hosts?: RenterHost[] } & ChooserSelection) {
   const { reader } = useBrand();
   const human = reader === "human";
   if (entries.length === 0) {
@@ -155,9 +290,40 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
     <div className="hm-grid hm-grid-2">
       {entries.map((entry) => {
         const mark = entry.certified ? certifiedLabel("green") : "not";
+        const refs = certifiedHostRefs(entry);
+        const matched = selectedHostId
+          ? refs.some((host) => host.device_id === selectedHostId) ||
+            hosts.some(
+              (host) =>
+                host.device_id === selectedHostId && isCertifiedPair(host, entry.id)
+            )
+          : false;
+        const selectedHost = hosts.find((host) => host.device_id === selectedHostId);
+        const pending = Boolean(
+          selectedHost &&
+            selectedCatalogId === entry.id &&
+            leasableWithoutPair(selectedHost, entry)
+        );
         return (
-          <article key={entry.id} id={entry.id} className="hm-panel">
-            <h3>{entry.artifact_name}</h3>
+          <article
+            key={entry.id}
+            id={entry.id}
+            className={matched ? "hm-panel hm-match" : "hm-panel"}
+            data-certified-match={selectedHostId ? String(matched) : undefined}
+          >
+            <h3>
+              {onSelectCatalog ? (
+                <button
+                  type="button"
+                  aria-pressed={selectedCatalogId === entry.id}
+                  onClick={() => onSelectCatalog(entry.id)}
+                >
+                  {entry.artifact_name}
+                </button>
+              ) : (
+                entry.artifact_name
+              )}
+            </h3>
             <p className="hm-muted text-sm">
               {human ? "Certified" : "certified"}:{" "}
               <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
@@ -167,6 +333,25 @@ export function ModelCards({ entries }: { entries: CatalogEntry[] }) {
               <span className="hm-muted"> · </span>
               <PriceLabel cents={entry.per_1k_token_cents} unit="1k" />
             </p>
+            {refs.length > 0 ? (
+              <div className="hm-chips">
+                {refs.map((host) => (
+                  <CertifiedChip
+                    key={host.device_id}
+                    label={host.public_label}
+                    highlighted={
+                      selectedHostId === host.device_id ||
+                      (selectedCatalogId === entry.id && matched)
+                    }
+                    pressed={selectedHostId === host.device_id}
+                    onClick={
+                      onSelectHost ? () => onSelectHost(host.device_id) : undefined
+                    }
+                  />
+                ))}
+              </div>
+            ) : null}
+            {pending ? <p className="hm-chip hm-hold">Not yet certified</p> : null}
             {entry.certified ? (
               <p className="mt-3">
                 <Link href={checkoutHref(entry)} className="hm-btn-link">

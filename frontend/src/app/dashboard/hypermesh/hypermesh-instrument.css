@@ -302,6 +302,18 @@
   font-size: 0.75rem;
 }
 
+.hm-instrument button.hm-chip {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hm-instrument .hm-match {
+  outline: 1px solid var(--hm-signal);
+  outline-offset: 2px;
+}
+
 .hm-instrument a.hm-btn-link,
 .hm-instrument .hm-btn-link {
   display: inline-block;

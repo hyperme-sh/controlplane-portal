@@ -953,6 +953,28 @@ export const handlers = [
     }
     return HttpResponse.json([]);
   }),
+  http.get(`${GW_BASE}/api/v1/hypermesh/renter/catalog`, () =>
+    HttpResponse.json([
+      {
+        id: "llama-3.1-8b-q4",
+        artifact_name: "Llama 3.1 8B Instruct Q4_K_M",
+        class_id: "agx-large",
+        certified: false,
+        per_1k_token_cents: 15,
+        loaded_hour_min_cents: 1234,
+        certified_hosts: [],
+      },
+      {
+        id: "certified-demo",
+        artifact_name: "Certified demo",
+        class_id: "agx-large",
+        certified: true,
+        per_1k_token_cents: 20,
+        loaded_hour_min_cents: 567,
+        certified_hosts: [],
+      },
+    ])
+  ),
   http.get(`${GW_BASE}/api/v1/hypermesh/catalog`, () =>
     HttpResponse.json([
       {

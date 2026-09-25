@@ -78,6 +78,8 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
               hosts={rows}
               selectedId={deviceId}
               onSelect={setDeviceId}
+              catalog={entry ? [entry] : []}
+              selectedCatalogId={entry?.id ?? null}
             />
           )}
           {rows.length > 0 && (

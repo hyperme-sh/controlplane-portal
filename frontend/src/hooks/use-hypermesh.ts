@@ -33,6 +33,7 @@ export type HostStatus = {
   tunnel_ack_applied?: boolean;
   last_uptime_s?: number | null;
   ticket_id?: string | null;
+  certified_catalog_ids?: string[];
 };
 
 export type HypermeshLease = {
@@ -56,6 +57,11 @@ export type HypermeshLease = {
   price_id?: string | null;
 };
 
+export type CertifiedHostRef = {
+  device_id: string;
+  public_label: string;
+};
+
 export type RenterHost = {
   device_id: string;
   public_label: string;
@@ -63,6 +69,7 @@ export type RenterHost = {
   certified: boolean;
   online: boolean;
   sell_state: string;
+  certified_catalog_ids?: string[];
 };
 
 export const EMPTY_RENTER_HOSTS_COPY = "No hosts available.";
@@ -80,6 +87,17 @@ export type CatalogEntry = {
   runtime?: string | null;
   price_id?: string | null;
   stripe_price_id?: string | null;
+  image_digest?: string | null;
+  tokens_per_sec?: number | null;
+  certified_hosts?: CertifiedHostRef[];
+};
+
+export type RenterCatalogEntry = {
+  id: string;
+  artifact_name?: string;
+  class_id?: string;
+  certified?: boolean;
+  certified_hosts?: CertifiedHostRef[];
 };
 
 export type HardwareClass = {
@@ -302,6 +320,21 @@ export function useHypermeshCatalog() {
     queryKey: hypermeshCatalogQueryKey(tenantId),
     enabled: edgeOn,
     queryFn: () => hypermeshFetch<CatalogEntry[]>("/api/v1/hypermesh/catalog"),
+  });
+}
+
+export function useHypermeshRenterCatalog() {
+  const { tenantId } = useTenant();
+  const edgeOn = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: ["hypermesh", "renter-catalog", tenantId] as const,
+    enabled: edgeOn,
+    queryFn: async () => {
+      const rows = await hypermeshFetchAllowMissing<RenterCatalogEntry[]>(
+        "/api/v1/hypermesh/renter/catalog"
+      );
+      return rows ?? [];
+    },
   });
 }
 
