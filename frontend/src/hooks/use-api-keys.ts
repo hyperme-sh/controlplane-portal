@@ -23,7 +23,7 @@ export function useApiKeysList() {
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`api keys: ${response.status}`);
-      return data;
+      return (data ?? []) as RenterApiKey[];
     },
   });
 }
@@ -53,6 +53,24 @@ export function useCreateApiKey() {
   });
 }
 
+export type ApiKeyMappedLease = {
+  lease_id: string;
+  catalog_id?: string | null;
+};
+
+export type RenterApiKey = {
+  id: string;
+  tenant_id?: string;
+  key_prefix: string;
+  name?: string | null;
+  scopes?: string[];
+  created_at: string;
+  revoked_at?: string | null;
+  purpose?: "renter" | "ir" | "service" | null;
+  last_used_at?: string | null;
+  mapped_lease?: ApiKeyMappedLease | null;
+};
+
 export function useRevokeApiKey() {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
@@ -70,5 +88,26 @@ export function useRevokeApiKey() {
       void qc.invalidateQueries({ queryKey: apiKeysQueryKey(tenantId) });
     },
     onError: (e: Error) => toast.error(e.message || "Revoke failed"),
+  });
+}
+
+export function useRenameApiKey() {
+  const qc = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: async (body: { keyId: string; name: string | null }) => {
+      const { data, error, response } = await apiKeysServiceClient().PATCH(
+        "/api/v1/api-keys/{key_id}",
+        { params: { path: { key_id: body.keyId } }, body: { name: body.name } }
+      );
+      if (error) throw error;
+      if (!response.ok) throw new Error(`rename: ${response.status}`);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("API key renamed");
+      void qc.invalidateQueries({ queryKey: apiKeysQueryKey(tenantId) });
+    },
+    onError: (e: Error) => toast.error(e.message || "Rename failed"),
   });
 }

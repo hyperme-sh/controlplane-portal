@@ -650,6 +650,10 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("option", { name: /^renter$/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /^service$/i })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /^ir$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Last used/i })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Current mapped lease/i })).toBeInTheDocument();
+    expect(screen.getByText("llama-3.1-8b-q4 · 1ea5e000-0000-4000-8000-000000000001")).toBeInTheDocument();
+    expect(screen.getByText("2020-06-01 00:00")).toBeInTheDocument();
   });
 
   it("renders renter home strips without take or classify copy", async () => {
@@ -1014,6 +1018,15 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^UI$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^CLI$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /SDK \/ LLM/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Editor$/i })).toBeInTheDocument();
+    const samples = Array.from(document.querySelectorAll("pre"))
+      .map((node) => node.textContent ?? "")
+      .join("\n");
+    expect(samples).toContain("llama-3.1-8b-q4");
+    expect(samples).toContain("https://chat.test.hyperme.sh/v1");
+    expect(samples).toContain("Bearer");
+    expect(samples).not.toContain("lease_id");
+    expect(samples).not.toContain("X-Tenant-ID");
     expect(screen.getAllByText(/chat\.test\.hyperme\.sh/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();

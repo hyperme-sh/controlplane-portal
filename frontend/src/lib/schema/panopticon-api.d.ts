@@ -1872,7 +1872,8 @@ export interface paths {
         delete: operations["revoke_api_key_api_v1_api_keys__key_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename Api Key */
+        patch: operations["rename_api_key_api_v1_api_keys__key_id__patch"];
         trace?: never;
     };
     "/api/v1/internal/validate": {
@@ -4167,6 +4168,22 @@ export interface components {
              * @default renter
              */
             purpose?: "renter" | "ir" | "service";
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Lease this tenant-owned key maps to, or null. */
+            mapped_lease?: components["schemas"]["ApiKeyMappedLease"] | null;
+        };
+        /** ApiKeyMappedLease */
+        ApiKeyMappedLease: {
+            /** Lease Id */
+            lease_id: string;
+            /** Catalog Id */
+            catalog_id?: string | null;
+        };
+        /** ApiKeyRenameRequest */
+        ApiKeyRenameRequest: {
+            /** Name */
+            name?: string | null;
         };
         /** InternalValidateRequest */
         InternalValidateRequest: {
@@ -7999,6 +8016,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiKeyCreatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_api_key_api_v1_api_keys__key_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyResponse"];
                 };
             };
             /** @description Validation Error */

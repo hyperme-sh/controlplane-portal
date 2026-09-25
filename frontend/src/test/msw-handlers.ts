@@ -693,6 +693,11 @@ export const handlers = [
         created_at: "2020-01-01T00:00:00Z",
         revoked_at: null,
         purpose: "renter",
+        last_used_at: "2020-06-01T00:00:00Z",
+        mapped_lease: {
+          lease_id: "1ea5e000-0000-4000-8000-000000000001",
+          catalog_id: "llama-3.1-8b-q4",
+        },
       },
       {
         id: "c0ffeeee-0000-4000-8000-0000000000aa",
@@ -739,6 +744,24 @@ export const handlers = [
     `${KEYS_BASE}/api/v1/api-keys/:key_id`,
     () => new HttpResponse(null, { status: 204 })
   ),
+  http.patch(`${KEYS_BASE}/api/v1/api-keys/:key_id`, async ({ request }) => {
+    const body = (await request.json()) as { name?: string | null };
+    return HttpResponse.json({
+      id: "abababab-abab-abab-abab-abababababab",
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      key_prefix: "aa11bb22",
+      name: body.name ?? "agent",
+      scopes: [],
+      created_at: "2020-01-01T00:00:00Z",
+      revoked_at: null,
+      purpose: "renter",
+      last_used_at: "2020-06-01T00:00:00Z",
+      mapped_lease: {
+        lease_id: "1ea5e000-0000-4000-8000-000000000001",
+        catalog_id: "llama-3.1-8b-q4",
+      },
+    });
+  }),
   http.get(`${GW_BASE}/api/v1/hypermesh/devices/:id/path-b/runs`, ({ params }) => {
     const id = String(params.id);
     if (id === "a6400000-0640-4000-8000-000000000001") {

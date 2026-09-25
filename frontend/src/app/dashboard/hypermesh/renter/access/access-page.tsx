@@ -6,9 +6,10 @@ import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import {
+  DEFAULT_CHAT_MODEL,
   HYPERMESH_CHAT_ORIGIN,
-  LEASE_ID_PLACEHOLDER,
   curlChat,
+  editorSetup,
   openaiChat,
 } from "@/lib/hypermesh-chat";
 
@@ -16,7 +17,7 @@ export function RenterAccessPage() {
   const { data: controls } = usePortalControls();
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases));
   const active = (leases.data ?? []).filter((row) => row.status === "active");
-  const leaseId = active[0]?.id ?? LEASE_ID_PLACEHOLDER;
+  const model = active.find((row) => row.catalog_id)?.catalog_id ?? DEFAULT_CHAT_MODEL;
 
   return (
     <div className="space-y-6">
@@ -35,8 +36,7 @@ export function RenterAccessPage() {
           <p className="hm-muted text-sm">Loading leases</p>
         ) : active.length === 0 ? (
           <p className="hm-muted text-sm">
-            No active lease. The samples below use {LEASE_ID_PLACEHOLDER} until
-            one is active.
+            No active lease. Samples use {DEFAULT_CHAT_MODEL} until one is active.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -56,22 +56,28 @@ export function RenterAccessPage() {
         <p className="text-sm">
           Open{" "}
           <a href={HYPERMESH_CHAT_ORIGIN}>{HYPERMESH_CHAT_ORIGIN}</a> with a
-          renter key and the lease id in the body. The portal is not the chat
-          host.
+          renter key. The base URL is {HYPERMESH_CHAT_ORIGIN}/v1. The portal is
+          not the chat host.
         </p>
+      </section>
+
+      <section className="hm-panel" aria-labelledby="hm-access-editor">
+        <h2 id="hm-access-editor">Editor</h2>
+        <pre className="hm-mono whitespace-pre-wrap text-xs">{editorSetup()}</pre>
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-access-cli">
         <h2 id="hm-access-cli">CLI</h2>
-        <pre className="hm-mono whitespace-pre-wrap text-xs">{curlChat(leaseId)}</pre>
+        <pre className="hm-mono whitespace-pre-wrap text-xs">{curlChat(model)}</pre>
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-access-sdk">
         <h2 id="hm-access-sdk">SDK / LLM</h2>
         <p className="hm-muted mb-2 text-sm">
-          Any OpenAI-compatible client. Put the lease id in the body.
+          Any OpenAI-compatible client. Base URL plus the bearer key. No lease
+          id and no X-Tenant-ID.
         </p>
-        <pre className="hm-mono whitespace-pre-wrap text-xs">{openaiChat(leaseId)}</pre>
+        <pre className="hm-mono whitespace-pre-wrap text-xs">{openaiChat(model)}</pre>
       </section>
     </div>
   );
