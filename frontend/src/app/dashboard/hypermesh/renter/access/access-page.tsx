@@ -44,6 +44,8 @@ export function RenterAccessPage() {
               <li key={row.id}>
                 <span className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</span>
                 {" · "}
+                <span className="hm-mono text-sm">{row.id}</span>
+                {" · "}
                 <CopyId value={row.id} label="lease id" />
               </li>
             ))}

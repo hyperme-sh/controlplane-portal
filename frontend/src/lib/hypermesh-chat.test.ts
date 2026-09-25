@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { curlChat, editorSetup, openaiChat } from "@/lib/hypermesh-chat";
 
 describe("hypermesh chat samples", () => {
