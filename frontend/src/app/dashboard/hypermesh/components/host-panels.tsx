@@ -14,8 +14,11 @@ import {
   type PayoutDue,
 } from "@/hooks/use-hypermesh";
 
+// TODO: read HYPERMESH_TAKE_BPS_P1 / HYPERMESH_TAKE_BPS_P2 from an API field.
+// money.ts does not carry the fee. This sentence is a provisional flat 8% and
+// will not follow a config change until that field exists.
 const TAKE_COPY =
-  "After Stripe, Hypermesh takes 8% on Your Model and 12% on Full Model. Figures are host net.";
+  "After Stripe, Hypermesh takes 8% on Your Model and Full Model. Figures are host net.";
 
 export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
   const catalog = useHypermeshCatalog();

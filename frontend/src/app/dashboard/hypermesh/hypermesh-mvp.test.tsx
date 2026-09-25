@@ -802,7 +802,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText("off")).not.toBeInTheDocument();
     expect(screen.queryByText(/soak/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/8% on Your Model and 12% on Full Model/i)
+      screen.getByText(/8% on Your Model and Full Model/i)
     ).toBeInTheDocument();
     expect(
       screen.queryByText(
