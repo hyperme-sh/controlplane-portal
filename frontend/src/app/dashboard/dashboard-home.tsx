@@ -63,7 +63,7 @@ export function DashboardHome() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Use audit / Kafka dashboards for live events.
+              Use the audit log for live events.
             </p>
           </CardContent>
         </Card>
