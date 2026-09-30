@@ -1,5 +1,7 @@
 "use client";
 
+import { HostHoldPanel } from "@/app/dashboard/hypermesh/components/host-hold-panel";
+
 import Link from "next/link";
 
 import {
@@ -67,6 +69,9 @@ export function HostHome() {
           <StatusChips hosts={hosts.data ?? []} />
         )}
       </section>
+      {canHost && (hosts.data ?? []).filter(host => host.schedule_hold).map(host => (
+        <HostHoldPanel key={host.id} deviceId={host.id} serial={host.serial} />
+      ))}
       <section className="hm-panel" aria-labelledby="hm-host-hb">
         <h2 id="hm-host-hb">Heartbeat</h2>
         <UptimeHeartbeat hosts={hosts.data ?? []} />
