@@ -97,8 +97,8 @@ export function HostEnrollPage() {
       <section className="hm-panel" aria-labelledby="hm-host-register">
         <h2 id="hm-host-register">Register a box</h2>
         <p className="hm-muted mb-3 text-sm">
-          First enroll issues the token. NVIDIA AGX Orin 64GB or Seeed Super
-          J4012.
+          Registration issues a one-time token. Run hypermesh-deploy inspect
+          on the box to check its hardware and recommended setup.
         </p>
         {!canEnroll ? (
           <p className="hm-muted text-sm">
@@ -185,7 +185,7 @@ export function HostEnrollPage() {
             <tbody>
               {listed.map((host) => (
                 <tr key={host.id}>
-                  <td className="hm-mono">{host.serial}</td>
+                  <td className="hm-mono">{host.host_name || host.serial}</td>
                   <td>{certifiedLabel(host.path_b_state)}</td>
                   <td>{host.enrolled ? "yes" : "no"}</td>
                   <td>
@@ -194,15 +194,15 @@ export function HostEnrollPage() {
                         <button
                           type="button"
                           className="hm-btn"
-                          disabled={mint.isPending}
+                          disabled={mint.isPending || host.enrolled}
                           onClick={async () => {
                             const res = await mint.mutateAsync(host.id);
                             setToken(res.enroll_token);
                             setIssuedTenant(host.tenant_id ?? null);
-                            setIssuedName(host.serial);
+                            setIssuedName(host.host_name || host.serial);
                           }}
                         >
-                          Mint enroll token
+                          {host.enrolled ? "Already enrolled" : "Mint enroll token"}
                         </button>
                         {host.enrolled && (
                           <button
