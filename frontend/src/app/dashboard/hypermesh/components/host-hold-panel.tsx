@@ -29,7 +29,8 @@ export function HostHoldPanel({ deviceId, serial }: { deviceId: string; serial: 
           event.preventDefault();
           if (confirmed && reason.trim().length >= 3 && !clear.isPending) clear.mutate(reason.trim());
         }}>
-          <p>Clearing closes this certification window and cancels its pending certification job. It does not stop a benchmark already running on the machine, certify the host, enable selling, or end an active lease.</p>
+          <p>Clearing closes this certification window and cancels its pending certification job. It does not stop a benchmark already running on the machine, certify the host, enable selling, or itself end an active lease.</p>
+          {hold.state === "preempting" && <p role="alert"><strong>A queued lease-stop is not cancelled by clearing this hold and may still end the active lease.</strong></p>}
           <label className="block">What did you resolve?
             <textarea className="block w-full" value={reason} maxLength={240} minLength={3} required
               onChange={event => setReason(event.target.value)} />

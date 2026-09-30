@@ -40,6 +40,13 @@ describe("host hold recovery", () => {
     expect(screen.getByText("Scheduling hold is clear.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear scheduling hold" })).not.toBeInTheDocument();
   });
+  it("warns that queued preemption can still end a lease", () => {
+    mocks.useHostHold.mockReturnValue({
+      query: { data: { ...data, state: "preempting" } }, clear: {},
+    });
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("may still end the active lease");
+  });
   it("keeps failures visible", () => {
     mocks.useHostHold.mockReturnValue({
       query: { data }, clear: { isError: true, error: new Error("Recovery unavailable") },
