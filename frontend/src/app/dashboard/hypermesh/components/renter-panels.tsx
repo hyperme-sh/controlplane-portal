@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { CatalogCertificationBadge, HostCertificationBadge } from "./certification-badge";
 
 import {
-  certifiedLabel,
   CopyId,
   sellLabel,
   useBrand,
@@ -132,7 +132,6 @@ export function HostsTable({
       </thead>
       <tbody>
         {hosts.map((host) => {
-          const mark = host.certified ? "certified" : "not";
           const sell = sellLabel(host.sell_state);
           const matched = hostMatchesCatalog(host, selectedCatalogId);
           return (
@@ -162,7 +161,7 @@ export function HostsTable({
                 />
               </td>
               <td>{host.class_id}</td>
-              <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
+              <td><HostCertificationBadge host={host} /></td>
               <td>{host.online ? "online" : "offline"}</td>
               <td>
                 <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
@@ -207,7 +206,6 @@ export function HostChooser({
         </thead>
         <tbody>
           {hosts.map((host) => {
-            const mark = host.certified ? "certified" : "not";
             const sell = sellLabel(host.sell_state);
             const matched = hostMatchesCatalog(host, selectedCatalogId);
             return (
@@ -235,7 +233,7 @@ export function HostChooser({
                   />
                 </td>
                 <td>{host.class_id}</td>
-                <td className={host.certified ? "hm-pass" : "hm-hold"}>{mark}</td>
+                <td><HostCertificationBadge host={host} /></td>
                 <td>{host.online ? "online" : "offline"}</td>
                 <td>
                   <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
@@ -258,13 +256,12 @@ export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   return (
     <ul className="hm-strip">
       {entries.map((entry) => {
-        const mark = entry.certified ? certifiedLabel("green") : "not";
         return (
           <li key={entry.id}>
             <Link href={`/dashboard/hypermesh/renter/catalog#${entry.id}`}>
               {entry.artifact_name}
             </Link>
-            <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
+            <CatalogCertificationBadge entry={entry} />
             <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
           </li>
         );
@@ -289,7 +286,6 @@ export function ModelCards({
   return (
     <div className="hm-grid hm-grid-2">
       {entries.map((entry) => {
-        const mark = entry.certified ? certifiedLabel("green") : "not";
         const refs = certifiedHostRefs(entry);
         const matched = selectedHostId
           ? refs.some((host) => host.device_id === selectedHostId) ||
@@ -326,7 +322,7 @@ export function ModelCards({
             </h3>
             <p className="hm-muted text-sm">
               {human ? "Certified" : "certified"}:{" "}
-              <span className={entry.certified ? "hm-pass" : "hm-hold"}>{mark}</span>
+              <CatalogCertificationBadge entry={entry} />
             </p>
             <p>
               <PriceLabel cents={catalogHourCents(entry)} unit="hour" />
@@ -594,9 +590,7 @@ export function CheckoutSummary({
           <p>{entry.artifact_name}</p>
           <p>
             Certified:{" "}
-            <span className={entry.certified ? "hm-pass" : "hm-hold"}>
-              {entry.certified ? certifiedLabel("green") : "not"}
-            </span>
+            <CatalogCertificationBadge entry={entry} />
           </p>
           <p>
             <PriceLabel cents={catalogHourCents(entry)} unit="hour" />

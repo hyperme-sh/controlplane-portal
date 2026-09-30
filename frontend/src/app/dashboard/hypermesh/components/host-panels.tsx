@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  certifiedLabel,
   CopyId,
   sellLabel,
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
+import { HostCertificationBadge } from "./certification-badge";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import {
   useHypermeshCatalog,
@@ -32,7 +32,6 @@ export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
     <div className="hm-chip-stack">
       {hosts.map((host) => {
         const online = host.enrolled && Boolean(host.last_heartbeat_at);
-        const certified = certifiedLabel(host.path_b_state);
         const sell = sellLabel(host.sell_state);
         const models = host.certified_catalog_ids ?? [];
         return (
@@ -43,9 +42,7 @@ export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
             <span className={online ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
               {online ? "online" : "offline"}
             </span>
-            <span className={certified === "certified" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
-              {certified}
-            </span>
+            <HostCertificationBadge host={host} />
             <span className={sell === "selling" ? "hm-chip hm-pass" : "hm-chip hm-hold"}>
               {sell}
             </span>

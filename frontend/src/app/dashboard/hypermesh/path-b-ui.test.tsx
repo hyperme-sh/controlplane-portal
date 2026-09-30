@@ -332,7 +332,7 @@ describe("Host certification / AGX bench T1 UI", () => {
     await waitFor(() => {
       expect(screen.getByText("Certified demo")).toBeInTheDocument();
     });
-    expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Certified").length).toBeGreaterThan(0);
     expect(screen.queryByRole("table", { name: /AGX bench runs/i })).not.toBeInTheDocument();
     expect(screen.queryByText(RUN_ID)).not.toBeInTheDocument();
     expect(screen.queryByText(/tokens_per_sec/i)).not.toBeInTheDocument();

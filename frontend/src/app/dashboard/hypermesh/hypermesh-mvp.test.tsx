@@ -165,8 +165,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("$12.34/hr")).toBeInTheDocument();
     expect(screen.getByText("$0.15/1k tokens")).toBeInTheDocument();
     expect(screen.getByText("Certified demo")).toBeInTheDocument();
-    expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("not").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Certified").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Candidate").length).toBeGreaterThan(0);
     expect(screen.queryByText("$8/hr")).not.toBeInTheDocument();
     expect(screen.queryByText("$2/hr")).not.toBeInTheDocument();
     expect(screen.queryByText(/8%/)).not.toBeInTheDocument();
@@ -668,9 +668,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Keys$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Recent errors$/i })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getAllByText("certified").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Certified").length).toBeGreaterThan(0);
     });
-    expect(screen.getAllByText("not").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Candidate").length).toBeGreaterThan(0);
     expect(screen.queryByText(/12%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/classify/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/WG keys/i)).not.toBeInTheDocument();
@@ -783,7 +783,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
   });
 
-  it("shows host chips certified|not, net earnings explainer, and no bank CTA", async () => {
+  it("shows host certification states, net earnings explainer, and no bank CTA", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host";
     renderInShell(<HostHome />);
@@ -791,9 +791,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
     });
     await waitFor(() => {
-      expect(screen.getByText("certified")).toBeInTheDocument();
+      expect(screen.getByText("Green")).toBeInTheDocument();
     });
-    expect(screen.getByText("not")).toBeInTheDocument();
+    expect(screen.getByText("Never run")).toBeInTheDocument();
     expect(screen.getByText("enrolled")).toBeInTheDocument();
     expect(screen.getByText("online")).toBeInTheDocument();
     expect(screen.getAllByText("sell_pause").length).toBeGreaterThan(0);

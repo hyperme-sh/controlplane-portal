@@ -18,6 +18,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type HostStatus = {
+  schedule_hold?: boolean;
   id: string;
   tenant_id: string;
   class_id: string;
@@ -63,6 +64,8 @@ export type CertifiedHostRef = {
 };
 
 export type RenterHost = {
+  path_b_state?: "green" | "suspended" | "never-run";
+  schedule_hold?: boolean;
   device_id: string;
   public_label: string;
   class_id: string;
@@ -76,6 +79,7 @@ export const EMPTY_RENTER_HOSTS_COPY = "No hosts available.";
 export const HOST_LEASE_REJECT_COPY = "That host cannot take this lease.";
 
 export type CatalogEntry = {
+  certification_state?: "certified" | "soak_pending" | "candidate";
   id: string;
   artifact_name: string;
   class_id: string;
