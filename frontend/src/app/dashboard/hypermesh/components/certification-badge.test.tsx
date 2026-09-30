@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { CatalogCertificationBadge, HostCertificationBadge } from "./certification-badge";
 
 describe("plane certification badges", () => {
+  afterEach(cleanup);
+
   it.each([
     [true, undefined, "Certified"],
     [false, "soak_pending", "Soak pending"],
