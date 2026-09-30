@@ -1,5 +1,7 @@
 "use client";
 
+import { HostHoldPanel } from "@/app/dashboard/hypermesh/components/host-hold-panel";
+
 import {
   OwnerConsoleHint,
   StatusChips,
@@ -72,6 +74,9 @@ export function HostNodePage() {
             Org <CopyId value={host.host_org_id} label="org id" />
           </p>
         </section>
+      ))}
+      {canHost && (hosts.data ?? []).filter(host => host.schedule_hold).map(host => (
+        <HostHoldPanel key={host.id} deviceId={host.id} serial={host.serial} />
       ))}
       {canHost && (
         <section className="hm-panel" aria-labelledby="hm-host-path-b">
