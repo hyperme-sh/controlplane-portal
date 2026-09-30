@@ -884,10 +884,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
     expect(screen.queryByText(/peer_private_key/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/WireGuard/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/WireGuard/i).length).toBeGreaterThan(0);
   });
 
   it("retires an enrolled box", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = userEvent.setup();
     let retired = "";
     stubPortalControls(HOST_SESSION);
@@ -956,7 +957,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
     });
-    await user.type(screen.getByLabelText(/^Serial$/i), "AGX-NEW-01");
+    await user.type(screen.getByLabelText(/^Host name$/i), "AGX-NEW-01");
     await user.click(screen.getByRole("button", { name: /Register box/i }));
     await waitFor(() => {
       expect(screen.getAllByText(/enroll-once-token/).length).toBeGreaterThan(0);
