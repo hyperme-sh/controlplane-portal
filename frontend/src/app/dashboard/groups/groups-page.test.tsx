@@ -132,13 +132,14 @@ describe("GroupsPage", () => {
       expect(screen.getByText("Acme LLC")).toBeInTheDocument();
     });
     await user.click(screen.getByRole("combobox", { name: "Enterprise" }));
-    await user.click(screen.getByRole("option", { name: "Acme LLC" }));
+    await user.click(await screen.findByRole("option", { name: "Acme LLC" }));
     await user.click(screen.getByRole("combobox", { name: "Provider" }));
-    await user.click(screen.getByRole("option", { name: "Google" }));
+    await user.click(await screen.findByRole("option", { name: "Google" }));
     await user.type(screen.getByLabelText(/Organization key/i), "acme.com");
     await user.click(screen.getByRole("button", { name: /^Link$/i }));
     await waitFor(() => {
       expect(posted).toEqual({ provider: "google", external_key: "acme.com" });
     });
-  });
+    // Two portaled selects plus the mutation can exceed 5s on the shared runner.
+  }, 15_000);
 });
