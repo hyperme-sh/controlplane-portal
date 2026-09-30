@@ -31,12 +31,14 @@ export function CatalogCertificationBadge({ entry }: { entry: Pick<CatalogEntry,
   return <Badge state={state} />;
 }
 
-export function HostCertificationBadge({ host }: { host: Pick<HostStatus, "path_b_state" | "schedule_hold"> | Pick<RenterHost, "path_b_state" | "schedule_hold" | "certified"> }) {
+export function HostCertificationBadge({ host }: { host: Pick<HostStatus, "path_b_state" | "schedule_hold"> | Pick<RenterHost, "certified"> }) {
+  if (!("path_b_state" in host)) {
+    return <Badge state={host.certified ? "green" : "not_certified"} />;
+  }
   const state = host.schedule_hold
     ? "under_override"
     : host.path_b_state === "green" ? "green"
     : host.path_b_state === "suspended" ? "red"
-    : host.path_b_state === undefined && "certified" in host && host.certified ? "green"
     : host.path_b_state === "never-run" ? "never_run" : "not_certified";
   return <Badge state={state} />;
 }

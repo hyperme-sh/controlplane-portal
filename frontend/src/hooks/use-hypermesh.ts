@@ -64,8 +64,6 @@ export type CertifiedHostRef = {
 };
 
 export type RenterHost = {
-  path_b_state?: "green" | "suspended" | "never-run";
-  schedule_hold?: boolean;
   device_id: string;
   public_label: string;
   class_id: string;
