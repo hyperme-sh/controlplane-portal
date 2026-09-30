@@ -26,6 +26,12 @@ describe("plane certification badges", () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it("does not infer never-run from an older uncertified response", () => {
+    render(<HostCertificationBadge host={{ certified: false }} />);
+    expect(screen.getByText("Not certified")).toBeInTheDocument();
+    expect(screen.queryByText("Never run")).not.toBeInTheDocument();
+  });
+
   it("updates when the API hold changes", () => {
     const { rerender } = render(<HostCertificationBadge host={{ path_b_state: "green", schedule_hold: false }} />);
     expect(screen.getByText("Green")).toBeInTheDocument();

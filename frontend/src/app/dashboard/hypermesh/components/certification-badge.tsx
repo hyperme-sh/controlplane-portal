@@ -1,6 +1,6 @@
 import type { CatalogEntry, HostStatus, RenterHost } from "@/hooks/use-hypermesh";
 
-type State = "certified" | "soak_pending" | "candidate" | "green" | "red" | "under_override" | "never_run";
+type State = "certified" | "soak_pending" | "candidate" | "green" | "red" | "under_override" | "never_run" | "not_certified";
 const labels: Record<State, string> = {
   certified: "Certified",
   soak_pending: "Soak pending",
@@ -9,12 +9,13 @@ const labels: Record<State, string> = {
   red: "Red",
   under_override: "Under override",
   never_run: "Never run",
+  not_certified: "Not certified",
 };
 
 function Badge({ state }: { state: State }) {
   return (
     <span
-      className={`hm-chip ${state === "certified" || state === "green" ? "hm-pass" : "hm-hold"}`}
+      className={`hm-chip ${state === "certified" || state === "green" ? "hm-pass" : state === "red" ? "hm-fail" : "hm-hold"}`}
       data-certification-state={state}
     >
       {labels[state]}
@@ -36,6 +37,6 @@ export function HostCertificationBadge({ host }: { host: Pick<HostStatus, "path_
     : host.path_b_state === "green" ? "green"
     : host.path_b_state === "suspended" ? "red"
     : host.path_b_state === undefined && "certified" in host && host.certified ? "green"
-    : "never_run";
+    : host.path_b_state === "never-run" ? "never_run" : "not_certified";
   return <Badge state={state} />;
 }
