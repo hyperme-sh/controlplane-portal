@@ -45,6 +45,7 @@ export function HostEnrollPage() {
   const [token, setToken] = useState<string | null>(null);
   const [issuedTenant, setIssuedTenant] = useState<string | null>(null);
   const [serial, setSerial] = useState("");
+  const [issuedName, setIssuedName] = useState("");
   const listed = hosts.data ?? [];
   const choices = publicHostClasses(classes.data);
   const [classId, setClassId] = useState("");
@@ -125,11 +126,12 @@ export function HostEnrollPage() {
               });
               setToken(created.issued_enroll_token ?? null);
               setIssuedTenant(created.tenant_id ?? null);
+              setIssuedName(serialTrimmed);
               setSerial("");
             }}
           >
             <label htmlFor="hm-host-serial">
-              Serial
+              Host name
               <input
                 id="hm-host-serial"
                 name="serial"
@@ -174,7 +176,7 @@ export function HostEnrollPage() {
           <table>
             <thead>
               <tr>
-                <th>Serial</th>
+                <th>Host name / serial</th>
                 <th>Certified</th>
                 <th>Enrolled</th>
                 <th></th>
@@ -197,6 +199,7 @@ export function HostEnrollPage() {
                             const res = await mint.mutateAsync(host.id);
                             setToken(res.enroll_token);
                             setIssuedTenant(host.tenant_id ?? null);
+                            setIssuedName(host.serial);
                           }}
                         >
                           Mint enroll token
@@ -206,7 +209,9 @@ export function HostEnrollPage() {
                             type="button"
                             className="hm-btn"
                             disabled={retire.isPending}
-                            onClick={() => retire.mutate(host.id)}
+                            onClick={() => {
+                              if (window.confirm("Retire this identity permanently? Active leases will end and credentials will be revoked. Register the box again for a new identity.")) retire.mutate(host.id);
+                            }}
                           >
                             Retire box
                           </button>
@@ -226,7 +231,8 @@ export function HostEnrollPage() {
           <h2 id="hm-host-token">Enroll token</h2>
           <p className="hm-muted mb-2 text-sm">
             Paste as <span className="hm-mono">HYPERMESH_ENROLL_TOKEN</span>.
-            Shown once.
+            Shown once. The agent generates a fresh WireGuard key locally.
+            Re-adding a retired box creates a new identity; old credentials stay revoked.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <p className="hm-mono break-all text-xs">Copy now: {token}</p>
@@ -234,7 +240,7 @@ export function HostEnrollPage() {
           </div>
           {tenant && (
             <pre className="hm-mono mt-3 overflow-x-auto text-xs">
-              {`HYPERMESH_TENANT_ID=${tenant}\nHYPERMESH_ENROLL_TOKEN=${token}`}
+              {`HYPERMESH_TENANT_ID=${tenant}\nHYPERMESH_HOST_NAME=${issuedName}\nHYPERMESH_ENROLL_TOKEN=${token}\nHYPERMESH_REENROLL=1`}
             </pre>
           )}
         </section>
