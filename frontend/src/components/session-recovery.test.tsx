@@ -1,7 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SessionRecovery } from "./session-recovery";
-const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string } | null; status: string },
+const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string } | null; status: string },
   signIn: vi.fn(), update: vi.fn(), pathname: "/dashboard/hypermesh/host/approve/request" }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ ...mocks.session, update: mocks.update }), signIn: mocks.signIn }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
@@ -11,7 +11,7 @@ beforeEach(() => {
   window.history.replaceState({}, "", mocks.pathname + "?next=host#approval");
   mocks.session = { data: { authError: "SignInRequired" }, status: "authenticated" };
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 it("reflows expired sign-in and retains the complete approval destination across retry cooldown", async () => {
   const view = render(<SessionRecovery><p>Protected content</p></SessionRecovery>);
   await act(() => vi.advanceTimersByTimeAsync(1));
@@ -51,4 +51,20 @@ it("bounds retries when browser storage is unavailable", async () => {
   render(<SessionRecovery />);
   await act(() => vi.advanceTimersByTimeAsync(59_000));
   expect(mocks.signIn).toHaveBeenCalledTimes(1);
+});
+
+it("keeps form state mounted while a valid session refresh is loading", () => {
+  mocks.session.data = { authError: "RefreshUnavailable", accessToken: "usable" };
+  const content = <SessionRecovery><input aria-label="Host name" defaultValue="" /></SessionRecovery>;
+  const view = render(content);
+  fireEvent.change(screen.getByLabelText("Host name"), { target: { value: "my-host" } });
+  mocks.session.status = "loading";
+  view.rerender(<SessionRecovery><input aria-label="Host name" defaultValue="" /></SessionRecovery>);
+  expect(screen.getByLabelText("Host name")).toHaveValue("my-host");
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+it("withholds protected content during initial loading without a token", () => {
+  mocks.session = { data: null, status: "loading" };
+  render(<SessionRecovery><p>Private content</p></SessionRecovery>);
+  expect(screen.queryByText("Private content")).not.toBeInTheDocument();
 });

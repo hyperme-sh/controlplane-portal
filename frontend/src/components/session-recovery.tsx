@@ -9,6 +9,7 @@ const retryKey = "portal-signin-retry-at";
 /** One recovery owner for all dashboard routes, including deep approval links. */
 export function SessionRecovery({ children }: { children?: ReactNode }) {
   const { data: session, status, update } = useSession();
+  const hasAccessToken = Boolean(session?.accessToken);
   const pathname = usePathname();
   const [attempt, setAttempt] = useState(0);
   const localRetryAt = useRef(0);
@@ -32,6 +33,6 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
     }, Math.min(60_000, Math.max(0, retryAt - Date.now())));
     return () => clearTimeout(timer);
   }, [pathname, status, needsLogin, session?.authError, update, attempt]);
-  return pathname?.startsWith("/dashboard") && (status === "loading" || needsLogin || (session?.authError === "RefreshUnavailable" && !session.accessToken))
+  return pathname?.startsWith("/dashboard") && ((status === "loading" && !hasAccessToken) || needsLogin || (session?.authError === "RefreshUnavailable" && !session.accessToken))
     ? <p role="status">Reconnecting your account…</p> : <>{children}</>;
 }

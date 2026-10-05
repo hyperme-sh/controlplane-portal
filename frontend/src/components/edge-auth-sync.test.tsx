@@ -11,11 +11,13 @@ import { server } from "@/test/setup";
 
 const GW_BASE = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
 
+const authState = vi.hoisted(() => ({ status: "authenticated" }));
+
 vi.mock("next-auth/react", () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children,
   useSession: () => ({
     data: { user: { email: "t@test.com" }, accessToken: "keycloak-jwt" },
-    status: "authenticated",
+    status: authState.status,
   }),
 }));
 
@@ -23,7 +25,7 @@ function renderSync() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const tree = () => (
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
@@ -32,9 +34,29 @@ function renderSync() {
       </AuthTransportProvider>
     </QueryClientProvider>
   );
+  const view = render(tree());
+  return { ...view, refresh: () => view.rerender(tree()) };
 }
 
 describe("EdgeAuthSync", () => {
+  it("keeps the tenant session during an in-flight valid-token refresh", async () => {
+    let calls = 0;
+    server.use(http.post(`${GW_BASE}/auth/switch-tenant`, () => {
+      calls++; return HttpResponse.json({ access_token: "scoped", expires_in: 300 });
+    }));
+    localStorage.setItem(TENANT_STORAGE_KEY, "00000000-0000-0000-0000-000000000001");
+    const view = renderSync();
+    await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped"));
+    authState.status = "loading";
+    view.refresh();
+    expect(getEdgeAuthSnapshot().accessToken).toBe("scoped");
+    expect(getEdgeAuthSnapshot().tokenKind).toBe("tenant_session");
+    expect(calls).toBe(1);
+    authState.status = "unauthenticated";
+    view.refresh();
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    view.unmount();
+  });
   it("renews a tenant session before it expires", async () => {
     let calls = 0;
     server.use(http.post(`${GW_BASE}/auth/switch-tenant`, () => {
@@ -50,6 +72,7 @@ describe("EdgeAuthSync", () => {
   });
   afterEach(() => {
     localStorage.clear();
+    authState.status = "authenticated";
   });
 
   it("exchanges Keycloak token for a tenant-session JWT after tenant select", async () => {

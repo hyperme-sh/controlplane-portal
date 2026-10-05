@@ -50,7 +50,8 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
   }, [renewAt]);
 
   const sourceToken =
-    status === "authenticated" ? (session?.accessToken ?? null) : null;
+    status !== "unauthenticated" && session?.authError !== "SignInRequired"
+      ? (session?.accessToken ?? null) : null;
 
   useEffect(() => {
     if (!tenantId || !sourceToken) {
