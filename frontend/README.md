@@ -15,6 +15,7 @@ cp .env.example .env.local
 |---------|---------|
 | `npm run dev` | Dev server (default http://localhost:3000) |
 | `npm run build` | Production build (requires `AUTH_SECRET`) |
+| `npm run typecheck` | Strict TypeScript checking, including tests and shared auth SDK imports; runs in frontend CI |
 | `npm test` | Vitest (tenant switcher, pages, and hooks) |
 | `npm run test:e2e` | Playwright smoke (login render + unauthenticated redirect; no Docker) |
 

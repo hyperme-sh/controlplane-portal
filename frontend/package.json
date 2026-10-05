@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit --incremental false",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "generate:api-types": "openapi-typescript ../sdk/openapi/v1/openapi.json -o src/lib/schema/panopticon-api.d.ts"

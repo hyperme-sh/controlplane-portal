@@ -91,8 +91,8 @@ describe("AclPage", () => {
     const user = userEvent.setup();
     const RAW = "tok_preview_share_xxxxxxxx";
     const shares: Record<string, unknown>[] = [];
-    let evaluateBody: { token?: string; context?: { verification_level?: number } } | null =
-      null;
+    type EvaluateBody = { token?: string; context?: { verification_level?: number } };
+    const captured: { evaluateBody?: EvaluateBody } = {};
 
     server.use(
       http.get(`${ACL_BASE}/api/v1/acl/sociacl/shares`, () =>
@@ -132,8 +132,9 @@ describe("AclPage", () => {
         );
       }),
       http.post(`${ACL_BASE}/api/v1/acl/sociacl/evaluate`, async ({ request }) => {
-        evaluateBody = (await request.json()) as typeof evaluateBody;
-        if ((evaluateBody?.context?.verification_level ?? 0) < 2) {
+        const evaluateBody = (await request.json()) as EvaluateBody;
+        captured.evaluateBody = evaluateBody;
+        if ((evaluateBody.context?.verification_level ?? 0) < 2) {
           return HttpResponse.json({
             decision: "deny",
             reason_code: "verification_level",
@@ -160,7 +161,7 @@ describe("AclPage", () => {
       expect(screen.getByText("Deny")).toBeInTheDocument();
     });
     expect(screen.getByText(/verification_level/)).toBeInTheDocument();
-    expect(evaluateBody?.token).toBe(RAW);
+    expect(captured.evaluateBody?.token).toBe(RAW);
     expect(screen.getByText("abcd1234")).toBeInTheDocument();
     expect(screen.queryByText(RAW)).not.toBeInTheDocument();
 

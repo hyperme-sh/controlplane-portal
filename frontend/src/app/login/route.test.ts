@@ -54,6 +54,7 @@ describe("GET /login", () => {
         "?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll&error=OAuthSignin"
       )
     );
+    if (!response) throw new Error("Failed sign-in must return a retry response");
     const html = await response.text();
 
     expect(response.status).toBe(200);
