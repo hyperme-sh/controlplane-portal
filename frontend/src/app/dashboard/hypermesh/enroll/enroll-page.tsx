@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useTenantSession } from "@/components/tenant-session-context";
@@ -24,7 +24,7 @@ import {
   hostOrgFromGrant,
   persistHostOrgId,
 } from "@/lib/hypermesh-host-org";
-import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
+import { getMarketplaceTenantId } from "@/lib/hypermesh-marketplace";
 import {
   getInjectedEthereum,
   personalSignMessage,
@@ -63,6 +63,10 @@ export function HypermeshEnrollPage() {
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const createKey = useCreateApiKey();
   const queryClient = useQueryClient();
+  const { data: marketplaceTenantId, error: marketplaceError } = useQuery({
+    queryKey: ["enrollment-marketplace"],
+    queryFn: getMarketplaceTenantId,
+  });
   const [lastSecret, setLastSecret] = useState<string | null>(null);
   const [walletBinding, setWalletBinding] = useState<WalletBindingResponse | null>(
     null
@@ -77,7 +81,8 @@ export function HypermeshEnrollPage() {
   const signedIn = mode === "oidc" && status === "authenticated";
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
   const sessionEmail = session?.user?.email ?? me?.email ?? null;
-  const onMarketplace = tenantId === HYPERMESH_MARKETPLACE_TENANT_ID;
+  const onMarketplace =
+    Boolean(marketplaceTenantId) && tenantId === marketplaceTenantId;
   const tenantSessionReady = tokenKind === "tenant_session";
   const groups = (controls?.groups ?? []).map((g) => g.trim().toLowerCase());
   const holdsRenter = groups.includes("renter") || Boolean(controls?.can_checkout);
@@ -124,20 +129,24 @@ export function HypermeshEnrollPage() {
       setGrantError("Sign in before joining.");
       return;
     }
+    if (!marketplaceTenantId) {
+      setGrantError("Marketplace enrollment is unavailable.");
+      return;
+    }
     setGranting(true);
     try {
       const grant = await grantEnrollment(
         oidcToken,
-        HYPERMESH_MARKETPLACE_TENANT_ID,
+        marketplaceTenantId,
         role === "host" ? ["renter", "host"] : undefined
       );
       persistHostOrgId(hostOrgFromGrant(grant.host));
       if (role === "host") setJoinedHost(true);
       setJoinedRenter(true);
       void queryClient.invalidateQueries({
-        queryKey: portalControlsQueryKey(HYPERMESH_MARKETPLACE_TENANT_ID),
+        queryKey: portalControlsQueryKey(marketplaceTenantId),
       });
-      setTenantId(HYPERMESH_MARKETPLACE_TENANT_ID);
+      setTenantId(marketplaceTenantId);
     } catch (err) {
       setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
     } finally {
@@ -202,12 +211,12 @@ export function HypermeshEnrollPage() {
             <>
               <JoinButton
                 label="Join as a host"
-                disabled={!signedIn || granting || hostDone}
+                disabled={!signedIn || !marketplaceTenantId || granting || hostDone}
                 onClick={() => void onJoin("host")}
               />
               <JoinButton
                 label="Join as a renter"
-                disabled={!signedIn || granting || renterDone}
+                disabled={!signedIn || !marketplaceTenantId || granting || renterDone}
                 onClick={() => void onJoin("renter")}
               />
             </>
@@ -215,19 +224,23 @@ export function HypermeshEnrollPage() {
             <>
               <JoinButton
                 label="Join as a renter"
-                disabled={!signedIn || granting || renterDone}
+                disabled={!signedIn || !marketplaceTenantId || granting || renterDone}
                 onClick={() => void onJoin("renter")}
               />
               <JoinButton
                 label="Join as a host"
-                disabled={!signedIn || granting || hostDone}
+                disabled={!signedIn || !marketplaceTenantId || granting || hostDone}
                 onClick={() => void onJoin("host")}
               />
             </>
           )}
         </div>
         {granting && <p className="hm-muted mt-2 text-sm">Joining…</p>}
-        {grantError && <p className="hm-fail mt-2 text-sm">{grantError}</p>}
+        {(grantError || marketplaceError) && (
+          <p className="hm-fail mt-2 text-sm">
+            {grantError || marketplaceError?.message}
+          </p>
+        )}
         {onMarketplace && switching && (
           <p className="hm-muted mt-2 text-sm">Switching tenant…</p>
         )}

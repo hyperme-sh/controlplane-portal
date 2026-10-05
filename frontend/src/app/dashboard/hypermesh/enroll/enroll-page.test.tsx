@@ -10,7 +10,7 @@ import { HypermeshEnrollPage } from "@/app/dashboard/hypermesh/enroll/enroll-pag
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
-import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/lib/hypermesh-marketplace";
+import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/test/marketplace-fixture";
 import { TENANT_STORAGE_KEY, TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -98,6 +98,14 @@ function renderEnroll() {
 }
 
 describe("Hypermesh get-started enrollment", () => {
+  it("keeps enrollment disabled when discovery fails", async () => {
+    server.use(http.get(`${GW_BASE}/auth/enrollment/marketplace`, () => new HttpResponse(null, {status: 503})));
+    renderEnroll();
+    expect(await screen.findByText("Marketplace enrollment is unavailable.")).toBeInTheDocument();
+    expect(screen.getByRole("button", {name: /Join as a renter/i})).toBeDisabled();
+    expect(screen.getByRole("button", {name: /Join as a host/i})).toBeDisabled();
+  });
+
   afterEach(() => {
     cleanup();
     localStorage.removeItem(TENANT_STORAGE_KEY);
@@ -251,7 +259,7 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
   });
 
-  it("selects the in-tree marketplace tenant via grant then switch-tenant", async () => {
+  it.each([HYPERMESH_MARKETPLACE_TENANT_ID, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"])("selects configured marketplace %s via grant then switch-tenant", async (marketplaceTenantId) => {
     const user = userEvent.setup();
     let grantAuth: string | null = null;
     let grantTenantHeader: string | null = null;
@@ -259,6 +267,7 @@ describe("Hypermesh get-started enrollment", () => {
     let postedUsers = false;
     let postedTenants = false;
     server.use(
+      http.get(`${GW_BASE}/auth/enrollment/marketplace`, () => HttpResponse.json({tenant_id: marketplaceTenantId})),
       http.post(`${GW_BASE}/auth/enrollment/grant`, async ({ request }) => {
         grantAuth = request.headers.get("authorization");
         grantTenantHeader = request.headers.get("x-tenant-id");
@@ -302,9 +311,9 @@ describe("Hypermesh get-started enrollment", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /Join as a renter/i })
-      ).toBeInTheDocument();
+      ).toBeEnabled();
     });
-    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
+    expect(screen.queryByText(marketplaceTenantId)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
@@ -312,14 +321,14 @@ describe("Hypermesh get-started enrollment", () => {
     expect(grantAuth).toBe("Bearer keycloak-jwt");
     expect(grantTenantHeader).toBeNull();
     expect(grantBody).toEqual({
-      tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
+      tenant_id: marketplaceTenantId,
     });
     expect(grantBody).not.toHaveProperty("held_roles");
     expect(postedUsers).toBe(false);
     expect(postedTenants).toBe(false);
-    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
+    expect(screen.queryByText(marketplaceTenantId)).not.toBeInTheDocument();
     expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBe(
-      HYPERMESH_MARKETPLACE_TENANT_ID
+      marketplaceTenantId
     );
   });
 
