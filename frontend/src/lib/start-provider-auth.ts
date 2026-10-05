@@ -8,8 +8,9 @@ export async function startProviderAuth(
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
   const retryPath = url.pathname === "/signup" ? "/signup" : "/login";
+  const session = await auth();
   const handoff = loginHandoff({
-    isLoggedIn: Boolean(await auth()),
+    isLoggedIn: Boolean(session && !session.authError),
     callbackUrl: url.searchParams.get("callbackUrl"),
     error: url.searchParams.get("error"),
   });

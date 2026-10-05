@@ -20,6 +20,11 @@ function loginRequest(query: string) {
 }
 
 describe("GET /login", () => {
+  it("restarts sign-in when the saved token cannot be refreshed", async () => {
+    auth.mockResolvedValue({ user: { email: "owner@example.com" }, authError: "SignInRequired" });
+    await GET(loginRequest("?callbackUrl=%2Fdashboard%2Fhypermesh%2Fhost"));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard/hypermesh/host" });
+  });
   it("starts provider sign-in for the enroll callback", async () => {
     auth.mockResolvedValue(null);
 

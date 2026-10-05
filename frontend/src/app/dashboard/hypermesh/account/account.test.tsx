@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HypermeshAccountPage from "./page";
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
-import { RoleNav } from "@/app/dashboard/hypermesh/app-shell";
+import { HypermeshAppShell, RoleNav } from "@/app/dashboard/hypermesh/app-shell";
 import { BrandProvider } from "@/app/dashboard/hypermesh/brand-axes";
 
 const state = vi.hoisted(() => ({ controls: undefined as undefined | { groups: string[], can_checkout: boolean }, error: false }));
@@ -16,6 +16,14 @@ afterEach(cleanup);
 beforeEach(() => { state.controls = undefined; state.error = false; });
 
 describe("Hypermesh account and product shell", () => {
+  it("keeps navigation in a persistent sidebar separate from page content", () => {
+    render(<HypermeshAppShell><h1>Current page</h1></HypermeshAppShell>);
+    const sidebar = screen.getByRole("complementary", { name: "Hypermesh sidebar" });
+    expect(sidebar).toContainElement(screen.getByRole("link", { name: "Overview" }));
+    expect(sidebar).toContainElement(screen.getByRole("link", { name: "Host compute" }));
+    expect(sidebar).toContainElement(screen.getByRole("link", { name: "Rent compute" }));
+    expect(sidebar).not.toContainElement(screen.getByRole("heading", { name: "Current page" }));
+  });
   it("shows the sign-in account without platform registration or tenant management", () => {
     render(<DashboardShell><HypermeshAccountPage /></DashboardShell>);
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();

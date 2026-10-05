@@ -35,6 +35,19 @@ function renderSync() {
 }
 
 describe("EdgeAuthSync", () => {
+  it("renews a tenant session before it expires", async () => {
+    let calls = 0;
+    server.use(http.post(`${GW_BASE}/auth/switch-tenant`, () => {
+      calls += 1;
+      return HttpResponse.json({ access_token: `renewed-${calls}`, expires_in: calls === 1 ? 31 : 300 });
+    }));
+    localStorage.setItem(TENANT_STORAGE_KEY, "00000000-0000-0000-0000-000000000001");
+    const { unmount } = renderSync();
+    await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("renewed-1"));
+    await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("renewed-2"), { timeout: 4000 });
+    expect(calls).toBe(2);
+    unmount();
+  });
   afterEach(() => {
     localStorage.clear();
   });

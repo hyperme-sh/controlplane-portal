@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { maintainOidcToken } from "./oidc-token-lifecycle";
+const config = { issuer: "https://auth.example/realms/test", clientId: "portal" };
+const expired = () => ({ sub: "owner", accessToken: "old", refreshToken: "refresh", accessTokenExpiresAt: Date.now() - 1 });
+afterEach(() => vi.unstubAllGlobals());
+describe("OIDC access token lifecycle", () => {
+  it("backs off temporary outages and retries with the retained refresh credential", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(new Response("unavailable", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "recovered", expires_in: 300 })));
+    vi.stubGlobal("fetch", fetch);
+    const unavailable = await maintainOidcToken(expired(), null, config);
+    expect(unavailable.authError).toBe("RefreshUnavailable");
+    expect(unavailable.refreshToken).toBe("refresh");
+    await maintainOidcToken(unavailable, null, config);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const recovered = await maintainOidcToken({ ...unavailable, retryAfter: Date.now() - 1 }, null, config);
+    expect(recovered.accessToken).toBe("recovered");
+    expect(recovered.authError).toBeUndefined();
+  });
+  it("retains a fresh provider token and expiry without refreshing", async () => {
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    const result = await maintainOidcToken({ sub: "owner" }, {
+      provider: "keycloak", providerAccountId: "owner", type: "oidc",
+      access_token: "new", refresh_token: "refresh", expires_at: Date.now() / 1000 + 300,
+    }, config);
+    expect(result.accessToken).toBe("new");
+    expect(result.authError).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("refreshes expired tokens and retains rotated refresh tokens", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", refresh_token: "rotated", expires_in: 300 })));
+    vi.stubGlobal("fetch", fetch);
+    const result = await maintainOidcToken(expired(), null, config);
+    expect(result).toMatchObject({ sub: "owner", accessToken: "fresh", refreshToken: "rotated" });
+    expect(result.accessTokenExpiresAt).toBeGreaterThan(Date.now());
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe("https://auth.example/realms/test/protocol/openid-connect/token");
+    expect(init.body.get("grant_type")).toBe("refresh_token");
+    expect(init.body.get("refresh_token")).toBe("refresh");
+    expect(init.body.has("client_secret")).toBe(false);
+  });
+  it("deduplicates concurrent refreshes", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 })));
+    vi.stubGlobal("fetch", fetch);
+    const results = await Promise.all([maintainOidcToken(expired(), null, config), maintainOidcToken(expired(), null, config)]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(results[0]).toEqual(results[1]);
+    expect(results[0].refreshToken).toBe("refresh");
+  });
+  it.each([new Response("denied", { status: 400 }), new Response('{}')])("requires sign-in after rejected or malformed refresh", async response => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    const result = await maintainOidcToken(expired(), null, config);
+    expect(result.authError).toBe("SignInRequired");
+    expect(result.accessToken).toBeUndefined();
+    expect(result.refreshToken).toBeUndefined();
+  });
+  it("invalidates old sessions without refresh metadata", async () => {
+    const result = await maintainOidcToken({ accessToken: "legacy" }, null, config);
+    expect(result.authError).toBe("SignInRequired");
+    expect(result.accessToken).toBeUndefined();
+  });
+  it("fails safely on network errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private transport details")));
+    const result = await maintainOidcToken(expired(), null, config);
+    expect(result.authError).toBe("RefreshUnavailable");
+    expect(result.refreshToken).toBe("refresh");
+    expect(result.accessToken).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("private transport details");
+  });
+});

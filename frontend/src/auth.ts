@@ -1,3 +1,4 @@
+import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 
@@ -23,15 +24,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, account }) {
-      if (account?.access_token) {
-        token.accessToken = account.access_token;
-      }
-      return token;
+      return maintainOidcToken(token, account, {
+        issuer: keycloakIssuer,
+        clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
+        clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
+      });
     },
     async session({ session, token }) {
+      session.authError = token.authError === "SignInRequired" || token.authError === "RefreshUnavailable" ? token.authError : undefined;
       if (token.accessToken) {
         session.accessToken = token.accessToken as string;
       }
+      else session.accessToken = undefined;
       return session;
     },
   },
@@ -40,5 +44,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 declare module "next-auth" {
   interface Session {
     accessToken?: string;
+    authError?: "SignInRequired" | "RefreshUnavailable";
   }
 }

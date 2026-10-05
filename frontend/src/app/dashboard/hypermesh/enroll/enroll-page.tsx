@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { isHypermeshHostDestination } from "@/lib/auth-guard";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -59,7 +59,7 @@ export function HypermeshEnrollPage() {
   const { data: session, status } = useSession();
   const { mode } = useAuthTransport();
   const { tenantId, setTenantId } = useTenant();
-  const { tokenKind, switching, switchError } = useTenantSession();
+  const { tokenKind, switching, switchError, refresh } = useTenantSession();
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const createKey = useCreateApiKey();
   const queryClient = useQueryClient();
@@ -78,7 +78,7 @@ export function HypermeshEnrollPage() {
   const [joinedHost, setJoinedHost] = useState(false);
   const [joinedRenter, setJoinedRenter] = useState(false);
 
-  const signedIn = mode === "oidc" && status === "authenticated";
+  const signedIn = mode === "oidc" && status === "authenticated" && !session?.authError && Boolean(session?.accessToken);
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
   const sessionEmail = session?.user?.email ?? null;
   const onMarketplace =
@@ -147,6 +147,7 @@ export function HypermeshEnrollPage() {
         queryKey: portalControlsQueryKey(marketplaceTenantId),
       });
       setTenantId(marketplaceTenantId);
+      refresh?.();
     } catch (err) {
       setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
     } finally {
@@ -249,6 +250,7 @@ export function HypermeshEnrollPage() {
         {(grantError || marketplaceError) && (
           <p className="hm-fail mt-2 text-sm">
             {grantError || marketplaceError?.message}
+            {grantError && <button className="hm-btn ml-2" onClick={() => void signIn("keycloak", { redirectTo: window.location.pathname + window.location.search })}>Sign in again</button>}
           </p>
         )}
         {onMarketplace && switching && (
