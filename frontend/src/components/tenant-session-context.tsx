@@ -11,6 +11,7 @@ export type TenantSessionValue = {
   tokenKind: EdgeTokenKind;
   switchError: string | null;
   switching: boolean;
+  refresh?: () => void;
 };
 
 const TenantSessionContext = createContext<TenantSessionValue | null>(null);

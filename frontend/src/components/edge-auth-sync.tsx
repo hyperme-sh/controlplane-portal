@@ -1,7 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
 import { TenantSessionProvider } from "@/components/tenant-session-context";
 import {
@@ -30,11 +31,23 @@ function switchTenantMessage(status: number, body: unknown): string {
 export function EdgeAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
+  const queryClient = useQueryClient();
   const [scopedToken, setScopedToken] = useState<string | null>(null);
   const [scopedFor, setScopedFor] = useState<string | null>(null);
   const [scopedSource, setScopedSource] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [renewAt, setRenewAt] = useState<number | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+  useEffect(() => {
+    if (!renewAt) return;
+    const timer = setTimeout(() => {
+      setScopedToken(null);
+      setScopedFor(null);
+      setRefreshTick(tick => tick + 1);
+    }, Math.max(1000, renewAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [renewAt]);
 
   const sourceToken =
     status === "authenticated" ? (session?.accessToken ?? null) : null;
@@ -44,6 +57,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
       setScopedToken(null);
       setScopedFor(null);
       setScopedSource(null);
+      setRenewAt(null);
       setSwitchError(null);
       setSwitching(false);
       return;
@@ -85,13 +99,18 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
           setScopedToken(null);
           setScopedFor(null);
           setScopedSource(null);
+          setRenewAt(r.status >= 500 || r.status === 429 ? Date.now() + 30_000 : null);
           setSwitchError(switchTenantMessage(r.status, body));
           setSwitching(false);
           return;
         }
-        const body = (await r.json()) as { access_token?: string };
+        const body = (await r.json()) as { access_token?: string; expires_in?: number };
         if (controller.signal.aborted) return;
         if (body.access_token) {
+          setRenewAt(Date.now() + Math.max(1000, (
+            typeof body.expires_in === "number" && Number.isFinite(body.expires_in) && body.expires_in > 0
+              ? body.expires_in * 1000 : 60_000
+          ) - 30_000));
           setScopedToken(body.access_token);
           setScopedFor(tenant);
           setScopedSource(source);
@@ -100,6 +119,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
           setScopedToken(null);
           setScopedFor(null);
           setScopedSource(null);
+          setRenewAt(null);
           setSwitchError("switch-tenant: missing access_token");
         }
         setSwitching(false);
@@ -108,24 +128,25 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
         setScopedToken(null);
         setScopedFor(null);
         setScopedSource(null);
-        setSwitchError("switch-tenant: request failed");
+        setRenewAt(Date.now() + 30_000);
+        setSwitchError("Could not connect to Hypermesh. Retrying automatically.");
         setSwitching(false);
       }
     })();
     return () => controller.abort();
-  }, [sourceToken, tenantId, scopedFor, scopedSource, scopedToken]);
+  }, [sourceToken, tenantId, scopedFor, scopedSource, scopedToken, refreshTick]);
 
   const tokenKind: EdgeTokenKind = useMemo(() => {
-    if (tenantId && scopedFor === tenantId && scopedToken) {
+    if (tenantId && sourceToken && scopedSource === sourceToken && scopedFor === tenantId && scopedToken) {
       return "tenant_session";
     }
     if (tenantId) return "none";
     if (sourceToken) return "oidc";
     return "none";
-  }, [scopedFor, scopedToken, sourceToken, tenantId]);
+  }, [scopedFor, scopedSource, scopedToken, sourceToken, tenantId]);
 
-  useEffect(() => {
-    if (tenantId && scopedFor === tenantId && scopedToken) {
+  useLayoutEffect(() => {
+    if (tenantId && sourceToken && scopedSource === sourceToken && scopedFor === tenantId && scopedToken) {
       setGatewayAuthSnapshot({
         mode: "oidc",
         accessToken: scopedToken,
@@ -152,7 +173,11 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
       tenantId: null,
       tokenKind: sourceToken ? "oidc" : "none",
     });
-  }, [scopedFor, scopedToken, sourceToken, tenantId]);
+  }, [scopedFor, scopedSource, scopedToken, sourceToken, tenantId]);
+
+  useEffect(() => {
+    if (tokenKind === "tenant_session") void queryClient.invalidateQueries({ predicate: query => query.queryKey[0] !== "enrollment-marketplace" });
+  }, [tokenKind, scopedToken, queryClient]);
 
   return (
     <TenantSessionProvider
@@ -160,6 +185,11 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
         tokenKind,
         switchError,
         switching,
+        refresh: () => {
+          setScopedToken(null);
+          setScopedFor(null);
+          setRefreshTick(tick => tick + 1);
+        },
       }}
     >
       {children ?? null}

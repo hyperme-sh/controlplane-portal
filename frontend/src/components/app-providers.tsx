@@ -11,7 +11,7 @@ import { TenantProvider } from "@/lib/tenant-context";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
+    <SessionProvider refetchInterval={60} refetchOnWindowFocus>
       <AuthTransportProvider>
         <QueryProvider>
           <ThemeProvider>

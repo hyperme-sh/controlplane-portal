@@ -58,3 +58,24 @@ Hypermesh overview, account, catalog or receipts pages. Other platform origins
 retain their console. Membership and data failures are shown explicitly rather
 than displayed as empty successful responses. These UI changes grant no extra
 permissions; backend ownership and role checks still apply.
+
+Hypermesh keeps its overview, activity entry points, account and membership navigation
+in a persistent left sidebar on desktop. On narrow screens that sidebar becomes
+a wrapped navigation area above the page. Membership errors never remove the
+host/renter entry points or the preserved enrollment return link.
+
+The portal records OIDC expiry and refreshes through Keycloak before expiry.
+Refresh credentials stay in the encrypted Auth.js cookie and are never included
+in the browser session response. Session checks run every minute and on focus.
+Temporary refresh failures keep the refresh credential and retry after a short
+backoff. A still-valid access token remains usable until its actual expiry; expired
+tokens are withheld even during backoff. Rejected refresh credentials and
+older sessions lacking refresh metadata require sign-in again. Recovery preserves
+the current URL. Tenant sessions renew before their returned expiry and temporary
+connection failures retry. Completing membership enrollment explicitly renews the
+tenant session even when the selected tenant ID is unchanged.
+
+Middleware verifies the encrypted session cookie without refreshing provider
+tokens. Refresh is confined to the server session endpoint, avoiding independent
+Edge and Node refreshes of the same credential. Concurrent refreshes within that
+server process share an in-flight request.

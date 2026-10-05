@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 
 import {
@@ -35,8 +35,10 @@ function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <div className="hm-instrument" data-ground={ground} data-reader={reader}>
       <TestPlaneBanner />
-      <RoleNav />
-      {children}
+      <div className="hm-workspace">
+        <aside className="hm-sidebar" aria-label="Hypermesh sidebar"><RoleNav /></aside>
+        <div className="hm-page-content">{children}</div>
+      </div>
     </div>
   );
 }
@@ -89,9 +91,7 @@ export function RoleNav() {
             </span>
           ))}
         </p>
-        <Link href={hypermeshJoinTarget(pathname)} className="hm-org-link">
-          Get started
-        </Link>
+
         <Link href="/dashboard/hypermesh" className="hm-org-link">
           Overview
         </Link>
@@ -104,10 +104,13 @@ export function RoleNav() {
         <span className="hm-muted text-sm">{session?.user?.email}</span>
         <details><summary>Appearance</summary><BrandControls /></details>
       </div>
-      <nav aria-label="Hypermesh activities" className="flex flex-wrap gap-4 py-3">
+      <nav aria-label="Hypermesh activities" className="hm-primary-nav">
         <Link href={renterOn && controls ? "/dashboard/hypermesh/renter" : "/dashboard/hypermesh/enroll?as=renter"}>Rent compute</Link>
         <Link href={hostOn ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>Host compute</Link>
+        <Link href={hypermeshJoinTarget(pathname)}>Get started</Link>
       </nav>
+      {session?.authError === "RefreshUnavailable" && <p role="status">Sign-in service temporarily unavailable. Reconnecting automatically…</p>}
+      {session?.authError === "SignInRequired" && <p role="alert">Your sign-in has expired. <button onClick={() => void signIn("keycloak", { redirectTo: window.location.pathname + window.location.search })}>Sign in again</button></p>}
       {isError && <p role="alert">We couldn’t load your Hypermesh memberships. <button onClick={() => void refetch()}>Retry memberships</button></p>}
       {renterOn && controls && (
         <NavBlock

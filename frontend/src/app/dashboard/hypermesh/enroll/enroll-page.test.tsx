@@ -477,7 +477,7 @@ describe("Hypermesh get-started enrollment", () => {
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
     });
-    const grantTable = screen.getByRole("table");
+    const grantTable = await screen.findByRole("table");
     expect(grantTable).toHaveTextContent("Renter");
     expect(grantTable).toHaveTextContent("yes");
     expect(
