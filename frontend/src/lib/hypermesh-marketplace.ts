@@ -1,8 +1,13 @@
-/**
- * Marketplace tenant seeded in-tree. Same UUID as
- * products/hypermesh/src/hypermesh_service/seed.py,
- * products/hypermesh-gateway/src/hypermesh_gateway_service/tenants.py,
- * and core/lib/controlplane-db alembic 20260327_0012_hypermesh_rls.
- */
-export const HYPERMESH_MARKETPLACE_TENANT_ID =
-  "8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d";
+import { enrollmentAuthUrl } from "@/lib/enrollment-auth";
+
+/** Read the enrollment target from the deployed control plane. */
+export async function getMarketplaceTenantId(): Promise<string> {
+  const response = await fetch(enrollmentAuthUrl("/enrollment/marketplace"));
+  if (!response.ok) throw new Error("Marketplace enrollment is unavailable.");
+  const body = await response.json();
+  if (typeof body.tenant_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.tenant_id)) {
+    throw new Error("Marketplace enrollment configuration is invalid.");
+  }
+  return body.tenant_id;
+}

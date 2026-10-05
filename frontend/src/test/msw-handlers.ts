@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { HYPERMESH_MARKETPLACE_TENANT_ID } from "./marketplace-fixture";
 
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
@@ -15,6 +16,9 @@ const ROUTER_BASE =
   process.env.NEXT_PUBLIC_HYPERMESH_GATEWAY_URL ?? "http://127.0.0.1:8011";
 
 export const handlers = [
+  http.get(`${GW_BASE}/auth/enrollment/marketplace`, () => HttpResponse.json({
+    tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
+  })),
   http.get(`${ACL_BASE}/api/v1/acl/policies`, () => HttpResponse.json([])),
   http.get(`${ACL_BASE}/api/v1/acl/sociacl/shares`, () => HttpResponse.json([])),
   http.post(`${ACL_BASE}/api/v1/acl/sociacl/shares`, async () =>
