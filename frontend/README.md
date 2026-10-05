@@ -68,7 +68,8 @@ The portal records OIDC expiry and refreshes through Keycloak before expiry.
 Refresh credentials stay in the encrypted Auth.js cookie and are never included
 in the browser session response. Session checks run every minute and on focus.
 Temporary refresh failures keep the refresh credential and retry after a short
-backoff, withholding the expired access token. Rejected refresh credentials and
+backoff. A still-valid access token remains usable until its actual expiry; expired
+tokens are withheld even during backoff. Rejected refresh credentials and
 older sessions lacking refresh metadata require sign-in again. Recovery preserves
 the current URL. Tenant sessions renew before their returned expiry and temporary
 connection failures retry. Completing membership enrollment explicitly renews the

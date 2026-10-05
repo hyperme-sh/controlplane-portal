@@ -23,10 +23,12 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
   if (token.accessToken && token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt - 60_000) return token;
   const failed = (): OidcToken => ({ ...token, accessToken: undefined, refreshToken: undefined,
     accessTokenExpiresAt: undefined, authError: "SignInRequired" });
-  const unavailable = (): OidcToken => ({ ...token, accessToken: undefined,
+  const usableAccessToken = () => token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt
+    ? token.accessToken : undefined;
+  const unavailable = (): OidcToken => ({ ...token, accessToken: usableAccessToken(),
     authError: "RefreshUnavailable", retryAfter: Date.now() + 30_000 });
   if (!token.refreshToken || token.authError === "SignInRequired") return failed();
-  if (token.retryAfter && Date.now() < token.retryAfter) return token;
+  if (token.retryAfter && Date.now() < token.retryAfter) return { ...token, accessToken: usableAccessToken() };
   // Session polling and middleware can refresh the same cookie concurrently.
   const key = token.refreshToken;
   const existing = pending.get(key);

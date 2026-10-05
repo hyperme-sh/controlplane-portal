@@ -2,8 +2,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { maintainOidcToken } from "./oidc-token-lifecycle";
 const config = { issuer: "https://auth.example/realms/test", clientId: "portal" };
 const expired = () => ({ sub: "owner", accessToken: "old", refreshToken: "refresh", accessTokenExpiresAt: Date.now() - 1 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe("OIDC access token lifecycle", () => {
+  it.each([429, 503, "network"])("keeps a usable token during %s until its actual expiry, including backoff", async failure => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const fetch = vi.fn();
+    if (typeof failure === "string") fetch.mockRejectedValue(new Error("offline"));
+    else fetch.mockResolvedValue(new Response("unavailable", { status: failure }));
+    vi.stubGlobal("fetch", fetch);
+    const token = { ...expired(), accessTokenExpiresAt: now + 20_000 };
+    const delayed = await maintainOidcToken(token, null, config);
+    expect(delayed.accessToken).toBe("old");
+    expect(delayed.authError).toBe("RefreshUnavailable");
+    now += 19_999;
+    expect((await maintainOidcToken(delayed, null, config)).accessToken).toBe("old");
+    now += 1;
+    const expiredDuringBackoff = await maintainOidcToken(delayed, null, config);
+    expect(expiredDuringBackoff.accessToken).toBeUndefined();
+    expect(expiredDuringBackoff.refreshToken).toBe("refresh");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it("backs off temporary outages and retries with the retained refresh credential", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response("unavailable", { status: 503 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "recovered", expires_in: 300 })));

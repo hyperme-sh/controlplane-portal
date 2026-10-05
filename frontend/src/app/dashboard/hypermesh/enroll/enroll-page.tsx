@@ -78,7 +78,7 @@ export function HypermeshEnrollPage() {
   const [joinedHost, setJoinedHost] = useState(false);
   const [joinedRenter, setJoinedRenter] = useState(false);
 
-  const signedIn = mode === "oidc" && status === "authenticated" && !session?.authError && Boolean(session?.accessToken);
+  const signedIn = mode === "oidc" && status === "authenticated" && session?.authError !== "SignInRequired" && Boolean(session?.accessToken);
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
   const sessionEmail = session?.user?.email ?? null;
   const onMarketplace =

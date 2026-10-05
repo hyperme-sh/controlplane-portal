@@ -20,6 +20,12 @@ function loginRequest(query: string) {
 }
 
 describe("GET /login", () => {
+  it("continues a usable session when proactive refresh is temporarily unavailable", async () => {
+    auth.mockResolvedValue({ accessToken: "still-valid", authError: "RefreshUnavailable" });
+    const response = await GET(loginRequest("?callbackUrl=%2Fdashboard%2Fhypermesh%2Fhost"));
+    expect(response?.headers.get("location")).toBe("http://portal.test.hyperme.sh/dashboard/hypermesh/host");
+    expect(signIn).not.toHaveBeenCalled();
+  });
   it("restarts sign-in when the saved token cannot be refreshed", async () => {
     auth.mockResolvedValue({ user: { email: "owner@example.com" }, authError: "SignInRequired" });
     await GET(loginRequest("?callbackUrl=%2Fdashboard%2Fhypermesh%2Fhost"));

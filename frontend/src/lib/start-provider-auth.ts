@@ -10,7 +10,7 @@ export async function startProviderAuth(
   const retryPath = url.pathname === "/signup" ? "/signup" : "/login";
   const session = await auth();
   const handoff = loginHandoff({
-    isLoggedIn: Boolean(session && !session.authError),
+    isLoggedIn: Boolean(session && (!session.authError || (session.authError === "RefreshUnavailable" && session.accessToken))),
     callbackUrl: url.searchParams.get("callbackUrl"),
     error: url.searchParams.get("error"),
   });
