@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { isHypermeshHostDestination } from "@/lib/auth-guard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { useTenantSession } from "@/components/tenant-session-context";
-import { useAccountMe } from "@/hooks/use-account-me";
 import { useCreateApiKey } from "@/hooks/use-api-keys";
 import {
   portalControlsQueryKey,
@@ -60,7 +60,6 @@ export function HypermeshEnrollPage() {
   const { mode } = useAuthTransport();
   const { tenantId, setTenantId } = useTenant();
   const { tokenKind, switching, switchError } = useTenantSession();
-  const { data: me } = useAccountMe();
   const { data: controls, isLoading: controlsLoading } = usePortalControls();
   const createKey = useCreateApiKey();
   const queryClient = useQueryClient();
@@ -81,7 +80,7 @@ export function HypermeshEnrollPage() {
 
   const signedIn = mode === "oidc" && status === "authenticated";
   const oidcToken = signedIn ? oidcAccessTokenFromSession(session) : null;
-  const sessionEmail = session?.user?.email ?? me?.email ?? null;
+  const sessionEmail = session?.user?.email ?? null;
   const onMarketplace =
     Boolean(marketplaceTenantId) && tenantId === marketplaceTenantId;
   const tenantSessionReady = tokenKind === "tenant_session";
@@ -159,15 +158,15 @@ export function HypermeshEnrollPage() {
     (holdsRenter || joinedRenter) && onMarketplace && tenantSessionReady;
   const hostDone = (holdsHostOrg || joinedHost) && onMarketplace && tenantSessionReady;
   const boxHref =
-    nextHref && nextHref.includes("/host/")
+    nextHref && isHypermeshHostDestination(nextHref)
       ? nextHref
       : "/dashboard/hypermesh/host/enroll";
   const catalogHref =
-    nextHref && !nextHref.includes("/host/")
+    nextHref && !isHypermeshHostDestination(nextHref)
       ? nextHref
       : "/dashboard/hypermesh/renter/catalog";
   const hostFirst = askedRole === "host";
-  const continuationReady = nextHref?.includes("/host/") ? hostDone : renterDone;
+  const continuationReady = (nextHref && isHypermeshHostDestination(nextHref)) ? hostDone : renterDone;
   useEffect(() => {
     if (nextHref && continuationReady) router.replace(nextHref);
   }, [nextHref, continuationReady, router]);

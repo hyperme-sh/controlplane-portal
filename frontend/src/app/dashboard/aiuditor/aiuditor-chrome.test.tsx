@@ -109,7 +109,7 @@ describe("AIuditor portal chrome", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /^AIuditor$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(

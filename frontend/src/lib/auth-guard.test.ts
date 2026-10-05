@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   isProtectedDashboardPath,
+  isHypermeshHostDestination,
+  hypermeshJoinTarget,
   loginCallbackUrl,
   loginHandoff,
   safeCallbackUrl,
@@ -8,6 +10,14 @@ import {
 } from "./auth-guard";
 
 describe("auth-guard", () => {
+  it("requires host membership for host home and children, not renter query values", () => {
+    for (const path of ["/dashboard/hypermesh/host", "/dashboard/hypermesh/host/", "/dashboard/hypermesh/host/approve/request"]) {
+      expect(isHypermeshHostDestination(path)).toBe(true);
+      expect(hypermeshJoinTarget(path)).toContain("as=host");
+    }
+    expect(isHypermeshHostDestination("/dashboard/hypermesh/renter?next=/host/foo")).toBe(false);
+    expect(isHypermeshHostDestination("/dashboard/hypermesh/hostile")).toBe(false);
+  });
   it("retains the approval request through login and enrollment", () => {
     const path = "/dashboard/hypermesh/host/approve/request-id";
     const login = new URL(loginCallbackUrl(path), "https://portal.test.hyperme.sh");

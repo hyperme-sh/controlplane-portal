@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 
 import {
@@ -70,7 +71,8 @@ const HOST_LINKS = [
 
 export function RoleNav() {
   const pathname = usePathname() ?? "/dashboard/hypermesh";
-  const { data: controls } = usePortalControls();
+  const { data: controls, isError, refetch } = usePortalControls();
+  const { data: session } = useSession();
   const renterOn = showRenterNav(controls);
   const hostOn = showHostNav(controls);
   const aiuditorOn = showAiuditorNav(controls);
@@ -91,16 +93,23 @@ export function RoleNav() {
           Get started
         </Link>
         <Link href="/dashboard/hypermesh" className="hm-org-link">
-          Desk
+          Overview
         </Link>
         {aiuditorOn && (
           <Link href="/dashboard/aiuditor" className="hm-org-link">
             AIuditor
           </Link>
         )}
-        <BrandControls />
+        <Link href="/dashboard/hypermesh/account" className="hm-org-link">Account</Link>
+        <span className="hm-muted text-sm">{session?.user?.email}</span>
+        <details><summary>Appearance</summary><BrandControls /></details>
       </div>
-      {renterOn && (
+      <nav aria-label="Hypermesh activities" className="flex flex-wrap gap-4 py-3">
+        <Link href={renterOn && controls ? "/dashboard/hypermesh/renter" : "/dashboard/hypermesh/enroll?as=renter"}>Rent compute</Link>
+        <Link href={hostOn ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>Host compute</Link>
+      </nav>
+      {isError && <p role="alert">We couldn’t load your Hypermesh memberships. <button onClick={() => void refetch()}>Retry memberships</button></p>}
+      {renterOn && controls && (
         <NavBlock
           label="Renter"
           homeHref="/dashboard/hypermesh/renter"

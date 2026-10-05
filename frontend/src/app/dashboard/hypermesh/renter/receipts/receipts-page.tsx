@@ -20,6 +20,8 @@ export function RenterReceiptsPage() {
       </header>
       {leases.isLoading ? (
         <p className="hm-muted text-sm">Loading receipts</p>
+      ) : leases.isError ? (
+        <p role="alert">We couldn’t load your receipts. <button onClick={() => void leases.refetch()}>Retry receipts</button></p>
       ) : rows.length === 0 ? (
         <p className="hm-muted text-sm">No receipts yet.</p>
       ) : (

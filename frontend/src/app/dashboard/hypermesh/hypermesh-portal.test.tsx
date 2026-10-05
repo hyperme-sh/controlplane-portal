@@ -100,6 +100,16 @@ function renderInShell(ui: ReactNode) {
 }
 
 describe("HypermeshPortal", () => {
+  it("reports failed lease loads instead of inventing empty results", async () => {
+    stubPortalControls({ groups: ["host", "renter"], can_checkout: true, can_see_leases: true, can_see_host_status: true });
+    const gateway = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
+    server.use(
+      http.get(`${gateway}/api/v1/hypermesh/leases`, () => new HttpResponse(null, { status: 503 })),
+    );
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Retry leases" })).toBeInTheDocument();
+    expect(screen.queryByText(/^No leases/)).not.toBeInTheDocument();
+  });
   afterEach(() => {
     cleanup();
     localStorage.removeItem("hypermesh-ground");
@@ -121,7 +131,7 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open Get started/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(screen.getByText("Hypermesh portal")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open Get started/i })).toHaveAttribute(
       "href",
@@ -377,8 +387,8 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: /^Renter$/i }).querySelector('a[href="/dashboard/hypermesh/renter/catalog"]')
     ).toBeTruthy();
@@ -408,7 +418,7 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
@@ -474,7 +484,7 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByText("Admin")).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();

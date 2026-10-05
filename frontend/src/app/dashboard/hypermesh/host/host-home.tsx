@@ -42,13 +42,14 @@ export function HostHome() {
       <header>
         <h1>Host</h1>
         <p className="hm-muted mt-1 text-sm">
-          Hypermesh / Hyperme.sh node posture and earnings. Certified or not.
+          Manage your machines, check their readiness and review earnings.
         </p>
       </header>
       <section className="hm-panel" aria-labelledby="hm-host-box">
         <h2 id="hm-host-box">For the box</h2>
         <p className="hm-muted mb-2 text-sm">
-          Tenant id and enroll token are on Enroll. Paste both into agent.env.
+          Download the host installer from hyperme.sh and run it on your machine.
+          Sign in when prompted, then follow its link here to approve the installation.
         </p>
         {boxTenant ? (
           <p className="hm-mono mb-2 break-all text-xs">
@@ -65,6 +66,8 @@ export function HostHome() {
         <h2 id="hm-host-status">Status</h2>
         {hosts.isLoading ? (
           <p className="hm-muted text-sm">Loading hosts</p>
+        ) : hosts.isError ? (
+          <p role="alert">We couldn’t load your hosts. <button onClick={() => void hosts.refetch()}>Retry hosts</button></p>
         ) : (
           <StatusChips hosts={hosts.data ?? []} />
         )}

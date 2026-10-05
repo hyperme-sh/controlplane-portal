@@ -34,6 +34,14 @@ const navItems: {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  if (pathname === "/dashboard/hypermesh" || pathname.startsWith("/dashboard/hypermesh/")) {
+    return <main className="min-h-screen p-6">{children}</main>;
+  }
+  return <PlatformDashboardShell>{children}</PlatformDashboardShell>;
+}
+
+function PlatformDashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
   const showAdmin =

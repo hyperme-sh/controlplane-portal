@@ -18,6 +18,12 @@ export function safeCallbackUrl(raw: string | null | undefined): string {
   return raw;
 }
 
+/** Host home and its descendants require host membership. Query values are not routes. */
+export function isHypermeshHostDestination(path: string): boolean {
+  const pathname = path.split(/[?#]/, 1)[0];
+  return pathname === "/dashboard/hypermesh/host" || pathname.startsWith("/dashboard/hypermesh/host/");
+}
+
 /**
  * A logged-out visit to Hypermesh joins first. Host paths join as a host.
  * The original path comes back as `next` after the membership exists.
@@ -27,7 +33,7 @@ export function hypermeshJoinTarget(pathname: string, search = ""): string {
   if (pathname === "/dashboard/hypermesh/enroll") {
     return `${pathname}${query}`;
   }
-  const role = pathname.includes("/host/") ? "host" : "renter";
+  const role = isHypermeshHostDestination(pathname) ? "host" : "renter";
   const next = encodeURIComponent(`${pathname}${query}`);
   return `/dashboard/hypermesh/enroll?as=${role}&next=${next}`;
 }

@@ -41,3 +41,19 @@ localhost defaults apply only when no public edge or service URL is configured.
 The public image must route these calls through the edge so it never asks for
 access to services on the visitor's computer. The edge routes portal controls to
 user-service. Deploy the edge with this route before deploying the frontend.
+
+## Hypermesh navigation and accounts
+
+Hypermesh routes use their own product shell. Both **Rent compute** and **Host
+compute** remain discoverable before membership; their operational navigation
+continues to respect portal controls. Product users do not load the platform
+administrator tenant directory or the platform database account endpoint merely
+to open a dashboard. The account page displays the authenticated sign-in and
+links to the identity provider for profile and security changes.
+
+On `portal.hyperme.sh` and `portal.test.hyperme.sh`, old dashboard, register,
+settings, marketplace and payment bookmarks redirect to the corresponding
+Hypermesh overview, account, catalog or receipts pages. Other platform origins
+retain their console. Membership and data failures are shown explicitly rather
+than displayed as empty successful responses. These UI changes grant no extra
+permissions; backend ownership and role checks still apply.

@@ -133,7 +133,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
         "Test plane — card charges use test keys until live lease is enabled."
       )
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /^Desk$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: /Hypermesh role/i })
     ).not.toBeInTheDocument();
@@ -146,8 +146,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     expect(
       screen.getAllByRole("link", { name: /Get started/i })[0]
-    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
-    expect(screen.getByRole("link", { name: /^Desk$/i })).toHaveAttribute(
+    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh");
+    expect(screen.getByRole("link", { name: /^Overview$/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh"
     );

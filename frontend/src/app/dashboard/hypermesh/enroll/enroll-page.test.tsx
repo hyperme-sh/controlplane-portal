@@ -126,7 +126,7 @@ describe("Hypermesh get-started enrollment", () => {
     });
     expect(screen.getByText(/does not move to production/i)).toBeInTheDocument();
     expect(screen.getByText(/Signed in as/i)).toBeInTheDocument();
-    expect(screen.getByText("renter@test.hyperme.sh")).toBeInTheDocument();
+    expect(screen.getAllByText("renter@test.hyperme.sh").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Bind wallet/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Join as a renter/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /Join as a host/i })).toBeEnabled();
@@ -336,8 +336,10 @@ describe("Hypermesh get-started enrollment", () => {
     );
   });
 
-  it("keeps both roles and returns to the pending approval after joining", async () => {
-    const approval = "/dashboard/hypermesh/host/approve/1e93e48f-707b-4cdb-aea2-7606e98900d7";
+  it.each([
+    "/dashboard/hypermesh/host",
+    "/dashboard/hypermesh/host/approve/1e93e48f-707b-4cdb-aea2-7606e98900d7",
+  ])("waits for host joining before returning to %s", async (approval) => {
     nav.search = `as=host&next=${encodeURIComponent(approval)}`;
     const user = userEvent.setup();
     let grantBody: Record<string, unknown> | undefined;
@@ -371,7 +373,10 @@ describe("Hypermesh get-started enrollment", () => {
       can_checkout: true,
       can_see_leases: true,
     });
+    localStorage.setItem(TENANT_STORAGE_KEY, HYPERMESH_MARKETPLACE_TENANT_ID);
     renderEnroll();
+    await waitFor(() => expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument());
+    expect(nav.replace).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /Join as a host/i }));
     await waitFor(() => {
       expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
