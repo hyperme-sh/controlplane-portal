@@ -79,3 +79,5 @@ Middleware verifies the encrypted session cookie without refreshing provider
 tokens. Refresh is confined to the server session endpoint, avoiding independent
 Edge and Node refreshes of the same credential. Concurrent refreshes within that
 server process share an in-flight request.
+
+Dashboard sessions recover automatically: temporary identity-provider failures retry after 30 seconds; expired sessions restart provider sign-in with the complete current return URL. A per-tab cooldown bounds redirect retries across page loads. Membership reads wait for the tenant session and retry failed reads automatically.

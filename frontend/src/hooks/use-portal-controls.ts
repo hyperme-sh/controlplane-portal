@@ -1,5 +1,6 @@
 "use client";
 
+import { useTenantSession } from "@/components/tenant-session-context";
 import { useQuery } from "@tanstack/react-query";
 
 import { userServiceFetch } from "@/lib/portal-fetch";
@@ -25,10 +26,13 @@ export const portalControlsQueryKey = (tenantId: string | null) =>
 
 export function usePortalControls() {
   const { tenantId } = useTenant();
-  const enabled = useEdgeQueryEnabled();
+  const queryEnabled = useEdgeQueryEnabled();
+  const { tokenKind } = useTenantSession();
+  const enabled = queryEnabled && tokenKind === "tenant_session";
   return useQuery({
     queryKey: portalControlsQueryKey(tenantId),
     enabled,
+    refetchInterval: query => query.state.status === "error" ? 30_000 : false,
     queryFn: () =>
       userServiceFetch<PortalControls>("/api/v1/me/portal-controls"),
   });

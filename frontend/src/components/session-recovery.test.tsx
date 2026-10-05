@@ -1,0 +1,54 @@
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SessionRecovery } from "./session-recovery";
+const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string } | null; status: string },
+  signIn: vi.fn(), update: vi.fn(), pathname: "/dashboard/hypermesh/host/approve/request" }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ ...mocks.session, update: mocks.update }), signIn: mocks.signIn }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
+beforeEach(() => {
+  vi.useFakeTimers(); sessionStorage.clear(); mocks.signIn.mockReset().mockResolvedValue(undefined); mocks.update.mockReset().mockResolvedValue(null);
+  mocks.pathname = "/dashboard/hypermesh/host/approve/request";
+  window.history.replaceState({}, "", mocks.pathname + "?next=host#approval");
+  mocks.session = { data: { authError: "SignInRequired" }, status: "authenticated" };
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+it("reflows expired sign-in and retains the complete approval destination across retry cooldown", async () => {
+  const view = render(<SessionRecovery><p>Protected content</p></SessionRecovery>);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
+  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
+  view.unmount(); render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(59_000));
+  expect(mocks.signIn).toHaveBeenCalledTimes(1);
+});
+it("recovers a missing dashboard session but leaves public pages alone", async () => {
+  mocks.session = { data: null, status: "unauthenticated" };
+  const view = render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.signIn).toHaveBeenCalledTimes(1);
+  view.unmount(); mocks.signIn.mockClear(); mocks.pathname = "/login";
+  render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(120_000));
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+it("retries refresh outages without another login", async () => {
+  mocks.session.data = { authError: "RefreshUnavailable" };
+  render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+it("backs off failed sign-in requests", async () => {
+  mocks.signIn.mockRejectedValue(new Error("offline"));
+  render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(59_000));
+  expect(mocks.signIn).toHaveBeenCalledTimes(1);
+});
+
+it("bounds retries when browser storage is unavailable", async () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("unavailable"); });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("unavailable"); });
+  render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(59_000));
+  expect(mocks.signIn).toHaveBeenCalledTimes(1);
+});
