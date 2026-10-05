@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 
 import {
@@ -73,7 +73,7 @@ const HOST_LINKS = [
 
 export function RoleNav() {
   const pathname = usePathname() ?? "/dashboard/hypermesh";
-  const { data: controls, isError, refetch } = usePortalControls();
+  const { data: controls, isError } = usePortalControls();
   const { data: session } = useSession();
   const renterOn = showRenterNav(controls);
   const hostOn = showHostNav(controls);
@@ -110,8 +110,7 @@ export function RoleNav() {
         <Link href={hypermeshJoinTarget(pathname)}>Get started</Link>
       </nav>
       {session?.authError === "RefreshUnavailable" && <p role="status">Sign-in service temporarily unavailable. Reconnecting automatically…</p>}
-      {session?.authError === "SignInRequired" && <p role="alert">Your sign-in has expired. <button onClick={() => void signIn("keycloak", { redirectTo: window.location.pathname + window.location.search })}>Sign in again</button></p>}
-      {isError && <p role="alert">We couldn’t load your Hypermesh memberships. <button onClick={() => void refetch()}>Retry memberships</button></p>}
+      {isError && !session?.authError && <p role="status">Reconnecting your Hypermesh memberships…</p>}
       {renterOn && controls && (
         <NavBlock
           label="Renter"

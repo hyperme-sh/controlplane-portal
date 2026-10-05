@@ -44,7 +44,8 @@ describe("Hypermesh account and product shell", () => {
     render(<BrandProvider><RoleNav /></BrandProvider>);
     expect(screen.getByRole("link", { name: "Host compute" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=host");
     expect(screen.getByRole("link", { name: "Rent compute" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=renter");
-    expect(screen.getByRole("alert")).toHaveTextContent("couldn’t load");
+    expect(screen.getByRole("status")).toHaveTextContent("Reconnecting your Hypermesh memberships");
+    expect(screen.queryByRole("button", { name: "Retry memberships" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Host" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Renter" })).not.toBeInTheDocument();
   });

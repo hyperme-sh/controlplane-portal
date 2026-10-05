@@ -26,7 +26,6 @@ import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
-import { CHECKOUT_NEEDS_TENANT_SESSION } from "@/lib/tenant-session";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -370,9 +369,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
-    await waitFor(() => {
-      expect(screen.getByText(CHECKOUT_NEEDS_TENANT_SESSION)).toBeInTheDocument();
-    });
+    // Membership queries now wait for a scoped session rather than exposing an auth error.
+    expect(screen.queryByText(/tenant-session JWT/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
     expect(posted).toBe(0);
   });
