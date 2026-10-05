@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
+import { useTenantSession } from "@/components/tenant-session-context";
 import { hypermeshJoinTarget } from "@/lib/auth-guard";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
@@ -35,7 +36,9 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
   const joinHref = hypermeshJoinTarget(`/dashboard/hypermesh/host/approve/${encodeURIComponent(requestId)}`);
   const { tenantId } = useTenant();
   const { data: session } = useSession();
-  const enabled = useEdgeQueryEnabled();
+  const queryEnabled = useEdgeQueryEnabled();
+  const { tokenKind } = useTenantSession();
+  const enabled = queryEnabled && tokenKind === "tenant_session";
   const client = useQueryClient();
   const key = ["host-registration", tenantId, session?.user?.email, requestId];
   const path = `/api/v1/hypermesh/host-registrations/${encodeURIComponent(requestId)}`;
@@ -56,6 +59,7 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
     onError: () => { void client.invalidateQueries({ queryKey: key }); },
   });
 
+  if (queryEnabled && !enabled) return <p role="status">Connecting your account…</p>;
   if (!enabled) {
     return <div>
       <p>Sign in and select the same tenant used by the installer to review this host.</p>

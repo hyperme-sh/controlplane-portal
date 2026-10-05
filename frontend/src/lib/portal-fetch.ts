@@ -38,9 +38,12 @@ function mergeAuth(init?: RequestInit): Headers {
   return headers;
 }
 
-async function readJson<T>(res: Response, label: string): Promise<T> {
+async function readJson<T>(res: Response, label: string, headers: Headers): Promise<T> {
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
+    const current = getEdgeAuthSnapshot();
+    if (res.status === 401 && typeof window !== "undefined" && current.accessToken &&
+        headers.get("Authorization") === `Bearer ${current.accessToken}` &&
+        headers.get("X-Tenant-ID") === current.tenantId) {
       window.dispatchEvent(new Event("portal:reauthenticate"));
     }
     let detail = `${label}: ${res.status}`;
@@ -60,33 +63,36 @@ export async function userServiceFetch<T>(
   path: string,
   init?: RequestInit
 ): Promise<T> {
+  const headers = mergeAuth(init);
   const res = await fetch(`${getUserServiceBaseUrl()}${path}`, {
     ...init,
-    headers: mergeAuth(init),
+    headers,
   });
-  return readJson<T>(res, path);
+  return readJson<T>(res, path, headers);
 }
 
 export async function apiKeysFetch<T>(
   path: string,
   init?: RequestInit
 ): Promise<T> {
+  const headers = mergeAuth(init);
   const res = await fetch(`${getApiKeysServiceBaseUrl()}${path}`, {
     ...init,
-    headers: mergeAuth(init),
+    headers,
   });
-  return readJson<T>(res, path);
+  return readJson<T>(res, path, headers);
 }
 
 export async function hypermeshFetch<T>(
   path: string,
   init?: RequestInit
 ): Promise<T> {
+  const headers = mergeAuth(init);
   const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
     ...init,
-    headers: mergeAuth(init),
+    headers,
   });
-  return readJson<T>(res, path);
+  return readJson<T>(res, path, headers);
 }
 
 /** Bind optional Hypermesh list routes that are not on every plane yet. */
@@ -94,10 +100,11 @@ export async function hypermeshFetchAllowMissing<T>(
   path: string,
   init?: RequestInit
 ): Promise<T | null> {
+  const headers = mergeAuth(init);
   const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
     ...init,
-    headers: mergeAuth(init),
+    headers,
   });
   if (res.status === 404) return null;
-  return readJson<T>(res, path);
+  return readJson<T>(res, path, headers);
 }
