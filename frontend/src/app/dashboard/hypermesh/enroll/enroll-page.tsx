@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
@@ -53,6 +53,7 @@ function safeHypermeshNext(raw: string | null): string | null {
 
 export function HypermeshEnrollPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const askedRole = joinRole(searchParams.get("as"));
   const nextHref = safeHypermeshNext(searchParams.get("next"));
   const { data: session, status } = useSession();
@@ -166,14 +167,21 @@ export function HypermeshEnrollPage() {
       ? nextHref
       : "/dashboard/hypermesh/renter/catalog";
   const hostFirst = askedRole === "host";
+  const continuationReady = nextHref?.includes("/host/") ? hostDone : renterDone;
+  useEffect(() => {
+    if (nextHref && continuationReady) router.replace(nextHref);
+  }, [nextHref, continuationReady, router]);
+  const loginHref = `/login?callbackUrl=${encodeURIComponent(
+    `/dashboard/hypermesh/enroll?${searchParams.toString()}`
+  )}`;
 
   return (
     <div className="space-y-6">
       <header>
         <h1>Get started</h1>
         <p className="hm-muted mt-1 text-sm">
-          Join as a renter to reserve an hour, or join as a host and then
-          register the box.
+          You can be both a host and a renter. Joining as a host also enables
+          renting. Both roles belong to Hypermesh.
         </p>
         <p className="hm-muted mt-1 text-sm">
           This is the test plane. An account created here does not move to
@@ -181,6 +189,9 @@ export function HypermeshEnrollPage() {
         </p>
       </header>
 
+      {nextHref && (
+        <p role="status">Finish joining to continue to your requested page. Your host installation still requires your explicit approval.</p>
+      )}
       <section className="hm-panel" aria-labelledby="hm-enroll-join">
         <h2 id="hm-enroll-join">{hostFirst ? "Host a box" : "Rent"}</h2>
         {signedIn ? (
@@ -201,7 +212,7 @@ export function HypermeshEnrollPage() {
         )}
         {!signedIn && (
           <div className="mt-3">
-            <Link href="/login" className="hm-org-link">
+            <Link href={loginHref} className="hm-org-link">
               Sign in
             </Link>
           </div>

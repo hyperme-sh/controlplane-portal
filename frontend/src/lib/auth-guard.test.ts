@@ -8,6 +8,14 @@ import {
 } from "./auth-guard";
 
 describe("auth-guard", () => {
+  it("retains the approval request through login and enrollment", () => {
+    const path = "/dashboard/hypermesh/host/approve/request-id";
+    const login = new URL(loginCallbackUrl(path), "https://portal.test.hyperme.sh");
+    const join = new URL(login.searchParams.get("callbackUrl")!, login.origin);
+    expect(join.pathname).toBe("/dashboard/hypermesh/enroll");
+    expect(join.searchParams.get("as")).toBe("host");
+    expect(join.searchParams.get("next")).toBe(path);
+  });
   it("marks /dashboard and nested paths as protected", () => {
     expect(isProtectedDashboardPath("/dashboard")).toBe(true);
     expect(isProtectedDashboardPath("/dashboard/users")).toBe(true);

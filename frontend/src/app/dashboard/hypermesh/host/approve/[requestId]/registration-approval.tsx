@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
+import { hypermeshJoinTarget } from "@/lib/auth-guard";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { hypermeshFetch } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
@@ -31,6 +32,7 @@ export type HostRegistration = {
 const gib = (bytes: number) => `${(bytes / 2 ** 30).toFixed(1)} GiB`;
 
 export function HostRegistrationApproval({ requestId }: { requestId: string }) {
+  const joinHref = hypermeshJoinTarget(`/dashboard/hypermesh/host/approve/${encodeURIComponent(requestId)}`);
   const { tenantId } = useTenant();
   const { data: session } = useSession();
   const enabled = useEdgeQueryEnabled();
@@ -55,7 +57,13 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
   });
 
   if (!enabled) {
-    return <p>Sign in and select the same tenant used by the installer to review this host.</p>;
+    return <div>
+      <p>Sign in and select the same tenant used by the installer to review this host.</p>
+      <Link href={joinHref}>
+        Continue host setup
+      </Link>
+      <p>Your approval link is preserved while you join. You can be both a host and a renter.</p>
+    </div>;
   }
   if (registration.isError) {
     return (
@@ -63,6 +71,7 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
         <p>{registration.error.message}</p>
         <p>Use the account and tenant that started this installation. No host has been approved here.</p>
         <button onClick={() => void registration.refetch()}>Try again</button>
+        <p><Link href={joinHref}>Continue host setup</Link> if you still need to join Hypermesh.</p>
       </div>
     );
   }

@@ -25,3 +25,19 @@ Image: `frontend/Dockerfile` (port 8080, standalone). CI `.github/workflows/acr-
 Gateway: `NEXT_PUBLIC_CPEDGE_URL` — same origin or CORS as configured in `docker-compose` (`CPEDGE_CORS_ORIGINS`).
 
 Payments: the console calls **payment-service** (`NEXT_PUBLIC_PAYMENT_SERVICE_URL`, default `http://127.0.0.1:8003`) to start Stripe Checkout and list billing records. Optional `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is for Stripe.js only — keep `sk_` / `whsec_` on payment-service.
+
+## Host installation approval
+
+Approval links retain their destination through sign-in and Hypermesh enrollment.
+Joining as a host enables both host and renter membership; once the marketplace
+session is ready, enrollment returns to the pending request. The host is approved
+only when its owner explicitly presses **Approve this host** on that request.
+An authenticated visitor without a tenant can use **Continue host setup** without
+losing the request URL.
+
+Browser service calls default to `NEXT_PUBLIC_CPEDGE_URL` when it is configured,
+including portal controls and API keys. Explicit service URLs remain supported;
+localhost defaults apply only when no public edge or service URL is configured.
+The public image must route these calls through the edge so it never asks for
+access to services on the visitor's computer. The edge routes portal controls to
+user-service. Deploy the edge with this route before deploying the frontend.

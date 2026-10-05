@@ -15,6 +15,7 @@ import {
   showRenterNav,
   stackedGrantLabels,
 } from "@/app/dashboard/hypermesh/role";
+import { hypermeshJoinTarget } from "@/lib/auth-guard";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 const TEST_PLANE_COPY =
@@ -86,7 +87,7 @@ export function RoleNav() {
             </span>
           ))}
         </p>
-        <Link href="/dashboard/hypermesh/enroll" className="hm-org-link">
+        <Link href={hypermeshJoinTarget(pathname)} className="hm-org-link">
           Get started
         </Link>
         <Link href="/dashboard/hypermesh" className="hm-org-link">

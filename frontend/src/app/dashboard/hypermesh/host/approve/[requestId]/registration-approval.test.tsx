@@ -71,6 +71,9 @@ describe("host installation approval", () => {
     setup();
     expect(screen.getByText(/Sign in and select/)).toBeInTheDocument();
     expect(hypermeshFetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Continue host setup" })).toHaveAttribute(
+      "href", "/dashboard/hypermesh/enroll?as=host&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fapprove%2Frequest",
+    );
   });
 
   it("does not approve on a failed request or account mismatch", async () => {

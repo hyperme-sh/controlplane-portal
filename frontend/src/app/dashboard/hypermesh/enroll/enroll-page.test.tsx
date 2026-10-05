@@ -24,13 +24,15 @@ const WALLET = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 const nav = {
   pathname: "/dashboard/hypermesh/enroll",
+  search: "",
+  replace: vi.fn(),
 };
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.search),
   useParams: () => ({}),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: nav.replace }),
 }));
 
 vi.mock("next-auth/react", () => ({
@@ -111,6 +113,8 @@ describe("Hypermesh get-started enrollment", () => {
     localStorage.removeItem(TENANT_STORAGE_KEY);
     sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
     nav.pathname = "/dashboard/hypermesh/enroll";
+    nav.search = "";
+    nav.replace.mockClear();
     Reflect.deleteProperty(window, "ethereum");
   });
 
@@ -332,7 +336,9 @@ describe("Hypermesh get-started enrollment", () => {
     );
   });
 
-  it("sends renter and host when the host control is checked", async () => {
+  it("keeps both roles and returns to the pending approval after joining", async () => {
+    const approval = "/dashboard/hypermesh/host/approve/1e93e48f-707b-4cdb-aea2-7606e98900d7";
+    nav.search = `as=host&next=${encodeURIComponent(approval)}`;
     const user = userEvent.setup();
     let grantBody: Record<string, unknown> | undefined;
     server.use(
@@ -380,8 +386,9 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Register a box/i })).toHaveAttribute(
       "href",
-      "/dashboard/hypermesh/host/enroll"
+      approval
     );
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith(approval));
     expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBe(
       "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
     );
