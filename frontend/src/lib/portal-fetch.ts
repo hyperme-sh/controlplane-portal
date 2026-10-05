@@ -40,6 +40,9 @@ function mergeAuth(init?: RequestInit): Headers {
 
 async function readJson<T>(res: Response, label: string): Promise<T> {
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("portal:reauthenticate"));
+    }
     let detail = `${label}: ${res.status}`;
     try {
       const body = (await res.json()) as { detail?: string; error?: string };

@@ -97,6 +97,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
             /* keep status text */
           }
           if (controller.signal.aborted) return;
+          if (r.status === 401) window.dispatchEvent(new Event("portal:reauthenticate"));
           setScopedToken(null);
           setScopedFor(null);
           setScopedSource(null);

@@ -13,7 +13,13 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
   const [attempt, setAttempt] = useState(0);
   const localRetryAt = useRef(0);
-  const needsLogin = status === "unauthenticated" || session?.authError === "SignInRequired";
+  const [rejected, setRejected] = useState(false);
+  useEffect(() => {
+    const recover = () => setRejected(true);
+    window.addEventListener("portal:reauthenticate", recover);
+    return () => window.removeEventListener("portal:reauthenticate", recover);
+  }, []);
+  const needsLogin = rejected || status === "unauthenticated" || session?.authError === "SignInRequired";
   useEffect(() => {
     if (!pathname?.startsWith("/dashboard") || status === "loading") return;
     if (!needsLogin) {

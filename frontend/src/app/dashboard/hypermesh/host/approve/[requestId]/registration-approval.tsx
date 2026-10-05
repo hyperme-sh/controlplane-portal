@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 
 import { hypermeshJoinTarget } from "@/lib/auth-guard";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
 export type HostRegistration = {
@@ -64,6 +64,9 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
       </Link>
       <p>Your approval link is preserved while you join. You can be both a host and a renter.</p>
     </div>;
+  }
+  if (portalFetchStatus(registration.error) === 401 || portalFetchStatus(decision.error) === 401) {
+    return <p role="status">Returning to sign-in…</p>;
   }
   if (registration.isError) {
     return (
