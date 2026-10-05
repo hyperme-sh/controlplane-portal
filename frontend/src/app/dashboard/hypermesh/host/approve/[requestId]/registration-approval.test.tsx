@@ -3,14 +3,15 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import { hypermeshFetch, PortalFetchError } from "@/lib/portal-fetch";
 import { HostRegistrationApproval, type HostRegistration } from "./registration-approval";
 
-const auth = vi.hoisted(() => ({ enabled: true }));
+const auth = vi.hoisted(() => ({ enabled: true, tokenKind: "tenant_session" }));
+vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: auth.tokenKind }) }));
 vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => auth.enabled }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { email: "owner@example.com" } } }) }));
-vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: vi.fn() }));
+vi.mock("@/lib/portal-fetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/portal-fetch")>(), hypermeshFetch: vi.fn() }));
 
 function body(state: HostRegistration["state"] = "pending"): HostRegistration {
   return {
@@ -30,7 +31,7 @@ function setup() {
   return client;
 }
 
-beforeEach(() => { auth.enabled = true; vi.mocked(hypermeshFetch).mockReset(); });
+beforeEach(() => { auth.enabled = true; auth.tokenKind = "tenant_session"; vi.mocked(hypermeshFetch).mockReset(); });
 afterEach(cleanup);
 
 describe("host installation approval", () => {
@@ -82,4 +83,18 @@ describe("host installation approval", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Registration not found");
     expect(screen.queryByRole("button", { name: "Approve this host" })).not.toBeInTheDocument();
   });
+});
+
+it("returns to sign-in instead of offering retry for expired authentication", async () => {
+  vi.mocked(hypermeshFetch).mockRejectedValue(new PortalFetchError("expired", 401));
+  setup();
+  expect(await screen.findByText("Returning to sign-in…")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+});
+
+it("waits for tenant authentication before fetching approval", () => {
+  auth.tokenKind = "none";
+  setup();
+  expect(screen.getByText("Connecting your account…")).toBeInTheDocument();
+  expect(hypermeshFetch).not.toHaveBeenCalled();
 });

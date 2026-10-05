@@ -83,3 +83,5 @@ server process share an in-flight request.
 Dashboard sessions recover automatically: temporary identity-provider failures retry after 30 seconds; expired sessions restart provider sign-in with the complete current return URL. A per-tab cooldown bounds redirect retries across page loads. Membership reads wait for the tenant session and retry failed reads automatically.
 
 Background session refresh keeps usable dashboard content and its tenant token mounted. Initial loading without an access token still waits for authentication; sign-out clears tenant credentials.
+
+An API 401 also initiates login recovery, even if the browser still considers its session authenticated. Host approval keeps its return URL and shows reconnecting status instead of a manual retry action. Permission denials (403) remain separate from expired authentication.

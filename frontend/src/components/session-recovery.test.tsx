@@ -68,3 +68,12 @@ it("withholds protected content during initial loading without a token", () => {
   render(<SessionRecovery><p>Private content</p></SessionRecovery>);
   expect(screen.queryByText("Private content")).not.toBeInTheDocument();
 });
+
+it("returns to login on an API 401 even while the browser session looks valid", async () => {
+  mocks.session.data = { accessToken: "rejected-token" };
+  render(<SessionRecovery><p>Approval</p></SessionRecovery>);
+  act(() => window.dispatchEvent(new Event("portal:reauthenticate")));
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
+  expect(screen.queryByText("Approval")).not.toBeInTheDocument();
+});
