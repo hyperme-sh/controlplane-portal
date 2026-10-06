@@ -112,3 +112,9 @@ describe("operator console", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+it("requires program authority for reference benchmark review", () => {
+  render(<OperatorConsole screen="benchmarks" claims={["operator:console", "operator:support"]} initialTenantId="tenant-a" />);
+  expect(screen.getByRole("alert")).toHaveTextContent("operator:program");
+  expect(screen.queryByRole("button", {name:"Approve reference benchmark"})).not.toBeInTheDocument();
+});

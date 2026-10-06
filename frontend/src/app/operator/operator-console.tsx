@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export type OperatorScreen =
+  | "benchmarks"
   | "home"
   | "directory"
   | "networks"
@@ -30,6 +32,7 @@ export type OperatorScreen =
   | "plugin";
 
 const NAV: { href: string; screen: OperatorScreen; label: string }[] = [
+  { href: "/operator/benchmarks", screen: "benchmarks", label: "Benchmarks" },
   { href: "/operator", screen: "home", label: "Home" },
   { href: "/operator/directory", screen: "directory", label: "Directory" },
   { href: "/operator/networks", screen: "networks", label: "Networks" },
@@ -304,6 +307,9 @@ function TenantScreens(props: {
   openedCase: string | null;
   setOpenedCase: (value: string | null) => void;
 }) {
+  if (props.screen === "benchmarks") {
+    return props.program ? <BenchmarkReview /> : <p role="alert">Network benchmark review requires operator:program.</p>;
+  }
   const plugin = props.pluginId ? pluginById(props.pluginId) : undefined;
   if (!props.support && props.screen !== "features" && props.screen !== "plugin") {
     return (
