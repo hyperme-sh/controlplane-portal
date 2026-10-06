@@ -1,5 +1,5 @@
-import { showAiuditorNav } from "@/app/dashboard/hypermesh/role";
 import type { ProductNavManifest } from "@/lib/console-nav";
+import { showAiuditorNav } from "@/lib/portal-grants";
 
 const BASE = "/dashboard/aiuditor";
 

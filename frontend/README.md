@@ -54,6 +54,10 @@ own nav manifest (`src/app/dashboard/hypermesh/nav-manifest.ts`,
 Billing and Settings. `src/app/dashboard/product-nav.ts` lists the registered
 manifests. Merging, active state, breadcrumbs and validation live in
 `src/lib/console-nav.ts`. A product section expands on that product's routes.
+Product nav manifests and page frames (`app-shell.tsx`) import only their own
+product, shared `src/lib` and `src/components` modules (for example
+`src/lib/portal-grants.ts` and `src/components/brand-axes.tsx`).
+`src/app/dashboard/product-boundaries.test.ts` fails on a cross-product import.
 
 Both **Rent compute** and **Host compute** remain discoverable before
 membership; the Rent and Host pages appear only when portal controls grant them.

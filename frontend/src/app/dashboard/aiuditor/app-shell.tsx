@@ -6,7 +6,7 @@ import {
   BrandControls,
   BrandProvider,
   useBrand,
-} from "@/app/dashboard/hypermesh/brand-axes";
+} from "@/components/brand-axes";
 
 /** AIuditor page frame inside the console shell. Navigation lives in the console shell. */
 export function AiuditorAppShell({ children }: { children: ReactNode }) {

@@ -1,32 +1,15 @@
-export type RoleSignals = {
-  groups?: readonly string[] | null;
-  can_checkout?: boolean;
-  can_see_host_status?: boolean;
-  org_admin?: boolean;
-  can_use_ir_door?: boolean;
-  can_export_ir_receipts?: boolean;
-};
+import {
+  portalGrantsFromControls,
+  showAiuditorNav,
+  type RoleSignals,
+} from "@/lib/portal-grants";
 
-export type PortalGrants = {
-  renter: boolean;
-  host: boolean;
-  admin: boolean;
-};
-
-function normalizedGroups(groups?: readonly string[] | null): string[] {
-  return (groups ?? []).map((group) => group.trim().toLowerCase());
-}
-
-export function portalGrantsFromControls(
-  controls?: RoleSignals | null
-): PortalGrants {
-  const names = normalizedGroups(controls?.groups);
-  return {
-    admin: Boolean(controls?.org_admin) || names.includes("admin"),
-    renter: names.includes("renter") || Boolean(controls?.can_checkout),
-    host: names.includes("host"),
-  };
-}
+export {
+  portalGrantsFromControls,
+  showAiuditorNav,
+  type PortalGrants,
+  type RoleSignals,
+} from "@/lib/portal-grants";
 
 export function canStartRenterCheckout(
   controls?: RoleSignals | null
@@ -64,14 +47,6 @@ export function showRenterNav(controls?: RoleSignals | null): boolean {
 
 export function showHostNav(controls?: RoleSignals | null): boolean {
   return canUseHostSell(controls);
-}
-
-export function showAiuditorNav(controls?: RoleSignals | null): boolean {
-  return Boolean(
-    portalGrantsFromControls(controls).admin ||
-      controls?.can_use_ir_door ||
-      controls?.can_export_ir_receipts
-  );
 }
 
 export function stackedGrantLabels(controls?: RoleSignals | null): string[] {
