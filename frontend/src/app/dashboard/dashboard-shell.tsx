@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { OperatorNavigation } from "@/components/operator-navigation";
+
 import { PLATFORM_NAV } from "@/app/dashboard/platform-nav";
 import { PRODUCT_NAV_MANIFESTS } from "@/app/dashboard/product-nav";
 import { TenantSwitcher } from "@/components/tenant-switcher";
@@ -109,6 +111,7 @@ function ShellFrame({
       >
         <div className="mb-4 font-semibold">{brand}</div>
         <div className="flex flex-col gap-4 text-sm">
+          <OperatorNavigation />
           {nav.sections.map((section) => (
             <NavSection key={section.id} section={section} />
           ))}
