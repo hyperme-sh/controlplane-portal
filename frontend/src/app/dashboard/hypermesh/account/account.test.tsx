@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HypermeshAccountPage from "./page";
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
-import { HypermeshAppShell, RoleNav } from "@/app/dashboard/hypermesh/app-shell";
-import { BrandProvider } from "@/app/dashboard/hypermesh/brand-axes";
+import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 
 const state = vi.hoisted(() => ({ controls: undefined as undefined | { groups: string[], can_checkout: boolean }, error: false }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/hypermesh/account" }));
@@ -17,12 +17,13 @@ beforeEach(() => { state.controls = undefined; state.error = false; });
 
 describe("Hypermesh account and product shell", () => {
   it("keeps navigation in a persistent sidebar separate from page content", () => {
-    render(<HypermeshAppShell><h1>Current page</h1></HypermeshAppShell>);
-    const sidebar = screen.getByRole("complementary", { name: "Hypermesh sidebar" });
+    render(<DashboardShell><HypermeshAppShell><h1>Current page</h1></HypermeshAppShell></DashboardShell>);
+    const sidebar = screen.getByRole("complementary", { name: "Console navigation" });
     expect(sidebar).toContainElement(screen.getByRole("link", { name: "Overview" }));
     expect(sidebar).toContainElement(screen.getByRole("link", { name: "Host compute" }));
     expect(sidebar).toContainElement(screen.getByRole("link", { name: "Rent compute" }));
     expect(sidebar).not.toContainElement(screen.getByRole("heading", { name: "Current page" }));
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("heading", { name: "Current page" }));
   });
   it("shows the sign-in account without platform registration or tenant management", () => {
     render(<DashboardShell><HypermeshAccountPage /></DashboardShell>);
@@ -41,12 +42,25 @@ describe("Hypermesh account and product shell", () => {
   });
   it("keeps both activities discoverable when controls fail without granting operational nav", () => {
     state.error = true;
-    render(<BrandProvider><RoleNav /></BrandProvider>);
+    render(<DashboardShell><HypermeshAppShell><h1>Current page</h1></HypermeshAppShell></DashboardShell>);
     expect(screen.getByRole("link", { name: "Host compute" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=host");
     expect(screen.getByRole("link", { name: "Rent compute" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=renter");
-    expect(screen.getByRole("status")).toHaveTextContent("Reconnecting your Hypermesh memberships");
+    expect(screen.getByText("Reconnecting your Hypermesh memberships…")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("button", { name: "Retry memberships" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Host" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Renter" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Rent" })).not.toBeInTheDocument();
+  });
+  it("opens the account menu with the sign-in and the product account page", async () => {
+    const user = userEvent.setup();
+    render(<DashboardShell><h1>Current page</h1></DashboardShell>);
+    const toggle = screen.getByRole("button", { name: "Account" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("owner@example.com")).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("owner@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Account settings" })).toHaveAttribute("href", "/dashboard/hypermesh/account");
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

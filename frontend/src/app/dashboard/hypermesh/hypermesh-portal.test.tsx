@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { certifiedLabel, sellLabel, tunnelLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
@@ -92,7 +93,7 @@ function renderInShell(ui: ReactNode) {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <HypermeshAppShell>{ui}</HypermeshAppShell>
+          <DashboardShell><HypermeshAppShell>{ui}</HypermeshAppShell></DashboardShell>
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
@@ -388,9 +389,9 @@ describe("HypermeshPortal", () => {
       expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
-    expect(await screen.findByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: /^Rent$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("navigation", { name: /^Renter$/i }).querySelector('a[href="/dashboard/hypermesh/renter/catalog"]')
+      screen.getByRole("navigation", { name: /^Rent$/i }).querySelector('a[href="/dashboard/hypermesh/renter/catalog"]')
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Enroll$/i })).toHaveAttribute(
       "href",
@@ -418,7 +419,7 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Renter$/i })).toBeInTheDocument();
     });
-    expect(await screen.findByRole("navigation", { name: /^Renter$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: /^Rent$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
@@ -448,7 +449,7 @@ describe("HypermeshPortal", () => {
       "href",
       "/dashboard/hypermesh/performance"
     );
-    expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Rent$/i })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Start Checkout/i })
     ).not.toBeInTheDocument();
@@ -485,7 +486,7 @@ describe("HypermeshPortal", () => {
       expect(screen.getByText("Admin")).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Rent$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(

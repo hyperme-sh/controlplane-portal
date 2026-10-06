@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HostAuditPage } from "@/app/dashboard/hypermesh/host/audit/audit-page";
 import { HostEarningsPage } from "@/app/dashboard/hypermesh/host/earnings/earnings-page";
@@ -96,7 +97,7 @@ function renderInShell(ui: ReactNode) {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <HypermeshAppShell>{ui}</HypermeshAppShell>
+          <DashboardShell><HypermeshAppShell>{ui}</HypermeshAppShell></DashboardShell>
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
@@ -136,16 +137,18 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.queryByRole("navigation", { name: /Hypermesh role/i })
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: /^Renter$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /^Rent$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Host$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^AIuditor$/i })).toHaveAttribute(
       "href",
       "/dashboard/aiuditor"
     );
-    expect(
-      screen.getAllByRole("link", { name: /Get started/i })[0]
-    ).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh");
+    const consoleNav = screen.getByRole("complementary", { name: "Console navigation" });
+    expect(within(consoleNav).queryByRole("link", { name: /Get started/i })).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: /Get started/i })) {
+      expect(link.getAttribute("href")).toMatch(/^\/dashboard\/hypermesh\/enroll/);
+    }
     expect(screen.getByRole("link", { name: /^Overview$/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh"

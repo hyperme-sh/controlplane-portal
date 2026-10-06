@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HostHome } from "@/app/dashboard/hypermesh/host/host-home";
 import { HostNodePage } from "@/app/dashboard/hypermesh/host/node/node-page";
@@ -117,7 +118,7 @@ function renderInShell(ui: ReactNode) {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <HypermeshAppShell>{ui}</HypermeshAppShell>
+          <DashboardShell><HypermeshAppShell>{ui}</HypermeshAppShell></DashboardShell>
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>

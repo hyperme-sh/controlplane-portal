@@ -45,12 +45,23 @@ user-service. Deploy the edge with this route before deploying the frontend.
 
 ## Hypermesh navigation and accounts
 
-Hypermesh routes use their own product shell. Both **Rent compute** and **Host
-compute** remain discoverable before membership; their operational navigation
-continues to respect portal controls. Product users do not load the platform
-administrator tenant directory or the platform database account endpoint merely
-to open a dashboard. The account page displays the authenticated sign-in and
-links to the identity provider for profile and security changes.
+Every dashboard route uses one console shell: a left navigation, a top bar with
+the tenant switcher and account menu, and breadcrumbs. The platform owns the
+Home, Monitoring, IAM & Admin, Billing and Settings sections
+(`src/app/dashboard/platform-nav.ts`). Each product registers its section in its
+own nav manifest (`src/app/dashboard/hypermesh/nav-manifest.ts`,
+`src/app/dashboard/aiuditor/nav-manifest.ts`) and may add entries to Monitoring,
+Billing and Settings. `src/app/dashboard/product-nav.ts` lists the registered
+manifests. Merging, active state, breadcrumbs and validation live in
+`src/lib/console-nav.ts`. A product section expands on that product's routes.
+
+Both **Rent compute** and **Host compute** remain discoverable before
+membership; the Rent and Host pages appear only when portal controls grant them.
+Hypermesh routes do not load the platform administrator tenant directory or the
+platform database account endpoint merely to open a dashboard, so the tenant
+switcher and console-only entries are hidden there. The account page displays
+the authenticated sign-in and links to the identity provider for profile and
+security changes.
 
 On `portal.hyperme.sh` and `portal.test.hyperme.sh`, old dashboard, register,
 settings, marketplace and payment bookmarks redirect to the corresponding
@@ -59,10 +70,8 @@ retain their console. Membership and data failures are shown explicitly rather
 than displayed as empty successful responses. These UI changes grant no extra
 permissions; backend ownership and role checks still apply.
 
-Hypermesh keeps its overview, activity entry points, account and membership navigation
-in a persistent left sidebar on desktop. On narrow screens that sidebar becomes
-a wrapped navigation area above the page. Membership errors never remove the
-host/renter entry points or the preserved enrollment return link.
+On narrow screens the console navigation sits above the page.
+Membership errors never remove the host/renter entry points.
 
 The portal records OIDC expiry and refreshes through Keycloak before expiry.
 Refresh credentials stay in the encrypted Auth.js cookie and are never included

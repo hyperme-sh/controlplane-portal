@@ -18,6 +18,7 @@ import { AiuditorServicesPage } from "@/app/dashboard/aiuditor/services/services
 import { AiuditorPolicyPage } from "@/app/dashboard/aiuditor/policy/policy-page";
 import { AiuditorReceiptsPage } from "@/app/dashboard/aiuditor/receipts/receipts-page";
 import { AiuditorAppShell } from "@/app/dashboard/aiuditor/app-shell";
+import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
@@ -80,7 +81,9 @@ function renderInShell(ui: ReactNode, shell: "hypermesh" | "aiuditor" = "aiudito
   return render(
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
-        <TenantProvider>{frame}</TenantProvider>
+        <TenantProvider>
+          <DashboardShell>{frame}</DashboardShell>
+        </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
   );
