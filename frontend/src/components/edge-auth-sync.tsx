@@ -185,6 +185,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
     <TenantSessionProvider
       value={{
         tokenKind,
+        accessToken: tokenKind === "tenant_session" ? scopedToken : null,
         switchError,
         switching,
         refresh: () => {

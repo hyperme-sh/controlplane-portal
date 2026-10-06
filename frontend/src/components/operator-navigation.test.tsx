@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { OperatorNavigation } from "./operator-navigation";
 const state = vi.hoisted(() => ({ switching: false, switchError: null as string | null, tokenKind: "tenant_session", accessToken: "" }));
 vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => state }));
-vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => state }));
 function token(permissions: string[]) { state.accessToken = `header.${btoa(JSON.stringify({ permissions }))}.signature`; }
 afterEach(() => { cleanup(); state.switching = false; state.switchError = null; state.tokenKind = "tenant_session"; });
 it("shows operator and benchmark links", () => {

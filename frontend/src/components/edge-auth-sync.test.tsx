@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { render, waitFor, screen, act } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { OperatorNavigation } from "./operator-navigation";
 import { EdgeAuthSync } from "./edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
@@ -21,7 +22,7 @@ vi.mock("next-auth/react", () => ({
   }),
 }));
 
-function renderSync() {
+function renderSync(children?: React.ReactNode) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -29,7 +30,7 @@ function renderSync() {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <EdgeAuthSync />
+          <EdgeAuthSync>{children}</EdgeAuthSync>
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
@@ -39,6 +40,24 @@ function renderSync() {
 }
 
 describe("EdgeAuthSync", () => {
+  it("updates operator navigation when a deferred exchange completes and clears it on sign-out", async () => {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const token = `header.${btoa(JSON.stringify({ permissions: ["operator:console", "operator:program"] }))}.signature`;
+    server.use(http.post(`${GW_BASE}/auth/switch-tenant`, async () => {
+      await held;
+      return HttpResponse.json({ access_token: token, expires_in: 300 });
+    }));
+    localStorage.setItem(TENANT_STORAGE_KEY, "00000000-0000-0000-0000-000000000001");
+    const view = renderSync(<OperatorNavigation />);
+    expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
+    await act(async () => { release(); });
+    expect(await screen.findByRole("link", { name: "Benchmark review" })).toBeInTheDocument();
+    authState.status = "unauthenticated";
+    view.refresh();
+    expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
+    view.unmount();
+  });
   it("keeps the tenant session during an in-flight valid-token refresh", async () => {
     let calls = 0;
     server.use(http.post(`${GW_BASE}/auth/switch-tenant`, () => {

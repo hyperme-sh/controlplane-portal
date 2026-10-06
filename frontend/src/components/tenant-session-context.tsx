@@ -9,6 +9,7 @@ import {
 
 export type TenantSessionValue = {
   tokenKind: EdgeTokenKind;
+  accessToken: string | null;
   switchError: string | null;
   switching: boolean;
   refresh?: () => void;
@@ -36,6 +37,7 @@ export function useTenantSession(): TenantSessionValue {
   const snap = getEdgeAuthSnapshot();
   return {
     tokenKind: snap.tokenKind,
+    accessToken: null, // No reactive provider means no render-time authorization.
     switchError: null,
     switching: false,
   };
