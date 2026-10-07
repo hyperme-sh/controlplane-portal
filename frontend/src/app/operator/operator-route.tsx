@@ -10,11 +10,11 @@ import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pluginId?: string }) {
   const { status } = useSession();
   const { switching, switchError, tokenKind, accessToken } = useTenantSession();
-  const { tenantId, error } = useMarketplaceSelection();
+  const { tenantId, error, ready } = useMarketplaceSelection(true);
   const sessionToken = tokenKind === "tenant_session" ? accessToken : null;
   const claims = permissionsFromJwt(sessionToken);
   if (error) return <p role="alert">{error}</p>;
-  if (status !== "authenticated" || switching || !tenantId) {
+  if (status !== "authenticated" || switching || !tenantId || !ready) {
     return <p role="status">Connecting to network administration…</p>;
   }
   if (switchError) return <p role="alert">{switchError}</p>;

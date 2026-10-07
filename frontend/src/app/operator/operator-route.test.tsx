@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { OperatorRoute } from "./operator-route";
 const state = vi.hoisted(() => ({ permissions: ["operator:console", "operator:program"], tenant: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" as string | null }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({status: "authenticated"}) }));
-vi.mock("@/lib/use-marketplace-selection", () => ({useMarketplaceSelection: () => ({tenantId:state.tenant,error:null})}));
+vi.mock("@/lib/use-marketplace-selection", () => ({useMarketplaceSelection: () => ({tenantId:state.tenant,error:null,ready:true})}));
 vi.mock("@/components/tenant-session-context", () => ({useTenantSession: () => ({
  switching:false,switchError:null,tokenKind:"tenant_session",
  accessToken:"h."+btoa(JSON.stringify({permissions:state.permissions}))+".s",
