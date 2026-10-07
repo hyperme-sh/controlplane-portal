@@ -1,71 +1,39 @@
 "use client";
-
+import Link from "next/link";
+import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useSession } from "next-auth/react";
-
 import { useTenantSession } from "@/components/tenant-session-context";
-import {
-  OperatorConsole,
-  type OperatorScreen,
-} from "@/app/operator/operator-console";
-import { useTenantsList } from "@/hooks/use-tenants";
-import { consoleAllowed, permissionsFromJwt } from "@/lib/operator/access";
-import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
-import { useTenant } from "@/lib/tenant-context";
+import { type OperatorScreen } from "@/app/operator/operator-console";
+import { consoleAllowed, permissionsFromJwt, programAllowed } from "@/lib/operator/access";
+import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
-export function OperatorRoute({
-  screen,
-  pluginId,
-}: {
-  screen: OperatorScreen;
-  pluginId?: string;
-}) {
+export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pluginId?: string }) {
   const { status } = useSession();
-  const { switching, switchError } = useTenantSession();
-  const { tenantId, setTenantId } = useTenant();
-  const { data: tenantPage } = useTenantsList();
-  const snap = getEdgeAuthSnapshot();
-  const sessionToken =
-    snap.tokenKind === "tenant_session" ? snap.accessToken : null;
+  const { switching, switchError, tokenKind, accessToken } = useTenantSession();
+  const { tenantId, error } = useMarketplaceSelection();
+  const sessionToken = tokenKind === "tenant_session" ? accessToken : null;
   const claims = permissionsFromJwt(sessionToken);
-  const tenants =
-    tenantPage?.tenants
-      ?.filter((tenant) => Boolean(tenant.id))
-      .map((tenant) => ({
-        id: tenant.id as string,
-        name: tenant.name || tenant.id || "Tenant",
-      })) ?? [];
-
-  if (status === "loading" || switching) {
-    return <p>Checking operator:console</p>;
+  if (error) return <p role="alert">{error}</p>;
+  if (status !== "authenticated" || switching || !tenantId) {
+    return <p role="status">Connecting to network administration…</p>;
   }
-  if (switchError) {
-    return <p role="alert">{switchError}</p>;
-  }
-  if (!tenantId || !sessionToken) {
-    return (
-      <OperatorConsole
-        screen="home"
-        claims={[]}
-        gate="pending"
-        tenants={tenants.length ? tenants : undefined}
-        onPickTenant={setTenantId}
-      />
-    );
-  }
+  if (switchError) return <p role="alert">{switchError}</p>;
+  if (!sessionToken) return <p role="status">Checking administration access…</p>;
   if (!consoleAllowed(claims)) {
-    return <OperatorConsole screen={screen} claims={[]} gate="closed" />;
+    return <main className="p-6"><h1>Network administration</h1>
+      <p role="alert">This account does not have network administration access.</p>
+      <Link href="/dashboard">Return to dashboard</Link></main>;
   }
-  return (
-    <OperatorConsole
-      screen={screen}
-      pluginId={pluginId}
-      claims={claims}
-      gate="open"
-      tenants={tenants.length ? tenants : [{ id: tenantId, name: tenantId }]}
-      initialTenantId={tenantId}
-      onPickTenant={(id) => {
-        setTenantId(id);
-      }}
-    />
-  );
+  // Other screens contain local-only prototype actions, not live administration.
+  if (screen !== "benchmarks") {
+    return <main className="space-y-4 p-6"><h1 className="text-xl font-semibold">Network administration</h1>
+      {programAllowed(claims) && <Link className="block underline" href="/operator/benchmarks">Review host benchmarks</Link>}
+      {screen !== "home" && <p>This administration page is not available yet.</p>}
+      <Link className="block" href="/dashboard">Return to dashboard</Link></main>;
+  }
+  return <main className="space-y-4 p-6">
+    <Link href="/operator">Network administration</Link>
+    {programAllowed(claims) ? <BenchmarkReview key={tenantId} /> :
+      <p role="alert">This account does not have benchmark review access.</p>}
+  </main>;
 }

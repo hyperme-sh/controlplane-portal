@@ -81,10 +81,7 @@ export function OperatorConsole({
   claims,
   roles = [],
   groups = [],
-  tenants = [
-    { id: "tenant-a", name: "Tenant A" },
-    { id: "tenant-b", name: "Tenant B" },
-  ],
+  tenants = [],
   initialTenantId = null,
   gate,
   onPickTenant,

@@ -10,6 +10,10 @@ import {
 
 export const TENANT_STORAGE_KEY = "panopticon.current_tenant_id";
 
+export function validTenantId(id: string | null): id is string {
+  return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
 type TenantContextValue = {
   tenantId: string | null;
   setTenantId: (id: string | null) => void;
@@ -23,10 +27,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const v = window.localStorage.getItem(TENANT_STORAGE_KEY);
-    if (v) setTenantState(v);
+    if (validTenantId(v)) setTenantState(v);
+    else window.localStorage.removeItem(TENANT_STORAGE_KEY);
   }, []);
 
   const setTenantId = useCallback((id: string | null) => {
+    if (id !== null && !validTenantId(id)) return;
     setTenantState(id);
     if (typeof window !== "undefined") {
       if (id) window.localStorage.setItem(TENANT_STORAGE_KEY, id);
