@@ -77,3 +77,12 @@ it("returns to login on an API 401 even while the browser session looks valid", 
   expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
   expect(screen.queryByText("Approval")).not.toBeInTheDocument();
 });
+
+it("reflows expired operator login and preserves benchmark destination", async () => {
+  mocks.pathname = "/operator/benchmarks";
+  window.history.replaceState({}, "", mocks.pathname + "?run=review");
+  render(<SessionRecovery><p>Private benchmarks</p></SessionRecovery>);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(screen.queryByText("Private benchmarks")).not.toBeInTheDocument();
+  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/operator/benchmarks?run=review" });
+});

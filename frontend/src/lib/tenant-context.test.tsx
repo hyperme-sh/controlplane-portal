@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { TenantProvider, useTenant, TENANT_STORAGE_KEY } from "./tenant-context";
 
 function Consumer() {
@@ -28,4 +28,19 @@ describe("TenantProvider", () => {
       "00000000-0000-0000-0000-000000000099"
     );
   });
+});
+
+function Selected() { return <p>{useTenant().tenantId ?? "none"}</p>; }
+afterEach(() => { cleanup(); localStorage.clear(); });
+it.each(["tenant-a", "tenant-b", "bad-id"])("discards stored placeholder %s", async id => {
+  localStorage.setItem(TENANT_STORAGE_KEY, id);
+  render(<TenantProvider><Selected /></TenantProvider>);
+  await waitFor(() => expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBeNull());
+  expect(screen.getByText("none")).toBeInTheDocument();
+});
+it("preserves a real selected tenant", () => {
+  const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  localStorage.setItem(TENANT_STORAGE_KEY, id);
+  render(<TenantProvider><Selected /></TenantProvider>);
+  expect(screen.getByText(id)).toBeInTheDocument();
 });

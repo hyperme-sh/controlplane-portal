@@ -1,10 +1,12 @@
 "use client";
+import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 import Link from "next/link";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { consoleAllowed, permissionsFromJwt, programAllowed } from "@/lib/operator/access";
 
 /** Navigation is a display gate; routes and APIs enforce authorization. */
 export function OperatorNavigation() {
+  useMarketplaceSelection();
   const { switching, switchError, tokenKind, accessToken } = useTenantSession();
   const claims = permissionsFromJwt(tokenKind === "tenant_session" ? accessToken : null);
   if (switching || switchError || !consoleAllowed(claims)) return null;

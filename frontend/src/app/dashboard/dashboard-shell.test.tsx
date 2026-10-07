@@ -130,3 +130,5 @@ describe("console shell", () => {
     expect(state.tenantLoads).toBeGreaterThan(0);
   });
 });
+
+vi.mock("@/lib/use-marketplace-selection", () => ({useMarketplaceSelection: () => ({tenantId:null,error:null})}));

@@ -64,3 +64,5 @@ describe("Hypermesh account and product shell", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+vi.mock("@/lib/use-marketplace-selection", () => ({useMarketplaceSelection: () => ({tenantId:null,error:null})}));

@@ -1,6 +1,7 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { OperatorNavigation } from "./operator-navigation";
+vi.mock("@/lib/use-marketplace-selection", () => ({ useMarketplaceSelection: () => ({ tenantId: "configured", error: null }) }));
 const state = vi.hoisted(() => ({ switching: false, switchError: null as string | null, tokenKind: "tenant_session", accessToken: "" }));
 vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => state }));
 function token(permissions: string[]) { state.accessToken = `header.${btoa(JSON.stringify({ permissions }))}.signature`; }

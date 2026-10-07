@@ -34,6 +34,12 @@ test.describe("local stack smoke", () => {
     });
   });
 
+  test("root opens the dashboard login flow", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/protocol\/openid-connect\/auth/);
+    expect(new URL(page.url()).searchParams.get("client_id")).toBe("controlplane-frontend");
+  });
+
   test("login goes straight to the identity provider", async ({ page }) => {
     await page.goto("/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll");
     await expect(page).toHaveURL(/\/protocol\/openid-connect\/auth/);

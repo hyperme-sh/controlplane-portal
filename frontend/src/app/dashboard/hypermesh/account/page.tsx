@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { keycloakAccountUrls, keycloakIssuerFromEnv } from "@/lib/keycloak-account";
@@ -23,7 +23,7 @@ export default function HypermeshAccountPage() {
       {session.user?.name && <p>{session.user?.email}</p>}
       <p>You already have an account. There is no separate registration form to complete.</p>
       {account && <div className="flex gap-4"><a href={account.account}>Edit profile</a><a href={account.mfa}>Password and sign-in security</a></div>}
-      <button className="hm-btn" onClick={() => void signOut({ callbackUrl: "/" })}>Sign out</button>
+      <button className="hm-btn" onClick={() => { window.location.assign("/signout"); }}>Sign out</button>
     </section>
     <section className="hm-panel space-y-3">
       <h2>Your Hypermesh activities</h2>

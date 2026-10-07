@@ -23,7 +23,7 @@ afterEach(() => {
 describe("operator console", () => {
   it("denies org admin, host manage, and product groups without operator:console", () => {
     render(
-      <OperatorConsole
+      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
         screen="home"
         claims={["host:manage_tenants", "org:own", "org:manage"]}
         roles={["admin"]}
@@ -36,7 +36,7 @@ describe("operator console", () => {
 
   it("requires a tenant before search", async () => {
     const user = userEvent.setup();
-    render(<OperatorConsole screen="home" claims={supportClaims} />);
+    render(<OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]} screen="home" claims={supportClaims} />);
     expect(screen.getByText(/nothing runs until a tenant is selected/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/email, org/i)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Tenant"), "tenant-a");
@@ -46,7 +46,7 @@ describe("operator console", () => {
   it("hides support screens when the session has only the console claim", async () => {
     const user = userEvent.setup();
     render(
-      <OperatorConsole screen="directory" claims={["operator:console"]} />
+      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]} screen="directory" claims={["operator:console"]} />
     );
     await user.selectOptions(screen.getByLabelText("Tenant"), "tenant-a");
     expect(screen.getByRole("alert")).toHaveTextContent("operator:support required");
@@ -54,7 +54,7 @@ describe("operator console", () => {
 
   it("bans and lifts without a user suspend button", async () => {
     const user = userEvent.setup();
-    render(<OperatorConsole screen="subject" claims={supportClaims} />);
+    render(<OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]} screen="subject" claims={supportClaims} />);
     await user.selectOptions(screen.getByLabelText("Tenant"), "tenant-a");
     expect(screen.queryByRole("button", { name: /suspend/i })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Reason"), "abuse");
@@ -70,7 +70,7 @@ describe("operator console", () => {
   it("shows host posture without image or firmware controls", async () => {
     const user = userEvent.setup();
     render(
-      <OperatorConsole
+      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
         screen="plugin"
         pluginId="hypermesh.hosts"
         claims={[...supportClaims, "operator:resolve"]}
@@ -90,7 +90,7 @@ describe("operator console", () => {
   it("keeps suite edits off the support claim and leaves Tennessee empty", async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <OperatorConsole
+      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
         screen="plugin"
         pluginId="hypermesh.models"
         claims={supportClaims}
@@ -101,7 +101,7 @@ describe("operator console", () => {
     expect(screen.queryByRole("button", { name: /edit suite/i })).not.toBeInTheDocument();
 
     rerender(
-      <OperatorConsole
+      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
         screen="plugin"
         pluginId="tennessee-windage"
         claims={supportClaims}
@@ -114,7 +114,7 @@ describe("operator console", () => {
 });
 
 it("requires program authority for reference benchmark review", () => {
-  render(<OperatorConsole screen="benchmarks" claims={["operator:console", "operator:support"]} initialTenantId="tenant-a" />);
+  render(<OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]} screen="benchmarks" claims={["operator:console", "operator:support"]} initialTenantId="tenant-a" />);
   expect(screen.getByRole("alert")).toHaveTextContent("operator:program");
   expect(screen.queryByRole("button", {name:"Approve reference benchmark"})).not.toBeInTheDocument();
 });
