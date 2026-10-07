@@ -62,6 +62,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
   return <section className="space-y-4">
     <h1 className="text-xl font-semibold">Reference benchmarks</h1>
     <p>New hardware classes submit measurements here. Review the model, runtime and all samples before approving the first reference. Approval does not activate the host or enable selling.</p>
+    <p>Only the latest failed attempt per host is listed. Earlier attempt evidence is retained.</p>
     <Button disabled={busy} onClick={() => void queue.refetch()}>Refresh benchmarks</Button>
     {queue.isLoading && <p role="status">Loading benchmarks…</p>}
     {queue.isError && <p role="alert">Could not load benchmarks. Check your network-admin access and refresh.</p>}
