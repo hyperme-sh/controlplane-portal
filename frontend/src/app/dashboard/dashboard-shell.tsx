@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { OperatorNavigation } from "@/components/operator-navigation";
@@ -267,7 +267,7 @@ function AccountMenu({ accountHref }: { accountHref: string }) {
           <Link href={accountHref} className="hover:underline" onClick={() => setOpen(false)}>
             Account settings
           </Link>
-          <button type="button" className="text-left hover:underline" onClick={() => void signOut({ callbackUrl: "/" })}>
+          <button type="button" className="text-left hover:underline" onClick={() => { window.location.assign("/signout"); }}>
             Sign out
           </button>
         </div>
