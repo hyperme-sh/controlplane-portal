@@ -91,7 +91,9 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
       <h1 className="text-2xl font-semibold">Register {data.host_name}</h1>
       <p>
         Approve only if you started this installation. It will add this host to your
-        dashboard using the keys generated on that machine.
+        dashboard using the keys generated on that machine. After network review and
+        certification pass, those keys let the installer finish setup and start the
+        service paused without another sign-in. Selling remains off.
       </p>
       <dl className="grid gap-2 sm:grid-cols-2">
         <dt>CPU</dt><dd>{data.hardware.cpu}</dd>
