@@ -54,14 +54,14 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         method: "POST", body: JSON.stringify(action === "retry" ? {manifest_sha256: selected.manifest_sha256} : { manifest_sha256: selected.manifest_sha256, evidence_sha256: selected.evidence_sha256 }),
       });
       setSelected(null); setReviewed(false);
-      setMessage(action === "retry" ? "New attempt authorized. The host can rerun its installer; previous evidence is retained." : action === "publish" ? "Reference benchmark published. The host can continue certification by running its installer again." : "Benchmark rejected. Evidence is retained; no reference was published.");
+      setMessage(action === "retry" ? "New attempt authorized. The host can rerun its installer; previous evidence is retained." : action === "publish" ? "Reference benchmark published and host intake approved. No further admin approval is needed." : "Benchmark rejected. Evidence is retained; no reference was published.");
       await queue.refetch();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry."); }
     finally { setBusy(false); }
   }
   return <section className="space-y-4">
     <h1 className="text-xl font-semibold">Reference benchmarks</h1>
-    <p>New hardware classes submit measurements here. Review the model, runtime and all samples before approving the first reference. Approval does not activate the host or enable selling.</p>
+    <p>New hardware classes submit measurements here. Review the model, runtime and all samples before approving the first reference. Approval also accepts this host’s hardware intake. The installer then completes certification and paused activation; approval does not enable selling.</p>
     <p>Only the latest failed attempt per host is listed. Earlier attempt evidence is retained.</p>
     <Button disabled={busy} onClick={() => void queue.refetch()}>Refresh benchmarks</Button>
     {queue.isLoading && <p role="status">Loading benchmarks…</p>}
