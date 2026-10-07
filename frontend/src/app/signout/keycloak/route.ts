@@ -1,0 +1,16 @@
+import { NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+/** Browser navigation is necessary to clear the identity provider's SSO cookie. */
+export function GET(request: Request) {
+  const issuer = process.env.AUTH_KEYCLOAK_ISSUER ?? "http://localhost:8081/realms/controlplane";
+  const target = new URL(`${issuer.replace(/\/$/, "")}/protocol/openid-connect/logout`);
+  target.searchParams.set("client_id", process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend");
+  // No caller-supplied return path. Keycloak validates this against the client allowlist.
+  target.searchParams.set("post_logout_redirect_uri", new URL("/signed-out", process.env.AUTH_URL ?? request.url).href);
+  const response = NextResponse.redirect(target);
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
