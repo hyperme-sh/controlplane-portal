@@ -20,12 +20,14 @@ import {
   tunnelLabel,
 } from "@/app/dashboard/hypermesh/brand-axes";
 import {
+  useCallerHostOrg,
   useHypermeshClasses,
   useHypermeshHosts,
   useHypermeshPathBDeviceRuns,
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { canManageHost } from "@/lib/hypermesh-host-org";
 import { useTenant } from "@/lib/tenant-context";
 
 export function HostNodePage() {
@@ -34,6 +36,7 @@ export function HostNodePage() {
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
+  const caller = useCallerHostOrg(canHost);
   const classes = useHypermeshClasses();
   const rows = hosts.data ?? [];
   const { selectedId, setSelectedId, selected } = useSelectedHostId(rows);
@@ -76,7 +79,12 @@ export function HostNodePage() {
         </section>
       ))}
       {canHost && (hosts.data ?? []).filter(host => host.schedule_hold).map(host => (
-        <HostHoldPanel key={host.id} deviceId={host.id} serial={host.serial} />
+        <HostHoldPanel
+          key={host.id}
+          deviceId={host.id}
+          serial={host.serial}
+          canClear={canManageHost(caller.data, host)}
+        />
       ))}
       {canHost && (
         <section className="hm-panel" aria-labelledby="hm-host-path-b">

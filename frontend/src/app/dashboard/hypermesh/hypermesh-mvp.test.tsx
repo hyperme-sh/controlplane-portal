@@ -896,6 +896,54 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.until).toBeUndefined();
   });
 
+  it("pauses the caller's own host when another org's host is listed first", async () => {
+    const user = userEvent.setup();
+    let posted: Record<string, unknown> | undefined;
+    const orgA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const orgB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    stubPortalControls(HOST_SESSION);
+    const host = (id: string, org: string, serial: string, sell_state: string) => ({
+      id,
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      class_id: "agx-large",
+      host_org_id: org,
+      serial,
+      path_b_state: "green",
+      sell_state,
+      enrolled: true,
+      last_heartbeat_at: null,
+      last_path_b_at: null,
+    });
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org`, () =>
+        HttpResponse.json({ host_org_id: orgB, fleet_wide: false })
+      ),
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () =>
+        HttpResponse.json([
+          host("a6400000-0640-4000-8000-00000000000a", orgA, "ORG-A-BOX", "paused"),
+          host("a6400000-0640-4000-8000-00000000000b", orgB, "ORG-B-BOX", "n/a"),
+        ])
+      ),
+      http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async ({ request }) => {
+        posted = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { id: "b0b00000-0000-4000-8000-000000000003", kind: "sell_pause" },
+          { status: 201 }
+        );
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/host";
+    renderInShell(<HostHome />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Resume selling/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Pause selling/i }));
+    await waitFor(() => {
+      expect(posted?.device_id).toBe("a6400000-0640-4000-8000-00000000000b");
+    });
+  });
+
   it("maps node Sell labels instead of raw sell_state", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/node";

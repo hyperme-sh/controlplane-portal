@@ -2,7 +2,16 @@
 import { useState } from "react";
 import { useHostHold } from "@/hooks/use-host-hold";
 
-export function HostHoldPanel({ deviceId, serial }: { deviceId: string; serial: string }) {
+export function HostHoldPanel({
+  deviceId,
+  serial,
+  canClear,
+}: {
+  deviceId: string;
+  serial: string;
+  /** Only the host's organization or host support may clear the hold. */
+  canClear: boolean;
+}) {
   const { query, clear } = useHostHold(deviceId);
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -25,7 +34,8 @@ export function HostHoldPanel({ deviceId, serial }: { deviceId: string; serial: 
           <h3>Other requirements before this host can accept work</h3>
           <ul>{hold.remaining_requirements.map(item => <li key={item}>{item}</li>)}</ul>
         </div>}
-        {hold.held && <form className="space-y-3" onSubmit={event => {
+        {hold.held && !canClear && <p>Only this host&apos;s organization or host support can clear the hold.</p>}
+        {hold.held && canClear && <form className="space-y-3" onSubmit={event => {
           event.preventDefault();
           if (confirmed && reason.trim().length >= 3 && !clear.isPending) clear.mutate(reason.trim());
         }}>

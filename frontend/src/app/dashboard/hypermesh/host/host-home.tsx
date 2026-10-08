@@ -13,6 +13,7 @@ import {
   UptimeHeartbeat,
 } from "@/app/dashboard/hypermesh/components/host-panels";
 import {
+  useCallerHostOrg,
   useCreateSellPause,
   useCreateSellResume,
   useHypermeshHosts,
@@ -21,6 +22,7 @@ import {
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { canManageHost } from "@/lib/hypermesh-host-org";
 import { useTenant } from "@/lib/tenant-context";
 
 export function HostHome() {
@@ -29,6 +31,8 @@ export function HostHome() {
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useHypermeshHosts(canHost);
+  // The tenant's host list includes other organizations' boxes.
+  const caller = useCallerHostOrg(canHost);
   const listed = hosts.data ?? [];
   const boxTenant =
     tenantId?.trim() ||
@@ -75,7 +79,12 @@ export function HostHome() {
         )}
       </section>
       {canHost && (hosts.data ?? []).filter(host => host.schedule_hold).map(host => (
-        <HostHoldPanel key={host.id} deviceId={host.id} serial={host.serial} />
+        <HostHoldPanel
+          key={host.id}
+          deviceId={host.id}
+          serial={host.serial}
+          canClear={canManageHost(caller.data, host)}
+        />
       ))}
       <section className="hm-panel" aria-labelledby="hm-host-hb">
         <h2 id="hm-host-hb">Heartbeat</h2>
@@ -110,7 +119,7 @@ export function HostHome() {
         <section className="hm-panel" aria-labelledby="hm-host-pause">
           <h2 id="hm-host-pause">Sell pause</h2>
           <SellPauseToggle
-            hosts={hosts.data ?? []}
+            hosts={listed.filter((host) => canManageHost(caller.data, host))}
             allowed={canHost}
             pending={pause.isPending || resume.isPending}
             onPause={(deviceId) => pause.mutate({ device_id: deviceId })}

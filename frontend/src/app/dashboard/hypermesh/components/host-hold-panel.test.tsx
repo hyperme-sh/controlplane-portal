@@ -21,7 +21,7 @@ describe("host hold recovery", () => {
     });
   });
   it("explains the blocker and requires confirmation and a reason", () => {
-    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" />);
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" canClear />);
     expect(screen.getByText("Insufficient disk space")).toBeInTheDocument();
     expect(screen.getByText("Complete certification successfully.")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Clear scheduling hold" });
@@ -36,7 +36,7 @@ describe("host hold recovery", () => {
     mocks.useHostHold.mockReturnValue({
       query: { data: { ...data, held: false, state: "clear" } }, clear: {},
     });
-    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" />);
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" canClear />);
     expect(screen.getByText("Scheduling hold is clear.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear scheduling hold" })).not.toBeInTheDocument();
   });
@@ -44,14 +44,20 @@ describe("host hold recovery", () => {
     mocks.useHostHold.mockReturnValue({
       query: { data: { ...data, state: "preempting" } }, clear: {},
     });
-    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" />);
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" canClear />);
     expect(screen.getByRole("alert")).toHaveTextContent("may still end the active lease");
+  });
+  it("hides the clear form on another organization's host", () => {
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" canClear={false} />);
+    expect(screen.getByText("Insufficient disk space")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear scheduling hold" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Only this host's organization or host support/)).toBeInTheDocument();
   });
   it("keeps failures visible", () => {
     mocks.useHostHold.mockReturnValue({
       query: { data }, clear: { isError: true, error: new Error("Recovery unavailable") },
     });
-    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" />);
+    render(<HostHoldPanel deviceId="host-1" serial="AGX64-1" canClear />);
     expect(screen.getByRole("alert")).toHaveTextContent("Recovery unavailable");
   });
 });
