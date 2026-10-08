@@ -3172,7 +3172,11 @@ export interface components {
             status: string;
             /** Amount Cents */
             amount_cents: number;
-            /** Amount Atoms */
+            /**
+             * Amount Atoms
+             * Format: int64
+             * @description USDC atoms (6 decimals). 64-bit: large payments exceed 32 bits.
+             */
             amount_atoms: number;
             /**
              * Chain Id
