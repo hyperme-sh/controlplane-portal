@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   HostChooser,
   PAY_MOTION_COPY,
+  UsdcLeasePayment,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import {
@@ -121,21 +122,21 @@ export function RenterHardwarePage() {
               }
               onClick={() => {
                 if (!me?.id || !deviceId || !selected) return;
-                const origin = window.location.origin;
                 createLease.mutate({
                   kind: "p1_hardware",
                   renter_user_id: me.id,
                   class_id: selected.id,
                   device_id: deviceId,
-                  success_url: `${origin}/dashboard/hypermesh/renter/checkout/return`,
-                  cancel_url: `${origin}/dashboard/hypermesh/renter/hardware?canceled=1`,
                   purpose: "renter",
                 });
               }}
             >
-              Start Checkout
+              Open USDC lease
             </button>
           )}
+          {createLease.data ? (
+            <UsdcLeasePayment lease={createLease.data} />
+          ) : null}
           {createLease.isError &&
             createLease.error.message === HOST_LEASE_REJECT_COPY && (
               <p className="hm-hold text-sm">{HOST_LEASE_REJECT_COPY}</p>

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   catalogHourCents,
-  catalogPriceId,
   formatPer1kFromCents,
   formatPerHourFromCents,
   formatUsdFromCents,
+  formatUsdcFromAtoms,
 } from "@/app/dashboard/hypermesh/money";
 import {
   payoutAllocation,
@@ -21,15 +21,16 @@ describe("hypermesh money", () => {
     expect(formatPerHourFromCents(undefined)).toBeNull();
   });
 
-  it("binds catalog hour and price id fields", () => {
+  it("binds catalog hour fields", () => {
     expect(catalogHourCents({ loaded_hour_min_cents: 567 })).toBe(567);
     expect(catalogHourCents({ hourly_rate_cents: 800 })).toBe(800);
     expect(catalogHourCents({})).toBeNull();
-    expect(catalogPriceId({ price_id: "price_catalog_llama" })).toBe(
-      "price_catalog_llama"
-    );
-    expect(catalogPriceId({ stripe_price_id: "price_alt" })).toBe("price_alt");
-    expect(catalogPriceId({})).toBeUndefined();
+  });
+
+  it("formats USDC atoms with 6 decimals", () => {
+    expect(formatUsdcFromAtoms(12_000_000)).toBe("12.00 USDC");
+    expect(formatUsdcFromAtoms(12_340_000)).toBe("12.34 USDC");
+    expect(formatUsdcFromAtoms(null)).toBeNull();
   });
 
   it("leaves USDC allocation off unless payout net fields are present", () => {

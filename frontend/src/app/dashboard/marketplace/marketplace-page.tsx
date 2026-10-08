@@ -7,8 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -27,12 +26,8 @@ import {
   useCreateListing,
   useMarketplaceListings,
   usePurchaseListing,
-  useStripeCheckoutForListing,
-  consumePendingCheckout,
 } from "@/hooks/use-marketplace";
-import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import type { components } from "@/lib/schema/panopticon-api";
-import { checkoutMayStart } from "@/lib/tenant-session";
 
 type ListingRow = components["schemas"]["ListingResponse"];
 
@@ -49,8 +44,6 @@ const listingFormSchema = z.object({
 type ListingFormValues = z.infer<typeof listingFormSchema>;
 
 export function MarketplacePage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const [section, setSection] = useState<"browse" | "mine">("browse");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [licenseOpen, setLicenseOpen] = useState(false);
@@ -70,8 +63,6 @@ export function MarketplacePage() {
   );
   const createListing = useCreateListing();
   const purchase = usePurchaseListing();
-  const checkout = useStripeCheckoutForListing();
-  const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
 
   const items: ListingRow[] =
     data && typeof data === "object" && "items" in data
@@ -92,30 +83,6 @@ export function MarketplacePage() {
   });
 
   const priceType = form.watch("price_type");
-
-  useEffect(() => {
-    if (searchParams.get("paid") === "1") {
-      const pending = consumePendingCheckout();
-      if (pending) {
-        void purchase
-          .mutateAsync({
-            listingId: pending.listingId,
-            billingRecordId: pending.billingRecordId,
-          })
-          .then((res) => {
-            if (res?.license_key) {
-              setLicenseKey(res.license_key);
-              setLicenseOpen(true);
-            }
-          })
-          .finally(() => {
-            router.replace("/dashboard/marketplace");
-          });
-      } else {
-        router.replace("/dashboard/marketplace");
-      }
-    }
-  }, [searchParams, purchase, router]);
 
   const columns = useMemo<ColumnDef<ListingRow>[]>(
     () => [
@@ -168,27 +135,6 @@ export function MarketplacePage() {
                   <Button
                     type="button"
                     size="sm"
-                    variant="secondary"
-                    disabled={checkout.isPending || !sessionReady}
-                    onClick={() => {
-                      const priceId = (r.metadata as { stripe_price_id?: string })
-                        ?.stripe_price_id;
-                      if (!priceId) return;
-                      void checkout.mutateAsync({
-                        listingId: r.id,
-                        priceId,
-                        mode:
-                          r.price_type === "subscription"
-                            ? "subscription"
-                            : "payment",
-                      });
-                    }}
-                  >
-                    Pay (Stripe)
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
                     disabled={purchase.isPending}
                     onClick={() => {
                       const bid = paidBillingInput.trim();
@@ -213,7 +159,7 @@ export function MarketplacePage() {
         },
       },
     ],
-    [checkout, purchase, paidBillingInput, sessionReady]
+    [purchase, paidBillingInput]
   );
 
   const table = useReactTable({
@@ -228,7 +174,8 @@ export function MarketplacePage() {
         <div>
           <h1 className="text-xl font-semibold">Marketplace</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Browse listings, create as a seller, purchase with license or Stripe
+            Browse listings, create as a seller, and purchase. Paid listings
+            complete with an existing billing record id; there is no card
             checkout. Subscription and usage listings use the same billing-record
             purchase path as one-time. After a usage purchase, metered usage is
             recorded on payment-service (internal billing row; optional Stripe
@@ -283,7 +230,7 @@ export function MarketplacePage() {
         {section === "browse" ? (
           <Input
             className="max-w-sm"
-            placeholder="Optional: paste billing record UUID after Stripe (manual complete)"
+            placeholder="Optional: paste a billing record UUID (manual complete)"
             value={paidBillingInput}
             onChange={(e) => setPaidBillingInput(e.target.value)}
           />
@@ -486,10 +433,8 @@ export function MarketplacePage() {
                 />
                 {priceType === "usage" ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Usage listings check out this price in payment mode. After
-                    purchase, record usage against the commitment billing record
-                    (internal row; optional Stripe meter event). Stripe Connect
-                    is not implemented.
+                    After purchase, record usage against the commitment billing
+                    record (internal row; optional Stripe meter event).
                   </p>
                 ) : null}
               </div>

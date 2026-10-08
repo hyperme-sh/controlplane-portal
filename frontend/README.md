@@ -25,7 +25,7 @@ Image: `frontend/Dockerfile` (port 8080, standalone). CI `.github/workflows/acr-
 
 Gateway: `NEXT_PUBLIC_CPEDGE_URL` — same origin or CORS as configured in `docker-compose` (`CPEDGE_CORS_ORIGINS`).
 
-Payments: the console calls **payment-service** (`NEXT_PUBLIC_PAYMENT_SERVICE_URL`, default `http://127.0.0.1:8003`) to start Stripe Checkout and list billing records. Optional `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is for Stripe.js only — keep `sk_` / `whsec_` on payment-service.
+Payments: the console calls **payment-service** (`NEXT_PUBLIC_PAYMENT_SERVICE_URL`, default `http://127.0.0.1:8003`) to list billing records and to pay Hypermesh leases in USDC. There is no card checkout. On the Base Sepolia test plane a lease can be paid from the test USDC credit. Keep `sk_` / `whsec_` on payment-service.
 
 ## Host installation approval
 

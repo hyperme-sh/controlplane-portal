@@ -104,13 +104,6 @@ export function AiuditorServicesPage() {
             {allocate.data ? (
               <p className="hm-muted mt-2 text-sm">
                 Signed {allocate.data.contract.id}
-                {allocate.data.checkout_url ? (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a href={allocate.data.checkout_url}>Open host checkout</a>
-                  </>
-                ) : null}
               </p>
             ) : null}
           </section>
@@ -147,8 +140,6 @@ export function AiuditorServicesPage() {
                             allocate.mutate({
                               serviceId: row.id,
                               renter: renter.trim(),
-                              success_url: `${window.location.origin}/dashboard/aiuditor/services`,
-                              cancel_url: `${window.location.origin}/dashboard/aiuditor/services`,
                             })
                           }
                         >

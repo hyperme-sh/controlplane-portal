@@ -3,21 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import {
-  getEdgeAuthSnapshot,
-  marketplaceServiceClient,
-  paymentServiceClient,
-} from "@/lib/edge-openapi";
-import {
-  CHECKOUT_NEEDS_TENANT_SESSION,
-  checkoutMayStart,
-} from "@/lib/tenant-session";
+import { marketplaceServiceClient } from "@/lib/edge-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
-
-const PENDING_BILLING_KEY = "panopticon.marketplace.pending_billing_id";
-const PENDING_LISTING_KEY = "panopticon.marketplace.pending_listing_id";
 
 export const marketplaceListingsKey = (
   tenantId: string | null,
@@ -138,56 +127,4 @@ export function usePurchaseListing() {
     },
     onError: (e: Error) => toast.error(e.message || "Purchase failed"),
   });
-}
-
-/** Start Stripe checkout; on return to `?paid=1`, complete purchase using sessionStorage billing id. */
-export function useStripeCheckoutForListing() {
-  return useMutation({
-    mutationFn: async (args: {
-      listingId: string;
-      priceId: string;
-      mode?: "payment" | "subscription";
-    }) => {
-      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
-        throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
-      }
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const { data, error, response } = await paymentServiceClient().POST(
-        "/api/v1/payments/stripe/checkout-sessions",
-        {
-          body: {
-            mode: args.mode ?? "payment",
-            price_id: args.priceId,
-            success_url: `${origin}/dashboard/marketplace?paid=1`,
-            cancel_url: `${origin}/dashboard/marketplace?canceled=1`,
-          },
-        }
-      );
-      if (error) throw error;
-      if (!response.ok) throw new Error(`checkout: ${response.status}`);
-      if (!data?.billing_record_id || !data.checkout_url) {
-        throw new Error("Checkout response incomplete (need billing_record_id and checkout_url)");
-      }
-      if (typeof sessionStorage !== "undefined") {
-        sessionStorage.setItem(PENDING_BILLING_KEY, data.billing_record_id);
-        sessionStorage.setItem(PENDING_LISTING_KEY, args.listingId);
-      }
-      window.location.href = data.checkout_url;
-      return data;
-    },
-    onError: (e: Error) => toast.error(e.message || "Checkout failed"),
-  });
-}
-
-export function consumePendingCheckout():
-  | { billingRecordId: string; listingId: string }
-  | null {
-  if (typeof sessionStorage === "undefined") return null;
-  const billingRecordId = sessionStorage.getItem(PENDING_BILLING_KEY);
-  const listingId = sessionStorage.getItem(PENDING_LISTING_KEY);
-  if (!billingRecordId || !listingId) return null;
-  sessionStorage.removeItem(PENDING_BILLING_KEY);
-  sessionStorage.removeItem(PENDING_LISTING_KEY);
-  return { billingRecordId, listingId };
 }

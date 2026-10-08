@@ -185,7 +185,6 @@ describe("active entry and breadcrumbs", () => {
     for (const pathname of [
       "/dashboard/hypermesh/enroll",
       "/dashboard/hypermesh/host/approve/request-1",
-      "/dashboard/hypermesh/renter/checkout/return",
     ]) {
       const nav = build(ctx(pathname, { controls: BOTH }));
       expect(active(nav), pathname).toEqual([]);

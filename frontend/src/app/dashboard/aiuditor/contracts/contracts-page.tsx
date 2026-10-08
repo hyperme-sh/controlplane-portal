@@ -31,8 +31,8 @@ export function AiuditorContractsPage() {
       <header>
         <h1>Contracts</h1>
         <p className="hm-muted mt-1 text-sm">
-          Spine §D: parties, meters, rail, until, dispute tip. 1.x rail is
-          Stripe. Named human signs. Not a handoff package.
+          Spine §D: parties, meters, rail, until, dispute tip. The rail is
+          USDC. Named human signs. Not a handoff package.
         </p>
       </header>
       {!allowed ? (

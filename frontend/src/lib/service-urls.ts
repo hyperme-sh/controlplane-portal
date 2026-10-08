@@ -36,11 +36,6 @@ export function getPaymentServiceBaseUrl(): string {
   );
 }
 
-/** Optional Stripe.js publishable key. Secret/webhook keys stay on payment-service. */
-export function getStripePublishableKey(): string {
-  return (process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "").trim();
-}
-
 export function getAiServiceBaseUrl(): string {
   return trimSlash(
     process.env.NEXT_PUBLIC_AI_SERVICE_URL?.trim() ||

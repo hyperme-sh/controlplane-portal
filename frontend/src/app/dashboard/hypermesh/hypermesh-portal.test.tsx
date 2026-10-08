@@ -157,7 +157,7 @@ describe("HypermeshPortal", () => {
     );
     expect(screen.getByRole("heading", { name: /Pay/i })).toBeInTheDocument();
     expect(
-      screen.getByText(/One motion: Stripe cash in, lease out/i)
+      screen.getByText(/Leases are paid in USDC. There is no card checkout/i)
     ).toBeInTheDocument();
     expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
     expect(
@@ -173,7 +173,7 @@ describe("HypermeshPortal", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
     });
-    expect(screen.getByText("cs_test_hm_lease_1")).toBeInTheDocument();
+    expect(screen.getAllByText("12.00 USDC").length).toBeGreaterThan(0);
     expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
     expect(screen.queryByText(/usdc pubkey/i)).not.toBeInTheDocument();
     expect(screen.queryByText("00000000-0000-0000-0000-000000000001")).not.toBeInTheDocument();
@@ -433,7 +433,7 @@ describe("HypermeshPortal", () => {
     );
   });
 
-  it("host-only shell does not render Start Checkout", async () => {
+  it("host-only shell does not render the lease button", async () => {
     stubPortalControls({
       groups: ["host"],
       can_see_host_status: true,
@@ -451,7 +451,7 @@ describe("HypermeshPortal", () => {
     );
     expect(screen.queryByRole("navigation", { name: /^Rent$/i })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Start Checkout/i })
+      screen.queryByRole("button", { name: /Open USDC lease/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/coupon/i)).not.toBeInTheDocument();
@@ -459,17 +459,17 @@ describe("HypermeshPortal", () => {
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Checkout$/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^Lease$/i })).toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: /Start Checkout/i })
+      screen.queryByRole("button", { name: /Open USDC lease/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.getByText(CHECKOUT_NEEDS_RENTER_GRANT_COPY)).toBeInTheDocument();
     expect(screen.queryByText(CHECKOUT_ADMIN_HOLD_COPY)).not.toBeInTheDocument();
   });
 
-  it("seeded admin does not see renter or host nav or Start Checkout", async () => {
+  it("seeded admin does not see renter or host nav or the lease button", async () => {
     stubPortalControls({
       org_admin: true,
       groups: ["renter", "host"],
@@ -496,7 +496,7 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("link", { name: /^Catalog$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Enroll$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Performance$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Invite member/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/coupon/i)).not.toBeInTheDocument();
@@ -521,7 +521,7 @@ describe("HypermeshPortal", () => {
       expect(screen.getByText(CHECKOUT_ADMIN_HOLD_COPY)).toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: /Start Checkout/i })
+      screen.queryByRole("button", { name: /Open USDC lease/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(

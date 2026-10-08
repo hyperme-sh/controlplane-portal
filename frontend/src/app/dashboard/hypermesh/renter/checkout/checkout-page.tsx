@@ -8,8 +8,8 @@ import {
   CheckoutSummary,
   HostChooser,
   UNCERTIFIED_LEASE_COPY,
+  UsdcLeasePayment,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
-import { catalogPriceId } from "@/app/dashboard/hypermesh/money";
 import {
   canStartRenterCheckout,
   checkoutHoldCopy,
@@ -31,9 +31,7 @@ import {
 
 export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const params = useSearchParams();
-  const canceled = params.get("canceled") === "1" || params.get("paid") === "0";
   const failed = params.get("failed") === "1";
-  const queryPrice = params.get("price_id");
   const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
   const { switching, switchError } = useTenantSession();
@@ -42,7 +40,6 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease();
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
-  const priceId = queryPrice?.trim() || catalogPriceId(entry ?? {});
   const certified = Boolean(entry?.certified);
   const hosts = useHypermeshRenterHosts(allowCheckout && certified ? catalogId : null);
   const rows = hosts.data ?? [];
@@ -55,7 +52,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1>Checkout</h1>
+        <h1>Lease</h1>
       </header>
       {allowCheckout && switching && (
         <p className="hm-muted text-sm">Waiting for tenant session</p>
@@ -67,7 +64,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         </p>
       )}
       {allowCheckout && (
-        <CheckoutSummary entry={entry} canceled={canceled} failed={failed} />
+        <CheckoutSummary entry={entry} failed={failed} />
       )}
       {allowCheckout && sessionReady && entry && certified && (
         <>
@@ -91,23 +88,21 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
               }
               onClick={() => {
                 if (!entry.certified || !me?.id || !deviceId) return;
-                const origin = window.location.origin;
-                const encoded = encodeURIComponent(catalogId);
                 createLease.mutate({
                   kind: "p2_loaded_model",
                   renter_user_id: me.id,
                   catalog_id: entry.id,
                   device_id: deviceId,
-                  ...(priceId ? { price_id: priceId } : {}),
-                  success_url: `${origin}/dashboard/hypermesh/renter/checkout/return`,
-                  cancel_url: `${origin}/dashboard/hypermesh/renter/checkout/${encoded}?canceled=1`,
                   purpose: "renter",
                 });
               }}
             >
-              Start Checkout
+              Open USDC lease
             </button>
           )}
+          {createLease.data ? (
+            <UsdcLeasePayment lease={createLease.data} />
+          ) : null}
           {createLease.isError &&
             createLease.error.message === HOST_LEASE_REJECT_COPY && (
               <p className="hm-hold text-sm">{HOST_LEASE_REJECT_COPY}</p>

@@ -119,7 +119,7 @@ describe("MarketplacePage", () => {
     });
   });
 
-  it("subscription and usage listings offer Stripe checkout", async () => {
+  it("subscription and usage listings complete with a billing record id, not card checkout", async () => {
     server.use(
       http.get(`${MKT_BASE}/api/v1/marketplace/listings`, () =>
         HttpResponse.json({
@@ -161,9 +161,12 @@ describe("MarketplacePage", () => {
       expect(screen.getByText("Monthly plugin")).toBeInTheDocument();
     });
     expect(screen.getByText("Usage pack")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Pay \(Stripe\)/i })).toHaveLength(
-      2
-    );
+    expect(
+      screen.queryByRole("button", { name: /Pay \(Stripe\)/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /Complete with billing ID/i })
+    ).toHaveLength(2);
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
   });
 });

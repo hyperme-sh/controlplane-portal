@@ -344,7 +344,7 @@ describe("Host certification / AGX bench T1 UI", () => {
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Checkout$/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^Lease$/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole("table", { name: /AGX bench runs/i })).not.toBeInTheDocument();
     expect(screen.queryByText(NOT_SOAKED_COPY)).not.toBeInTheDocument();

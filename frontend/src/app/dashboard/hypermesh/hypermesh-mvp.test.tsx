@@ -16,7 +16,7 @@ import { HypermeshPortal } from "@/app/dashboard/hypermesh/hypermesh-portal";
 import { RenterAccessPage } from "@/app/dashboard/hypermesh/renter/access/access-page";
 import { RenterCatalogPage } from "@/app/dashboard/hypermesh/renter/catalog/catalog-page";
 import { RenterCheckoutPage } from "@/app/dashboard/hypermesh/renter/checkout/checkout-page";
-import { RenterCheckoutReturnPage } from "@/app/dashboard/hypermesh/renter/checkout/return/return-page";
+import { RenterReceiptsPage } from "@/app/dashboard/hypermesh/renter/receipts/receipts-page";
 import { RenterKeysPage } from "@/app/dashboard/hypermesh/renter/keys/keys-page";
 import { RenterLeaseDetailPage } from "@/app/dashboard/hypermesh/renter/leases/lease-detail-page";
 import { RenterLeasesPage } from "@/app/dashboard/hypermesh/renter/leases/leases-page";
@@ -208,15 +208,16 @@ describe("Hypermesh MVP shell and renter/host", () => {
         screen.getByText("Not certified yet — unavailable for lease.")
       ).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
     expect(screen.queryByText("No hosts available.")).not.toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
-  it("starts existing lease Checkout with catalog entry, chosen host, and price id", async () => {
+  it("opens a USDC lease with catalog entry and chosen host, then pays from the test credit", async () => {
     const user = userEvent.setup();
     stubPortalControls(RENTER_SESSION);
     let posted: Record<string, unknown> | undefined;
+    let settledPath = "";
     let hostCatalogId: string | null = null;
     let portalDevices = 0;
     server.use(
@@ -257,15 +258,30 @@ describe("Hypermesh MVP shell and renter/host", () => {
             device_id: posted.device_id,
             gross_cents: 1200,
             usage: { token_count: 0, loaded_hours: 0 },
-            checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+            billing_record_id: "b1110000-0000-4000-8000-000000000002",
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: true,
             created_at: "2020-01-02T00:00:00Z",
           },
           { status: 201 }
         );
-      })
+      }),
+      http.post(
+        `${PAY_BASE}/api/v1/payments/usdc/lease-payments/:billing_record_id/test-credit`,
+        ({ request, params }) => {
+          settledPath = new URL(request.url).pathname;
+          return HttpResponse.json({
+            billing_record_id: String(params.billing_record_id),
+            status: "succeeded",
+            amount_cents: 1200,
+            amount_atoms: 12000000,
+            chain_id: 84532,
+            test_credit_available: true,
+          });
+        }
+      )
     );
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
-    nav.search = new URLSearchParams("price_id=price_catalog_certified");
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     await waitFor(() => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
@@ -282,20 +298,74 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.queryByText("a6400000-0640-4000-8000-000000000001")
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Start Checkout/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Open USDC lease/i })).toBeDisabled();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
     await waitFor(() => {
       expect(posted?.catalog_id).toBe("certified-demo");
     });
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
     expect(posted?.device_id).not.toBe("agx-large a6400000");
-    expect(posted?.price_id).toBe("price_catalog_certified");
     expect(posted?.kind).toBe("p2_loaded_model");
     expect(posted?.purpose).toBe("renter");
-    expect(String(posted?.success_url)).toContain(
-      "/dashboard/hypermesh/renter/checkout/return"
+    expect(posted).not.toHaveProperty("price_id");
+    expect(posted).not.toHaveProperty("success_url");
+    expect(posted).not.toHaveProperty("cancel_url");
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /Pay in USDC/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText("Amount: 12.00 USDC")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Pay with test USDC credit/i }));
+    await waitFor(() => {
+      expect(settledPath).toBe(
+        "/api/v1/payments/usdc/lease-payments/b1110000-0000-4000-8000-000000000002/test-credit"
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Paid 12.00 USDC/)).toBeInTheDocument();
+    });
+  });
+
+  it("says USDC deposit payment is not open when no test credit exists", async () => {
+    const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
+    server.use(
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            id: "1ea5e000-0000-4000-8000-000000000004",
+            kind: "p2_loaded_model",
+            status: "offered",
+            catalog_id: body.catalog_id,
+            class_id: "agx-large",
+            device_id: body.device_id,
+            gross_cents: 1200,
+            usage: { token_count: 0, loaded_hours: 0 },
+            created_at: "2020-01-02T00:00:00Z",
+            billing_record_id: "b1110000-0000-4000-8000-000000000004",
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: false,
+          },
+          { status: 201 }
+        );
+      })
     );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/USDC deposit payment is not open on this plane yet/i)
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole("button", { name: /Pay with test USDC credit/i })
+    ).not.toBeInTheDocument();
   });
 
   it("forwards the tenant-session Authorization header on lease checkout", async () => {
@@ -316,7 +386,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
             device_id: body.device_id,
             gross_cents: 1200,
             usage: { token_count: 0, loaded_hours: 0 },
-            checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+            billing_record_id: "b1110000-0000-4000-8000-000000000002",
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: true,
             created_at: "2020-01-02T00:00:00Z",
           },
           { status: 201 }
@@ -344,7 +416,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
     await waitFor(() => {
       expect(authHeader).toBe(
         "Bearer tenant-session:00000000-0000-0000-0000-000000000001"
@@ -374,7 +446,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     // Membership queries now wait for a scoped session rather than exposing an auth error.
     expect(screen.queryByText(/tenant-session JWT/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
     expect(posted).toBe(0);
   });
 
@@ -395,7 +467,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
     await waitFor(() => {
       expect(screen.getByText("That host cannot take this lease.")).toBeInTheDocument();
     });
@@ -414,7 +486,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(screen.getByText("No hosts available.")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
   });
 
   it("lists renter hosts without serial or device id", async () => {
@@ -453,7 +525,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
             device_id: posted.device_id,
             gross_cents: 800,
             usage: { token_count: 0, loaded_hours: 0 },
-            checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+            billing_record_id: "b1110000-0000-4000-8000-000000000002",
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: true,
             created_at: "2020-01-02T00:00:00Z",
           },
           { status: 201 }
@@ -483,7 +557,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Your Model$/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Start Checkout/i }));
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
     await waitFor(() => {
       expect(posted?.kind).toBe("p1_hardware");
     });
@@ -493,18 +567,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.purpose).toBe("renter");
   });
 
-  it("shows renter-safe cancel copy and a receipt after return", async () => {
+  it("shows a receipt for a paid lease", async () => {
     stubPortalControls(RENTER_SESSION);
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";
-    nav.search = new URLSearchParams("canceled=1");
-    renderInShell(<RenterCheckoutPage catalogId="llama-3.1-8b-q4" />);
-    await waitFor(() => {
-      expect(screen.getByText(/Checkout canceled. No charge./i)).toBeInTheDocument();
-    });
-    cleanup();
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
     nav.search = new URLSearchParams();
-    renderInShell(<RenterCheckoutReturnPage />);
+    renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
     });
@@ -539,18 +606,17 @@ describe("Hypermesh MVP shell and renter/host", () => {
             status: "succeeded",
             amount: 2500,
             currency: "usd",
-            payment_type: "stripe_checkout",
+            payment_type: "usdc",
             extra_metadata: {},
-            stripe_session_id: "cs_test_paid_1",
             created_at: "2020-01-02T00:00:00Z",
             net_usdc_atoms: 12_000_000,
             host_pubkey: "HostUsdcPubkey1111111111111111111111111111",
           })
       )
     );
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
     nav.search = new URLSearchParams();
-    renderInShell(<RenterCheckoutReturnPage />);
+    renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
     });
@@ -577,9 +643,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
             status: "succeeded",
             amount: 2500,
             currency: "usd",
-            payment_type: "stripe_checkout",
+            payment_type: "usdc",
             extra_metadata: {},
-            stripe_session_id: "cs_test_paid_1",
             created_at: "2020-01-02T00:00:00Z",
             net_usdc_atoms: 12_000_000,
             usdc_conversion: "other",
@@ -587,9 +652,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
           })
       )
     );
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
     nav.search = new URLSearchParams();
-    renderInShell(<RenterCheckoutReturnPage />);
+    renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
     });
@@ -615,9 +680,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
             status: "succeeded",
             amount: 2500,
             currency: "usd",
-            payment_type: "stripe_checkout",
+            payment_type: "usdc",
             extra_metadata: {},
-            stripe_session_id: "cs_test_paid_1",
             created_at: "2020-01-02T00:00:00Z",
             net_usdc_atoms: 12_000_000,
             usdc_conversion: "unit_map",
@@ -625,9 +689,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
           })
       )
     );
-    nav.pathname = "/dashboard/hypermesh/renter/checkout/return";
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
     nav.search = new URLSearchParams();
-    renderInShell(<RenterCheckoutReturnPage />);
+    renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByText("unit_map")).toBeInTheDocument();
     });
@@ -717,8 +781,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(screen.getByText("$12")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
-    expect(screen.getByText("cs_test_hm_lease_1")).toBeInTheDocument();
-    expect(screen.getByText(/One motion: Stripe cash in, lease out/i)).toBeInTheDocument();
+    expect(screen.getByText("12.00 USDC")).toBeInTheDocument();
+    expect(screen.getByText(/Leases are paid in USDC. There is no card checkout/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /AIuditor lease audit/i })).toBeInTheDocument();
     });
@@ -742,7 +806,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
           class_id: "agx-large",
           gross_cents: 1200,
           usage: { token_count: 0, loaded_hours: 0 },
-          checkout_url: null,
           created_at: "2020-01-02T00:00:00Z",
         });
       }),
@@ -756,7 +819,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
           class_id: "agx-large",
           gross_cents: 1200,
           usage: { token_count: 0, loaded_hours: 0 },
-          checkout_url: null,
           created_at: "2020-01-02T00:00:00Z",
         });
       })

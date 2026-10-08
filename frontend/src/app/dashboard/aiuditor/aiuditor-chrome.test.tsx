@@ -297,7 +297,7 @@ describe("AIuditor portal chrome", () => {
     await waitFor(() => {
       expect(screen.getByText(/Signed eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/i)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
   });
 
   it("lists host and provider connections without credentials", async () => {

@@ -25,7 +25,6 @@ export type AiuditorAllocation = {
   backend: string;
   lease_id: string | null;
   purpose: string;
-  checkout_url: string | null;
   exp: string | null;
   contract: {
     id: string;
@@ -80,8 +79,6 @@ export function useAllocateCatalogService() {
       serviceId: string;
       renter: string;
       reserved_hours?: number;
-      success_url?: string;
-      cancel_url?: string;
     }) =>
       hypermeshFetch<AiuditorAllocation>(
         `/api/v1/aiuditor/catalog/${serviceId}/allocate`,

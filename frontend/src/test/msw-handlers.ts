@@ -576,15 +576,17 @@ export const handlers = [
         created_at: "2020-01-02T00:00:00Z",
       })
   ),
-  http.post(`${PAY_BASE}/api/v1/payments/stripe/checkout-sessions`, async () =>
-    HttpResponse.json(
-      {
-        stripe_session_id: "cs_test_new_1",
-        billing_record_id: "dddddddd-dddd-dddd-dddd-dddddddd0003",
-        checkout_url: "https://checkout.stripe.com/c/pay/cs_test_new_1",
-      },
-      { status: 201 }
-    )
+  http.post(
+    `${PAY_BASE}/api/v1/payments/usdc/lease-payments/:billing_record_id/test-credit`,
+    ({ params }) =>
+      HttpResponse.json({
+        billing_record_id: String(params.billing_record_id),
+        status: "succeeded",
+        amount_cents: 1200,
+        amount_atoms: 12000000,
+        chain_id: 84532,
+        test_credit_available: true,
+      })
   ),
   http.post(`${PAY_BASE}/api/v1/payments/usage-records`, async () =>
     HttpResponse.json(
@@ -845,11 +847,11 @@ export const handlers = [
         class_id: "agx-large",
         gross_cents: 1200,
         usage: { token_count: 0, loaded_hours: 0 },
-        checkout_url: null,
         created_at: "2020-01-02T00:00:00Z",
         purpose: "renter",
         billing_record_id: "b1110000-0000-4000-8000-000000000001",
-        stripe_session_id: "cs_test_hm_lease_1",
+        payment_amount_atoms: 12000000,
+        payment_test_credit_available: true,
       },
     ])
   ),
@@ -863,8 +865,11 @@ export const handlers = [
         class_id: "agx-large",
         gross_cents: 1200,
         usage: { token_count: 0, loaded_hours: 0 },
-        checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
         created_at: "2020-01-02T00:00:00Z",
+        purpose: "renter",
+        billing_record_id: "b1110000-0000-4000-8000-000000000002",
+        payment_amount_atoms: 12000000,
+        payment_test_credit_available: true,
       },
       { status: 201 }
     )
@@ -928,11 +933,11 @@ export const handlers = [
       class_id: "agx-large",
       gross_cents: 1200,
       usage: { token_count: 0, loaded_hours: 0 },
-      checkout_url: null,
       created_at: "2020-01-02T00:00:00Z",
       purpose: "renter",
       billing_record_id: "b1110000-0000-4000-8000-000000000001",
-      stripe_session_id: "cs_test_hm_lease_1",
+      payment_amount_atoms: 12000000,
+      payment_test_credit_available: true,
     })
   ),
   http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, ({ request }) => {
@@ -994,7 +999,6 @@ export const handlers = [
         certified: false,
         per_1k_token_cents: 15,
         loaded_hour_min_cents: 1234,
-        price_id: "price_catalog_llama",
       },
       {
         id: "certified-demo",
@@ -1099,7 +1103,6 @@ export const handlers = [
         class_id: "agx-large",
         gross_cents: 1200,
         usage: { token_count: 0, loaded_hours: 0 },
-        checkout_url: null,
         created_at: "2020-01-02T00:00:00Z",
         reserved_hours: body.reserved_hours ?? 1,
       });
@@ -1114,7 +1117,6 @@ export const handlers = [
       class_id: "agx-large",
       gross_cents: 1200,
       usage: { token_count: 0, loaded_hours: 0 },
-      checkout_url: null,
       created_at: "2020-01-02T00:00:00Z",
     })
   ),
@@ -1445,7 +1447,6 @@ export const handlers = [
         backend: "provider",
         lease_id: null,
         purpose: "lease",
-        checkout_url: null,
         exp: "2026-10-20T00:00:00Z",
         contract: {
           id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",

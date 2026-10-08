@@ -6,26 +6,9 @@ import { toast } from "sonner";
 import { getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
 import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
-import {
-  CHECKOUT_NEEDS_TENANT_SESSION,
-  checkoutMayStart,
-} from "@/lib/tenant-session";
-import { TENANT_STORAGE_KEY, useTenant } from "@/lib/tenant-context";
+import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
-
-const PENDING_CHECKOUT_BILLING_KEY = "panopticon.payments.pending_checkout";
-
-type PendingCheckout = {
-  tenantId: string;
-  billingRecordId: string;
-};
-
-function readStoredTenantId(hookTenant: string | null): string | null {
-  if (hookTenant) return hookTenant;
-  if (typeof localStorage === "undefined") return null;
-  return localStorage.getItem(TENANT_STORAGE_KEY);
-}
 
 export const billingRecordsQueryKey = (
   tenantId: string | null,
@@ -71,85 +54,6 @@ export function useBillingRecord(billingRecordId: string | null) {
       if (!response.ok) throw new Error(`billing record: ${response.status}`);
       return data;
     },
-  });
-}
-
-export function rememberPendingCheckoutBillingId(
-  billingRecordId: string,
-  tenantId: string | null
-): void {
-  if (typeof sessionStorage === "undefined" || !tenantId) return;
-  const pending: PendingCheckout = { tenantId, billingRecordId };
-  sessionStorage.setItem(PENDING_CHECKOUT_BILLING_KEY, JSON.stringify(pending));
-}
-
-export function consumePendingCheckoutBillingId(
-  tenantId: string | null
-): string | null {
-  if (typeof sessionStorage === "undefined") return null;
-  const raw = sessionStorage.getItem(PENDING_CHECKOUT_BILLING_KEY);
-  if (!raw) return null;
-  sessionStorage.removeItem(PENDING_CHECKOUT_BILLING_KEY);
-  try {
-    const parsed = JSON.parse(raw) as PendingCheckout;
-    if (
-      parsed?.billingRecordId &&
-      parsed.tenantId &&
-      parsed.tenantId === tenantId
-    ) {
-      return parsed.billingRecordId;
-    }
-  } catch {
-    // Drop legacy unscoped ids rather than fetch under the wrong tenant.
-  }
-  return null;
-}
-
-export function useCreateStripeCheckout() {
-  const qc = useQueryClient();
-  const { tenantId } = useTenant();
-  return useMutation({
-    mutationFn: async (args: {
-      priceId: string;
-      mode?: "payment" | "subscription";
-      successUrl?: string;
-      cancelUrl?: string;
-    }) => {
-      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
-        throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
-      }
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const { data, error, response } = await paymentServiceClient().POST(
-        "/api/v1/payments/stripe/checkout-sessions",
-        {
-          body: {
-            mode: args.mode ?? "payment",
-            price_id: args.priceId,
-            success_url:
-              args.successUrl ?? `${origin}/dashboard/payments?checkout=success`,
-            cancel_url:
-              args.cancelUrl ?? `${origin}/dashboard/payments?checkout=canceled`,
-          },
-        }
-      );
-      if (error) throw error;
-      if (!response.ok) throw new Error(`checkout: ${response.status}`);
-      if (!data?.billing_record_id) {
-        throw new Error("Checkout response missing billing_record_id");
-      }
-      rememberPendingCheckoutBillingId(
-        data.billing_record_id,
-        readStoredTenantId(tenantId)
-      );
-      return data;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({
-        queryKey: ["payment", "billing-records", tenantId],
-      });
-    },
-    onError: (e: Error) => toast.error(e.message || "Checkout failed"),
   });
 }
 
@@ -210,5 +114,49 @@ export function useCreateUsageRecord() {
       });
     },
     onError: (e: Error) => toast.error(e.message || "Usage record failed"),
+  });
+}
+
+export type UsdcLeasePayment = {
+  billing_record_id: string;
+  status: "pending" | "succeeded" | "failed" | "refunded";
+  amount_cents: number;
+  amount_atoms: number;
+  chain_id: number | null;
+  test_credit_available: boolean;
+};
+
+/** Settle a pending USDC lease payment from the test-network credit. */
+export function useSettleUsdcTestCredit() {
+  const qc = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: async (billingRecordId: string) => {
+      const auth = getEdgeAuthSnapshot();
+      const headers = new Headers(
+        buildEdgeHeaders({
+          mode: auth.mode,
+          accessToken: auth.accessToken,
+          apiKey: auth.apiKey,
+          tenantId: auth.tenantId ?? tenantId,
+        })
+      );
+      headers.set("Content-Type", "application/json");
+      const res = await fetch(
+        `${getPaymentServiceBaseUrl()}/api/v1/payments/usdc/lease-payments/${encodeURIComponent(billingRecordId)}/test-credit`,
+        { method: "POST", headers, body: "{}" }
+      );
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `USDC test credit: ${res.status}`);
+      }
+      return (await res.json()) as UsdcLeasePayment;
+    },
+    onSuccess: () => {
+      toast.success("Paid with test USDC credit");
+      void qc.invalidateQueries({ queryKey: ["payment"] });
+      void qc.invalidateQueries({ queryKey: ["hypermesh"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "USDC payment failed"),
   });
 }

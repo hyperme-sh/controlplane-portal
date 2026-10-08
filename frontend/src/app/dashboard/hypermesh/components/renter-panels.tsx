@@ -16,14 +16,20 @@ import {
   leasableWithoutPair,
 } from "@/app/dashboard/hypermesh/certified-map";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
-import { catalogHourCents, catalogPriceId } from "@/app/dashboard/hypermesh/money";
+import {
+  catalogHourCents,
+  formatUsdcFromAtoms,
+} from "@/app/dashboard/hypermesh/money";
 import {
   EMPTY_RENTER_HOSTS_COPY,
   type CatalogEntry,
   type HypermeshLease,
   type RenterHost,
 } from "@/hooks/use-hypermesh";
-import { useBillingRecord } from "@/hooks/use-payments";
+import {
+  useBillingRecord,
+  useSettleUsdcTestCredit,
+} from "@/hooks/use-payments";
 
 const RENTER_FAIL = new Set(["failed", "refunded"]);
 const ACTIVE = new Set(["active", "starting", "paid"]);
@@ -31,7 +37,10 @@ const ACTIVE = new Set(["active", "starting", "paid"]);
 export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
 
 export const PAY_MOTION_COPY =
-  "One motion: Stripe cash in, lease out. Stripe does not settle the lease. The contract unit is USDC.";
+  "Leases are paid in USDC. There is no card checkout. Need USDC? Buy it with the onramp first.";
+
+export const USDC_DEPOSIT_NOT_OPEN_COPY =
+  "USDC deposit payment is not open on this plane yet. The lease stays offered until it is paid.";
 
 type ChooserSelection = {
   catalog?: CatalogEntry[];
@@ -365,9 +374,7 @@ export function ModelCards({
 }
 
 export function checkoutHref(entry: CatalogEntry): string {
-  const priceId = catalogPriceId(entry);
-  const base = `/dashboard/hypermesh/renter/checkout/${encodeURIComponent(entry.id)}`;
-  return priceId ? `${base}?price_id=${encodeURIComponent(priceId)}` : base;
+  return `/dashboard/hypermesh/renter/checkout/${encodeURIComponent(entry.id)}`;
 }
 
 export function ActiveLeasesTable({ leases }: { leases: HypermeshLease[] }) {
@@ -460,7 +467,7 @@ export function RecentErrors({ leases }: { leases: HypermeshLease[] }) {
     <ul className="hm-plain">
       {rows.map((lease) => (
         <li key={lease.id}>
-          Checkout or lease did not complete ({lease.status}).{" "}
+          Payment or lease did not complete ({lease.status}).{" "}
           <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open lease</Link>
         </li>
       ))}
@@ -480,14 +487,52 @@ export function LeaseBillingFields({ lease }: { lease: HypermeshLease }) {
         )}
       </p>
       <p>
-        Stripe session{" "}
-        {lease.stripe_session_id ? (
-          <span className="hm-mono text-sm">{lease.stripe_session_id}</span>
-        ) : (
-          "—"
-        )}
+        USDC amount{" "}
+        <span className="hm-mono text-sm">
+          {formatUsdcFromAtoms(lease.payment_amount_atoms) ?? "—"}
+        </span>
       </p>
+      {lease.status === "offered" ? <UsdcLeasePayment lease={lease} /> : null}
     </>
+  );
+}
+
+/** Pay an offered lease in USDC. Test networks settle from a test credit. */
+export function UsdcLeasePayment({
+  lease,
+}: {
+  lease: HypermeshLease | null | undefined;
+}) {
+  const settle = useSettleUsdcTestCredit();
+  if (!lease?.billing_record_id || lease.status !== "offered") return null;
+  const amount = formatUsdcFromAtoms(lease.payment_amount_atoms);
+  if (settle.isSuccess) {
+    return (
+      <div className="hm-panel" data-testid="usdc-lease-payment">
+        <p>
+          Paid{amount ? ` ${amount}` : ""}.{" "}
+          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open lease</Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="hm-panel" data-testid="usdc-lease-payment">
+      <h2>Pay in USDC</h2>
+      <p>Amount: {amount ?? "—"}</p>
+      {lease.payment_test_credit_available ? (
+        <button
+          type="button"
+          className="hm-btn"
+          disabled={settle.isPending}
+          onClick={() => settle.mutate(lease.billing_record_id as string)}
+        >
+          Pay with test USDC credit
+        </button>
+      ) : (
+        <p className="hm-muted text-sm">{USDC_DEPOSIT_NOT_OPEN_COPY}</p>
+      )}
+    </div>
   );
 }
 
@@ -567,22 +612,17 @@ export function ReceiptCard({
 
 export function CheckoutSummary({
   entry,
-  canceled,
   failed,
 }: {
   entry: CatalogEntry | undefined;
-  canceled?: boolean;
   failed?: boolean;
 }) {
   return (
     <div className="hm-panel">
-      <h2>Checkout</h2>
-      {canceled && (
-        <p className="hm-hold">Checkout canceled. No charge.</p>
-      )}
+      <h2>Lease summary</h2>
       {failed && (
         <p className="hm-fail">
-          Checkout did not complete. Try again or pick another model.
+          The lease did not complete. Try again or pick another model.
         </p>
       )}
       {entry ? (
@@ -624,7 +664,7 @@ export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
           <th>Catalog</th>
           <th>Customer price</th>
           <th>Billing record</th>
-          <th>Stripe session</th>
+          <th>USDC amount</th>
         </tr>
       </thead>
       <tbody>
@@ -645,7 +685,9 @@ export function LeasesTable({ leases }: { leases: HypermeshLease[] }) {
                 "—"
               )}
             </td>
-            <td className="hm-mono">{lease.stripe_session_id ?? "—"}</td>
+            <td className="hm-mono">
+              {formatUsdcFromAtoms(lease.payment_amount_atoms) ?? "—"}
+            </td>
           </tr>
         ))}
       </tbody>

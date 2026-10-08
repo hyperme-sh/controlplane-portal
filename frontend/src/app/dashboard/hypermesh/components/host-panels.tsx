@@ -18,7 +18,7 @@ import {
 // money.ts does not carry the fee. This sentence is a provisional flat 8% and
 // will not follow a config change until that field exists.
 const TAKE_COPY =
-  "After Stripe, Hypermesh takes 8% on Your Model and Full Model. Figures are host net.";
+  "Hypermesh takes 8% on Your Model and Full Model. Figures are host net.";
 
 export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
   const catalog = useHypermeshCatalog();

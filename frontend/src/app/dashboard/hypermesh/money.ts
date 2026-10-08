@@ -33,11 +33,12 @@ export function catalogHourCents(entry: {
   return null;
 }
 
-export function catalogPriceId(entry: {
-  price_id?: string | null;
-  stripe_price_id?: string | null;
-}): string | undefined {
-  const raw = entry.price_id ?? entry.stripe_price_id;
-  if (!raw || !String(raw).trim()) return undefined;
-  return String(raw).trim();
+/** USDC has 6 decimals; format integer atoms as a USDC amount. */
+export function formatUsdcFromAtoms(
+  atoms: number | null | undefined
+): string | null {
+  if (atoms == null || !Number.isFinite(atoms)) return null;
+  const sign = atoms < 0 ? "-" : "";
+  const whole = Math.abs(atoms) / 1_000_000;
+  return `${sign}${whole.toFixed(2)} USDC`;
 }

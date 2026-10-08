@@ -48,17 +48,16 @@ export type HypermeshLease = {
   class_id: string;
   gross_cents: number | null;
   usage: { token_count: number; loaded_hours: number };
-  checkout_url: string | null;
   created_at: string;
   purpose?: "renter" | "ir" | "service";
   host_org_id?: string | null;
   device_id?: string | null;
-  stripe_session_id?: string | null;
   billing_record_id?: string | null;
+  payment_amount_atoms?: number | null;
+  payment_test_credit_available?: boolean;
   activated_at?: string | null;
   ended_at?: string | null;
   renter_user_id?: string;
-  price_id?: string | null;
 };
 
 export type CertifiedHostRef = {
@@ -90,8 +89,6 @@ export type CatalogEntry = {
   quant?: string | null;
   format?: string | null;
   runtime?: string | null;
-  price_id?: string | null;
-  stripe_price_id?: string | null;
   image_digest?: string | null;
   tokens_per_sec?: number | null;
   certified_hosts?: CertifiedHostRef[];
@@ -439,10 +436,7 @@ export function useCreateHypermeshLease() {
       catalog_id?: string;
       class_id?: string;
       device_id?: string;
-      success_url: string;
-      cancel_url: string;
       purpose?: "renter" | "ir" | "service";
-      price_id?: string;
     }) => {
       if (!checkoutMayStart(getEdgeAuthSnapshot())) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
@@ -460,15 +454,12 @@ export function useCreateHypermeshLease() {
         throw error;
       }
     },
-    onSuccess: (lease) => {
-      toast.success("Checkout started");
+    onSuccess: () => {
+      toast.success("Lease opened. Pay in USDC.");
       void qc.invalidateQueries({ queryKey: hypermeshLeasesQueryKey(tenantId) });
-      if (lease.checkout_url) {
-        window.location.assign(lease.checkout_url);
-      }
     },
     onError: (e: Error) => {
-      toast.error(e.message || "Checkout failed");
+      toast.error(e.message || "Lease failed");
     },
   });
 }

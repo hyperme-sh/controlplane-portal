@@ -222,7 +222,6 @@ describe("certified host and model map", () => {
             tokens_per_sec: 12.5,
             per_1k_token_cents: 20,
             loaded_hour_min_cents: 567,
-            price_id: "price_catalog_certified",
           },
         ])
       ),
@@ -251,7 +250,9 @@ describe("certified host and model map", () => {
             device_id: posted.device_id,
             gross_cents: 1200,
             usage: { token_count: 0, loaded_hours: 0 },
-            checkout_url: "https://checkout.stripe.com/c/pay/cs_test_hm",
+            billing_record_id: "b1110000-0000-4000-8000-000000000002",
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: true,
             created_at: "2020-01-02T00:00:00Z",
           },
           { status: 201 }
@@ -269,7 +270,7 @@ describe("certified host and model map", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
     expect(screen.getByText("Not yet certified")).toBeInTheDocument();
-    const start = screen.getByRole("button", { name: /Start Checkout/i });
+    const start = screen.getByRole("button", { name: /Open USDC lease/i });
     expect(start).toBeEnabled();
     await user.click(start);
     await waitFor(() => {
@@ -285,7 +286,7 @@ describe("certified host and model map", () => {
         screen.getByText("Not certified yet — unavailable for lease.")
       ).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Start Checkout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Not yet certified")).not.toBeInTheDocument();
   });
 
