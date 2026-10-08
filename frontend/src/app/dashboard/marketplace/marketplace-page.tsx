@@ -7,7 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -27,6 +27,10 @@ import {
   useMarketplaceListings,
   usePurchaseListing,
 } from "@/hooks/use-marketplace";
+import {
+  useOpenUsdcListingPayment,
+  useSettleUsdcTestCredit,
+} from "@/hooks/use-payments";
 import type { components } from "@/lib/schema/panopticon-api";
 
 type ListingRow = components["schemas"]["ListingResponse"];
@@ -63,6 +67,38 @@ export function MarketplacePage() {
   );
   const createListing = useCreateListing();
   const purchase = usePurchaseListing();
+  const openUsdc = useOpenUsdcListingPayment();
+  const settleUsdc = useSettleUsdcTestCredit();
+  const [usdcNotice, setUsdcNotice] = useState<string | null>(null);
+
+  const payListingInUsdc = useCallback(async (listing: ListingRow) => {
+    if (listing.price_amount == null || listing.price_amount <= 0) return;
+    setUsdcNotice(null);
+    const payment = await openUsdc.mutateAsync({
+      listingId: listing.id,
+      amountCents: listing.price_amount,
+    });
+    if (!payment.test_credit_available) {
+      setPaidBillingInput(payment.billing_record_id);
+      setUsdcNotice(
+        `USDC payment ${payment.billing_record_id} is open. USDC deposit is not open yet; complete the purchase once it has succeeded.`
+      );
+      return;
+    }
+    const settled = await settleUsdc.mutateAsync(payment.billing_record_id);
+    if (settled.status !== "succeeded") {
+      setUsdcNotice(`USDC payment ${settled.billing_record_id} is ${settled.status}.`);
+      return;
+    }
+    const res = await purchase.mutateAsync({
+      listingId: listing.id,
+      billingRecordId: settled.billing_record_id,
+    });
+    if (res?.license_key) {
+      setLicenseKey(res.license_key);
+      setLicenseOpen(true);
+    }
+  }, [openUsdc, settleUsdc, purchase]);
 
   const items: ListingRow[] =
     data && typeof data === "object" && "items" in data
@@ -132,6 +168,22 @@ export function MarketplacePage() {
                 </Button>
               ) : (
                 <>
+                  {r.price_type !== "subscription" &&
+                  r.price_amount != null &&
+                  r.price_amount > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={
+                        openUsdc.isPending || settleUsdc.isPending || purchase.isPending
+                      }
+                      onClick={() => {
+                        void payListingInUsdc(r).catch(() => undefined);
+                      }}
+                    >
+                      Pay in USDC
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     size="sm"
@@ -159,7 +211,7 @@ export function MarketplacePage() {
         },
       },
     ],
-    [purchase, paidBillingInput]
+    [purchase, paidBillingInput, openUsdc, settleUsdc, payListingInUsdc]
   );
 
   const table = useReactTable({
@@ -175,8 +227,9 @@ export function MarketplacePage() {
           <h1 className="text-xl font-semibold">Marketplace</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Browse listings, create as a seller, and purchase. Paid listings
-            complete with an existing billing record id; there is no card
-            checkout. Subscription and usage listings use the same billing-record
+            are paid in USDC; there is no card checkout. Pay in USDC opens a
+            payment bound to the listing, or complete with an existing billing
+            record id. Subscription and usage listings use the same billing-record
             purchase path as one-time. After a usage purchase, metered usage is
             recorded on payment-service (internal billing row; optional Stripe
             meter event).
@@ -234,6 +287,11 @@ export function MarketplacePage() {
             value={paidBillingInput}
             onChange={(e) => setPaidBillingInput(e.target.value)}
           />
+        ) : null}
+        {usdcNotice ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {usdcNotice}
+          </p>
         ) : null}
       </div>
 

@@ -126,6 +126,42 @@ export type UsdcLeasePayment = {
   test_credit_available: boolean;
 };
 
+/** Open a pending USDC payment bound to a marketplace listing. */
+export function useOpenUsdcListingPayment() {
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: async (args: { listingId: string; amountCents: number }) => {
+      const auth = getEdgeAuthSnapshot();
+      const headers = new Headers(
+        buildEdgeHeaders({
+          mode: auth.mode,
+          accessToken: auth.accessToken,
+          apiKey: auth.apiKey,
+          tenantId: auth.tenantId ?? tenantId,
+        })
+      );
+      headers.set("Content-Type", "application/json");
+      const res = await fetch(
+        `${getPaymentServiceBaseUrl()}/api/v1/payments/usdc/lease-payments`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            amount_cents: args.amountCents,
+            listing_id: args.listingId,
+          }),
+        }
+      );
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `USDC payment: ${res.status}`);
+      }
+      return (await res.json()) as UsdcLeasePayment;
+    },
+    onError: (e: Error) => toast.error(e.message || "USDC payment failed"),
+  });
+}
+
 /** Settle a pending USDC lease payment from the test-network credit. */
 export function useSettleUsdcTestCredit() {
   const qc = useQueryClient();

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -11,6 +11,8 @@ import { server } from "@/test/setup";
 
 const MKT_BASE =
   process.env.NEXT_PUBLIC_MARKETPLACE_SERVICE_URL ?? "http://127.0.0.1:8005";
+const PAY_BASE =
+  process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -167,6 +169,123 @@ describe("MarketplacePage", () => {
     expect(
       screen.getAllByRole("button", { name: /Complete with billing ID/i })
     ).toHaveLength(2);
+    // USDC is one payment, not a subscription: only the usage listing offers it.
+    expect(screen.getAllByRole("button", { name: /Pay in USDC/i })).toHaveLength(1);
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+  });
+
+  it("Pay in USDC opens a payment bound to the listing, settles test credit and completes", async () => {
+    const listingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3";
+    const billingId = "dddddddd-dddd-dddd-dddd-dddddddd0009";
+    let opened: unknown = null;
+    let purchased: unknown = null;
+    server.use(
+      http.get(`${MKT_BASE}/api/v1/marketplace/listings`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: listingId,
+              tenant_id: "00000000-0000-0000-0000-000000000001",
+              seller_id: "11111111-1111-1111-1111-111111111111",
+              title: "Paid plugin",
+              description: "",
+              listing_type: "plugin",
+              price_type: "one_time",
+              price_amount: 700,
+              metadata: {},
+              is_public: true,
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        })
+      ),
+      http.post(`${PAY_BASE}/api/v1/payments/usdc/lease-payments`, async ({ request }) => {
+        opened = await request.json();
+        return HttpResponse.json(
+          {
+            billing_record_id: billingId,
+            status: "pending",
+            amount_cents: 700,
+            amount_atoms: 7000000,
+            chain_id: 84532,
+            test_credit_available: true,
+          },
+          { status: 201 }
+        );
+      }),
+      http.post(
+        `${MKT_BASE}/api/v1/marketplace/listings/${listingId}/purchase`,
+        async ({ request }) => {
+          purchased = await request.json();
+          return HttpResponse.json({ license_key: "usdc-license-key" });
+        }
+      )
+    );
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Paid plugin")).toBeInTheDocument();
+    });
+    const paidRow = screen.getByText("Paid plugin").closest("tr") as HTMLElement;
+    await userEvent.click(within(paidRow).getByRole("button", { name: /Pay in USDC/i }));
+    await waitFor(() => {
+      expect(screen.getByText("usdc-license-key")).toBeInTheDocument();
+    });
+    expect(opened).toEqual({ amount_cents: 700, listing_id: listingId });
+    expect(purchased).toMatchObject({ billing_record_id: billingId });
+  });
+
+  it("Pay in USDC without test credit leaves the billing id for a later complete", async () => {
+    const listingId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4";
+    const billingId = "dddddddd-dddd-dddd-dddd-dddddddd0010";
+    server.use(
+      http.get(`${MKT_BASE}/api/v1/marketplace/listings`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: listingId,
+              tenant_id: "00000000-0000-0000-0000-000000000001",
+              seller_id: "11111111-1111-1111-1111-111111111111",
+              title: "Mainnet plugin",
+              description: "",
+              listing_type: "plugin",
+              price_type: "one_time",
+              price_amount: 300,
+              metadata: {},
+              is_public: true,
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        })
+      ),
+      http.post(`${PAY_BASE}/api/v1/payments/usdc/lease-payments`, () =>
+        HttpResponse.json(
+          {
+            billing_record_id: billingId,
+            status: "pending",
+            amount_cents: 300,
+            amount_atoms: 3000000,
+            chain_id: 8453,
+            test_credit_available: false,
+          },
+          { status: 201 }
+        )
+      )
+    );
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Mainnet plugin")).toBeInTheDocument();
+    });
+    const mainnetRow = screen.getByText("Mainnet plugin").closest("tr") as HTMLElement;
+    await userEvent.click(within(mainnetRow).getByRole("button", { name: /Pay in USDC/i }));
+    await waitFor(() => {
+      expect(screen.getByText(new RegExp(`USDC payment ${billingId} is open`))).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue(billingId)).toBeInTheDocument();
   });
 });
