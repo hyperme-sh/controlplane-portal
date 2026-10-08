@@ -39,9 +39,9 @@ const listingFormSchema = z.object({
   title: z.string().min(1, "Required"),
   description: z.string().optional(),
   listing_type: z.enum(["plugin", "agent", "config", "hardware"]),
-  price_type: z.enum(["free", "one_time", "subscription", "usage"]),
+  // New subscription listings are refused: USDC payments are one-time.
+  price_type: z.enum(["free", "one_time", "usage"]),
   price_amount: z.number().int().min(0).optional(),
-  stripe_price_id: z.string().optional(),
   is_public: z.boolean(),
 });
 
@@ -113,7 +113,6 @@ export function MarketplacePage() {
       listing_type: "plugin",
       price_type: "free",
       price_amount: undefined,
-      stripe_price_id: "",
       is_public: false,
     },
   });
@@ -183,6 +182,11 @@ export function MarketplacePage() {
                     >
                       Pay in USDC
                     </Button>
+                  ) : null}
+                  {r.price_type === "subscription" ? (
+                    <span className="text-xs text-muted-foreground self-center">
+                      No new subscriptions. An existing subscription billing ID still completes.
+                    </span>
                   ) : null}
                   <Button
                     type="button"
@@ -384,9 +388,6 @@ export function MarketplacePage() {
             className="space-y-3"
             onSubmit={form.handleSubmit((vals) => {
               const meta: Record<string, unknown> = {};
-              if (vals.stripe_price_id?.trim()) {
-                meta.stripe_price_id = vals.stripe_price_id.trim();
-              }
               void createListing
                 .mutateAsync({
                   title: vals.title,
@@ -459,7 +460,6 @@ export function MarketplacePage() {
                   <SelectContent>
                     <SelectItem value="free">free</SelectItem>
                     <SelectItem value="one_time">one_time</SelectItem>
-                    <SelectItem value="subscription">subscription</SelectItem>
                     <SelectItem value="usage">usage</SelectItem>
                   </SelectContent>
                 </Select>
@@ -481,21 +481,11 @@ export function MarketplacePage() {
                 />
               </div>
             ) : null}
-            {priceType !== "free" ? (
-              <div>
-                <Label htmlFor="spid">Stripe price id (metadata)</Label>
-                <Input
-                  id="spid"
-                  placeholder="price_..."
-                  {...form.register("stripe_price_id")}
-                />
-                {priceType === "usage" ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    After purchase, record usage against the commitment billing
-                    record (internal row; optional Stripe meter event).
-                  </p>
-                ) : null}
-              </div>
+            {priceType === "usage" ? (
+              <p className="text-xs text-muted-foreground">
+                After purchase, record usage against the commitment billing
+                record (internal row; optional Stripe meter event).
+              </p>
             ) : null}
             <div className="flex items-center gap-2">
               <input

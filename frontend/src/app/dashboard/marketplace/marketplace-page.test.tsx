@@ -172,6 +172,7 @@ describe("MarketplacePage", () => {
     // USDC is one payment, not a subscription: only the usage listing offers it.
     expect(screen.getAllByRole("button", { name: /Pay in USDC/i })).toHaveLength(1);
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+    expect(screen.getByText(/No new subscriptions/i)).toBeInTheDocument();
   });
 
   it("Pay in USDC opens a payment bound to the listing, settles test credit and completes", async () => {
