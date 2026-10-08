@@ -789,13 +789,29 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("offered")).toBeInTheDocument();
     expect(screen.getByText("paid")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Export audit/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Renew$/i })).toBeInTheDocument();
+    // Paid lease: no Renew, and the page says how to get more hours.
+    expect(screen.queryByRole("button", { name: /^Renew$/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/To add hours, open a new lease/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Complete$/i })).toBeInTheDocument();
     cleanup();
     const user = userEvent.setup();
     let renewed: Record<string, unknown> | undefined;
     let completed = false;
     server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id`, ({ params }) =>
+        HttpResponse.json({
+          id: String(params.lease_id),
+          kind: "p2_loaded_model",
+          status: "active",
+          catalog_id: "llama-3.1-8b-q4",
+          class_id: "agx-large",
+          gross_cents: null,
+          usage: { token_count: 0, loaded_hours: 0 },
+          created_at: "2020-01-02T00:00:00Z",
+          purpose: "renter",
+          billing_record_id: null,
+        })
+      ),
       http.post(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/renew`, async ({ request }) => {
         renewed = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({

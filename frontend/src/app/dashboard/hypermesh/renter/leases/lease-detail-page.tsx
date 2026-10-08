@@ -23,6 +23,9 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
   const complete = useCompleteLease();
   const row = lease.data;
   const active = row?.status === "active";
+  // A paid lease keeps the hours its payment priced; the API refuses renew.
+  const paid =
+    row != null && (row.billing_record_id != null || (row.gross_cents ?? 0) > 0);
   const events = audit.data ?? [];
   return (
     <div className="space-y-6">
@@ -53,14 +56,16 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
             <LeaseBillingFields lease={row} />
             {active && (
               <div className="mt-3 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className="hm-btn"
-                  disabled={renew.isPending}
-                  onClick={() => renew.mutate({ leaseId: row.id })}
-                >
-                  Renew
-                </button>
+                {!paid && (
+                  <button
+                    type="button"
+                    className="hm-btn"
+                    disabled={renew.isPending}
+                    onClick={() => renew.mutate({ leaseId: row.id })}
+                  >
+                    Renew
+                  </button>
+                )}
                 <button
                   type="button"
                   className="hm-btn"
@@ -70,6 +75,11 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
                   Complete
                 </button>
               </div>
+            )}
+            {active && paid && (
+              <p className="hm-muted mt-2 text-sm">
+                This lease is paid for its reserved hours. To add hours, open a new lease.
+              </p>
             )}
             {renew.isError && (
               <p className="hm-fail mt-2 text-sm">{renew.error.message}</p>
