@@ -9,9 +9,24 @@ export function HostHoldPanel({
 }: {
   deviceId: string;
   serial: string;
-  /** Only the host's organization or host support may clear the hold. */
+  /**
+   * Only the host's organization or host support may read the hold details
+   * or clear the hold. Other callers get a short notice and no request.
+   */
   canClear: boolean;
 }) {
+  if (!canClear) {
+    return (
+      <section className="hm-panel space-y-3" aria-label={"Scheduling hold for " + serial}>
+        <h2>{serial}: scheduling hold</h2>
+        <p>This host is on a scheduling hold. Only this host&apos;s organization or host support can see the details or clear the hold.</p>
+      </section>
+    );
+  }
+  return <OwnHostHoldPanel deviceId={deviceId} serial={serial} />;
+}
+
+function OwnHostHoldPanel({ deviceId, serial }: { deviceId: string; serial: string }) {
   const { query, clear } = useHostHold(deviceId);
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -34,8 +49,7 @@ export function HostHoldPanel({
           <h3>Other requirements before this host can accept work</h3>
           <ul>{hold.remaining_requirements.map(item => <li key={item}>{item}</li>)}</ul>
         </div>}
-        {hold.held && !canClear && <p>Only this host&apos;s organization or host support can clear the hold.</p>}
-        {hold.held && canClear && <form className="space-y-3" onSubmit={event => {
+        {hold.held && <form className="space-y-3" onSubmit={event => {
           event.preventDefault();
           if (confirmed && reason.trim().length >= 3 && !clear.isPending) clear.mutate(reason.trim());
         }}>
