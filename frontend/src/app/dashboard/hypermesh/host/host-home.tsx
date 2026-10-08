@@ -14,6 +14,7 @@ import {
 } from "@/app/dashboard/hypermesh/components/host-panels";
 import {
   useCreateSellPause,
+  useCreateSellResume,
   useHypermeshHosts,
   useHypermeshLeases,
   useHypermeshPayouts,
@@ -36,6 +37,7 @@ export function HostHome() {
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
   const payouts = useHypermeshPayouts(canHost);
   const pause = useCreateSellPause();
+  const resume = useCreateSellResume();
 
   return (
     <div className="space-y-6">
@@ -110,8 +112,9 @@ export function HostHome() {
           <SellPauseToggle
             hosts={hosts.data ?? []}
             allowed={canHost}
-            pending={pause.isPending}
+            pending={pause.isPending || resume.isPending}
             onPause={(deviceId) => pause.mutate({ device_id: deviceId })}
+            onResume={(deviceId) => resume.mutate({ device_id: deviceId })}
           />
         </section>
       )}

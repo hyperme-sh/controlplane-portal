@@ -849,6 +849,52 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
   });
 
+  it("posts sell_resume when the host is paused", async () => {
+    const user = userEvent.setup();
+    let posted: Record<string, unknown> | undefined;
+    stubPortalControls(HOST_SESSION);
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () =>
+        HttpResponse.json([
+          {
+            id: "a6400000-0640-4000-8000-000000000001",
+            tenant_id: "00000000-0000-0000-0000-000000000001",
+            class_id: "agx-large",
+            host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+            serial: "FYBER-AGX-01",
+            path_b_state: "green",
+            sell_state: "paused",
+            enrolled: true,
+            last_heartbeat_at: "2020-01-02T00:00:00Z",
+            last_path_b_at: "2020-01-02T00:00:00Z",
+            tunnel_status: "allocated",
+            tunnel_peer_set: true,
+            tunnel_ack_applied: false,
+          },
+        ])
+      ),
+      http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async ({ request }) => {
+        posted = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { id: "b0b00000-0000-4000-8000-000000000002", kind: "sell_resume" },
+          { status: 201 }
+        );
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/host";
+    renderInShell(<HostHome />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Resume selling/i })).toBeEnabled();
+    });
+    expect(screen.queryByRole("button", { name: /Pause selling/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Resume selling/i }));
+    await waitFor(() => {
+      expect(posted?.kind).toBe("sell_resume");
+    });
+    expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
+    expect(posted?.until).toBeUndefined();
+  });
+
   it("maps node Sell labels instead of raw sell_state", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/node";

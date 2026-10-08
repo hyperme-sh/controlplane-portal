@@ -476,6 +476,26 @@ export function useCreateSellPause() {
   });
 }
 
+export function useCreateSellResume() {
+  const qc = useQueryClient();
+  const { tenantId } = useTenant();
+  return useMutation({
+    mutationFn: async (body: { device_id: string }) => {
+      return hypermeshFetch<{ id: string; kind: string }>("/api/v1/hypermesh/jobs", {
+        method: "POST",
+        body: JSON.stringify({ kind: "sell_resume", ...body }),
+      });
+    },
+    onSuccess: () => {
+      toast.success("Resume selling requested");
+      void qc.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
+    },
+    onError: (e: Error) => {
+      toast.error(e.message || "Resume selling failed");
+    },
+  });
+}
+
 export function useRenewLease() {
   const { tenantId } = useTenant();
   const qc = useQueryClient();

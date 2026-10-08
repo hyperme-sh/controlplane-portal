@@ -182,23 +182,26 @@ export function SellPauseToggle({
   allowed,
   pending,
   onPause,
+  onResume,
 }: {
   hosts: HostStatus[];
   allowed: boolean;
   pending: boolean;
   onPause: (deviceId: string) => void;
+  onResume: (deviceId: string) => void;
 }) {
   if (!allowed) return null;
   const target = hosts[0];
   if (!target) return null;
+  const paused = target.sell_state === "paused";
   return (
     <button
       type="button"
       className="hm-btn"
-      disabled={pending || target.sell_state === "paused"}
-      onClick={() => onPause(target.id)}
+      disabled={pending}
+      onClick={() => (paused ? onResume(target.id) : onPause(target.id))}
     >
-      {target.sell_state === "paused" ? "Sell paused" : "Pause selling"}
+      {paused ? "Resume selling" : "Pause selling"}
     </button>
   );
 }
