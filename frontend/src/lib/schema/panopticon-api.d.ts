@@ -1326,6 +1326,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/usdc/lease-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a USDC payment for a lease
+         * @description Accepts a tenant-session JWT (human after switch-tenant) or a gateway exchange JWT from a purpose=service key or a renter key minted via the org-admin API. Not a portal paste. Not a KV-stashed portal JWT. Raw Keycloak without tenant_id is 403. No card is charged. The renter pays the amount in USDC on Base.
+         */
+        post: operations["create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/test-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle a lease payment from the test-network credit
+         * @description Available only where the deployment is Base Sepolia with Stripe in test mode. Marks the pending USDC payment succeeded and publishes payment.succeeded.v1, the same event a confirmed chain transfer publishes. Not available on Base mainnet.
+         */
+        post: operations["settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/billing-records": {
         parameters: {
             query?: never;
@@ -3094,6 +3134,57 @@ export interface components {
             sso_provider_id?: string | null;
             /** Keycloak Sub */
             keycloak_sub?: string | null;
+        };
+        /**
+         * UsdcLeasePaymentCreate
+         * @description POST /payments/usdc/lease-payments
+         *
+         *     Opens a pending USDC payment for one lease. The price clears 1:1 from
+         *     USD cents into USDC atoms. No card is involved.
+         */
+        UsdcLeasePaymentCreate: {
+            /** Amount Cents */
+            amount_cents: number;
+            /**
+             * Listing Id
+             * @description Marketplace listing this payment buys. The server writes it to billing extra_metadata.listing_id, which marketplace purchase checks. A listing_id key in metadata is ignored.
+             */
+            listing_id?: string | null;
+            /**
+             * Metadata
+             * @description Optional string map copied onto billing extra_metadata. Platform keys tenant_id and payment_rail win. lease_id and listing_id from a browser client are ignored. Do not send secrets.
+             */
+            metadata?: {
+                [key: string]: string;
+            } | null;
+        };
+        /**
+         * UsdcLeasePaymentResponse
+         * @description A USDC lease payment. ``amount_atoms`` has 6 decimals.
+         */
+        UsdcLeasePaymentResponse: {
+            /**
+             * Billing Record Id
+             * Format: uuid
+             */
+            billing_record_id: string;
+            /** Status */
+            status: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Amount Atoms */
+            amount_atoms: number;
+            /**
+             * Chain Id
+             * @description Base chain id from deployment config, when set.
+             */
+            chain_id?: number | null;
+            /**
+             * Test Credit Available
+             * @description True only on a Base Sepolia deployment with Stripe in test mode. The renter may then settle this payment from a test-network credit.
+             * @default false
+             */
+            test_credit_available: boolean;
         };
         /** UserDto */
         UserDto: {
@@ -6787,6 +6878,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsdcLeasePaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsdcLeasePaymentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsdcLeasePaymentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
