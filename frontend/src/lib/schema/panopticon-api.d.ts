@@ -1357,7 +1357,7 @@ export interface paths {
         put?: never;
         /**
          * Settle a lease payment from the test-network credit
-         * @description Available only where the deployment is Base Sepolia with Stripe in test mode. Marks the pending USDC payment succeeded and publishes payment.succeeded.v1, the same event a confirmed chain transfer publishes. Not available on Base mainnet.
+         * @description Available only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is true and the deployment is Base Sepolia with Stripe in test mode. Marks the pending USDC payment succeeded and publishes payment.succeeded.v1, the same event a confirmed chain transfer publishes. Not available on Base mainnet.
          */
         post: operations["settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post"];
         delete?: never;
@@ -3181,7 +3181,7 @@ export interface components {
             chain_id?: number | null;
             /**
              * Test Credit Available
-             * @description True only on a Base Sepolia deployment with Stripe in test mode. The renter may then settle this payment from a test-network credit.
+             * @description True only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is true and the deployment is Base Sepolia with Stripe in test mode. The renter may then settle this payment from a test-network credit.
              * @default false
              */
             test_credit_available: boolean;
