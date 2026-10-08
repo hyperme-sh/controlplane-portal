@@ -7,6 +7,7 @@ import { CopyId, certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import {
   pathAFromClass,
+  useCallerHostOrg,
   useCreateHostDevice,
   useDeenrollDevice,
   useHypermeshClasses,
@@ -15,7 +16,7 @@ import {
   type HardwareClass,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
-import { resolveHostOrgId } from "@/lib/hypermesh-host-org";
+import { canManageHost } from "@/lib/hypermesh-host-org";
 import { useTenant } from "@/lib/tenant-context";
 
 function hostTenantId(
@@ -39,6 +40,9 @@ export function HostEnrollPage() {
     canEnroll && Boolean(controls?.can_see_host_status)
   );
   const classes = useHypermeshClasses();
+  // The host list covers every organization in the tenant; registration and
+  // host buttons use the caller's own organization from its membership.
+  const caller = useCallerHostOrg(canEnroll);
   const mint = useMintEnrollToken();
   const retire = useDeenrollDevice();
   const create = useCreateHostDevice();
@@ -52,7 +56,7 @@ export function HostEnrollPage() {
   const selectedClass =
     choices.find((row) => row.id === classId) ?? choices[0] ?? null;
   const tenant = issuedTenant || hostTenantId(tenantId, listed);
-  const hostOrgId = resolveHostOrgId(listed);
+  const hostOrgId = caller.data?.host_org_id ?? null;
   const serialTrimmed = serial.trim();
 
   const registerReady = useMemo(
@@ -105,6 +109,8 @@ export function HostEnrollPage() {
             Host organization membership is required. Open{" "}
             <Link href="/dashboard/hypermesh/enroll">Get started</Link>.
           </p>
+        ) : caller.isLoading ? (
+          <p className="hm-muted text-sm">Checking host organization</p>
         ) : !hostOrgId ? (
           <p className="hm-muted text-sm">
             Add host organization membership on{" "}
@@ -117,9 +123,9 @@ export function HostEnrollPage() {
             onSubmit={async (event) => {
               event.preventDefault();
               if (!selectedClass || !hostOrgId || !serialTrimmed) return;
+              // The server registers under the caller's own organization.
               const created = await create.mutateAsync({
                 class_id: selectedClass.id,
-                host_org_id: hostOrgId,
                 serial: serialTrimmed,
                 path_a: pathAFromClass(selectedClass, serialTrimmed),
                 role: "host",
@@ -189,7 +195,7 @@ export function HostEnrollPage() {
                   <td>{certifiedLabel(host.path_b_state)}</td>
                   <td>{host.enrolled ? "yes" : "no"}</td>
                   <td>
-                    {canEnroll && (
+                    {canEnroll && canManageHost(caller.data, host) && (
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"

@@ -791,6 +791,12 @@ export const handlers = [
   http.get(`${GW_BASE}/api/v1/hypermesh/path-b/runs/:run_id`, () =>
     HttpResponse.json({ detail: "Path B run not found" }, { status: 404 })
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/host-org`, () =>
+    HttpResponse.json({
+      host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+      fleet_wide: false,
+    })
+  ),
   http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
     const view = new URL(request.url).searchParams.get("view");
     if (view === "portal") {

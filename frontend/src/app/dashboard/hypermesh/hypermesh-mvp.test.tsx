@@ -990,10 +990,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
         );
       })
     );
-    window.sessionStorage.setItem(
-      HOST_ORG_STORAGE_KEY,
-      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
-    );
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
     await waitFor(() => {
@@ -1012,7 +1008,6 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(created).toEqual({
       class_id: "agx-large",
-      host_org_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008",
       serial: "AGX-NEW-01",
       path_a: {
         sku: "AGX Orin 64GB",
@@ -1024,6 +1019,68 @@ describe("Hypermesh MVP shell and renter/host", () => {
       role: "host",
     });
     expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
+  });
+
+  it("registers as the caller's org when another org's hosts are listed first", async () => {
+    const user = userEvent.setup();
+    let created: Record<string, unknown> | undefined;
+    const orgA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const orgB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    stubPortalControls(HOST_SESSION);
+    window.sessionStorage.setItem(HOST_ORG_STORAGE_KEY, orgA);
+    const host = (id: string, org: string, serial: string) => ({
+      id,
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      class_id: "agx-large",
+      host_org_id: org,
+      serial,
+      path_b_state: "green",
+      sell_state: "n/a",
+      enrolled: true,
+      last_heartbeat_at: null,
+      last_path_b_at: null,
+    });
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org`, () =>
+        HttpResponse.json({ host_org_id: orgB, fleet_wide: false })
+      ),
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () =>
+        HttpResponse.json([
+          host("a6400000-0640-4000-8000-00000000000a", orgA, "ORG-A-BOX"),
+          host("a6400000-0640-4000-8000-00000000000b", orgB, "ORG-B-BOX"),
+        ])
+      ),
+      http.post(`${GW_BASE}/api/v1/hypermesh/devices`, async ({ request }) => {
+        created = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            ...host("a6400000-0640-4000-8000-000000000099", orgB, "ORG-B-NEW"),
+            enrolled: false,
+            issued_enroll_token: "enroll-once-token",
+          },
+          { status: 201 }
+        );
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/host/enroll";
+    renderInShell(<HostEnrollPage />);
+    await waitFor(() => {
+      expect(screen.getByText("ORG-B-BOX")).toBeInTheDocument();
+    });
+    // Only the caller's own host gets token and Retire buttons.
+    expect(screen.getAllByRole("button", { name: /Retire box/i })).toHaveLength(1);
+    const rowA = screen.getByText("ORG-A-BOX").closest("tr") as HTMLElement;
+    expect(within(rowA).queryByRole("button")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
+    });
+    await user.type(screen.getByLabelText(/^Host name$/i), "ORG-B-NEW");
+    await user.click(screen.getByRole("button", { name: /Register box/i }));
+    await waitFor(() => {
+      expect(created).toBeDefined();
+    });
+    expect(created?.host_org_id).toBeUndefined();
+    expect(created?.serial).toBe("ORG-B-NEW");
   });
 
   it("lists owed payouts and does not mark them sent", async () => {

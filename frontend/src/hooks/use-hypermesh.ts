@@ -13,6 +13,7 @@ import {
   CHECKOUT_NEEDS_TENANT_SESSION,
   checkoutMayStart,
 } from "@/lib/tenant-session";
+import type { CallerHostOrg } from "@/lib/hypermesh-host-org";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -124,7 +125,8 @@ export type PathAAttest = {
 
 export type DeviceCreateBody = {
   class_id: string;
-  host_org_id: string;
+  /** Omit to register under the caller's own host organization. */
+  host_org_id?: string;
   serial: string;
   path_a: PathAAttest;
   role?: "host";
@@ -204,6 +206,9 @@ export type PayoutDue = {
 export const hypermeshHostsQueryKey = (tenantId: string | null) =>
   ["hypermesh", "hosts", tenantId] as const;
 
+export const hypermeshCallerHostOrgQueryKey = (tenantId: string | null) =>
+  ["hypermesh", "host-org", tenantId] as const;
+
 export const hypermeshLeasesQueryKey = (tenantId: string | null) =>
   ["hypermesh", "leases", tenantId] as const;
 
@@ -256,6 +261,18 @@ export function useHypermeshHosts(enabled: boolean) {
     enabled: edgeOn && enabled,
     queryFn: () =>
       hypermeshFetch<HostStatus[]>("/api/v1/hypermesh/devices?view=portal"),
+  });
+}
+
+/** The signed-in caller's own host organization (never another host's). */
+export function useCallerHostOrg(enabled: boolean) {
+  const { tenantId } = useTenant();
+  const edgeOn = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: hypermeshCallerHostOrgQueryKey(tenantId),
+    enabled: edgeOn && enabled,
+    retry: false,
+    queryFn: () => hypermeshFetch<CallerHostOrg>("/api/v1/hypermesh/host-org"),
   });
 }
 
