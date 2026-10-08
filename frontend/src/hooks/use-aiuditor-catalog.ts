@@ -26,6 +26,10 @@ export type AiuditorAllocation = {
   lease_id: string | null;
   purpose: string;
   exp: string | null;
+  /** Pending USDC payment for a lease this grant opened. */
+  billing_record_id?: string | null;
+  payment_amount_atoms?: number | null;
+  payment_test_credit_available?: boolean;
   contract: {
     id: string;
     status: string;

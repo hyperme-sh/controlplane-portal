@@ -2,12 +2,52 @@
 
 import { useState } from "react";
 
+import { formatUsdcFromAtoms } from "@/app/dashboard/hypermesh/money";
 import {
+  type AiuditorAllocation,
   useAllocateCatalogService,
   useAiuditorCatalog,
   useCreateCatalogService,
 } from "@/hooks/use-aiuditor-catalog";
+import { useSettleUsdcTestCredit } from "@/hooks/use-payments";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+
+/** USDC payment for a lease a host grant just opened. */
+function AllocationUsdcPayment({ allocation }: { allocation: AiuditorAllocation }) {
+  const settle = useSettleUsdcTestCredit();
+  const billingRecordId = allocation.billing_record_id;
+  if (!billingRecordId) return null;
+  const amount = formatUsdcFromAtoms(allocation.payment_amount_atoms);
+  if (settle.isSuccess) {
+    return (
+      <p className="hm-muted mt-2 text-sm" role="status">
+        Paid{amount ? ` ${amount}` : ""} for lease {allocation.lease_id}.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2" data-testid="aiuditor-allocation-payment">
+      <p className="text-sm">
+        Lease {allocation.lease_id} starts after its USDC payment of {amount ?? "—"}.
+      </p>
+      {allocation.payment_test_credit_available ? (
+        <button
+          type="button"
+          className="hm-btn"
+          disabled={settle.isPending}
+          onClick={() => settle.mutate(billingRecordId)}
+        >
+          Pay with test USDC credit
+        </button>
+      ) : (
+        <p className="hm-muted text-sm">
+          USDC deposit payment is not open on this plane yet. The lease stays
+          offered until it is paid.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function AiuditorServicesPage() {
   const { data: controls } = usePortalControls();
@@ -102,9 +142,15 @@ export function AiuditorServicesPage() {
               />
             </div>
             {allocate.data ? (
-              <p className="hm-muted mt-2 text-sm">
-                Signed {allocate.data.contract.id}
-              </p>
+              <>
+                <p className="hm-muted mt-2 text-sm">
+                  Signed {allocate.data.contract.id}
+                </p>
+                <AllocationUsdcPayment
+                  key={allocate.data.billing_record_id ?? allocate.data.contract.id}
+                  allocation={allocate.data}
+                />
+              </>
             ) : null}
           </section>
           <section className="hm-panel" aria-labelledby="hm-aiuditor-service-list">

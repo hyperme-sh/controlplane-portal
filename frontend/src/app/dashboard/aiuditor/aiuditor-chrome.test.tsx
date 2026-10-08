@@ -27,6 +27,9 @@ import { server } from "@/test/setup";
 
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
+const GW_BASE = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
+const PAY_BASE =
+  process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 
 const nav = {
   pathname: "/dashboard/aiuditor",
@@ -298,6 +301,67 @@ describe("AIuditor portal chrome", () => {
       expect(screen.getByText(/Signed eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/i)).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
+  });
+
+  it("pays a host allocation's USDC lease from the services page", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({
+      org_admin: true,
+      can_use_ir_door: true,
+      can_export_ir_receipts: true,
+    });
+    let settled: string | null = null;
+    server.use(
+      http.post(`${GW_BASE}/api/v1/aiuditor/catalog/:id/allocate`, ({ params }) =>
+        HttpResponse.json(
+          {
+            service_id: params.id,
+            connection_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            backend: "hypermesh_class",
+            lease_id: "abababab-abab-4bab-8bab-abababababab",
+            purpose: "renter",
+            exp: "2026-10-20T00:00:00Z",
+            billing_record_id: "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd",
+            payment_amount_atoms: 12_000_000,
+            payment_test_credit_available: true,
+            contract: {
+              id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              status: "signed",
+              until: "2026-10-20T00:00:00Z",
+            },
+          },
+          { status: 201 }
+        )
+      ),
+      http.post(
+        `${PAY_BASE}/api/v1/payments/usdc/lease-payments/:billing_record_id/test-credit`,
+        ({ params }) => {
+          settled = String(params.billing_record_id);
+          return HttpResponse.json({
+            billing_record_id: settled,
+            status: "succeeded",
+            amount_cents: 1200,
+            amount_atoms: 12_000_000,
+            chain_id: 84532,
+            test_credit_available: true,
+          });
+        }
+      )
+    );
+    nav.pathname = "/dashboard/aiuditor/services";
+    renderInShell(<AiuditorServicesPage />);
+    await waitFor(() => {
+      expect(screen.getByText("AGX reserved box")).toBeInTheDocument();
+    });
+    await user.type(screen.getByLabelText(/^Renter$/i), "acme-renter");
+    await user.click(screen.getAllByRole("button", { name: /^Allocate$/i })[0]);
+    const pay = await screen.findByRole("button", { name: /Pay with test USDC credit/i });
+    expect(screen.getByText(/USDC payment of 12\.00 USDC/i)).toBeInTheDocument();
+    await user.click(pay);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(/Paid 12\.00 USDC/i);
+    });
+    expect(settled).toBe("cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd");
   });
 
   it("lists host and provider connections without credentials", async () => {
