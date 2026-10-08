@@ -483,7 +483,8 @@ export function useCreateSellResume() {
     mutationFn: async (body: { device_id: string }) => {
       return hypermeshFetch<{ id: string; kind: string }>("/api/v1/hypermesh/jobs", {
         method: "POST",
-        body: JSON.stringify({ kind: "sell_resume", ...body }),
+        // A pause that ends now; the plane sets the end time from its clock.
+        body: JSON.stringify({ kind: "sell_pause", resume: true, ...body }),
       });
     },
     onSuccess: () => {

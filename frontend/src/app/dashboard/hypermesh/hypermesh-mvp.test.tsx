@@ -849,7 +849,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
   });
 
-  it("posts sell_resume when the host is paused", async () => {
+  it("posts a resume on the sell_pause channel when the host is paused", async () => {
     const user = userEvent.setup();
     let posted: Record<string, unknown> | undefined;
     stubPortalControls(HOST_SESSION);
@@ -876,7 +876,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async ({ request }) => {
         posted = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json(
-          { id: "b0b00000-0000-4000-8000-000000000002", kind: "sell_resume" },
+          { id: "b0b00000-0000-4000-8000-000000000002", kind: "sell_pause" },
           { status: 201 }
         );
       })
@@ -889,8 +889,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByRole("button", { name: /Pause selling/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Resume selling/i }));
     await waitFor(() => {
-      expect(posted?.kind).toBe("sell_resume");
+      expect(posted?.resume).toBe(true);
     });
+    expect(posted?.kind).toBe("sell_pause");
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
     expect(posted?.until).toBeUndefined();
   });
