@@ -25,7 +25,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
   }
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
   if (path.endsWith("validations")) return [{ validation_id: "scope", profile_id: "reviewed", state: "reported", target: { class_id: "agx" }, admission: { status: state.allowed ? "allowed" : "hold" } }];
-  return [{ revision_id: "revision", name: "Private model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama" } }];
+  return [{ revision_id: "revision", name: "Private model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 4096 } }, { revision_id: "other", name: "Small model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 1024 } }];
 } }));
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => "a".repeat(64), uploadModel: async () => {} }));
@@ -86,4 +86,16 @@ it("recovers lost completion responses without requesting a sealed revision writ
   expect(state.requestIds).toEqual(["saved-request"]);
   expect(state.events).toEqual([]);
   expect(sessionStorage.length).toBe(0);
+});
+
+it("switching revisions clears the profile and hides runtimes above detected context capacity", async () => {
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: /reviewed-profile.*4096 context/ });
+  fireEvent.change(screen.getByLabelText("Runtime profile"), { target: { value: "reviewed-profile" } });
+  expect(screen.getByRole("button", { name: "Validate runtime" })).not.toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "other" } });
+  expect(screen.getByLabelText("Runtime profile")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Validate runtime" })).toBeDisabled();
+  expect(screen.queryByRole("option", { name: /reviewed-profile.*4096 context/ })).not.toBeInTheDocument();
 });

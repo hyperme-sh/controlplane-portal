@@ -119,7 +119,7 @@ export function PrivateModelsPage() {
       </section>
       {models.error && <p role="alert">{models.error.message}</p>}
       <section className="hm-panel"><h2>Your revisions</h2>
-        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { setSelected(event.target.value); setScope(""); setDevice(""); setOffer(null); setAttached(false); }}>
+        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { setSelected(event.target.value); setProfile(""); setScope(""); setDevice(""); setOffer(null); setAttached(false); }}>
           <option value="">Choose a revision</option>{models.data?.map((model) => <option key={model.revision_id} value={model.revision_id}>{model.name} — {model.state}</option>)}
         </select>
         {row && <><p>Upload: {row.state} · Antivirus: {row.scan_status} · Inspection: {row.inspection?.status ?? "waiting"}</p>
@@ -132,7 +132,7 @@ export function PrivateModelsPage() {
       </section>
       {row?.state === "sealed" && row.scan_status === "clean" && row.inspection?.status === "detected" && <section className="hm-panel"><h2>Runtime validation</h2>
         <label>Runtime profile<select value={profile} disabled={busy || attached} onChange={(event) => setProfile(event.target.value)}><option value="">Choose a runtime</option>
-          {profiles.data?.filter((item) => item.architectures.includes(row.inspection?.architecture ?? "")).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.class_id} · {item.configuration.context_tokens} context</option>)}
+          {profiles.data?.filter((item) => item.architectures.includes(row.inspection?.architecture ?? "") && typeof row.inspection?.context_length === "number" && row.inspection.context_length >= item.configuration.context_tokens).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.class_id} · {item.configuration.context_tokens} context</option>)}
         </select></label>
         <button disabled={busy || !profile || attached} onClick={() => run(async () => { await post(`${API}/${selected}/validations`, { request_id: crypto.randomUUID(), profile_id: profile }); setStatus("Lab validation requested. Successful results await human admission."); })}>Validate runtime</button>
         {validations.error && <p role="alert">{validations.error.message}</p>}

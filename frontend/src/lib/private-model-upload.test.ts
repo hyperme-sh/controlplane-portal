@@ -38,3 +38,19 @@ describe("bounded private model browser upload", () => {
     expect(fetch.mock.calls[0][0]).toBe("https://uploads.hyperme.sh/v1/uploads/model-id/files/0/commit");
   });
 });
+
+
+it("keeps acknowledged blocks after a lost commit response and resumes only commit", async () => {
+  let commits = 0;
+  const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+    if (init.method === "POST" && ++commits === 1) throw new TypeError("Network interruption");
+    return { ok: true, json: async () => ({ committed: init.method === "POST" }) };
+  });
+  vi.stubGlobal("fetch", fetch);
+  await expect(uploadModel(file(), model, "tenant", grant, new AbortController().signal, vi.fn())).rejects.toThrow("Network interruption");
+  expect(sessionStorage.getItem("hm-upload:tenant:model-id:hash")).toBe("1");
+  await uploadModel(file(), model, "tenant", grant, new AbortController().signal, vi.fn());
+  expect(fetch.mock.calls.filter(([, init]) => init.method === "PUT")).toHaveLength(1);
+  expect(commits).toBe(2);
+  expect(sessionStorage.length).toBe(0);
+});

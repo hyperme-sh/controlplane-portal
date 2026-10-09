@@ -23,6 +23,10 @@ export async function hashModel(file: File, signal: AbortSignal, progress: (frac
   return Array.from(hash.digest(), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+class UploadRejected extends Error {
+  constructor(public status: number) { super(`Model upload could not continue (${status}).`); }
+}
+
 export async function uploadModel(file: File, revision: PrivateModel, tenant: string,
   getGrant: () => Promise<UploadGrant>, signal: AbortSignal, progress: (fraction: number) => void) {
   const declared = revision.files[0];
@@ -52,7 +56,7 @@ export async function uploadModel(file: File, revision: PrivateModel, tenant: st
         headers: { Authorization: `Bearer ${grant.upload_token}`, ...(body ? { "Content-Type": "application/octet-stream" } : {}) } });
       if (response.ok) return response.json() as Promise<{ committed: boolean }>;
       if (response.status === 401) { grants = await getGrant(); continue; }
-      if (![409, 429, 500, 502, 503, 504].includes(response.status)) throw new Error(`Model upload could not continue (${response.status}).`);
+      if (![409, 429, 500, 502, 503, 504].includes(response.status)) throw new UploadRejected(response.status);
       await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
     }
     throw new Error("Model upload is interrupted. Reselect this file and resume.");
@@ -64,6 +68,9 @@ export async function uploadModel(file: File, revision: PrivateModel, tenant: st
     if (response.committed) break;
   }
   try { await send("/commit"); }
-  catch (error) { sessionStorage.removeItem(key); throw error; }
+  catch (error) {
+    if (error instanceof UploadRejected && [400, 413].includes(error.status)) sessionStorage.removeItem(key);
+    throw error;
+  }
   sessionStorage.removeItem(key);
 }
