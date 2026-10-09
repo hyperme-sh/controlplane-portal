@@ -14,6 +14,12 @@ describe("bounded private model browser upload", () => {
     expect(await hashModel(file(), new AbortController().signal, progress)).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     expect(progress).toHaveBeenLastCalledWith(1);
   });
+  it.each(["my weights.gguf", "模型.gguf", "weights(1).gguf", "-weights.gguf", "a".repeat(124) + ".gguf"])("rejects unsupported filename %s before reading bytes", async (name) => {
+    const candidate = new NodeFile(["abc"], name) as unknown as File;
+    const slice = vi.spyOn(candidate, "slice");
+    await expect(hashModel(candidate, new AbortController().signal, vi.fn())).rejects.toThrow("Rename the file");
+    expect(slice).not.toHaveBeenCalled();
+  });
   it("sends only the scoped broker token and never portal credentials", async () => {
     const requests: RequestInit[] = [];
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => { requests.push(init); return { ok: true, json: async () => ({ committed: false }) }; }));

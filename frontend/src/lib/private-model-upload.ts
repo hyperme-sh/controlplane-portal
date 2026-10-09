@@ -13,6 +13,7 @@ export type UploadGrant = { expires_at: string; files: { name: string; upload_ur
 
 export async function hashModel(file: File, signal: AbortSignal, progress: (fraction: number) => void) {
   if (!file.size || file.size > MODEL_LIMIT || !file.name.toLowerCase().endsWith(".gguf")) throw new Error("Choose one GGUF model up to 50 GB. Larger models are v1+.");
+  if (file.name.length > 128 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(file.name)) throw new Error("Rename the file using ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit, and at most 128 characters.");
   const hash = sha256.create();
   for (let offset = 0; offset < file.size; offset += HASH_BLOCK) {
     signal.throwIfAborted();
