@@ -70,7 +70,7 @@ export function PrivateModelsPage() {
     if (row?.state !== "uploading" && !license.trim()) throw new Error("Enter the model license before uploading.");
     const controller = new AbortController(); abort.current = controller;
     const digest = await hashModel(file, controller.signal, (fraction) => setStatus(`Checking file ${Math.round(fraction * 100)}%`));
-    const requestKey = `hm-model-create:${tenantId}:${digest}:${row?.state === "uploading" ? row.name : name || file.name}:${row?.state === "uploading" ? row.license : license}`;
+    const requestKey = `hm-model-create:${JSON.stringify([tenantId, digest, row?.state === "uploading" ? row.name : name || file.name, row?.state === "uploading" ? row.license : license])}`;
     let revision = row;
     if (revision?.state === "uploading") {
       if (revision.files[0]?.sha256 !== digest) throw new Error("This file differs from the interrupted revision.");

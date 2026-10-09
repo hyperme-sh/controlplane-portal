@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -20,6 +20,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
   if (init?.method === "POST") {
     if (path === "/api/v1/hypermesh/private-models") {
       const body = JSON.parse(String(init.body)); state.requestIds.push(body.request_id);
+      if (state.loseCreateReply) { state.loseCreateReply = false; throw new Error("Lost create response"); }
       return { revision_id: "revision", state: state.sealedRetry ? "sealed" : "uploading", files: body.files };
     }
     if (path.endsWith("/validations")) {
@@ -36,7 +37,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -87,7 +88,7 @@ it("releases creation idempotency after sealing so identical bytes can become a 
 
 it("recovers lost completion responses without requesting a sealed revision write grant", async () => {
   state.sealedRetry = true;
-  sessionStorage.setItem("hm-model-create:tenant:"+"a".repeat(64)+":model.gguf:MIT", "saved-request");
+  sessionStorage.setItem(`hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "model.gguf", "MIT"])}`, "saved-request");
   show(); await screen.findByRole("option", { name: /Private model/ });
   fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
   fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
@@ -112,7 +113,7 @@ it("switching revisions clears the profile and hides runtimes above detected con
 
 it("removes the original custom creation key when resuming after reload", async () => {
   state.resuming = true;
-  const original = "hm-model-create:tenant:" + "a".repeat(64) + ":Custom name:Custom license";
+  const original = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license"])}`;
   sessionStorage.setItem(original, "original-request");
   show(); await screen.findByRole("option", { name: /Custom name/ });
   fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
@@ -149,4 +150,22 @@ it("reuses a validation request after a lost durable assignment response, includ
   await screen.findByText(/Lab validation requested/);
   expect(state.validationIds).toEqual([state.validationIds[0], state.validationIds[0]]);
   expect(sessionStorage.length).toBe(0);
+});
+
+
+it("creation metadata containing colons cannot collide with an interrupted upload key", async () => {
+  state.loseCreateReply = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Model name"), { target: { value: "Llama" } });
+  fireEvent.change(screen.getByLabelText("License"), { target: { value: "Community:License" } });
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  await screen.findByRole("alert");
+  expect(state.requestIds).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText("Model name"), { target: { value: "Llama:Community" } });
+  fireEvent.change(screen.getByLabelText("License"), { target: { value: "License" } });
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  await screen.findByText(/Upload complete/);
+  expect(state.requestIds).toHaveLength(2);
+  expect(state.requestIds[1]).not.toEqual(state.requestIds[0]);
 });
