@@ -65,9 +65,10 @@ export function PrivateModelsPage() {
   };
   const upload = () => run(async () => {
     if (!file || !tenantId) return;
+    if (row?.state !== "uploading" && !license.trim()) throw new Error("Enter the model license before uploading.");
     const controller = new AbortController(); abort.current = controller;
     const digest = await hashModel(file, controller.signal, (fraction) => setStatus(`Checking file ${Math.round(fraction * 100)}%`));
-    const requestKey = `hm-model-create:${tenantId}:${digest}:${name || file.name}:${license}`;
+    const requestKey = `hm-model-create:${tenantId}:${digest}:${row?.state === "uploading" ? row.name : name || file.name}:${row?.state === "uploading" ? row.license : license}`;
     let revision = row;
     if (revision?.state === "uploading") {
       if (revision.files[0]?.sha256 !== digest) throw new Error("This file differs from the interrupted revision.");
@@ -113,7 +114,7 @@ export function PrivateModelsPage() {
         <label>Model name<input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} disabled={busy} /></label>
         <label>License<input value={license} maxLength={64} onChange={(event) => setLicense(event.target.value)} disabled={busy} /></label>
         <label>GGUF file<input type="file" accept=".gguf" disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
-        <button className="hm-btn" disabled={busy || !file} onClick={upload}>{row?.state === "uploading" ? "Resume selected revision" : "Upload new revision"}</button>
+        <button className="hm-btn" disabled={busy || !file || (row?.state !== "uploading" && !license.trim())} onClick={upload}>{row?.state === "uploading" ? "Resume selected revision" : "Upload new revision"}</button>
         {busy && <button onClick={() => abort.current?.abort()}>Pause upload</button>}
         <p role="status">{status}</p>
       </section>

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0 }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -25,12 +25,12 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
   }
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
   if (path.endsWith("validations")) return [{ validation_id: "scope", profile_id: "reviewed", state: "reported", target: { class_id: "agx" }, admission: { status: state.allowed ? "allowed" : "hold" } }];
-  return [{ revision_id: "revision", name: "Private model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 4096 } }, { revision_id: "other", name: "Small model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 1024 } }];
+  return [{ revision_id: "revision", name: state.resuming ? "Custom name" : "Private model", license: "Custom license", state: state.resuming ? "uploading" : "sealed", scan_status: "clean", files: state.resuming ? [{name: "model.gguf", size_bytes: 4, sha256: "a".repeat(64)}] : [], inspection: { status: "detected", architecture: "llama", context_length: 4096 } }, { revision_id: "other", name: "Small model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 1024 } }];
 } }));
 
-vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => "a".repeat(64), uploadModel: async () => {} }));
+vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -98,4 +98,26 @@ it("switching revisions clears the profile and hides runtimes above detected con
   expect(screen.getByLabelText("Runtime profile")).toHaveValue("");
   expect(screen.getByRole("button", { name: "Validate runtime" })).toBeDisabled();
   expect(screen.queryByRole("option", { name: /reviewed-profile.*4096 context/ })).not.toBeInTheDocument();
+});
+
+
+it("removes the original custom creation key when resuming after reload", async () => {
+  state.resuming = true;
+  const original = "hm-model-create:tenant:" + "a".repeat(64) + ":Custom name:Custom license";
+  sessionStorage.setItem(original, "original-request");
+  show(); await screen.findByRole("option", { name: /Custom name/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
+  fireEvent.click(screen.getByRole("button", { name: "Resume selected revision" }));
+  await screen.findByText(/Upload complete/);
+  expect(sessionStorage.getItem(original)).toBeNull();
+  expect(state.requestIds).toHaveLength(0);
+});
+
+it("does not hash a model when its new revision license is empty", async () => {
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("License"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
+  expect(screen.getByRole("button", { name: "Upload new revision" })).toBeDisabled();
+  expect(state.hashReads).toBe(0);
 });
