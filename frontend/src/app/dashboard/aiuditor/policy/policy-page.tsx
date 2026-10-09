@@ -96,7 +96,7 @@ export function AiuditorPolicyPage() {
             {policies.isLoading ? (
               <p className="hm-muted text-sm">Loading policy</p>
             ) : rows.length === 0 ? (
-              <p className="hm-muted text-sm">No rules. Renter chat stays unclassified.</p>
+              <p className="hm-muted text-sm">No rules. Renter chat is not classified by policy.</p>
             ) : (
               <table>
                 <thead>
