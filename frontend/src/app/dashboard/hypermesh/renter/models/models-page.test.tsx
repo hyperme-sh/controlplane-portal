@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[] }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -19,7 +19,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
   if (init?.method === "POST") {
     if (path === "/api/v1/hypermesh/private-models") {
       const body = JSON.parse(String(init.body)); state.requestIds.push(body.request_id);
-      return { revision_id: "revision", state: "uploading", files: body.files };
+      return { revision_id: "revision", state: state.sealedRetry ? "sealed" : "uploading", files: body.files };
     }
     state.events.push("attach"); return {};
   }
@@ -30,7 +30,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => "a".repeat(64), uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -73,5 +73,17 @@ it("releases creation idempotency after sealing so identical bytes can become a 
     expect(state.requestIds).toHaveLength(count);
   }
   expect(state.requestIds[0]).not.toEqual(state.requestIds[1]);
+  expect(sessionStorage.length).toBe(0);
+});
+
+it("recovers lost completion responses without requesting a sealed revision write grant", async () => {
+  state.sealedRetry = true;
+  sessionStorage.setItem("hm-model-create:tenant:"+"a".repeat(64)+":model.gguf:MIT", "saved-request");
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  expect(await screen.findByText(/Upload already complete/)).toBeInTheDocument();
+  expect(state.requestIds).toEqual(["saved-request"]);
+  expect(state.events).toEqual([]);
   expect(sessionStorage.length).toBe(0);
 });

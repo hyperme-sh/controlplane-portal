@@ -78,6 +78,15 @@ export function PrivateModelsPage() {
         files: [{ name: file.name, size_bytes: file.size, sha256: digest }] });
       controller.signal.throwIfAborted();
       setSelected(revision.revision_id);
+      if (revision.state !== "uploading") {
+        sessionStorage.removeItem(requestKey);
+        if (revision.state === "sealed") {
+          setStatus("Upload already complete. Waiting for antivirus and inspection.");
+          setFile(null);
+          return;
+        }
+        throw new Error("The previous upload ended. Retry to create a new revision.");
+      }
     }
     const path = `${API}/${revision.revision_id}`;
     await uploadModel(file, revision, tenantId, () => post<UploadGrant>(path + "/upload-grants"), controller.signal,
