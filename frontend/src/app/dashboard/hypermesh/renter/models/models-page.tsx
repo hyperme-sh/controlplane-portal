@@ -43,6 +43,8 @@ export function PrivateModelsPage() {
   const hosts = useHypermeshRenterHosts(null, enabled);
   const createLease = useCreateHypermeshLease();
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const clearFile = () => { setFile(null); if (fileInput.current) fileInput.current.value = ""; };
   const [name, setName] = useState("");
   const [license, setLicense] = useState("MIT");
   const [profile, setProfile] = useState("");
@@ -54,7 +56,7 @@ export function PrivateModelsPage() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
-  useEffect(() => { abort.current?.abort(); setSelected(""); setFile(null); setOffer(null); setAttached(false); setStatus(""); setError(""); setProfile(""); setScope(""); setDevice(""); setBusy(false); }, [tenantId]);
+  useEffect(() => { abort.current?.abort(); setSelected(""); clearFile(); setOffer(null); setAttached(false); setStatus(""); setError(""); setProfile(""); setScope(""); setDevice(""); setBusy(false); }, [tenantId]);
   useEffect(() => () => abort.current?.abort(), []);
   const run = async (operation: () => Promise<void>) => {
     const startedTenant = tenantId;
@@ -83,7 +85,7 @@ export function PrivateModelsPage() {
         sessionStorage.removeItem(requestKey);
         if (revision.state === "sealed") {
           setStatus("Upload already complete. Waiting for antivirus and inspection.");
-          setFile(null);
+          clearFile();
           return;
         }
         throw new Error("The previous upload ended. Retry to create a new revision.");
@@ -94,7 +96,16 @@ export function PrivateModelsPage() {
       (fraction) => setStatus(`Uploading ${Math.round(fraction * 100)}%`));
     await post(path + "/complete");
     sessionStorage.removeItem(requestKey);
-    setStatus("Upload complete. Waiting for antivirus and inspection."); setFile(null);
+    setStatus("Upload complete. Waiting for antivirus and inspection."); clearFile();
+  });
+  const validate = () => run(async () => {
+    if (!tenantId || !selected || !profile) return;
+    const requestKey = `hm-model-validation:${JSON.stringify([tenantId, selected, profile])}`;
+    const requestId = sessionStorage.getItem(requestKey) ?? crypto.randomUUID();
+    sessionStorage.setItem(requestKey, requestId);
+    await post(`${API}/${selected}/validations`, { request_id: requestId, profile_id: profile });
+    sessionStorage.removeItem(requestKey);
+    setStatus("Lab validation requested. Successful results await human admission.");
   });
   const choice = validations.data?.find((item) => item.validation_id === scope && item.admission.status === "allowed");
   const candidates = (hosts.data ?? []).filter((host) => choice && host.class_id === choice.target.class_id && host.online && host.sell_state === "selling");
@@ -113,7 +124,7 @@ export function PrivateModelsPage() {
       <section className="hm-panel" aria-labelledby="upload-model"><h2 id="upload-model">Upload or resume</h2>
         <label>Model name<input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} disabled={busy} /></label>
         <label>License<input value={license} maxLength={64} onChange={(event) => setLicense(event.target.value)} disabled={busy} /></label>
-        <label>GGUF file<input type="file" accept=".gguf" disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
+        <label>GGUF file<input ref={fileInput} type="file" accept=".gguf" disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
         <button className="hm-btn" disabled={busy || !file || (row?.state !== "uploading" && !license.trim())} onClick={upload}>{row?.state === "uploading" ? "Resume selected revision" : "Upload new revision"}</button>
         {busy && <button onClick={() => abort.current?.abort()}>Pause upload</button>}
         <p role="status">{status}</p>
@@ -135,7 +146,7 @@ export function PrivateModelsPage() {
         <label>Runtime profile<select value={profile} disabled={busy || attached} onChange={(event) => setProfile(event.target.value)}><option value="">Choose a runtime</option>
           {profiles.data?.filter((item) => item.architectures.includes(row.inspection?.architecture ?? "") && typeof row.inspection?.context_length === "number" && row.inspection.context_length >= item.configuration.context_tokens).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.class_id} · {item.configuration.context_tokens} context</option>)}
         </select></label>
-        <button disabled={busy || !profile || attached} onClick={() => run(async () => { await post(`${API}/${selected}/validations`, { request_id: crypto.randomUUID(), profile_id: profile }); setStatus("Lab validation requested. Successful results await human admission."); })}>Validate runtime</button>
+        <button disabled={busy || !profile || attached} onClick={validate}>Validate runtime</button>
         {validations.error && <p role="alert">{validations.error.message}</p>}
         <ul>{validations.data?.map((item) => <li key={item.validation_id}>{item.profile_id}: {item.state} · Admission: {item.admission.status}</li>)}</ul>
         <label>Approved runtime<select aria-label="Approved runtime" disabled={busy || attached} value={scope} onChange={(event) => { setScope(event.target.value); setDevice(""); setOffer(null); }}><option value="">Choose an admitted runtime</option>

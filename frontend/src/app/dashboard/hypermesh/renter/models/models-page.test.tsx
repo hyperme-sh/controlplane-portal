@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0 }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -21,6 +22,11 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
       const body = JSON.parse(String(init.body)); state.requestIds.push(body.request_id);
       return { revision_id: "revision", state: state.sealedRetry ? "sealed" : "uploading", files: body.files };
     }
+    if (path.endsWith("/validations")) {
+      const body = JSON.parse(String(init.body)); state.validationIds.push(body.request_id);
+      if (state.loseValidationReply) { state.loseValidationReply = false; throw new Error("Lost validation response"); }
+      return {};
+    }
     state.events.push("attach"); return {};
   }
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
@@ -30,7 +36,7 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -66,11 +72,14 @@ it("renders supported runtime profiles using the server architecture contract", 
 
 it("releases creation idempotency after sealing so identical bytes can become a new revision", async () => {
   show(); await screen.findByRole("option", { name: /Private model/ });
+  const user = userEvent.setup();
+  const file = new File(["GGUF"], "model.gguf");
   for (let count = 1; count <= 2; count++) {
-    fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
+    await user.upload(screen.getByLabelText("GGUF file"), file);
     fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
     await waitFor(() => expect(screen.getByLabelText("GGUF file")).not.toBeDisabled());
     expect(state.requestIds).toHaveLength(count);
+    expect((screen.getByLabelText("GGUF file") as HTMLInputElement).files).toHaveLength(0);
   }
   expect(state.requestIds[0]).not.toEqual(state.requestIds[1]);
   expect(sessionStorage.length).toBe(0);
@@ -120,4 +129,24 @@ it("does not hash a model when its new revision license is empty", async () => {
   fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
   expect(screen.getByRole("button", { name: "Upload new revision" })).toBeDisabled();
   expect(state.hashReads).toBe(0);
+});
+
+
+it("reuses a validation request after a lost durable assignment response, including reload", async () => {
+  state.loseValidationReply = true;
+  const page = show(); await screen.findByRole("option", { name: /Private model/ });
+  const select = async () => {
+    fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+    await screen.findByRole("option", { name: /reviewed-profile.*4096 context/ });
+    fireEvent.change(screen.getByLabelText("Runtime profile"), { target: { value: "reviewed-profile" } });
+  };
+  await select();
+  fireEvent.click(screen.getByRole("button", { name: "Validate runtime" }));
+  await screen.findByRole("alert");
+  expect(state.validationIds).toHaveLength(1);
+  page.unmount(); show(); await select();
+  fireEvent.click(screen.getByRole("button", { name: "Validate runtime" }));
+  await screen.findByText(/Lab validation requested/);
+  expect(state.validationIds).toEqual([state.validationIds[0], state.validationIds[0]]);
+  expect(sessionStorage.length).toBe(0);
 });
