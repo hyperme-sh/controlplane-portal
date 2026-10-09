@@ -13,12 +13,9 @@ export const API_KEY_STORAGE_KEY = "panopticon.api_key_plaintext";
 export const AUTH_MODE_KEY = "panopticon.auth_mode";
 export const M2M_TOKEN_KEY = "panopticon.m2m_access_token";
 export const M2M_CLIENT_ID_KEY = "panopticon.m2m_client_id";
-const TRANSPORT_COOKIE = "panopticon_transport";
-
-function setTransportCookie(mode: AuthTransportMode) {
+function clearLegacyTransportCookie() {
   if (typeof document === "undefined") return;
-  const maxAge = 60 * 60 * 24 * 7;
-  document.cookie = `${TRANSPORT_COOKIE}=${mode}; path=/; max-age=${maxAge}; SameSite=Lax`;
+  document.cookie = "panopticon_transport=; path=/; max-age=0; SameSite=Lax";
 }
 
 function clearOrphanPortalCredentials() {
@@ -27,7 +24,6 @@ function clearOrphanPortalCredentials() {
   window.sessionStorage.removeItem(M2M_TOKEN_KEY);
   window.sessionStorage.removeItem(M2M_CLIENT_ID_KEY);
   window.sessionStorage.setItem(AUTH_MODE_KEY, "oidc");
-  setTransportCookie("oidc");
 }
 
 /** Portal humans are OIDC + PKCE only. Legacy names stay for type compat. */
@@ -56,6 +52,7 @@ export function AuthTransportProvider({
   const [m2mAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
+    clearLegacyTransportCookie();
     clearOrphanPortalCredentials();
   }, []);
 
