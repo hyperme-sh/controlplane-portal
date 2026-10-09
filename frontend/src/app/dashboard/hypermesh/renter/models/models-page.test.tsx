@@ -88,7 +88,7 @@ it("releases creation idempotency after sealing so identical bytes can become a 
 
 it("recovers lost completion responses without requesting a sealed revision write grant", async () => {
   state.sealedRetry = true;
-  sessionStorage.setItem(`hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "model.gguf", "MIT"])}`, "saved-request");
+  sessionStorage.setItem(`hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "model.gguf", "MIT", "model.gguf", 4])}`, "saved-request");
   show(); await screen.findByRole("option", { name: /Private model/ });
   fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
   fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
@@ -113,7 +113,7 @@ it("switching revisions clears the profile and hides runtimes above detected con
 
 it("removes the original custom creation key when resuming after reload", async () => {
   state.resuming = true;
-  const original = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license"])}`;
+  const original = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license", "model.gguf", 4])}`;
   sessionStorage.setItem(original, "original-request");
   show(); await screen.findByRole("option", { name: /Custom name/ });
   fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
@@ -164,6 +164,21 @@ it("creation metadata containing colons cannot collide with an interrupted uploa
   expect(state.requestIds).toHaveLength(1);
   fireEvent.change(screen.getByLabelText("Model name"), { target: { value: "Llama:Community" } });
   fireEvent.change(screen.getByLabelText("License"), { target: { value: "License" } });
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  await screen.findByText(/Upload complete/);
+  expect(state.requestIds).toHaveLength(2);
+  expect(state.requestIds[1]).not.toEqual(state.requestIds[0]);
+});
+
+
+it("renaming identical bytes creates a different request after a lost creation response", async () => {
+  state.loseCreateReply = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Model name"), { target: { value: "Llama" } });
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "first.gguf")] } });
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  await screen.findByRole("alert");
+  fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "renamed.gguf")] } });
   fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
   await screen.findByText(/Upload complete/);
   expect(state.requestIds).toHaveLength(2);
