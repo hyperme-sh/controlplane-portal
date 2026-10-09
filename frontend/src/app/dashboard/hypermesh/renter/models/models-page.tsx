@@ -15,12 +15,20 @@ import { hypermeshFetch } from "@/lib/portal-fetch";
 import { hashModel, uploadModel, type PrivateModel, type UploadGrant } from "@/lib/private-model-upload";
 
 const API = "/api/v1/hypermesh/private-models";
-type Profile = { id: string; class_id: string; allowed_architectures: string[]; configuration: { context_tokens: number } };
+type Profile = { id: string; class_id: string; architectures: string[]; configuration: { context_tokens: number } };
 type Validation = { validation_id: string; profile_id: string; state: string; target: { class_id: string }; admission: { status: string; reason?: string } };
-const post = <T,>(path: string, body?: object) => hypermeshFetch<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+const postRequest = <T,>(path: string, body?: object) => hypermeshFetch<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 
 export function PrivateModelsPage() {
   const { tenantId } = useTenant();
+  const currentTenant = useRef(tenantId);
+  currentTenant.current = tenantId;
+  const post = async <T,>(path: string, body?: object) => {
+    const startedTenant = currentTenant.current;
+    const result = await postRequest<T>(path, body);
+    if (currentTenant.current !== startedTenant) throw new DOMException("Tenant changed", "AbortError");
+    return result;
+  };
   const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
   const enabled = !!tenantId && canStartRenterCheckout(controls) && checkoutMayStart(getEdgeAuthSnapshot());
@@ -46,23 +54,24 @@ export function PrivateModelsPage() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
-  useEffect(() => { abort.current?.abort(); setSelected(""); setFile(null); setOffer(null); setAttached(false); setStatus(""); setError(""); }, [tenantId]);
+  useEffect(() => { abort.current?.abort(); setSelected(""); setFile(null); setOffer(null); setAttached(false); setStatus(""); setError(""); setProfile(""); setScope(""); setDevice(""); setBusy(false); }, [tenantId]);
   useEffect(() => () => abort.current?.abort(), []);
   const run = async (operation: () => Promise<void>) => {
+    const startedTenant = tenantId;
     setBusy(true); setError("");
     try { await operation(); await query.invalidateQueries({ queryKey: key }); await query.invalidateQueries({ queryKey: ["private-validations", tenantId] }); }
-    catch (failure) { if (!(failure instanceof DOMException && failure.name === "AbortError")) setError(failure instanceof Error ? failure.message : "The model operation failed."); }
-    finally { setBusy(false); }
+    catch (failure) { if (currentTenant.current === startedTenant && !(failure instanceof DOMException && failure.name === "AbortError")) setError(failure instanceof Error ? failure.message : "The model operation failed."); }
+    finally { if (currentTenant.current === startedTenant) setBusy(false); }
   };
   const upload = () => run(async () => {
     if (!file || !tenantId) return;
     const controller = new AbortController(); abort.current = controller;
     const digest = await hashModel(file, controller.signal, (fraction) => setStatus(`Checking file ${Math.round(fraction * 100)}%`));
+    const requestKey = `hm-model-create:${tenantId}:${digest}:${name || file.name}:${license}`;
     let revision = row;
     if (revision?.state === "uploading") {
       if (revision.files[0]?.sha256 !== digest) throw new Error("This file differs from the interrupted revision.");
     } else {
-      const requestKey = `hm-model-create:${tenantId}:${digest}:${name || file.name}:${license}`;
       const requestId = sessionStorage.getItem(requestKey) ?? crypto.randomUUID();
       sessionStorage.setItem(requestKey, requestId);
       revision = await post<PrivateModel>(API, { request_id: requestId, name: name || file.name, license,
@@ -74,6 +83,7 @@ export function PrivateModelsPage() {
     await uploadModel(file, revision, tenantId, () => post<UploadGrant>(path + "/upload-grants"), controller.signal,
       (fraction) => setStatus(`Uploading ${Math.round(fraction * 100)}%`));
     await post(path + "/complete");
+    sessionStorage.removeItem(requestKey);
     setStatus("Upload complete. Waiting for antivirus and inspection."); setFile(null);
   });
   const choice = validations.data?.find((item) => item.validation_id === scope && item.admission.status === "allowed");
@@ -82,6 +92,7 @@ export function PrivateModelsPage() {
     if (!row || !choice || !me || !device) return;
     const next = offer ?? await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
+    if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
     setOffer(next);
     await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id });
     setAttached(true); setStatus("Private model attached. Pay using the existing USDC checkout.");
@@ -112,7 +123,7 @@ export function PrivateModelsPage() {
       </section>
       {row?.state === "sealed" && row.scan_status === "clean" && row.inspection?.status === "detected" && <section className="hm-panel"><h2>Runtime validation</h2>
         <label>Runtime profile<select value={profile} disabled={busy || attached} onChange={(event) => setProfile(event.target.value)}><option value="">Choose a runtime</option>
-          {profiles.data?.filter((item) => item.allowed_architectures.includes(row.inspection?.architecture ?? "")).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.class_id} · {item.configuration.context_tokens} context</option>)}
+          {profiles.data?.filter((item) => item.architectures.includes(row.inspection?.architecture ?? "")).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.class_id} · {item.configuration.context_tokens} context</option>)}
         </select></label>
         <button disabled={busy || !profile || attached} onClick={() => run(async () => { await post(`${API}/${selected}/validations`, { request_id: crypto.randomUUID(), profile_id: profile }); setStatus("Lab validation requested. Successful results await human admission."); })}>Validate runtime</button>
         {validations.error && <p role="alert">{validations.error.message}</p>}
@@ -125,7 +136,7 @@ export function PrivateModelsPage() {
           <button className="hm-btn" disabled={busy || !device || attached} onClick={lease}>Attach model and open checkout</button>
         </>}
       </section>}
-      {attached && offer && <UsdcLeasePayment lease={offer} />}
+      {attached && offer && choice && row?.state === "sealed" && <UsdcLeasePayment lease={offer} />}
       {error && <p role="alert">{error}</p>}
       <Link href="/dashboard/hypermesh/renter/access">Lease transfer and startup status</Link>
     </>}
