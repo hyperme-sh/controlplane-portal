@@ -65,6 +65,8 @@ export type CertifiedHostRef = {
   public_label: string;
 };
 
+export type ProtectionMode = "physical_memory" | "confidential_execution";
+
 export type RenterHost = {
   device_id: string;
   public_label: string;
@@ -73,6 +75,7 @@ export type RenterHost = {
   online: boolean;
   sell_state: string;
   certified_catalog_ids?: string[];
+  qualified_protection_modes?: ProtectionMode[];
 };
 
 export const EMPTY_RENTER_HOSTS_COPY = "No hosts available.";
@@ -316,18 +319,29 @@ export function useHypermeshLeaseAudit(
 
 export function useHypermeshRenterHosts(
   catalogId: string | null,
-  enabled?: boolean
+  enabled?: boolean,
+  protectionRequirements: ProtectionMode[] = []
 ) {
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
-  const query = catalogId
-    ? `?catalog_id=${encodeURIComponent(catalogId)}`
-    : "";
+  const requirements = [...new Set(protectionRequirements)].sort();
+  const params = new URLSearchParams();
+  if (catalogId) params.set("catalog_id", catalogId);
+  requirements.forEach((mode) => params.append("protection_requirements", mode));
+  const query = params.size ? `?${params}` : "";
   return useQuery({
-    queryKey: hypermeshRenterHostsQueryKey(tenantId, catalogId),
+    queryKey: requirements.length
+      ? [...hypermeshRenterHostsQueryKey(tenantId, catalogId), requirements]
+      : hypermeshRenterHostsQueryKey(tenantId, catalogId),
     enabled: edgeOn && (enabled ?? Boolean(catalogId)),
-    queryFn: () =>
-      hypermeshFetch<RenterHost[]>(`/api/v1/hypermesh/renter/hosts${query}`),
+    queryFn: async () => {
+      const hosts = await hypermeshFetch<RenterHost[]>(`/api/v1/hypermesh/renter/hosts${query}`);
+      // Older servers may ignore a new filter. Never display those hosts as
+      // protection-qualified; server-side checkout remains authoritative.
+      return hosts.filter((host) => requirements.every((mode) =>
+        host.qualified_protection_modes?.includes(mode)
+      ));
+    },
   });
 }
 
@@ -437,6 +451,7 @@ export function useCreateHypermeshLease() {
       class_id?: string;
       device_id?: string;
       purpose?: "renter" | "ir" | "service";
+      protection_requirements?: ProtectionMode[];
     }) => {
       if (!checkoutMayStart(getEdgeAuthSnapshot())) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);

@@ -5,18 +5,21 @@ import Link from "next/link";
 
 import { mergeCertifiedHosts } from "@/app/dashboard/hypermesh/certified-map";
 import { HostsTable } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
 import {
   useHypermeshCatalog,
   useHypermeshRenterCatalog,
   useHypermeshRenterHosts,
+  type ProtectionMode,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 export function RenterHostsPage() {
   const { data: controls } = usePortalControls();
   const canBrowse = canStartRenterCheckout(controls);
-  const hosts = useHypermeshRenterHosts(null, canBrowse);
+  const [protection, setProtection] = useState<ProtectionMode[]>([]);
+  const hosts = useHypermeshRenterHosts(null, canBrowse, protection);
   const catalog = useHypermeshCatalog();
   const renterCatalog = useHypermeshRenterCatalog();
   const entries = mergeCertifiedHosts(catalog.data ?? [], renterCatalog.data ?? []);
@@ -32,6 +35,10 @@ export function RenterHostsPage() {
           catalog or Your Model.
         </p>
       </header>
+      {canBrowse && <ProtectionOptions value={protection} onChange={(value) => {
+        setProtection(value);
+        setSelectedHostId(null);
+      }} />}
       <section className="hm-panel">
         {!canBrowse ? (
           <p className="hm-muted text-sm">

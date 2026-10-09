@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 
 import {
   CheckoutSummary,
@@ -21,6 +22,7 @@ import {
   useCreateHypermeshLease,
   useHypermeshCatalog,
   useHypermeshRenterHosts,
+  type ProtectionMode,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
@@ -41,7 +43,8 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const createLease = useCreateHypermeshLease();
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
-  const hosts = useHypermeshRenterHosts(allowCheckout && certified ? catalogId : null);
+  const [protection, setProtection] = useState<ProtectionMode[]>([]);
+  const hosts = useHypermeshRenterHosts(allowCheckout && certified ? catalogId : null, undefined, protection);
   const rows = hosts.data ?? [];
   const [deviceId, setDeviceId] = useState<string | null>(null);
 
@@ -68,6 +71,11 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
       )}
       {allowCheckout && sessionReady && entry && certified && (
         <>
+          <ProtectionOptions value={protection} disabled={createLease.isPending || Boolean(createLease.data)} onChange={(value) => {
+            setProtection(value);
+            setDeviceId(null);
+            createLease.reset();
+          }} />
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
@@ -94,6 +102,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
                   catalog_id: entry.id,
                   device_id: deviceId,
                   purpose: "renter",
+                  ...(protection.length ? { protection_requirements: protection } : {}),
                 });
               }}
             >

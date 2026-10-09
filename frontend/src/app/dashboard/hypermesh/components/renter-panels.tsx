@@ -95,9 +95,12 @@ function HostPairMarks({
   const selected = selectedHostId === host.device_id;
   const focus = catalog.find((entry) => entry.id === selectedCatalogId);
   const pending = Boolean(selected && focus && leasableWithoutPair(host, focus));
-  if (ids.length === 0 && !pending) return null;
+  const protection = host.qualified_protection_modes ?? [];
+  if (ids.length === 0 && !pending && protection.length === 0) return null;
   return (
     <div className="hm-chips">
+      {protection.includes("physical_memory") && <span className="hm-chip">Physical RAM qualified</span>}
+      {protection.includes("confidential_execution") && <span className="hm-chip">Confidential execution qualified</span>}
       {ids.map((id) => (
         <CertifiedChip
           key={id}
