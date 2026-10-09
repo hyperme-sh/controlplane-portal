@@ -69,7 +69,7 @@ it("releases creation idempotency after sealing so identical bytes can become a 
   for (let count = 1; count <= 2; count++) {
     fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
     fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Upload new revision" })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByLabelText("GGUF file")).not.toBeDisabled());
     expect(state.requestIds).toHaveLength(count);
   }
   expect(state.requestIds[0]).not.toEqual(state.requestIds[1]);
