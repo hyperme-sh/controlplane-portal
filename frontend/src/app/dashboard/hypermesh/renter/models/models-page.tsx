@@ -53,6 +53,14 @@ export function PrivateModelsPage() {
   const [scope, setScope] = useState("");
   const [device, setDevice] = useState("");
   const [offer, setOffer] = useState<HypermeshLease | null>(null);
+  const offerStorageKey = useRef("");
+  // Changing the target abandons the open offer: withdraw it (best effort) so it cannot be paid or hold the host.
+  const dropOffer = () => {
+    if (offer) void post(`/api/v1/hypermesh/leases/${offer.id}/close`).catch(() => undefined);
+    if (offerStorageKey.current) sessionStorage.removeItem(offerStorageKey.current);
+    offerStorageKey.current = "";
+    setOffer(null);
+  };
   const [attached, setAttached] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -145,6 +153,7 @@ export function PrivateModelsPage() {
     next ??= await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
     sessionStorage.setItem(offerKey, JSON.stringify(next));
+    offerStorageKey.current = offerKey;
     if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
     setOffer(next);
     try { await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id }); }
@@ -172,7 +181,7 @@ export function PrivateModelsPage() {
       </section>
       {models.error && <p role="alert">{models.error.message}</p>}
       <section className="hm-panel"><h2>Your revisions</h2>
-        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { setSelected(event.target.value); setProfile(""); setScope(""); setDevice(""); setOffer(null); setAttached(false); }}>
+        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { dropOffer(); setSelected(event.target.value); setProfile(""); setScope(""); setDevice(""); setAttached(false); }}>
           <option value="">Choose a revision</option>{models.data?.map((model) => <option key={model.revision_id} value={model.revision_id}>{model.name} — {model.state}</option>)}
         </select>
         {row && <><p>Upload: {row.state} · Antivirus: {row.scan_status} · Inspection: {row.inspection?.status ?? "waiting"}</p>
@@ -190,10 +199,10 @@ export function PrivateModelsPage() {
         <button disabled={busy || !profile || attached} onClick={validate}>Validate runtime</button>
         {validations.error && <p role="alert">{validations.error.message}</p>}
         <ul>{validations.data?.map((item) => <li key={item.validation_id}>{item.profile_id}: {item.state} · Admission: {item.admission.status}</li>)}</ul>
-        <label>Approved runtime<select aria-label="Approved runtime" disabled={busy || attached} value={scope} onChange={(event) => { setScope(event.target.value); setDevice(""); setOffer(null); }}><option value="">Choose an admitted runtime</option>
+        <label>Approved runtime<select aria-label="Approved runtime" disabled={busy || attached} value={scope} onChange={(event) => { dropOffer(); setScope(event.target.value); setDevice(""); }}><option value="">Choose an admitted runtime</option>
           {validations.data?.filter((item) => item.state === "reported" && item.admission.status === "allowed").map((item) => <option key={item.validation_id} value={item.validation_id}>{item.profile_id}</option>)}
         </select></label>
-        {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { setDevice(event.target.value); setOffer(null); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label}</option>)}</select></label>
+        {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { dropOffer(); setDevice(event.target.value); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label}</option>)}</select></label>
           {!candidates.length && <p>No compatible online hosts are available.</p>}
           <button className="hm-btn" disabled={busy || !device || attached || !me?.id} onClick={lease}>Attach model and open checkout</button>
         </>}

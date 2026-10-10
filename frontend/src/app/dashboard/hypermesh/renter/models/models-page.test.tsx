@@ -278,3 +278,18 @@ it("withdraws a rejected offer before forgetting it", async () => {
   expect(state.events).toEqual(["offer", "attach", "close"]);
   expect(sessionStorage.getItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`)).toBeNull();
 });
+
+it("withdraws the open offer when the placement target changes", async () => {
+  state.allowed = true; state.loseAttachReply = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: "reviewed" });
+  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByRole("alert");
+  expect(state.events).not.toContain("close");
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "" } });
+  await vi.waitFor(() => expect(state.events).toContain("close"));
+  expect(sessionStorage.getItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`)).toBeNull();
+});
