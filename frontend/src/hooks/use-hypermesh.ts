@@ -445,6 +445,7 @@ export function useCreateHypermeshLease() {
   const { tenantId } = useTenant();
   return useMutation({
     mutationFn: async (body: {
+      request_id?: string;
       kind: "p2_loaded_model" | "p1_hardware";
       renter_user_id: string;
       catalog_id?: string;
