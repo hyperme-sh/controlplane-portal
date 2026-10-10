@@ -64,6 +64,7 @@ export function RenterHardwarePage() {
           Rent a box hour. You load your own weights. Not Full Model checkout.
         </p>
       </header>
+      <p><Link href="/dashboard/hypermesh/renter/models">Upload and manage private models</Link></p>
       {allowCheckout && switching && (
         <p className="hm-muted text-sm">Waiting for tenant session</p>
       )}
