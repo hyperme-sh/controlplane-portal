@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false }));
-vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false, failClose: false, tenant: "tenant", loseOfferReply: false, offerIds: [] as string[] }));
+vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
 vi.mock("@/app/dashboard/hypermesh/role", () => ({ canStartRenterCheckout: () => state.enabled }));
@@ -13,7 +13,7 @@ vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({}) }));
 vi.mock("@/lib/tenant-session", () => ({ checkoutMayStart: () => true }));
 vi.mock("@/hooks/use-hypermesh", () => ({
   useHypermeshRenterHosts: () => ({ data: [{ device_id: "host", public_label: "Selected host", class_id: "agx", online: true, sell_state: "selling" }] }),
-  useCreateHypermeshLease: () => ({ mutateAsync: async () => { state.events.push("offer"); return { id: "lease" }; } }),
+  useCreateHypermeshLease: () => ({ mutateAsync: async (body: { request_id: string }) => { state.offerIds.push(body.request_id); state.events.push("offer"); if (state.loseOfferReply) { state.loseOfferReply = false; throw new Error("Lost offer response"); } return { id: "lease" }; } }),
 }));
 vi.mock("@/app/dashboard/hypermesh/components/renter-panels", () => ({ UsdcLeasePayment: () => <p>USDC checkout ready</p> }));
 vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: number }) => error?.status, hypermeshFetch: async (path: string, init?: RequestInit) => {
@@ -29,20 +29,21 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
       if (state.loseValidationReply) { state.loseValidationReply = false; throw new Error("Lost validation response"); }
       return {};
     }
-    if (path.endsWith("/close")) { state.events.push("close"); return {}; }
+    if (path.endsWith("/close")) { state.events.push("close"); if (state.failClose) throw new Error("Withdrawal unavailable"); return {}; }
     if (state.rejectAttach) { state.events.push("attach"); throw Object.assign(new Error("Host no longer ready"), { status: 409 }); }
     if (state.loseAttachReply) { state.loseAttachReply = false; state.events.push("attach"); throw new Error("Lost attach response"); }
     state.events.push("attach"); return {};
   }
   if (path.startsWith("/api/v1/hypermesh/leases/")) return { id: path.split("/").pop(), status: state.leaseStatus };
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
+  if (path.includes("/placement-hosts?")) return [{ device_id: "host", public_label: "Selected host", class_id: "agx", online: true, sell_state: "selling" }];
   if (path.endsWith("validations")) return [{ validation_id: "scope", profile_id: "reviewed", state: "reported", target: { class_id: "agx" }, admission: { status: state.allowed ? "allowed" : "hold" } }];
   return [{ revision_id: "revision", name: state.resuming ? "Custom name" : "Private model", license: "Custom license", state: state.resuming ? "uploading" : "sealed", scan_status: "clean", files: state.resuming ? [{name: "model.gguf", size_bytes: 4, sha256: "a".repeat(64)}] : [], inspection: { status: "detected", architecture: "llama", context_length: 4096 } }, { revision_id: "other", name: "Small model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 1024 } }];
 } }));
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; state.rejectAttach = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; state.rejectAttach = false; state.failClose = false; state.tenant = "tenant"; state.loseOfferReply = false; state.offerIds = []; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -53,17 +54,17 @@ it("requires renter authorization before displaying private model controls", () 
 });
 it("a human hold cannot expose checkout or a selectable host", async () => {
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByText(/Admission: hold/);
   expect(screen.queryByLabelText("Selected host")).not.toBeInTheDocument();
   expect(screen.queryByText("USDC checkout ready")).not.toBeInTheDocument();
 });
 it("attaches the exact private scope before displaying normal payment", async () => {
   state.allowed = true; show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   expect(screen.queryByText("USDC checkout ready")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
@@ -72,7 +73,7 @@ it("attaches the exact private scope before displaying normal payment", async ()
 
 it("renders supported runtime profiles using the server architecture contract", async () => {
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   expect(await screen.findByRole("option", { name: /reviewed-profile.*4096 context/ })).toBeInTheDocument();
 });
 
@@ -105,11 +106,11 @@ it("recovers lost completion responses without requesting a sealed revision writ
 
 it("switching revisions clears the profile and hides runtimes above detected context capacity", async () => {
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: /reviewed-profile.*4096 context/ });
   fireEvent.change(screen.getByLabelText("Runtime profile"), { target: { value: "reviewed-profile" } });
   expect(screen.getByRole("button", { name: "Validate runtime" })).not.toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "other" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "other" } }); });
   expect(screen.getByLabelText("Runtime profile")).toHaveValue("");
   expect(screen.getByRole("button", { name: "Validate runtime" })).toBeDisabled();
   expect(screen.queryByRole("option", { name: /reviewed-profile.*4096 context/ })).not.toBeInTheDocument();
@@ -121,7 +122,7 @@ it("removes the original custom creation key when resuming after reload", async 
   const original = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license", "model.gguf", 4])}`;
   sessionStorage.setItem(original, "original-request");
   show(); await screen.findByRole("option", { name: /Custom name/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   fireEvent.change(screen.getByLabelText("GGUF file"), { target: { files: [new File(["GGUF"], "model.gguf")] } });
   fireEvent.click(screen.getByRole("button", { name: "Resume selected revision" }));
   await screen.findByText(/Upload complete/);
@@ -142,7 +143,7 @@ it("reuses a validation request after a lost durable assignment response, includ
   state.loseValidationReply = true;
   const page = show(); await screen.findByRole("option", { name: /Private model/ });
   const select = async () => {
-    fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+    await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
     await screen.findByRole("option", { name: /reviewed-profile.*4096 context/ });
     fireEvent.change(screen.getByLabelText("Runtime profile"), { target: { value: "reviewed-profile" } });
   };
@@ -194,7 +195,7 @@ it("forgets the creation identity when an uploading revision is revoked", async 
   state.resuming = true; show(); await screen.findByRole("option", { name: /Custom name/ });
   const key = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license", "model.gguf", 4])}`;
   sessionStorage.setItem(key, "request");
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   fireEvent.click(await screen.findByRole("button", { name: "Revoke revision" }));
   await screen.findByText(/Revision revoked/);
   expect(sessionStorage.getItem(key)).toBeNull();
@@ -204,10 +205,10 @@ it("reuses the remembered lease offer instead of creating another after a reload
   state.allowed = true;
   sessionStorage.setItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`, JSON.stringify({ id: "saved-offer" }));
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
   expect(state.events).toEqual(["attach"]);
@@ -218,10 +219,10 @@ it("replaces a remembered offer that is no longer offered instead of reusing it"
   const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
   sessionStorage.setItem(offerKey, JSON.stringify({ id: "old-offer" }));
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
   expect(state.events).toEqual(["offer", "attach"]);
@@ -244,10 +245,10 @@ it("creates a new revision right away when the remembered upload identity has ex
 it("revalidates the in-memory offer before retrying a placement whose reply was lost", async () => {
   state.allowed = true; state.loseAttachReply = true;
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await screen.findByRole("alert");
   state.leaseStatus = "ended";
@@ -259,7 +260,7 @@ it("revalidates the in-memory offer before retrying a placement whose reply was 
 it("rejects a wrongly selected resume file before reading it", async () => {
   state.resuming = true;
   show(); await screen.findByRole("option", { name: /Custom name/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await userEvent.setup().upload(screen.getByLabelText("GGUF file"), new File(["GGUF"], "other.gguf"));
   fireEvent.click(screen.getByRole("button", { name: "Resume selected revision" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Reselect the exact file");
@@ -269,10 +270,10 @@ it("rejects a wrongly selected resume file before reading it", async () => {
 it("withdraws a rejected offer before forgetting it", async () => {
   state.allowed = true; state.rejectAttach = true;
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await screen.findByRole("alert");
   expect(state.events).toEqual(["offer", "attach", "close"]);
@@ -282,14 +283,69 @@ it("withdraws a rejected offer before forgetting it", async () => {
 it("withdraws the open offer when the placement target changes", async () => {
   state.allowed = true; state.loseAttachReply = true;
   show(); await screen.findByRole("option", { name: /Private model/ });
-  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "reviewed" });
-  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await screen.findByRole("alert");
   expect(state.events).not.toContain("close");
-  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "" } });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "" } }); });
   await vi.waitFor(() => expect(state.events).toContain("close"));
   expect(sessionStorage.getItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`)).toBeNull();
+});
+
+
+it("keeps the saved offer and blocks revision deletion when withdrawal fails", async () => {
+  state.allowed = true; state.failClose = true;
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "lease" }));
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  await screen.findByRole("button", { name: "Withdraw unpaid offer" });
+  fireEvent.click(screen.getByRole("button", { name: "Request deletion" }));
+  await screen.findByText("Withdrawal unavailable");
+  expect(sessionStorage.getItem(offerKey)).not.toBeNull();
+  expect(state.events).toEqual(["close"]);
+});
+
+it("can withdraw a recovered offer after admission is no longer allowed", async () => {
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "lease" }));
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  fireEvent.click(await screen.findByRole("button", { name: "Withdraw unpaid offer" }));
+  await waitFor(() => expect(sessionStorage.getItem(offerKey)).toBeNull());
+  expect(screen.getByLabelText("Private revision")).not.toBeDisabled();
+  expect(state.events).toEqual(["close"]);
+});
+
+
+it("reuses the durable offer request id when the create response is lost", async () => {
+  state.allowed = true; state.loseOfferReply = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  await screen.findByRole("option", { name: "reviewed" });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
+  await screen.findByRole("option", { name: "Selected host" });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByText("Lost offer response");
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByText("USDC checkout ready");
+  expect(state.offerIds).toHaveLength(2);
+  expect(state.offerIds[0]).toBe(state.offerIds[1]);
+});
+
+it("preserves the previous tenant's recovery key after switching tenants", async () => {
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "lease" }));
+  const view = show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  await screen.findByRole("button", { name: "Withdraw unpaid offer" });
+  state.tenant = "second-tenant";
+  view.rerender(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "other" } }); });
+  expect(sessionStorage.getItem(offerKey)).not.toBeNull();
+  expect(state.events).not.toContain("close");
 });

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/lib/tenant-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import { usePortalControls } from "@/hooks/use-portal-controls";
-import { useCreateHypermeshLease, useHypermeshRenterHosts, type HypermeshLease } from "@/hooks/use-hypermesh";
+import { useCreateHypermeshLease, type HypermeshLease } from "@/hooks/use-hypermesh";
 import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
 import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
@@ -42,7 +42,6 @@ export function PrivateModelsPage() {
   const row = (models.data ?? []).find((model) => model.revision_id === selected);
   const validations = useQuery({ queryKey: ["private-validations", tenantId, selected], enabled: enabled && !!row && row.state === "sealed", refetchInterval: 5000,
     queryFn: () => hypermeshFetch<Validation[]>(`${API}/${selected}/validations`) });
-  const hosts = useHypermeshRenterHosts(null, enabled);
   const createLease = useCreateHypermeshLease();
   const [file, setFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -54,19 +53,28 @@ export function PrivateModelsPage() {
   const [device, setDevice] = useState("");
   const [offer, setOffer] = useState<HypermeshLease | null>(null);
   const offerStorageKey = useRef("");
-  // Changing the target abandons the open offer: withdraw it (best effort) so it cannot be paid or hold the host.
-  const dropOffer = () => {
-    if (offer) void post(`/api/v1/hypermesh/leases/${offer.id}/close`).catch(() => undefined);
-    if (offerStorageKey.current) sessionStorage.removeItem(offerStorageKey.current);
+  const dropOffer = async () => {
+    const storageKey = offerStorageKey.current;
+    const remembered = offer ?? (storageKey && sessionStorage.getItem(storageKey) ? JSON.parse(sessionStorage.getItem(storageKey)!) as HypermeshLease : null);
+    if (remembered) {
+      const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${remembered.id}`);
+      if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
+      if (current.status === "offered") await post(`/api/v1/hypermesh/leases/${current.id}/close`);
+      else if (!["ended", "refunded", "failed"].includes(current.status)) throw new Error("This lease has been paid. Manage it from lease transfer and startup status.");
+    }
+    if (storageKey) {
+      sessionStorage.removeItem(storageKey);
+      sessionStorage.removeItem(storageKey + ":request");
+    }
     offerStorageKey.current = "";
-    setOffer(null);
+    setOffer(null); setAttached(false);
   };
   const [attached, setAttached] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
-  useEffect(() => { abort.current?.abort(); setSelected(""); clearFile(); setOffer(null); setAttached(false); setStatus(""); setError(""); setProfile(""); setScope(""); setDevice(""); setBusy(false); }, [tenantId]);
+  useEffect(() => { abort.current?.abort(); offerStorageKey.current = ""; setSelected(""); clearFile(); setOffer(null); setAttached(false); setStatus(""); setError(""); setProfile(""); setScope(""); setDevice(""); setBusy(false); }, [tenantId]);
   useEffect(() => () => abort.current?.abort(), []);
   const run = async (operation: () => Promise<void>) => {
     const startedTenant = tenantId;
@@ -130,6 +138,23 @@ export function PrivateModelsPage() {
     setStatus("Lab validation requested. Successful results await human admission.");
   });
   const choice = validations.data?.find((item) => item.validation_id === scope && item.admission.status === "allowed");
+  const hosts = useQuery({ queryKey: ["private-placement-hosts", tenantId, selected, scope], enabled: enabled && !!choice,
+    refetchInterval: 5000, queryFn: () => hypermeshFetch<{ device_id: string; class_id: string; online: boolean; sell_state: string; public_label?: string }[]>(`${API}/${selected}/placement-hosts?validation_id=${scope}`) });
+  useEffect(() => {
+    if (!tenantId || !selected || offerStorageKey.current) return;
+    const prefix = `hm-model-offer:${JSON.stringify([tenantId, selected]).slice(0, -1)},`;
+    for (let index = 0; index < sessionStorage.length; index++) {
+      const storedKey = sessionStorage.key(index);
+      if (!storedKey?.startsWith(prefix) || storedKey.endsWith(":request")) continue;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storedKey)!);
+        if (saved?.id) {
+          const target = JSON.parse(storedKey.slice("hm-model-offer:".length)) as string[];
+          offerStorageKey.current = storedKey; setOffer(saved); setScope(target[2]); setDevice(target[3]); break;
+        }
+      } catch { /* Invalid storage is not a lease reference. */ }
+    }
+  }, [tenantId, selected]);
   const candidates = (hosts.data ?? []).filter((host) => choice && host.class_id === choice.target.class_id && host.online && host.sell_state === "selling");
   const lease = () => run(async () => {
     if (!row || !choice || !me || !device) return;
@@ -150,7 +175,10 @@ export function PrivateModelsPage() {
       }
       if (!next) { sessionStorage.removeItem(offerKey); setOffer(null); }
     }
-    next ??= await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
+    const requestKey = offerKey + ":request";
+    const requestId = sessionStorage.getItem(requestKey) ?? crypto.randomUUID();
+    sessionStorage.setItem(requestKey, requestId);
+    next ??= await createLease.mutateAsync({ request_id: requestId, kind: "p1_hardware", renter_user_id: me.id,
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
     sessionStorage.setItem(offerKey, JSON.stringify(next));
     offerStorageKey.current = offerKey;
@@ -161,8 +189,8 @@ export function PrivateModelsPage() {
       // A rejected offer is no longer usable; a transient failure keeps it for the retry.
       if ([404, 409].includes(portalFetchStatus(failure) ?? 0)) {
         // Withdraw the unpaid offer so it does not keep the host reserved.
-        try { await post(`/api/v1/hypermesh/leases/${next.id}/close`); } catch { /* already closed or gone */ }
-        sessionStorage.removeItem(offerKey); setOffer(null);
+        await post(`/api/v1/hypermesh/leases/${next.id}/close`);
+        sessionStorage.removeItem(offerKey); sessionStorage.removeItem(requestKey); offerStorageKey.current = ""; setOffer(null);
       }
       throw failure;
     }
@@ -181,15 +209,15 @@ export function PrivateModelsPage() {
       </section>
       {models.error && <p role="alert">{models.error.message}</p>}
       <section className="hm-panel"><h2>Your revisions</h2>
-        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { dropOffer(); setSelected(event.target.value); setProfile(""); setScope(""); setDevice(""); setAttached(false); }}>
+        <select aria-label="Private revision" value={selected} disabled={busy || attached} onChange={(event) => { const value = event.target.value; void run(async () => { await dropOffer(); setSelected(value); setProfile(""); setScope(""); setDevice(""); }); }}>
           <option value="">Choose a revision</option>{models.data?.map((model) => <option key={model.revision_id} value={model.revision_id}>{model.name} — {model.state}</option>)}
         </select>
         {row && <><p>Upload: {row.state} · Antivirus: {row.scan_status} · Inspection: {row.inspection?.status ?? "waiting"}</p>
           {row.inspection?.reason && <p>{row.inspection.reason}</p>}
           {row.inspection?.architecture && <p>{row.inspection.architecture} · {row.inspection.interfaces?.join(", ")} · Context {row.inspection.context_length ?? "unknown"}</p>}
           {row.retain_until && <p>Retained until {new Date(row.retain_until).toLocaleDateString()}{row.retention_hold ? " · Preservation hold" : ""}</p>}
-          {!['revoked','deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/revoke`, { reason: "Owner revoked from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Revision revoked. Active workloads are being stopped."); })}>Revoke revision</button>}
-          {!['deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/delete`, { reason: "Owner requested deletion from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Deletion requested. Retention and runtime cleanup apply."); })}>Request deletion</button>}
+          {!['revoked','deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await dropOffer(); await post(`${API}/${selected}/revoke`, { reason: "Owner revoked from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Revision revoked. Active workloads are being stopped."); })}>Revoke revision</button>}
+          {!['deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await dropOffer(); await post(`${API}/${selected}/delete`, { reason: "Owner requested deletion from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Deletion requested. Retention and runtime cleanup apply."); })}>Request deletion</button>}
         </>}
       </section>
       {row?.state === "sealed" && row.scan_status === "clean" && row.inspection?.status === "detected" && <section className="hm-panel"><h2>Runtime validation</h2>
@@ -199,14 +227,16 @@ export function PrivateModelsPage() {
         <button disabled={busy || !profile || attached} onClick={validate}>Validate runtime</button>
         {validations.error && <p role="alert">{validations.error.message}</p>}
         <ul>{validations.data?.map((item) => <li key={item.validation_id}>{item.profile_id}: {item.state} · Admission: {item.admission.status}</li>)}</ul>
-        <label>Approved runtime<select aria-label="Approved runtime" disabled={busy || attached} value={scope} onChange={(event) => { dropOffer(); setScope(event.target.value); setDevice(""); }}><option value="">Choose an admitted runtime</option>
+        <label>Approved runtime<select aria-label="Approved runtime" disabled={busy || attached} value={scope} onChange={(event) => { const value = event.target.value; void run(async () => { if (value !== scope) { await dropOffer(); setScope(value); setDevice(""); } }); }}><option value="">Choose an admitted runtime</option>
           {validations.data?.filter((item) => item.state === "reported" && item.admission.status === "allowed").map((item) => <option key={item.validation_id} value={item.validation_id}>{item.profile_id}</option>)}
         </select></label>
-        {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { dropOffer(); setDevice(event.target.value); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label}</option>)}</select></label>
+        {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { const value = event.target.value; void run(async () => { if (value !== device) await dropOffer(); setDevice(value); }); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label ?? host.device_id}</option>)}</select></label>
           {!candidates.length && <p>No compatible online hosts are available.</p>}
           <button className="hm-btn" disabled={busy || !device || attached || !me?.id} onClick={lease}>Attach model and open checkout</button>
         </>}
       </section>}
+      {offer && <button disabled={busy} onClick={() => run(dropOffer)}>Withdraw unpaid offer</button>}
+      {offer && attached && !choice && <p>Admission is no longer available. Withdraw the unpaid offer to choose another target.</p>}
       {attached && offer && choice && row?.state === "sealed" && <UsdcLeasePayment lease={offer} />}
       {error && <p role="alert">{error}</p>}
       <Link href="/dashboard/hypermesh/renter/access">Lease transfer and startup status</Link>
