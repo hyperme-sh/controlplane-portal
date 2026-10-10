@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -29,6 +29,8 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
       if (state.loseValidationReply) { state.loseValidationReply = false; throw new Error("Lost validation response"); }
       return {};
     }
+    if (path.endsWith("/close")) { state.events.push("close"); return {}; }
+    if (state.rejectAttach) { state.events.push("attach"); throw Object.assign(new Error("Host no longer ready"), { status: 409 }); }
     if (state.loseAttachReply) { state.loseAttachReply = false; state.events.push("attach"); throw new Error("Lost attach response"); }
     state.events.push("attach"); return {};
   }
@@ -40,7 +42,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; state.rejectAttach = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -252,4 +254,27 @@ it("revalidates the in-memory offer before retrying a placement whose reply was 
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
   expect(state.events.filter((event) => event === "offer")).toHaveLength(2);
+});
+
+it("rejects a wrongly selected resume file before reading it", async () => {
+  state.resuming = true;
+  show(); await screen.findByRole("option", { name: /Custom name/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await userEvent.setup().upload(screen.getByLabelText("GGUF file"), new File(["GGUF"], "other.gguf"));
+  fireEvent.click(screen.getByRole("button", { name: "Resume selected revision" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Reselect the exact file");
+  expect(state.hashReads).toBe(0);
+});
+
+it("withdraws a rejected offer before forgetting it", async () => {
+  state.allowed = true; state.rejectAttach = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: "reviewed" });
+  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByRole("alert");
+  expect(state.events).toEqual(["offer", "attach", "close"]);
+  expect(sessionStorage.getItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`)).toBeNull();
 });

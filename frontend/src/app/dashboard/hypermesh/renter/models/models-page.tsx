@@ -70,6 +70,9 @@ export function PrivateModelsPage() {
   const upload = () => run(async () => {
     if (!file || !tenantId) return;
     if (row?.state !== "uploading" && !license.trim()) throw new Error("Enter the model license before uploading.");
+    const declared = row?.state === "uploading" ? row.files[0] : undefined;
+    // The manifest already names the file; a wrong selection is known before hashing it.
+    if (declared && (declared.name !== file.name || declared.size_bytes !== file.size)) throw new Error("Reselect the exact file declared for this revision.");
     const controller = new AbortController(); abort.current = controller;
     const digest = await hashModel(file, controller.signal, (fraction) => setStatus(`Checking file ${Math.round(fraction * 100)}%`));
     const requestKey = createKeyFor(tenantId, row?.state === "uploading" ? row : { name: name || file.name, license, files: [{ name: file.name, size_bytes: file.size, sha256: digest }] });
@@ -147,7 +150,11 @@ export function PrivateModelsPage() {
     try { await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id }); }
     catch (failure) {
       // A rejected offer is no longer usable; a transient failure keeps it for the retry.
-      if ([404, 409].includes(portalFetchStatus(failure) ?? 0)) { sessionStorage.removeItem(offerKey); setOffer(null); }
+      if ([404, 409].includes(portalFetchStatus(failure) ?? 0)) {
+        // Withdraw the unpaid offer so it does not keep the host reserved.
+        try { await post(`/api/v1/hypermesh/leases/${next.id}/close`); } catch { /* already closed or gone */ }
+        sessionStorage.removeItem(offerKey); setOffer(null);
+      }
       throw failure;
     }
     setAttached(true); setStatus("Private model attached. Pay using the existing USDC checkout.");
@@ -188,7 +195,7 @@ export function PrivateModelsPage() {
         </select></label>
         {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { setDevice(event.target.value); setOffer(null); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label}</option>)}</select></label>
           {!candidates.length && <p>No compatible online hosts are available.</p>}
-          <button className="hm-btn" disabled={busy || !device || attached} onClick={lease}>Attach model and open checkout</button>
+          <button className="hm-btn" disabled={busy || !device || attached || !me?.id} onClick={lease}>Attach model and open checkout</button>
         </>}
       </section>}
       {attached && offer && choice && row?.state === "sealed" && <UsdcLeasePayment lease={offer} />}
