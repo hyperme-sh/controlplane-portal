@@ -157,7 +157,7 @@ describe("HypermeshPortal", () => {
     );
     expect(screen.getByRole("heading", { name: /Pay/i })).toBeInTheDocument();
     expect(
-      screen.getByText(/Leases are paid in USDC. There is no card checkout/i)
+      screen.getByText(/Pay with crypto through Stripe when available/i)
     ).toBeInTheDocument();
     expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
     expect(

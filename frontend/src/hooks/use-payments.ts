@@ -13,12 +13,12 @@ import { useEdgeQueryEnabled } from "./use-query-enabled";
 export const billingRecordsQueryKey = (
   tenantId: string | null,
   limit: number,
-  offset: number
+  offset: number,
 ) => ["payment", "billing-records", tenantId, limit, offset] as const;
 
 export const billingRecordQueryKey = (
   tenantId: string | null,
-  billingRecordId: string
+  billingRecordId: string,
 ) => ["payment", "billing-record", tenantId, billingRecordId] as const;
 
 export function useBillingRecords(limit = 50, offset = 0) {
@@ -30,7 +30,7 @@ export function useBillingRecords(limit = 50, offset = 0) {
     queryFn: async () => {
       const { data, error, response } = await paymentServiceClient().GET(
         "/api/v1/payments/billing-records",
-        { params: { query: { limit, offset } } }
+        { params: { query: { limit, offset } } },
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`billing records: ${response.status}`);
@@ -39,16 +39,22 @@ export function useBillingRecords(limit = 50, offset = 0) {
   });
 }
 
-export function useBillingRecord(billingRecordId: string | null) {
+export function useBillingRecord(
+  billingRecordId: string | null,
+  pollPending = false,
+) {
   const { tenantId } = useTenant();
   const enabled = useEdgeQueryEnabled() && Boolean(billingRecordId);
   return useQuery({
     queryKey: billingRecordQueryKey(tenantId, billingRecordId ?? ""),
     enabled,
+    refetchInterval: pollPending
+      ? (query) => (query.state.data?.status === "pending" ? 5000 : false)
+      : false,
     queryFn: async () => {
       const { data, error, response } = await paymentServiceClient().GET(
         "/api/v1/payments/billing-records/{billing_record_id}",
-        { params: { path: { billing_record_id: billingRecordId! } } }
+        { params: { path: { billing_record_id: billingRecordId! } } },
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`billing record: ${response.status}`);
@@ -85,7 +91,7 @@ export function useCreateUsageRecord() {
           accessToken: auth.accessToken,
           apiKey: auth.apiKey,
           tenantId: auth.tenantId ?? tenantId,
-        })
+        }),
       );
       headers.set("Content-Type", "application/json");
       const res = await fetch(
@@ -99,7 +105,7 @@ export function useCreateUsageRecord() {
             ...(args.eventName ? { event_name: args.eventName } : {}),
             ...(args.identifier ? { identifier: args.identifier } : {}),
           }),
-        }
+        },
       );
       if (!res.ok) {
         const text = await res.text();
@@ -138,7 +144,7 @@ export function useOpenUsdcListingPayment() {
           accessToken: auth.accessToken,
           apiKey: auth.apiKey,
           tenantId: auth.tenantId ?? tenantId,
-        })
+        }),
       );
       headers.set("Content-Type", "application/json");
       const res = await fetch(
@@ -150,7 +156,7 @@ export function useOpenUsdcListingPayment() {
             amount_cents: args.amountCents,
             listing_id: args.listingId,
           }),
-        }
+        },
       );
       if (!res.ok) {
         const text = await res.text();
@@ -175,12 +181,12 @@ export function useSettleUsdcTestCredit() {
           accessToken: auth.accessToken,
           apiKey: auth.apiKey,
           tenantId: auth.tenantId ?? tenantId,
-        })
+        }),
       );
       headers.set("Content-Type", "application/json");
       const res = await fetch(
         `${getPaymentServiceBaseUrl()}/api/v1/payments/usdc/lease-payments/${encodeURIComponent(billingRecordId)}/test-credit`,
-        { method: "POST", headers, body: "{}" }
+        { method: "POST", headers, body: "{}" },
       );
       if (!res.ok) {
         const text = await res.text();
@@ -194,5 +200,72 @@ export function useSettleUsdcTestCredit() {
       void qc.invalidateQueries({ queryKey: ["hypermesh"] });
     },
     onError: (e: Error) => toast.error(e.message || "USDC payment failed"),
+  });
+}
+
+function paymentHeaders(tenantId: string | null) {
+  const auth = getEdgeAuthSnapshot();
+  return buildEdgeHeaders({
+    mode: auth.mode,
+    accessToken: auth.accessToken,
+    apiKey: auth.apiKey,
+    tenantId: auth.tenantId ?? tenantId,
+  });
+}
+
+export function useStablecoinCheckoutEnabled() {
+  const { tenantId } = useTenant();
+  const enabled = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: ["payment", "stablecoin-checkout-config", tenantId],
+    enabled,
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch(
+        `${getPaymentServiceBaseUrl()}/api/v1/payments/stripe/stablecoin-checkout/config`,
+        { headers: paymentHeaders(tenantId) },
+      );
+      if (!response.ok)
+        throw new Error("Payment availability could not be loaded");
+      const body = await response.json();
+      return body.enabled === true;
+    },
+  });
+}
+
+export function useOpenStablecoinCheckout() {
+  const { tenantId } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (billingRecordId: string) => {
+      const response = await fetch(
+        `${getPaymentServiceBaseUrl()}/api/v1/payments/usdc/lease-payments/${encodeURIComponent(billingRecordId)}/stripe-checkout`,
+        { method: "POST", headers: paymentHeaders(tenantId) },
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          typeof body?.detail === "string"
+            ? body.detail
+            : "Payment could not be opened. Please try again.",
+        );
+      }
+      const body = await response.json();
+      const url = new URL(body.checkout_url);
+      if (
+        url.protocol !== "https:" ||
+        !["checkout.stripe.com", "crypto.stripe.com"].includes(url.hostname) ||
+        url.username ||
+        url.password ||
+        (url.port && url.port !== "443") ||
+        body.billing_record_id !== billingRecordId
+      ) {
+        throw new Error("Payment returned an invalid checkout link");
+      }
+      return { checkoutUrl: url.href };
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["payment"] });
+    },
   });
 }
