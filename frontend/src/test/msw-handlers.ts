@@ -16,6 +16,11 @@ const ROUTER_BASE =
   process.env.NEXT_PUBLIC_HYPERMESH_GATEWAY_URL ?? "http://127.0.0.1:8011";
 
 export const handlers = [
+  http.get(
+    `${PAY_BASE}/api/v1/payments/stripe/stablecoin-checkout/config`,
+    () => HttpResponse.json({ enabled: false }),
+  ),
+
   http.get(`${GW_BASE}/auth/enrollment/marketplace`, () => HttpResponse.json({
     tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
   })),
@@ -567,14 +572,18 @@ export const handlers = [
     ({ params }) =>
       HttpResponse.json({
         id: String(params.billing_record_id),
-        status: "succeeded",
+        status: String(params.billing_record_id).startsWith("b111")
+          ? "pending"
+          : "succeeded",
         amount: 2500,
         currency: "usd",
         payment_type: "stripe_checkout",
         extra_metadata: {},
-        stripe_session_id: "cs_test_paid_1",
+        stripe_session_id: String(params.billing_record_id).startsWith("b111")
+          ? null
+          : "cs_test_paid_1",
         created_at: "2020-01-02T00:00:00Z",
-      })
+      }),
   ),
   http.post(
     `${PAY_BASE}/api/v1/payments/usdc/lease-payments/:billing_record_id/test-credit`,

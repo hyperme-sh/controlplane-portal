@@ -5,6 +5,9 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-panels";
+import type { ComponentProps } from "react";
+
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HostAuditPage } from "@/app/dashboard/hypermesh/host/audit/audit-page";
@@ -120,6 +123,88 @@ describe("Hypermesh MVP shell and renter/host", () => {
       tenantId: null,
       tokenKind: "none",
     });
+  });
+
+  it("offers Stripe checkout and surfaces provider refusal without confirming payment", async () => {
+    const user = userEvent.setup();
+    const billingId = "b1110000-0000-4000-8000-000000000004";
+    server.use(
+      http.get(
+        `${PAY_BASE}/api/v1/payments/stripe/stablecoin-checkout/config`,
+        () => HttpResponse.json({ enabled: true }),
+      ),
+      http.post(
+        `${PAY_BASE}/api/v1/payments/usdc/lease-payments/${billingId}/stripe-checkout`,
+        () =>
+          HttpResponse.json(
+            { detail: "Checkout is temporarily unavailable" },
+            { status: 503 },
+          ),
+      ),
+    );
+    renderInShell(
+      <UsdcLeasePayment
+        lease={
+          {
+            status: "offered",
+            billing_record_id: billingId,
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: false,
+          } as ComponentProps<typeof UsdcLeasePayment>["lease"]
+        }
+      />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: /Pay with crypto through Stripe/i,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Checkout is temporarily unavailable",
+    );
+    expect(screen.queryByText(/Paid 12.00/)).not.toBeInTheDocument();
+  });
+
+  it("hides test credit for a Stripe-bound payment and refreshes authoritative confirmation", async () => {
+    const user = userEvent.setup();
+    const billingId = "b1110000-0000-4000-8000-000000000005";
+    let paid = false;
+    server.use(
+      http.get(`${PAY_BASE}/api/v1/payments/billing-records/${billingId}`, () =>
+        HttpResponse.json({
+          id: billingId,
+          status: paid ? "succeeded" : "pending",
+          amount: 1200,
+          currency: "usd",
+          payment_type: "one_time",
+          stripe_session_id: null,
+        extra_metadata: { payment_rail: "stripe_stablecoin" },
+        }),
+      ),
+    );
+    renderInShell(
+      <UsdcLeasePayment
+        lease={
+          {
+            status: "offered",
+            billing_record_id: billingId,
+            payment_amount_atoms: 12000000,
+            payment_test_credit_available: true,
+          } as ComponentProps<typeof UsdcLeasePayment>["lease"]
+        }
+      />,
+    );
+    const refresh = await screen.findByRole("button", {
+      name: /Refresh payment status/i,
+    });
+    await waitFor(() => expect(refresh).not.toBeDisabled());
+    expect(
+      screen.queryByRole("button", { name: /Pay with test USDC credit/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Paid 12.00/)).not.toBeInTheDocument();
+    paid = true;
+    await user.click(refresh);
+    expect(await screen.findByText(/Paid 12.00 USDC/)).toBeInTheDocument();
   });
 
   it("keeps the Hypermesh shell under /dashboard/hypermesh and shows the test plane banner", async () => {
@@ -312,7 +397,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted).not.toHaveProperty("success_url");
     expect(posted).not.toHaveProperty("cancel_url");
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Pay in USDC/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Pay for your lease/i })).toBeInTheDocument();
     });
     expect(screen.getByText("Amount: 12.00 USDC")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Pay with test USDC credit/i }));
@@ -326,7 +411,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
   });
 
-  it("says USDC deposit payment is not open when no test credit exists", async () => {
+  it("shows unavailable checkout when neither Stripe nor test credit is available", async () => {
     const user = userEvent.setup();
     stubPortalControls(RENTER_SESSION);
     server.use(
@@ -360,7 +445,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
     await waitFor(() => {
       expect(
-        screen.getByText(/USDC deposit payment is not open on this plane yet/i)
+        screen.getByText(/Payment checkout is not available right now/i)
       ).toBeInTheDocument();
     });
     expect(
@@ -782,7 +867,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("$12")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
     expect(screen.getByText("12.00 USDC")).toBeInTheDocument();
-    expect(screen.getByText(/Leases are paid in USDC. There is no card checkout/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pay with crypto through Stripe when available/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /AIuditor lease audit/i })).toBeInTheDocument();
     });

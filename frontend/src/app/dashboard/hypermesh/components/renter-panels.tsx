@@ -29,6 +29,8 @@ import {
 import {
   useBillingRecord,
   useSettleUsdcTestCredit,
+  useStablecoinCheckoutEnabled,
+  useOpenStablecoinCheckout,
 } from "@/hooks/use-payments";
 
 const RENTER_FAIL = new Set(["failed", "refunded"]);
@@ -37,7 +39,7 @@ const ACTIVE = new Set(["active", "starting", "paid"]);
 export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
 
 export const PAY_MOTION_COPY =
-  "Leases are paid in USDC. There is no card checkout. Need USDC? Buy it with the onramp first.";
+  "Pay with crypto through Stripe when available. Your lease starts after payment is confirmed.";
 
 export const USDC_DEPOSIT_NOT_OPEN_COPY =
   "USDC deposit payment is not open on this plane yet. The lease stays offered until it is paid.";
@@ -507,34 +509,88 @@ export function UsdcLeasePayment({
   lease: HypermeshLease | null | undefined;
 }) {
   const settle = useSettleUsdcTestCredit();
+  const checkoutEnabled = useStablecoinCheckoutEnabled();
+  const checkout = useOpenStablecoinCheckout();
+  const billing = useBillingRecord(lease?.billing_record_id ?? null, true);
+  const stripeBound = Boolean(billing.data?.stripe_session_id) ||
+    billing.data?.extra_metadata?.payment_rail === "stripe_stablecoin";
+  const confirmed = billing.data?.status === "succeeded";
+  const terminal = ["failed", "refunded", "refund_required"].includes(
+    billing.data?.status ?? "",
+  );
   if (!lease?.billing_record_id || lease.status !== "offered") return null;
   const amount = formatUsdcFromAtoms(lease.payment_amount_atoms);
-  if (settle.isSuccess) {
+  if (settle.isSuccess || confirmed) {
     return (
       <div className="hm-panel" data-testid="usdc-lease-payment">
         <p>
           Paid{amount ? ` ${amount}` : ""}.{" "}
-          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>Open lease</Link>
+          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
+            Open lease
+          </Link>
         </p>
       </div>
     );
   }
   return (
     <div className="hm-panel" data-testid="usdc-lease-payment">
-      <h2>Pay in USDC</h2>
+      <h2>Pay for your lease</h2>
       <p>Amount: {amount ?? "—"}</p>
-      {lease.payment_test_credit_available ? (
+      {terminal ? (
+        <p className="hm-muted text-sm">
+          Payment is {billing.data?.status?.replaceAll("_", " ")}. Open a new
+          lease or contact support.
+        </p>
+      ) : null}
+      {!terminal && checkoutEnabled.data === true ? (
         <button
           type="button"
           className="hm-btn"
-          disabled={settle.isPending}
+          disabled={checkout.isPending || settle.isPending}
+          onClick={() =>
+            checkout.mutate(lease.billing_record_id as string, {
+              onSuccess: ({ checkoutUrl }) =>
+                window.location.assign(checkoutUrl),
+            })
+          }
+        >
+          {checkout.isPending
+            ? "Opening payment…"
+            : "Pay with crypto through Stripe"}
+        </button>
+      ) : null}
+      {checkout.isError ? (
+        <p role="alert" className="hm-fail text-sm">
+          {checkout.error.message}
+        </p>
+      ) : null}
+      {!terminal &&
+      !billing.isLoading &&
+      !billing.isError &&
+      lease.payment_test_credit_available &&
+      !stripeBound &&
+      !checkout.isSuccess ? (
+        <button
+          type="button"
+          className="hm-btn"
+          disabled={settle.isPending || checkout.isPending}
           onClick={() => settle.mutate(lease.billing_record_id as string)}
         >
           Pay with test USDC credit
         </button>
-      ) : (
-        <p className="hm-muted text-sm">{USDC_DEPOSIT_NOT_OPEN_COPY}</p>
-      )}
+      ) : !terminal && checkoutEnabled.data !== true ? (
+        <p className="hm-muted text-sm">
+          Payment checkout is not available right now.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="hm-btn"
+        disabled={billing.isFetching}
+        onClick={() => void billing.refetch()}
+      >
+        Refresh payment status
+      </button>
     </div>
   );
 }
