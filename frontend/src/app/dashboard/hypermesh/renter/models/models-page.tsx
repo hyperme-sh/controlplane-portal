@@ -11,12 +11,14 @@ import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
 import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { checkoutMayStart } from "@/lib/tenant-session";
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
 import { hashModel, uploadModel, type PrivateModel, type UploadGrant } from "@/lib/private-model-upload";
 
 const API = "/api/v1/hypermesh/private-models";
 type Profile = { id: string; class_id: string; architectures: string[]; configuration: { context_tokens: number } };
 type Validation = { validation_id: string; profile_id: string; state: string; target: { class_id: string }; admission: { status: string; reason?: string } };
+const createKeyFor = (tenant: string, model: PrivateModel) =>
+  `hm-model-create:${JSON.stringify([tenant, model.files[0]?.sha256, model.name, model.license, model.files[0]?.name, model.files[0]?.size_bytes])}`;
 const postRequest = <T,>(path: string, body?: object) => hypermeshFetch<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 
 export function PrivateModelsPage() {
@@ -111,11 +113,21 @@ export function PrivateModelsPage() {
   const candidates = (hosts.data ?? []).filter((host) => choice && host.class_id === choice.target.class_id && host.online && host.sell_state === "selling");
   const lease = () => run(async () => {
     if (!row || !choice || !me || !device) return;
-    const next = offer ?? await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
-      class_id: choice.target.class_id, device_id: device, purpose: "renter" });
+    // The offer is remembered per revision, runtime and host so a reload or a
+    // failed attach reuses it instead of leaving another unpaid offer behind.
+    const offerKey = `hm-model-offer:${JSON.stringify([tenantId, row.revision_id, choice.validation_id, device])}`;
+    const saved = sessionStorage.getItem(offerKey);
+    const next = offer ?? (saved ? JSON.parse(saved) as HypermeshLease : await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
+      class_id: choice.target.class_id, device_id: device, purpose: "renter" }));
+    sessionStorage.setItem(offerKey, JSON.stringify(next));
     if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
     setOffer(next);
-    await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id });
+    try { await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id }); }
+    catch (failure) {
+      // A rejected offer is no longer usable; a transient failure keeps it for the retry.
+      if ([404, 409].includes(portalFetchStatus(failure) ?? 0)) { sessionStorage.removeItem(offerKey); setOffer(null); }
+      throw failure;
+    }
     setAttached(true); setStatus("Private model attached. Pay using the existing USDC checkout.");
   });
   return <div className="space-y-6">
@@ -138,8 +150,8 @@ export function PrivateModelsPage() {
           {row.inspection?.reason && <p>{row.inspection.reason}</p>}
           {row.inspection?.architecture && <p>{row.inspection.architecture} · {row.inspection.interfaces?.join(", ")} · Context {row.inspection.context_length ?? "unknown"}</p>}
           {row.retain_until && <p>Retained until {new Date(row.retain_until).toLocaleDateString()}{row.retention_hold ? " · Preservation hold" : ""}</p>}
-          {!['revoked','deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/revoke`, { reason: "Owner revoked from model manager" }); setStatus("Revision revoked. Active workloads are being stopped."); })}>Revoke revision</button>}
-          {!['deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/delete`, { reason: "Owner requested deletion from model manager" }); setStatus("Deletion requested. Retention and runtime cleanup apply."); })}>Request deletion</button>}
+          {!['revoked','deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/revoke`, { reason: "Owner revoked from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Revision revoked. Active workloads are being stopped."); })}>Revoke revision</button>}
+          {!['deleting','deleted'].includes(row.state) && <button disabled={busy} onClick={() => run(async () => { await post(`${API}/${selected}/delete`, { reason: "Owner requested deletion from model manager" }); sessionStorage.removeItem(createKeyFor(tenantId ?? "", row)); setStatus("Deletion requested. Retention and runtime cleanup apply."); })}>Request deletion</button>}
         </>}
       </section>
       {row?.state === "sealed" && row.scan_status === "clean" && row.inspection?.status === "detected" && <section className="hm-panel"><h2>Runtime validation</h2>

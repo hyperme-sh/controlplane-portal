@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-hypermesh", () => ({
   useCreateHypermeshLease: () => ({ mutateAsync: async () => { state.events.push("offer"); return { id: "lease" }; } }),
 }));
 vi.mock("@/app/dashboard/hypermesh/components/renter-panels", () => ({ UsdcLeasePayment: () => <p>USDC checkout ready</p> }));
-vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (path: string, init?: RequestInit) => {
+vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: number }) => error?.status, hypermeshFetch: async (path: string, init?: RequestInit) => {
   if (init?.method === "POST") {
     if (path === "/api/v1/hypermesh/private-models") {
       const body = JSON.parse(String(init.body)); state.requestIds.push(body.request_id);
@@ -183,4 +183,27 @@ it("renaming identical bytes creates a different request after a lost creation r
   await screen.findByText(/Upload complete/);
   expect(state.requestIds).toHaveLength(2);
   expect(state.requestIds[1]).not.toEqual(state.requestIds[0]);
+});
+
+it("forgets the creation identity when an uploading revision is revoked", async () => {
+  state.resuming = true; show(); await screen.findByRole("option", { name: /Custom name/ });
+  const key = `hm-model-create:${JSON.stringify(["tenant", "a".repeat(64), "Custom name", "Custom license", "model.gguf", 4])}`;
+  sessionStorage.setItem(key, "request");
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Revoke revision" }));
+  await screen.findByText(/Revision revoked/);
+  expect(sessionStorage.getItem(key)).toBeNull();
+});
+
+it("reuses the remembered lease offer instead of creating another after a reload", async () => {
+  state.allowed = true;
+  sessionStorage.setItem(`hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`, JSON.stringify({ id: "saved-offer" }));
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: "reviewed" });
+  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  expect(state.events).toEqual(["attach"]);
 });
