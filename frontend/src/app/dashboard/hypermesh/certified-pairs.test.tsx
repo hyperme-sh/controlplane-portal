@@ -112,6 +112,57 @@ function pairFixtures() {
 }
 
 describe("certified host and model map", () => {
+  it("clears the selected host and carries required protection into checkout", async () => {
+    stubPortalControls({ groups: ["renter"], can_checkout: true });
+    let posted: Record<string, unknown> | undefined;
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/catalog`, () => HttpResponse.json([
+        { id: "protected-demo", artifact_name: "Protected demo", class_id: "agx-large", certified: true, image_digest: DIGEST, tokens_per_sec: 12, per_1k_token_cents: 20, loaded_hour_min_cents: 500 }
+      ])),
+      http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, () => HttpResponse.json([
+        { device_id: HOST_A, public_label: "qualified test host", class_id: "agx-large", certified: true, online: true, sell_state: "selling", qualified_protection_modes: ["physical_memory", "confidential_execution"] }
+      ])),
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, async ({ request }) => {
+        posted = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ id: "test-offer", kind: "p2_loaded_model", status: "offered", class_id: "agx-large", catalog_id: "protected-demo", created_at: "2026-10-09T12:00:00Z", usage: { token_count: 0, loaded_hours: 0 } }, { status: 201 });
+      })
+    );
+    renderInShell(<RenterCheckoutPage catalogId="protected-demo" />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "qualified test host" }));
+    const start = screen.getByRole("button", { name: "Open USDC lease" });
+    expect(start).toBeEnabled();
+    await user.click(screen.getByRole("checkbox", { name: "Physical RAM protection" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open USDC lease" })).toBeDisabled());
+    await user.click(await screen.findByRole("radio", { name: "qualified test host" }));
+    await user.click(screen.getByRole("button", { name: "Open USDC lease" }));
+    await waitFor(() => expect(posted?.protection_requirements).toEqual(["physical_memory"]));
+    expect(posted?.device_id).toBe(HOST_A);
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Physical RAM protection" })).toBeDisabled());
+  });
+
+  it("keeps protection filters separate and hides unqualified hosts from older servers", async () => {
+    stubPortalControls({ groups: ["renter"], can_checkout: true });
+    pairFixtures();
+    const requests: string[][] = [];
+    server.use(http.get(`${GW_BASE}/api/v1/hypermesh/renter/hosts`, ({ request }) => {
+      requests.push(new URL(request.url).searchParams.getAll("protection_requirements"));
+      return HttpResponse.json([{ device_id: HOST_A, public_label: "legacy unqualified host", class_id: "agx-large", certified: true, online: true, sell_state: "selling" }]);
+    }));
+    renderInShell(<RenterHostsPage />);
+    expect(await screen.findByText("legacy unqualified host")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: "Physical RAM protection" }));
+    await waitFor(() => expect(requests.some((modes) => modes.join(",") === "physical_memory")).toBe(true));
+    await waitFor(() => expect(screen.queryByText("legacy unqualified host")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("checkbox", { name: "Confidential execution" }));
+    await waitFor(() => expect(requests.some((modes) => modes.length === 2)).toBe(true));
+    expect(screen.getByText(/Protected modes are awaiting qualification/)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Physical RAM protection" }));
+    await user.click(screen.getByRole("checkbox", { name: "Confidential execution" }));
+    expect(await screen.findByText("legacy unqualified host")).toBeInTheDocument();
+  });
+
   afterEach(() => {
     cleanup();
     nav.pathname = "/dashboard/hypermesh/renter/hosts";

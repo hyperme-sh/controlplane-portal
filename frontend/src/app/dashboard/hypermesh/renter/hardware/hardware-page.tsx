@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 
 import {
   HostChooser,
@@ -20,6 +21,7 @@ import {
   useCreateHypermeshLease,
   useHypermeshClasses,
   useHypermeshRenterHosts,
+  type ProtectionMode,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
@@ -35,7 +37,8 @@ export function RenterHardwarePage() {
   const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
   const allowCheckout = canStartRenterCheckout(controls);
   const classes = useHypermeshClasses();
-  const hosts = useHypermeshRenterHosts(null, allowCheckout && sessionReady);
+  const [protection, setProtection] = useState<ProtectionMode[]>([]);
+  const hosts = useHypermeshRenterHosts(null, allowCheckout && sessionReady, protection);
   const createLease = useCreateHypermeshLease();
   const choices = (classes.data ?? []).filter((row) => row.public_sku !== false);
   const [classId, setClassId] = useState("");
@@ -104,6 +107,11 @@ export function RenterHardwarePage() {
       )}
       {allowCheckout && sessionReady && selected && (
         <>
+          <ProtectionOptions value={protection} disabled={createLease.isPending || Boolean(createLease.data)} onChange={(value) => {
+            setProtection(value);
+            setDeviceId(null);
+            createLease.reset();
+          }} />
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
@@ -128,6 +136,7 @@ export function RenterHardwarePage() {
                   class_id: selected.id,
                   device_id: deviceId,
                   purpose: "renter",
+                  ...(protection.length ? { protection_requirements: protection } : {}),
                 });
               }}
             >
