@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -21,6 +21,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
     if (path === "/api/v1/hypermesh/private-models") {
       const body = JSON.parse(String(init.body)); state.requestIds.push(body.request_id);
       if (state.loseCreateReply) { state.loseCreateReply = false; throw new Error("Lost create response"); }
+      if (state.expiredFirst) { state.expiredFirst = false; return { revision_id: "old", state: "expired", files: body.files }; }
       return { revision_id: "revision", state: state.sealedRetry ? "sealed" : "uploading", files: body.files };
     }
     if (path.endsWith("/validations")) {
@@ -30,6 +31,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
     }
     state.events.push("attach"); return {};
   }
+  if (path.startsWith("/api/v1/hypermesh/leases/")) return { id: path.split("/").pop(), status: state.leaseStatus };
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
   if (path.endsWith("validations")) return [{ validation_id: "scope", profile_id: "reviewed", state: "reported", target: { class_id: "agx" }, admission: { status: state.allowed ? "allowed" : "hold" } }];
   return [{ revision_id: "revision", name: state.resuming ? "Custom name" : "Private model", license: "Custom license", state: state.resuming ? "uploading" : "sealed", scan_status: "clean", files: state.resuming ? [{name: "model.gguf", size_bytes: 4, sha256: "a".repeat(64)}] : [], inspection: { status: "detected", architecture: "llama", context_length: 4096 } }, { revision_id: "other", name: "Small model", state: "sealed", scan_status: "clean", files: [], inspection: { status: "detected", architecture: "llama", context_length: 1024 } }];
@@ -37,7 +39,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -206,4 +208,32 @@ it("reuses the remembered lease offer instead of creating another after a reload
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
   expect(state.events).toEqual(["attach"]);
+});
+
+it("replaces a remembered offer that is no longer offered instead of reusing it", async () => {
+  state.allowed = true; state.leaseStatus = "ended";
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "old-offer" }));
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: "reviewed" });
+  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  expect(state.events).toEqual(["offer", "attach"]);
+  expect(JSON.parse(sessionStorage.getItem(offerKey) ?? "{}").id).toBe("lease");
+});
+
+it("creates a new revision right away when the remembered upload identity has expired", async () => {
+  state.expiredFirst = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  const user = userEvent.setup();
+  await user.upload(screen.getByLabelText("GGUF file"), new File(["GGUF"], "model.gguf"));
+  fireEvent.click(screen.getByRole("button", { name: "Upload new revision" }));
+  await waitFor(() => expect(screen.getByLabelText("GGUF file")).not.toBeDisabled());
+  expect(state.requestIds).toHaveLength(2);
+  expect(state.requestIds[0]).not.toEqual(state.requestIds[1]);
+  expect(state.hashReads).toBe(1);
+  expect(screen.queryByRole("alert")).toBeNull();
 });

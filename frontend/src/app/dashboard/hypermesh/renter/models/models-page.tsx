@@ -17,7 +17,7 @@ import { hashModel, uploadModel, type PrivateModel, type UploadGrant } from "@/l
 const API = "/api/v1/hypermesh/private-models";
 type Profile = { id: string; class_id: string; architectures: string[]; configuration: { context_tokens: number } };
 type Validation = { validation_id: string; profile_id: string; state: string; target: { class_id: string }; admission: { status: string; reason?: string } };
-const createKeyFor = (tenant: string, model: PrivateModel) =>
+const createKeyFor = (tenant: string, model: Pick<PrivateModel, "name" | "license" | "files">) =>
   `hm-model-create:${JSON.stringify([tenant, model.files[0]?.sha256, model.name, model.license, model.files[0]?.name, model.files[0]?.size_bytes])}`;
 const postRequest = <T,>(path: string, body?: object) => hypermeshFetch<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 
@@ -72,15 +72,24 @@ export function PrivateModelsPage() {
     if (row?.state !== "uploading" && !license.trim()) throw new Error("Enter the model license before uploading.");
     const controller = new AbortController(); abort.current = controller;
     const digest = await hashModel(file, controller.signal, (fraction) => setStatus(`Checking file ${Math.round(fraction * 100)}%`));
-    const requestKey = `hm-model-create:${JSON.stringify([tenantId, digest, row?.state === "uploading" ? row.name : name || file.name, row?.state === "uploading" ? row.license : license, row?.state === "uploading" ? row.files[0]?.name : file.name, row?.state === "uploading" ? row.files[0]?.size_bytes : file.size])}`;
+    const requestKey = createKeyFor(tenantId, row?.state === "uploading" ? row : { name: name || file.name, license, files: [{ name: file.name, size_bytes: file.size, sha256: digest }] });
     let revision = row;
     if (revision?.state === "uploading") {
       if (revision.files[0]?.sha256 !== digest) throw new Error("This file differs from the interrupted revision.");
     } else {
+      const create = (requestId: string) => post<PrivateModel>(API, { request_id: requestId, name: name || file.name, license,
+        files: [{ name: file.name, size_bytes: file.size, sha256: digest }] });
       const requestId = sessionStorage.getItem(requestKey) ?? crypto.randomUUID();
       sessionStorage.setItem(requestKey, requestId);
-      revision = await post<PrivateModel>(API, { request_id: requestId, name: name || file.name, license,
-        files: [{ name: file.name, size_bytes: file.size, sha256: digest }] });
+      revision = await create(requestId);
+      if (!["uploading", "sealed"].includes(revision.state)) {
+        // An earlier attempt ended (for example it expired). Its identity is
+        // spent, so create the new revision now with the digest already computed.
+        sessionStorage.removeItem(requestKey);
+        const fresh = crypto.randomUUID();
+        sessionStorage.setItem(requestKey, fresh);
+        revision = await create(fresh);
+      }
       controller.signal.throwIfAborted();
       setSelected(revision.revision_id);
       if (revision.state !== "uploading") {
@@ -117,8 +126,20 @@ export function PrivateModelsPage() {
     // failed attach reuses it instead of leaving another unpaid offer behind.
     const offerKey = `hm-model-offer:${JSON.stringify([tenantId, row.revision_id, choice.validation_id, device])}`;
     const saved = sessionStorage.getItem(offerKey);
-    const next = offer ?? (saved ? JSON.parse(saved) as HypermeshLease : await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
-      class_id: choice.target.class_id, device_id: device, purpose: "renter" }));
+    let next = offer;
+    if (!next && saved) {
+      // A remembered offer may have been paid, ended or expired since; only a
+      // lease that is still offered is reused.
+      try {
+        const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${(JSON.parse(saved) as HypermeshLease).id}`);
+        if (current.status === "offered") next = current;
+      } catch (failure) {
+        if (![404, 409].includes(portalFetchStatus(failure) ?? 0)) throw failure;
+      }
+      if (!next) sessionStorage.removeItem(offerKey);
+    }
+    next ??= await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
+      class_id: choice.target.class_id, device_id: device, purpose: "renter" });
     sessionStorage.setItem(offerKey, JSON.stringify(next));
     if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
     setOffer(next);
