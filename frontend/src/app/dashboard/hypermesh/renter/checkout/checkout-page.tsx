@@ -18,12 +18,12 @@ import {
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useAccountMe } from "@/hooks/use-account-me";
 import {
-  HOST_LEASE_REJECT_COPY,
   useCreateHypermeshLease,
   useHypermeshCatalog,
   useHypermeshRenterHosts,
   type ProtectionMode,
 } from "@/hooks/use-hypermesh";
+import { useStablecoinCheckoutConfig } from "@/hooks/use-payments";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
@@ -41,10 +41,21 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const allowCheckout = canStartRenterCheckout(controls);
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease();
+  const chargeConfig = useStablecoinCheckoutConfig();
+  const limits = chargeConfig.data;
+  const money = (cents: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(cents / 100);
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
-  const hosts = useHypermeshRenterHosts(allowCheckout && certified ? catalogId : null, undefined, protection);
+  const hosts = useHypermeshRenterHosts(
+    allowCheckout && certified ? catalogId : null,
+    undefined,
+    protection,
+  );
   const rows = hosts.data ?? [];
   const [deviceId, setDeviceId] = useState<string | null>(null);
 
@@ -66,16 +77,29 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
           <Link href="/dashboard/hypermesh/enroll">Get started</Link>
         </p>
       )}
-      {allowCheckout && (
-        <CheckoutSummary entry={entry} failed={failed} />
-      )}
+      {allowCheckout && <CheckoutSummary entry={entry} failed={failed} />}
+      {allowCheckout &&
+        limits?.currency === "usd" &&
+        typeof limits.minimumChargeCents === "number" &&
+        typeof limits.maximumChargeCents === "number" && (
+          <p className="hm-muted text-sm">
+            Stripe crypto payments accept a total of{" "}
+            {money(limits.minimumChargeCents)}–
+            {money(limits.maximumChargeCents)} USD per payment, including any
+            applicable tax. Additional paid hours require a new priced lease.
+          </p>
+        )}
       {allowCheckout && sessionReady && entry && certified && (
         <>
-          <ProtectionOptions value={protection} disabled={createLease.isPending || Boolean(createLease.data)} onChange={(value) => {
-            setProtection(value);
-            setDeviceId(null);
-            createLease.reset();
-          }} />
+          <ProtectionOptions
+            value={protection}
+            disabled={createLease.isPending || Boolean(createLease.data)}
+            onChange={(value) => {
+              setProtection(value);
+              setDeviceId(null);
+              createLease.reset();
+            }}
+          />
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
@@ -102,7 +126,9 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
                   catalog_id: entry.id,
                   device_id: deviceId,
                   purpose: "renter",
-                  ...(protection.length ? { protection_requirements: protection } : {}),
+                  ...(protection.length
+                    ? { protection_requirements: protection }
+                    : {}),
                 });
               }}
             >
@@ -112,10 +138,11 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
           {createLease.data ? (
             <UsdcLeasePayment lease={createLease.data} />
           ) : null}
-          {createLease.isError &&
-            createLease.error.message === HOST_LEASE_REJECT_COPY && (
-              <p className="hm-hold text-sm">{HOST_LEASE_REJECT_COPY}</p>
-            )}
+          {createLease.isError && (
+            <p role="alert" className="hm-hold text-sm">
+              {createLease.error.message}
+            </p>
+          )}
         </>
       )}
       {allowCheckout && sessionReady && entry && !certified && (
