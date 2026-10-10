@@ -365,3 +365,21 @@ it.each([404, 409])("clears an absent offer reference on withdrawal (%s)", async
   expect(state.events).not.toContain("close");
   expect(screen.getByLabelText("Private revision")).not.toBeDisabled();
 });
+
+
+it.each(["ended", "refunded", "failed"])("creates a fresh checkout request after a remembered lease is %s", async (status) => {
+  state.allowed = true; state.leaseStatus = status;
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "old-lease" }));
+  sessionStorage.setItem(offerKey + ":request", "old-request");
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  await screen.findByRole("option", { name: "Selected host" });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByText("USDC checkout ready");
+  expect(state.offerIds).toHaveLength(1);
+  expect(state.offerIds[0]).not.toBe("old-request");
+  expect(sessionStorage.getItem(offerKey + ":request")).toBe(state.offerIds[0]);
+  expect(JSON.parse(sessionStorage.getItem(offerKey)!).id).toBe("lease");
+  expect(state.events).toEqual(["offer", "attach"]);
+});

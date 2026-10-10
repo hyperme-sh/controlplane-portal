@@ -174,6 +174,7 @@ export function PrivateModelsPage() {
       try {
         const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${remembered.id}`);
         if (current.status === "offered") next = current;
+        else sessionStorage.removeItem(offerKey + ":request");
       } catch (failure) {
         if (![404, 409].includes(portalFetchStatus(failure) ?? 0)) throw failure;
       }
