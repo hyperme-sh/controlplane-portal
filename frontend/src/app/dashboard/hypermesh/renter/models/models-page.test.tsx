@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant" }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -29,6 +29,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
       if (state.loseValidationReply) { state.loseValidationReply = false; throw new Error("Lost validation response"); }
       return {};
     }
+    if (state.loseAttachReply) { state.loseAttachReply = false; state.events.push("attach"); throw new Error("Lost attach response"); }
     state.events.push("attach"); return {};
   }
   if (path.startsWith("/api/v1/hypermesh/leases/")) return { id: path.split("/").pop(), status: state.leaseStatus };
@@ -39,7 +40,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -236,4 +237,19 @@ it("creates a new revision right away when the remembered upload identity has ex
   expect(state.requestIds[0]).not.toEqual(state.requestIds[1]);
   expect(state.hashReads).toBe(1);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("revalidates the in-memory offer before retrying a placement whose reply was lost", async () => {
+  state.allowed = true; state.loseAttachReply = true;
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } });
+  await screen.findByRole("option", { name: "reviewed" });
+  fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } });
+  fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } });
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await screen.findByRole("alert");
+  state.leaseStatus = "ended";
+  fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
+  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  expect(state.events.filter((event) => event === "offer")).toHaveLength(2);
 });

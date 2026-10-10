@@ -126,17 +126,18 @@ export function PrivateModelsPage() {
     // failed attach reuses it instead of leaving another unpaid offer behind.
     const offerKey = `hm-model-offer:${JSON.stringify([tenantId, row.revision_id, choice.validation_id, device])}`;
     const saved = sessionStorage.getItem(offerKey);
-    let next = offer;
-    if (!next && saved) {
-      // A remembered offer may have been paid, ended or expired since; only a
-      // lease that is still offered is reused.
+    let next: HypermeshLease | null = null;
+    const remembered = offer ?? (saved ? JSON.parse(saved) as HypermeshLease : null);
+    if (remembered) {
+      // The in-memory or stored offer may have been paid, ended or expired
+      // since; only a lease that is still offered is reused.
       try {
-        const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${(JSON.parse(saved) as HypermeshLease).id}`);
+        const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${remembered.id}`);
         if (current.status === "offered") next = current;
       } catch (failure) {
         if (![404, 409].includes(portalFetchStatus(failure) ?? 0)) throw failure;
       }
-      if (!next) sessionStorage.removeItem(offerKey);
+      if (!next) { sessionStorage.removeItem(offerKey); setOffer(null); }
     }
     next ??= await createLease.mutateAsync({ kind: "p1_hardware", renter_user_id: me.id,
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
