@@ -55,13 +55,13 @@ test.describe("local stack smoke", () => {
     await expect(page.getByText("API key mode")).toHaveCount(0);
   });
 
-  test("signup opens registration", async ({ page }) => {
+  test("signup opens supported provider sign-in", async ({ page }) => {
     await page.goto(
       "/signup?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Drenter",
     );
     await expect(page).toHaveURL(/\/protocol\/openid-connect\/auth/);
     const url = new URL(page.url());
-    expect(url.searchParams.get("prompt")).toBe("create");
+    expect(url.searchParams.get("prompt")).toBeNull();
     expect(url.searchParams.get("client_id")).toBe("controlplane-frontend");
     expect(url.searchParams.get("redirect_uri")).toContain(
       "/api/auth/callback/keycloak",

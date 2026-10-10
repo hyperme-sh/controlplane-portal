@@ -20,7 +20,7 @@ function signupRequest(query: string) {
 }
 
 describe("GET /signup", () => {
-  it("opens registration for the enroll callback", async () => {
+  it("opens provider sign-in for the enroll callback without requesting local registration", async () => {
     auth.mockResolvedValue(null);
 
     await GET(
@@ -32,7 +32,6 @@ describe("GET /signup", () => {
     expect(signIn).toHaveBeenCalledWith(
       "keycloak",
       { redirectTo: "/dashboard/hypermesh/enroll?as=renter" },
-      { prompt: "create" },
     );
   });
 
@@ -69,4 +68,11 @@ describe("GET /signup", () => {
     expect(html).not.toMatch(/Keycloak/i);
     expect(signIn).not.toHaveBeenCalled();
   });
+});
+
+
+it("keeps production local registration disabled", async () => {
+  const { readFileSync } = await import("node:fs");
+  const realm = JSON.parse(readFileSync("../infra/keycloak/import/controlplane-realm.json", "utf8"));
+  expect(realm.registrationAllowed).toBe(false);
 });

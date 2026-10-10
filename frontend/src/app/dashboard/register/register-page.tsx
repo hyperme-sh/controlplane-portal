@@ -66,8 +66,8 @@ export function RegisterPage() {
         <h1 className="text-xl font-semibold">Register</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Sign in with Microsoft, GitHub, or Google first. This form saves the
-          account after that login. An email and password account uses Create
-          an account on the public site.
+          account after that login. New email and password accounts are not
+          available.
         </p>
       </div>
 
