@@ -181,8 +181,8 @@ export function PrivateModelsPage() {
     next ??= await createLease.mutateAsync({ request_id: requestId, kind: "p1_hardware", renter_user_id: me.id,
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
     sessionStorage.setItem(offerKey, JSON.stringify(next));
-    offerStorageKey.current = offerKey;
     if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
+    offerStorageKey.current = offerKey;
     setOffer(next);
     try { await post(`${API}/${row.revision_id}/placements`, { validation_id: choice.validation_id, lease_id: next.id }); }
     catch (failure) {
