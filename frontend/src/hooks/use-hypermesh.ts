@@ -463,7 +463,10 @@ export function useCreateHypermeshLease() {
         });
       } catch (error) {
         const status = portalFetchStatus(error);
-        if (status === 422 || status === 409) {
+        const chargeRangeError =
+          error instanceof Error &&
+          /^Lease total (is below|exceeds) /.test(error.message);
+        if ((status === 422 || status === 409) && !chargeRangeError) {
           throw new Error(HOST_LEASE_REJECT_COPY);
         }
         throw error;

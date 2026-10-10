@@ -207,6 +207,46 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(await screen.findByText(/Paid 12.00 USDC/)).toBeInTheDocument();
   });
 
+  it.each([
+    "Lease total is below the $0.50 minimum; allowed range is $0.50–$10,000.00 USD",
+    "Lease total exceeds the $10,000.00 maximum; allowed range is $0.50–$10,000.00 USD",
+    "lease create failed",
+  ])("shows checkout refusal: %s", async (detail) => {
+    const user = userEvent.setup();
+    stubPortalControls(RENTER_SESSION);
+    server.use(
+      http.get(
+        `${PAY_BASE}/api/v1/payments/stripe/stablecoin-checkout/config`,
+        () =>
+          HttpResponse.json({
+            enabled: false,
+            currency: "usd",
+            minimum_charge_cents: 50,
+            maximum_charge_cents: 1000000,
+          }),
+      ),
+      http.post(`${GW_BASE}/api/v1/hypermesh/leases`, () =>
+        HttpResponse.json(
+          { detail },
+          { status: detail.startsWith("Lease total") ? 422 : 503 },
+        ),
+      ),
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    expect(
+      await screen.findByText(/Stripe crypto payments accept a total of/),
+    ).toHaveTextContent("$0.50–$10,000.00 USD");
+    await user.click(
+      await screen.findByRole("radio", { name: "agx-large a6400000" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    expect(
+      screen.queryByRole("button", { name: /Pay with crypto through Stripe/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the Hypermesh shell under /dashboard/hypermesh and shows the test plane banner", async () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);

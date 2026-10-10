@@ -213,7 +213,7 @@ function paymentHeaders(tenantId: string | null) {
   });
 }
 
-export function useStablecoinCheckoutEnabled() {
+export function useStablecoinCheckoutConfig() {
   const { tenantId } = useTenant();
   const enabled = useEdgeQueryEnabled();
   return useQuery({
@@ -228,9 +228,19 @@ export function useStablecoinCheckoutEnabled() {
       if (!response.ok)
         throw new Error("Payment availability could not be loaded");
       const body = await response.json();
-      return body.enabled === true;
+      return {
+        enabled: body.enabled === true,
+        currency: body.currency as string | undefined,
+        minimumChargeCents: body.minimum_charge_cents as number | undefined,
+        maximumChargeCents: body.maximum_charge_cents as number | undefined,
+      };
     },
   });
+}
+
+export function useStablecoinCheckoutEnabled() {
+  const query = useStablecoinCheckoutConfig();
+  return { ...query, data: query.data?.enabled };
 }
 
 export function useOpenStablecoinCheckout() {
