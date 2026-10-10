@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PrivateModelsPage } from "./models-page";
 
-const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false, failClose: false, tenant: "tenant", loseOfferReply: false, offerIds: [] as string[] }));
+const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false, failClose: false, tenant: "tenant", loseOfferReply: false, offerIds: [] as string[], leaseReadError: 0 }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
@@ -34,6 +34,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
     if (state.loseAttachReply) { state.loseAttachReply = false; state.events.push("attach"); throw new Error("Lost attach response"); }
     state.events.push("attach"); return {};
   }
+  if (path.startsWith("/api/v1/hypermesh/leases/") && state.leaseReadError) throw Object.assign(new Error("Lease missing"), { status: state.leaseReadError });
   if (path.startsWith("/api/v1/hypermesh/leases/")) return { id: path.split("/").pop(), status: state.leaseStatus };
   if (path.endsWith("runtime-profiles")) return [{ id: "reviewed-profile", class_id: "agx", architectures: ["llama"], configuration: { context_tokens: 4096 } }];
   if (path.includes("/placement-hosts?")) return [{ device_id: "host", public_label: "Selected host", class_id: "agx", online: true, sell_state: "selling" }];
@@ -43,7 +44,7 @@ vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: num
 
 vi.mock("@/lib/private-model-upload", () => ({ hashModel: async () => { state.hashReads++; return "a".repeat(64); }, uploadModel: async () => {} }));
 let client: QueryClient;
-beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; state.rejectAttach = false; state.failClose = false; state.tenant = "tenant"; state.loseOfferReply = false; state.offerIds = []; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
+beforeEach(() => { state.allowed = false; state.enabled = true; state.events = []; state.requestIds = []; state.sealedRetry = false; state.resuming = false; state.hashReads = 0; state.validationIds = []; state.loseValidationReply = false; state.loseCreateReply = false; state.leaseStatus = "offered"; state.expiredFirst = false; state.loseAttachReply = false; state.rejectAttach = false; state.failClose = false; state.tenant = "tenant"; state.loseOfferReply = false; state.offerIds = []; state.leaseReadError = 0; sessionStorage.clear(); client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); });
 afterEach(() => { cleanup(); client.clear(); });
 const show = () => render(<QueryClientProvider client={client}><PrivateModelsPage /></QueryClientProvider>);
 
@@ -348,4 +349,19 @@ it("preserves the previous tenant's recovery key after switching tenants", async
   await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "other" } }); });
   expect(sessionStorage.getItem(offerKey)).not.toBeNull();
   expect(state.events).not.toContain("close");
+});
+
+
+it.each([404, 409])("clears an absent offer reference on withdrawal (%s)", async (status) => {
+  state.leaseReadError = status;
+  const offerKey = `hm-model-offer:${JSON.stringify(["tenant", "revision", "scope", "host"])}`;
+  sessionStorage.setItem(offerKey, JSON.stringify({ id: "lease" }));
+  sessionStorage.setItem(offerKey + ":request", "request-id");
+  show(); await screen.findByRole("option", { name: /Private model/ });
+  await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
+  fireEvent.click(await screen.findByRole("button", { name: "Withdraw unpaid offer" }));
+  await waitFor(() => expect(sessionStorage.getItem(offerKey)).toBeNull());
+  expect(sessionStorage.getItem(offerKey + ":request")).toBeNull();
+  expect(state.events).not.toContain("close");
+  expect(screen.getByLabelText("Private revision")).not.toBeDisabled();
 });

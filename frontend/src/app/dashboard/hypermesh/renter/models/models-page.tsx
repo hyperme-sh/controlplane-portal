@@ -57,10 +57,14 @@ export function PrivateModelsPage() {
     const storageKey = offerStorageKey.current;
     const remembered = offer ?? (storageKey && sessionStorage.getItem(storageKey) ? JSON.parse(sessionStorage.getItem(storageKey)!) as HypermeshLease : null);
     if (remembered) {
-      const current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${remembered.id}`);
+      let current: HypermeshLease | null = null;
+      try { current = await hypermeshFetch<HypermeshLease>(`/api/v1/hypermesh/leases/${remembered.id}`); }
+      catch (failure) {
+        if (![404, 409].includes(portalFetchStatus(failure) ?? 0)) throw failure;
+      }
       if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
-      if (current.status === "offered") await post(`/api/v1/hypermesh/leases/${current.id}/close`);
-      else if (!["ended", "refunded", "failed"].includes(current.status)) throw new Error("This lease has been paid. Manage it from lease transfer and startup status.");
+      if (current?.status === "offered") await post(`/api/v1/hypermesh/leases/${current.id}/close`);
+      else if (current && !["ended", "refunded", "failed"].includes(current.status)) throw new Error("This lease has been paid. Manage it from lease transfer and startup status.");
     }
     if (storageKey) {
       sessionStorage.removeItem(storageKey);
