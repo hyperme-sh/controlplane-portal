@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { expect, it, vi, beforeEach } from "vitest";
 import { server } from "@/test/setup";
-import { useConnectOnboarding, useOpenConnectOnboarding, validateConnectLink } from "./use-connect-onboarding";
+import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, validateConnectLink } from "./use-connect-onboarding";
 const auth = vi.hoisted(() => ({ mode: "oidc", tokenKind: "tenant_session", accessToken: "browser-token", apiKey: null, tenantId: "tenant-test" }));
 vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({ ...auth }) }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant-test" }) }));
@@ -29,3 +29,20 @@ it("refuses a response after the tenant session changes", async () => {
 });
 it.each(["https://evil.test/link", "http://connect.stripe.com/link", "https://user:pass@connect.stripe.com/link", "https://connect.stripe.com/link#fragment"])("refuses unsafe link %s", url => { expect(() => validateConnectLink({ ...link(), url })).toThrow(); });
 it("refuses expired links", () => expect(() => validateConnectLink({ ...link(), expires_at: "2000-01-01T00:00:00Z" })).toThrow());
+
+it("reads provider status without caller account selection", async () => {
+ server.use(http.get(`${BASE}/api/v1/payments/connect/status`, ({ request }) => { expect(request.headers.get("Authorization")).toBe("Bearer browser-token"); return HttpResponse.json({ capability_status: "active", live_transfers_enabled: false }); }));
+ const { result } = renderHook(useConnectProviderAction, { wrapper }); expect(await result.current.mutateAsync("status")).toMatchObject({ capability_status: "active", live_transfers_enabled: false });
+});
+it("opens an account-specific dashboard link", async () => {
+ server.use(http.post(`${BASE}/api/v1/payments/connect/dashboard-link`, async ({ request }) => { expect(await request.text()).toBe(""); return HttpResponse.json({ url: "https://stripe.com/express/singleUse" }); }));
+ const { result } = renderHook(useConnectProviderAction, { wrapper }); expect(await result.current.mutateAsync("dashboard-link")).toEqual({ url: "https://stripe.com/express/singleUse" });
+});
+it.each(["http://stripe.com/express/a", "https://evil.test/express/a", "https://stripe.com/other/a", "https://user@stripe.com/express/a"])("refuses unsafe dashboard %s", async url => {
+ server.use(http.post(`${BASE}/api/v1/payments/connect/dashboard-link`, () => HttpResponse.json({ url })));
+ const { result } = renderHook(useConnectProviderAction, { wrapper }); await expect(result.current.mutateAsync("dashboard-link")).rejects.toThrow("Invalid dashboard link");
+});
+it("refuses dashboard response after session changes", async () => {
+ server.use(http.post(`${BASE}/api/v1/payments/connect/dashboard-link`, () => { auth.accessToken = "changed"; return HttpResponse.json({ url: "https://stripe.com/express/a" }); }));
+ const { result } = renderHook(useConnectProviderAction, { wrapper }); await expect(result.current.mutateAsync("dashboard-link")).rejects.toThrow("session changed");
+});

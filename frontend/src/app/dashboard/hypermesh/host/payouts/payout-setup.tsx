@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useConnectOnboarding, useOpenConnectOnboarding, type ConnectProfile } from "@/hooks/use-connect-onboarding";
+import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, type ConnectProfile } from "@/hooks/use-connect-onboarding";
 
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const status = useConnectOnboarding();
   const open = useOpenConnectOnboarding();
+  const provider = useConnectProviderAction();
   const refreshed = useRef(false);
   const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");
   const [country, setCountry] = useState("US");
@@ -38,6 +39,12 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
     </form>}
     {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
     {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(status.data.creation_status === "bound" ? null : saved)}>Continue to Stripe</button>}
+    {status.data.creation_status === "bound" && <div className="space-y-3">
+      <button disabled={provider.isPending} onClick={() => provider.mutate("status")}>Check Stripe account status</button>
+      <button disabled={provider.isPending} onClick={() => provider.mutate("dashboard-link", { onSuccess: result => { if ("url" in result) window.location.assign(result.url); } })}>Open Stripe Dashboard</button>
+      {provider.data && "capability_status" in provider.data && <p>Stripe transfer capability: {provider.data.capability_status}. Identity matches the supported saved profile: {provider.data.identity_eligible ? "Yes" : "Not confirmed"}. Requirements: {provider.data.requirements_status}. Checked {provider.data.observed_at}. Live transfers remain disabled.</p>}
+      {provider.isError && <p role="alert">{provider.error.message}</p>}
+    </div>}
     {open.isPending && <p role="status">Opening Stripe…</p>}
     {open.isError && <p role="alert">{open.error.message}</p>}
     <Link href="/dashboard/hypermesh/host">Back to host</Link>
