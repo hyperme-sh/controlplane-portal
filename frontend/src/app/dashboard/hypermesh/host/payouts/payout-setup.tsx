@@ -1,0 +1,45 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useConnectOnboarding, useOpenConnectOnboarding, type ConnectProfile } from "@/hooks/use-connect-onboarding";
+
+export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
+  const status = useConnectOnboarding();
+  const open = useOpenConnectOnboarding();
+  const refreshed = useRef(false);
+  const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");
+  const [country, setCountry] = useState("US");
+  const [state, setState] = useState("");
+  const launch = (profile: ConnectProfile | null) => open.mutate(profile, { onSuccess: url => window.location.assign(url) });
+  useEffect(() => {
+    if (callback === "refresh" && status.authenticated && status.data?.enabled && status.data.creation_status === "bound" && !refreshed.current) {
+      refreshed.current = true;
+      launch(null);
+    }
+  });
+  if (!status.authenticated) return <p>Sign in and wait for your host session to be ready.</p>;
+  if (status.isPending) return <p>Loading payout setup…</p>;
+  if (status.isError) return <p role="alert">{status.error.message}</p>;
+  if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
+  const saved = status.data.profile;
+  const needsReconciliation = status.data.creation_status === "reconciliation_required";
+  return <section className="hm-panel space-y-4">
+    <h1>Set up host payouts</h1>
+    <p>Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled.</p>
+    {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
+    {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
+    {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
+      <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}><option value="individual">Individual</option><option value="sole_proprietor">Sole proprietor</option></select></label>
+      <label className="block">Country code<input required pattern="[A-Z]{2}" maxLength={2} value={country} onChange={event => setCountry(event.target.value.toUpperCase())} /></label>
+      {country === "US" && <label className="block">US state code<input required pattern="[A-Z]{2}" maxLength={2} value={state} onChange={event => setState(event.target.value.toUpperCase())} /></label>}
+      <p>Only supported countries and host types are accepted. US hosts in New York or Hawaii are not currently supported. Once submitted, your declared profile is retained.</p>
+      <button type="submit" disabled={open.isPending}>Continue to Stripe</button>
+    </form>}
+    {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
+    {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(status.data.creation_status === "bound" ? null : saved)}>Continue to Stripe</button>}
+    {open.isPending && <p role="status">Opening Stripe…</p>}
+    {open.isError && <p role="alert">{open.error.message}</p>}
+    <Link href="/dashboard/hypermesh/host">Back to host</Link>
+  </section>;
+}

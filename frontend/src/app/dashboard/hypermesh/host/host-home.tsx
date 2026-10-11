@@ -47,6 +47,7 @@ export function HostHome() {
     <div className="space-y-6">
       <header>
         <h1>Host</h1>
+        {canHost && <Link href="/dashboard/hypermesh/host/payouts">Set up payouts</Link>}
         <p className="hm-muted mt-1 text-sm">
           Manage your machines, check their readiness and review earnings.
         </p>

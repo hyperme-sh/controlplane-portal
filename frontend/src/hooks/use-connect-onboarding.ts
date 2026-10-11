@@ -1,0 +1,60 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { buildEdgeHeaders } from "@/lib/edge-headers";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
+import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
+import { useTenant } from "@/lib/tenant-context";
+import { useEdgeQueryEnabled } from "./use-query-enabled";
+
+export type ConnectProfile = { legal_type: "individual" | "sole_proprietor"; country: string; state: string | null };
+export type ConnectOnboarding = { enabled: boolean; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+
+function headers(tenantId: string | null) {
+  const auth = getEdgeAuthSnapshot();
+  if (auth.mode !== "oidc" || auth.tokenKind !== "tenant_session" || !auth.accessToken || auth.tenantId !== tenantId) throw new Error("Authenticated host session required.");
+  return { ...buildEdgeHeaders({ mode: auth.mode, accessToken: auth.accessToken, apiKey: auth.apiKey, tenantId: auth.tenantId ?? tenantId }), "Content-Type": "application/json" };
+}
+
+export function useConnectOnboarding() {
+  const { tenantId } = useTenant();
+  const edgeReady = useEdgeQueryEnabled();
+  const { tokenKind } = useTenantSession();
+  const authenticated = edgeReady && tokenKind === "tenant_session";
+  const query = useQuery<ConnectOnboarding>({
+    queryKey: ["payment", "connect-onboarding", tenantId], enabled: authenticated,
+    retry: false, refetchOnMount: "always",
+    queryFn: async () => {
+      const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding`, { headers: headers(tenantId), cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 403 ? "Host management permission required." : "Payout setup could not be loaded. Please try again.");
+      return response.json();
+    },
+  });
+  return { ...query, authenticated };
+}
+
+export function validateConnectLink(body: { url?: unknown; expires_at?: unknown }): string {
+  if (typeof body.url !== "string" || typeof body.expires_at !== "string") throw new Error("Invalid onboarding link.");
+  const url = new URL(body.url);
+  if (url.protocol !== "https:" || url.hostname !== "connect.stripe.com" || url.username || url.password || url.hash || (url.port && url.port !== "443") || !(Date.parse(body.expires_at) > Date.now())) throw new Error("Invalid onboarding link.");
+  return url.href;
+}
+
+export function useOpenConnectOnboarding() {
+  const { tenantId } = useTenant();
+  return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
+    const scope = getEdgeAuthSnapshot();
+    const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding-link${profile ? "" : "/refresh"}`, {
+      method: "POST", headers: headers(tenantId), cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
+    });
+    if (!response.ok) {
+      const message = response.status === 403 ? "Host management permission required." : response.status === 409 ? "This account needs reconciliation or its saved profile cannot be changed. Contact support." : response.status === 422 ? "This host profile is not supported for stablecoin payouts." : "Payout setup is unavailable. Please try again.";
+      throw new Error(message);
+    }
+    const body = await response.json();
+    const current = getEdgeAuthSnapshot();
+    if (current.tenantId !== scope.tenantId || current.accessToken !== scope.accessToken || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your host session changed. Please retry payout setup.");
+    return validateConnectLink(body);
+  }});
+}
