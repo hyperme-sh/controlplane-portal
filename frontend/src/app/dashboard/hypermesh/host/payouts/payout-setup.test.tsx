@@ -2,10 +2,10 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PayoutSetup } from "./payout-setup";
-const fixture = vi.hoisted(() => ({ authenticated: true, enabled: true, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerMutate: vi.fn() }));
-vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ authenticated: fixture.authenticated, isPending: false, isError: false, data: { enabled: fixture.enabled, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: () => ({ mutate: fixture.mutate, isPending: false, isError: false }) }));
+const fixture = vi.hoisted(() => ({ authenticated: true, enabled: true, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerData: null as object | null, providerMutate: vi.fn() }));
+vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ authenticated: fixture.authenticated, isPending: false, isError: false, data: { enabled: fixture.enabled, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ data: fixture.providerData, mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: () => ({ mutate: fixture.mutate, isPending: false, isError: false }) }));
 afterEach(cleanup);
-beforeEach(() => { fixture.authenticated = true; fixture.enabled = true; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); });
+beforeEach(() => { fixture.authenticated = true; fixture.enabled = true; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); fixture.providerData = null; });
 it("does not verify onboarding from a return", () => { render(<PayoutSetup callback="return" />); expect(screen.getByRole("status")).toHaveTextContent("have not been verified"); expect(fixture.mutate).not.toHaveBeenCalled(); });
 it("waits for authentication before refreshing exactly once", async () => {
  fixture.authenticated = false; const view = render(<PayoutSetup callback="refresh" />); expect(fixture.mutate).not.toHaveBeenCalled(); fixture.authenticated = true; view.rerender(<PayoutSetup callback="refresh" />); await waitFor(() => expect(fixture.mutate).toHaveBeenCalledTimes(1)); expect(fixture.mutate.mock.calls[0][0]).toBeNull(); view.rerender(<PayoutSetup callback="refresh" />); expect(fixture.mutate).toHaveBeenCalledTimes(1);
@@ -23,4 +23,13 @@ it("uses explicit bound-account status and Dashboard actions", async () => {
  expect(fixture.providerMutate).toHaveBeenCalledWith("status");
  await userEvent.click(screen.getByRole("button", { name: "Open Stripe Dashboard" }));
  expect(fixture.providerMutate.mock.calls[1][0]).toBe("dashboard-link");
+});
+
+
+it.each(["complete", "incomplete", "unknown"])("shows dated sandbox verification requirements as %s", (kyc_status) => {
+ fixture.providerData = { capability_status: "active", identity_eligible: true,
+  requirements_status: "unknown", kyc_status, observed_at: "2026-10-11T00:00:00Z" };
+ render(<PayoutSetup />);
+ expect(screen.getByText(new RegExp(`Stripe sandbox verification requirements: ${kyc_status}`))).toHaveTextContent("Live transfers remain disabled");
+ expect(screen.getByText(/Checked 2026-10-11T00:00:00Z/)).toBeInTheDocument();
 });

@@ -60,6 +60,7 @@ export function useOpenConnectOnboarding() {
 }
 
 export type ConnectProviderStatus = {
+  kyc_status: "complete" | "incomplete" | "unknown"; kyc_scope: "sandbox_current_requirements"; kyc_policy: "stripe-recipient-current-requirements-v1";
   capability_status: string; identity_eligible: boolean; requirements_status: string;
   dashboard_available: boolean; observed_at: string; live_transfers_enabled: false;
 };

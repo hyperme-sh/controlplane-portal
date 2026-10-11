@@ -42,7 +42,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
     {status.data.creation_status === "bound" && <div className="space-y-3">
       <button disabled={provider.isPending} onClick={() => provider.mutate("status")}>Check Stripe account status</button>
       <button disabled={provider.isPending} onClick={() => provider.mutate("dashboard-link", { onSuccess: result => { if ("url" in result) window.location.assign(result.url); } })}>Open Stripe Dashboard</button>
-      {provider.data && "capability_status" in provider.data && <p>Stripe transfer capability: {provider.data.capability_status}. Identity matches the supported saved profile: {provider.data.identity_eligible ? "Yes" : "Not confirmed"}. Requirements: {provider.data.requirements_status}. Checked {provider.data.observed_at}. Live transfers remain disabled.</p>}
+      {provider.data && "capability_status" in provider.data && <p>Stripe transfer capability: {provider.data.capability_status}. Identity matches the supported saved profile: {provider.data.identity_eligible ? "Yes" : "Not confirmed"}. Requirements: {provider.data.requirements_status}. Stripe sandbox verification requirements: {provider.data.kyc_status ?? "unknown"}. Checked {provider.data.observed_at}. Live transfers remain disabled.</p>}
       {provider.isError && <p role="alert">{provider.error.message}</p>}
     </div>}
     {open.isPending && <p role="status">Opening Stripe…</p>}
