@@ -58,3 +58,28 @@ export function useOpenConnectOnboarding() {
     return validateConnectLink(body);
   }});
 }
+
+export type ConnectProviderStatus = {
+  capability_status: string; identity_eligible: boolean; requirements_status: string;
+  dashboard_available: boolean; observed_at: string; live_transfers_enabled: false;
+};
+
+export function useConnectProviderAction() {
+  const { tenantId } = useTenant();
+  return useMutation({ mutationFn: async (action: "status" | "dashboard-link") => {
+    const scope = getEdgeAuthSnapshot();
+    const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${action}`, {
+      method: action === "status" ? "GET" : "POST", headers: headers(tenantId), cache: "no-store",
+    });
+    if (!response.ok) throw new Error(response.status === 403 ? "Host management permission required." : "Stripe account access is unavailable. Please try again.");
+    const body = await response.json();
+    const current = getEdgeAuthSnapshot();
+    if (current.tenantId !== scope.tenantId || current.accessToken !== scope.accessToken || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your host session changed. Please retry.");
+    if (action === "dashboard-link") {
+      const url = new URL(body.url);
+      if (url.protocol !== "https:" || !["stripe.com", "connect.stripe.com"].includes(url.hostname) || url.username || url.password || url.hash || url.port || !url.pathname.startsWith("/express/")) throw new Error("Invalid dashboard link.");
+      return { url: url.href };
+    }
+    return body as ConnectProviderStatus;
+  }});
+}
