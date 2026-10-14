@@ -627,3 +627,22 @@ export function useCreateHostDevice() {
     },
   });
 }
+
+export type ReceiptProvenance = {
+  lease_id: string;
+  billing_record_id: string | null;
+  ruleset_version: string | null;
+  throughput_map_version: string | null;
+};
+
+export function useReceiptProvenance(leaseId: string | null) {
+  const { tenantId } = useTenant();
+  const enabled = useEdgeQueryEnabled() && Boolean(leaseId);
+  return useQuery({
+    queryKey: ["hypermesh", "receipt-provenance", tenantId, leaseId],
+    enabled,
+    queryFn: () => hypermeshFetch<ReceiptProvenance>(
+      `/api/v1/hypermesh/leases/${leaseId}/receipt-provenance`
+    ),
+  });
+}

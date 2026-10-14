@@ -720,6 +720,27 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/host pubkey/i)).not.toBeInTheDocument();
   });
 
+  it("shows original paid tax and bound offer versions after refund", async () => {
+    stubPortalControls(RENTER_SESSION);
+    const bill = "b1110000-0000-4000-8000-000000000001";
+    server.use(
+      http.get(`${PAY_BASE}/api/v1/payments/billing-records/${bill}`, () => HttpResponse.json({
+        id: bill, status: "refunded", amount: 0, currency: "usd", payment_type: "usdc",
+        extra_metadata: { tax_receipt: { tax_version: "EXAMPLE-tax-v1", subtotal_cents: 1200, tax_cents: 120, total_cents: 1320 } },
+      })),
+      http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/receipt-provenance`, ({ params }) => HttpResponse.json({
+        lease_id: String(params.lease_id), billing_record_id: bill,
+        ruleset_version: "lease-fixed-hour/v1", throughput_map_version: "catalog-throughput/v1:original",
+      }))
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
+    renderInShell(<RenterReceiptsPage />);
+    await waitFor(() => expect(screen.getByText("EXAMPLE-tax-v1")).toBeInTheDocument());
+    expect(screen.getByText("lease-fixed-hour/v1")).toBeInTheDocument();
+    expect(screen.getByText("catalog-throughput/v1:original")).toBeInTheDocument();
+    expect(screen.getByText(/Original paid total/)).toHaveTextContent("13.20");
+  });
+
   it("does not render a number from net_usdc_atoms when usdc_conversion is missing", async () => {
     stubPortalControls(RENTER_SESSION);
     server.use(

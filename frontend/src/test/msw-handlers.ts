@@ -514,6 +514,10 @@ export const handlers = [
       offset: 0,
     })
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/leases/:lease_id/receipt-provenance`, ({ params }) =>
+    HttpResponse.json({ lease_id: String(params.lease_id), billing_record_id: null,
+      ruleset_version: null, throughput_map_version: null })
+  ),
   http.get(`${PAY_BASE}/api/v1/payments/billing-records`, () =>
     HttpResponse.json({
       items: [

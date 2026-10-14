@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useReceiptProvenance } from "@/hooks/use-hypermesh";
 import { CatalogCertificationBadge, HostCertificationBadge } from "./certification-badge";
 
 import {
@@ -623,6 +624,13 @@ export function ReceiptCard({
   lease: HypermeshLease | null | undefined;
 }) {
   const billing = useBillingRecord(lease?.billing_record_id ?? null);
+  const provenance = useReceiptProvenance(lease?.id ?? null);
+  const rawTax = billing.data?.extra_metadata?.tax_receipt;
+  const tax = rawTax && typeof rawTax === "object" ? rawTax as Record<string, unknown> : null;
+  const hasTax = tax && typeof tax.tax_version === "string"
+    && [tax.subtotal_cents, tax.tax_cents, tax.total_cents].every((value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
+    && (tax.subtotal_cents as number) + (tax.tax_cents as number) === tax.total_cents;
+  const bound = provenance.data?.lease_id === lease?.id && provenance.data?.billing_record_id === lease?.billing_record_id;
   const usdc = usdcFieldsFromBillingRecord(billing.data);
   if (!lease) {
     return (
@@ -639,10 +647,19 @@ export function ReceiptCard({
       </p>
       <p>Status: {lease.status}</p>
       <p>
-        Customer price: <PriceLabel cents={lease.gross_cents} unit="total" />
+        Customer price: <PriceLabel cents={hasTax ? tax.subtotal_cents as number : lease.gross_cents} unit="total" />
       </p>
       <p className="hm-mono text-sm">{lease.catalog_id ?? lease.class_id}</p>
       <LeaseBillingFields lease={lease} />
+      {hasTax ? <>
+        <p>Original compute: <PriceLabel cents={tax.subtotal_cents as number} unit="total" /></p>
+        <p>Original tax: <PriceLabel cents={tax.tax_cents as number} unit="total" /></p>
+        <p>Original paid total: <PriceLabel cents={tax.total_cents as number} unit="total" /></p>
+      </> : null}
+      <p>Tax version: <span className="hm-mono text-sm">{hasTax ? tax.tax_version as string : "Not recorded"}</span></p>
+      <p>Pricing ruleset version: <span className="hm-mono text-sm">{bound ? provenance.data?.ruleset_version ?? "Not recorded" : "Not recorded"}</span></p>
+      <p>Throughput map version: <span className="hm-mono text-sm">{lease.kind === "p1_hardware" ? "Not applicable to hardware leases" : bound ? provenance.data?.throughput_map_version ?? "Not recorded" : "Not recorded"}</span></p>
+      {provenance.isError || billing.isError ? <p role="alert">Receipt evidence could not be loaded. <button onClick={() => { void provenance.refetch(); void billing.refetch(); }}>Retry receipt evidence</button></p> : null}
       {usdc.net_usdc_atoms != null ? (
         <p>
           unit_map{" "}
