@@ -69,3 +69,13 @@ it("blocks new enrollment when admission choices are unavailable", () => {
  expect(screen.getByRole("button", { name: "Continue to Stripe" })).toBeDisabled();
  expect(fixture.mutate).not.toHaveBeenCalled();
 });
+
+
+it.each([true, false])("shows bank checks separately from transfer readiness (%s)", checks_passed => {
+ fixture.providerData = { capability_status: "active", identity_eligible: true, requirements_status: "none", observed_at: "2026-10-18T13:00:00Z",
+  bank_destination: { checks_passed, reason: checks_passed ? "bank_checks_passed" : "payouts_not_enabled", observed_at: "2026-10-18T13:00:01Z" } };
+ render(<PayoutSetup />);
+ expect(screen.getByText(/Default USD bank checks:/)).toHaveTextContent(checks_passed ? "Passed" : "Not ready");
+ expect(screen.getByText(/Default USD bank checks:/)).toHaveTextContent("Transfer readiness has not been verified");
+ expect(screen.getByText(/Default USD bank checks:/)).toHaveTextContent(checks_passed ? "current payout requirements passed" : "payouts are not enabled");
+});

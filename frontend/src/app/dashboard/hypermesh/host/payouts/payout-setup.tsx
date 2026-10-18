@@ -45,10 +45,27 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
       <button disabled={provider.isPending} onClick={() => provider.mutate("status")}>Check Stripe account status</button>
       <button disabled={provider.isPending} onClick={() => provider.mutate("dashboard-link", { onSuccess: result => { if ("url" in result) window.location.assign(result.url); } })}>Open Stripe Dashboard</button>
       {provider.data && "capability_status" in provider.data && <p>Stripe transfer capability: {provider.data.capability_status}. Identity matches the supported saved profile: {provider.data.identity_eligible ? "Yes" : "Not confirmed"}. Requirements: {provider.data.requirements_status}. Stripe sandbox verification requirements: {provider.data.kyc_status ?? "unknown"}. Checked {provider.data.observed_at}. Live transfers remain disabled.</p>}
+      {provider.data && "bank_destination" in provider.data && provider.data.bank_destination && <p>Default USD bank checks: {provider.data.bank_destination.checks_passed ? "Passed" : "Not ready"}. {bankReason(provider.data.bank_destination.reason)} Checked {provider.data.bank_destination.observed_at}. Transfer readiness has not been verified.</p>}
       {provider.isError && <p role="alert">{provider.error.message}</p>}
     </div>}
     {open.isPending && <p role="status">Opening Stripe…</p>}
     {open.isError && <p role="alert">{open.error.message}</p>}
     <Link href="/dashboard/hypermesh/host">Back to host</Link>
   </section>;
+}
+
+function bankReason(reason: string): string {
+  const reasons: Record<string, string> = {
+    identity_not_confirmed: "Stripe identity and transfer capability must be confirmed first.",
+    account_binding_unknown: "The Stripe account could not be confirmed.",
+    payouts_not_enabled: "Stripe payouts are not enabled on this account.",
+    payout_requirements_not_clear: "Stripe payout requirements need attention or could not be confirmed.",
+    bank_inventory_unknown: "The complete bank destination list could not be confirmed.",
+    default_usd_bank_missing_or_ambiguous: "Exactly one default USD bank is required.",
+    bank_not_payout_capable: "The default bank is not currently available for standard US dollar payouts.",
+    bank_requirements_not_clear: "Bank verification requirements need attention or could not be confirmed.",
+    superseded_observation: "A newer Stripe observation exists; check again.",
+    bank_checks_passed: "The default USD bank and current payout requirements passed these checks.",
+  };
+  return reasons[reason] ?? "Bank destination readiness could not be confirmed.";
 }
