@@ -8,7 +8,7 @@ import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
 import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
-export type ConnectProfile = { legal_type: "individual" | "sole_proprietor"; country: string; state: string | null };
+export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
 export type ConnectOnboarding = { enabled: boolean; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
@@ -49,7 +49,7 @@ export function useOpenConnectOnboarding() {
       method: "POST", headers: headers(tenantId), cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
     });
     if (!response.ok) {
-      const message = response.status === 403 ? "Host management permission required." : response.status === 409 ? "This account needs reconciliation or its saved profile cannot be changed. Contact support." : response.status === 422 ? "This host profile is not supported for stablecoin payouts." : "Payout setup is unavailable. Please try again.";
+      const message = response.status === 403 ? "Host management permission required." : response.status === 409 ? "This account needs reconciliation or its saved profile cannot be changed. Contact support." : response.status === 422 ? "This host profile is not eligible for its payout method." : "Payout setup is unavailable. Please try again.";
       throw new Error(message);
     }
     const body = await response.json();

@@ -33,3 +33,17 @@ it.each(["complete", "incomplete", "unknown"])("shows dated sandbox verification
  expect(screen.getByText(new RegExp(`Stripe sandbox verification requirements: ${kyc_status}`))).toHaveTextContent("Live transfers remain disabled");
  expect(screen.getByText(/Checked 2026-10-11T00:00:00Z/)).toBeInTheDocument();
 });
+
+it("submits a US company in New York for method-aware server admission", async () => {
+ fixture.profile = null; fixture.creation_status = null; render(<PayoutSetup />);
+ await userEvent.selectOptions(screen.getByLabelText("Legal type"), "company");
+ await userEvent.type(screen.getByLabelText("US state code"), "ny");
+ await userEvent.click(screen.getByRole("button", { name: "Continue to Stripe" }));
+ expect(fixture.mutate.mock.calls[0][0]).toEqual({ legal_type: "company", country: "US", state: "NY" });
+ expect(screen.queryByText(/New York or Hawaii are not currently supported/)).not.toBeInTheDocument();
+});
+it("labels a saved company accurately", () => {
+ fixture.profile = { legal_type: "company", country: "US", state: "HI" };
+ render(<PayoutSetup />);
+ expect(screen.getByText(/Saved profile: Company, US, HI/)).toBeInTheDocument();
+});

@@ -30,11 +30,11 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
     <p>Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled.</p>
     {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
     {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
-    {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
-      <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}><option value="individual">Individual</option><option value="sole_proprietor">Sole proprietor</option></select></label>
+    {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : saved.legal_type === "company" ? "Company" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
+      <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}><option value="individual">Individual</option><option value="sole_proprietor">Sole proprietor</option><option value="company">Company</option></select></label>
       <label className="block">Country code<input required pattern="[A-Z]{2}" maxLength={2} value={country} onChange={event => setCountry(event.target.value.toUpperCase())} /></label>
       {country === "US" && <label className="block">US state code<input required pattern="[A-Z]{2}" maxLength={2} value={state} onChange={event => setState(event.target.value.toUpperCase())} /></label>}
-      <p>Only supported countries and host types are accepted. US hosts in New York or Hawaii are not currently supported. Once submitted, your declared profile is retained.</p>
+      <p>Fiat bank payouts support US individuals, sole proprietors and companies in all states. Eligibility follows your account’s saved payout method. Once submitted, your declared profile is retained.</p>
       <button type="submit" disabled={open.isPending}>Continue to Stripe</button>
     </form>}
     {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
