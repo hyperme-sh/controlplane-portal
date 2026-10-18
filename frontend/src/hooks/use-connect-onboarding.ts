@@ -9,7 +9,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
-export type ConnectOnboarding = { enabled: boolean; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+export type ConnectOnboarding = { enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
   const auth = getEdgeAuthSnapshot();

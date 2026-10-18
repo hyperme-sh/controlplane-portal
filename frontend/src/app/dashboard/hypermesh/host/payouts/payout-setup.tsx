@@ -24,18 +24,20 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
   const saved = status.data.profile;
+  const admission = status.data.admission;
+  const profileAllowed = Boolean(admission?.legal_types.includes(legalType) && admission.countries.includes(country) && (country !== "US" || admission.us_states.includes(state)));
   const needsReconciliation = status.data.creation_status === "reconciliation_required";
   return <section className="hm-panel space-y-4">
     <h1>Set up host payouts</h1>
     <p>Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled.</p>
     {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
     {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
-    {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : saved.legal_type === "company" ? "Company" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
-      <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}><option value="individual">Individual</option><option value="sole_proprietor">Sole proprietor</option><option value="company">Company</option></select></label>
-      <label className="block">Country code<input required pattern="[A-Z]{2}" maxLength={2} value={country} onChange={event => setCountry(event.target.value.toUpperCase())} /></label>
-      {country === "US" && <label className="block">US state code<input required pattern="[A-Z]{2}" maxLength={2} value={state} onChange={event => setState(event.target.value.toUpperCase())} /></label>}
-      <p>Fiat bank payouts support US individuals, sole proprietors and companies in all states. Eligibility follows your account’s saved payout method. Once submitted, your declared profile is retained.</p>
-      <button type="submit" disabled={open.isPending}>Continue to Stripe</button>
+    {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : saved.legal_type === "company" ? "Company" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); if (!profileAllowed) return; launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
+      <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}>{admission?.legal_types.map(type => <option key={type} value={type}>{type === "individual" ? "Individual" : type === "company" ? "Company" : "Sole proprietor"}</option>)}</select></label>
+      <label className="block">Country code<select required value={country} onChange={event => { setCountry(event.target.value); setState(""); }}><option value="" disabled>Select country</option>{admission?.countries.map(code => <option key={code} value={code}>{code}</option>)}</select></label>
+      {country === "US" && <label className="block">US state code<select required value={state} onChange={event => setState(event.target.value)}><option value="" disabled>Select state</option>{admission?.us_states.map(code => <option key={code} value={code}>{code}</option>)}</select></label>}
+      <p>{status.data.payout_method === "fiat_bank" ? "Fiat bank payouts support US individuals, sole proprietors and companies in all states." : "USDC payouts support individuals and sole proprietors in supported countries; New York and Hawaii are excluded."} Choices follow your payout policy. Once submitted, your declared profile is retained.</p>
+      <button type="submit" disabled={open.isPending || !profileAllowed}>Continue to Stripe</button>
     </form>}
     {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
     {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(status.data.creation_status === "bound" ? null : saved)}>Continue to Stripe</button>}
