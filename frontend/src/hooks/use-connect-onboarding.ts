@@ -60,6 +60,7 @@ export function useOpenConnectOnboarding() {
 }
 
 export type ConnectProviderStatus = {
+  payout_schedules?: { context_confirmed: boolean; platform_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown"; recipient_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown"; observed_at: string } | null;
   bank_destination?: { checks_passed: boolean; reason: string; observed_at: string; bank_id: string | null } | null;
   kyc_status: "complete" | "incomplete" | "unknown"; kyc_scope: "sandbox_current_requirements"; kyc_policy: "stripe-recipient-current-requirements-v1";
   capability_status: string; identity_eligible: boolean; requirements_status: string;

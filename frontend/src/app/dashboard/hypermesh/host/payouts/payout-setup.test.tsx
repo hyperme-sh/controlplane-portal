@@ -79,3 +79,12 @@ it.each([true, false])("shows bank checks separately from transfer readiness (%s
  expect(screen.getByText(/Default USD bank checks:/)).toHaveTextContent("Transfer readiness has not been verified");
  expect(screen.getByText(/Default USD bank checks:/)).toHaveTextContent(checks_passed ? "current payout requirements passed" : "payouts are not enabled");
 });
+
+
+it.each([true, false])("shows independent schedules without claiming withdrawal permissions (%s)", context_confirmed => {
+ fixture.providerData = { capability_status: "active", identity_eligible: true, requirements_status: "none", observed_at: "2026-10-18T13:00:00Z",
+  payout_schedules: { context_confirmed, platform_interval: "manual", recipient_interval: "daily", observed_at: "2026-10-18T13:00:01Z" } };
+ render(<PayoutSetup />);
+ expect(screen.getByText(/Payout schedules:/)).toHaveTextContent(context_confirmed ? "platform manual; recipient daily" : "platform unknown; recipient unknown");
+ expect(screen.getByText(/Payout schedules:/)).toHaveTextContent("Host withdrawal and schedule-editing permissions have not been verified");
+});
