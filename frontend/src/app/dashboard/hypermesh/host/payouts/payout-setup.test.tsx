@@ -86,5 +86,5 @@ it.each([true, false])("shows independent schedules without claiming withdrawal 
   payout_schedules: { context_confirmed, platform_interval: "manual", recipient_interval: "daily", observed_at: "2026-10-18T13:00:01Z" } };
  render(<PayoutSetup />);
  expect(screen.getByText(/Payout schedules:/)).toHaveTextContent(context_confirmed ? "platform manual; recipient daily" : "platform unknown; recipient unknown");
- expect(screen.getByText(/Payout schedules:/)).toHaveTextContent("Host withdrawal and schedule-editing permissions have not been verified");
+ expect(screen.getByText(/Payout schedules:/)).toHaveTextContent("Schedule observations alone do not verify host withdrawal or schedule-editing permissions");
 });
