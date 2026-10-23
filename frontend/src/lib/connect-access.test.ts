@@ -1,0 +1,22 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { connectAccessRequest, connectScope } from "./connect-access";
+const state = vi.hoisted(() => ({ mode: "oidc", tokenKind: "tenant_session", tenantId: "tenant", accessToken: "private-tenant" }));
+vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({ ...state }) }));
+vi.mock("@/lib/service-urls", () => ({ getPaymentServiceBaseUrl: () => "https://payment.test" }));
+beforeEach(() => { state.tenantId = "tenant"; vi.unstubAllGlobals(); });
+it("sends credentials separately without browser-controlled MFA facts or caching", async () => {
+ const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ client_secret: "secret" }) }); vi.stubGlobal("fetch", fetch);
+ await connectAccessRequest(connectScope("tenant", "private-original"), "account-session", { purpose: "maintenance" });
+ expect(fetch.mock.calls[0][1]).toMatchObject({ cache: "no-store", redirect: "error", headers: { Authorization: "Bearer private-tenant", "X-Auth-Session-Token": "private-original" }, body: '{"purpose":"maintenance"}' });
+});
+it("discards a delayed secret after tenant switch", async () => {
+ let resolve!: (v: unknown) => void;
+ vi.stubGlobal("fetch", () => new Promise(r => { resolve = r; }));
+ const result = connectAccessRequest(connectScope("tenant", "private-original"), "account-session", { purpose: "onboarding" });
+ state.tenantId = "other"; resolve({ ok: true, json: vi.fn() });
+ await expect(result).rejects.toThrow("session changed");
+});
+it("does not surface private provider errors", async () => {
+ vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({ error: "secret-provider-error" }) }));
+ await expect(connectAccessRequest(connectScope("tenant", "private-original"), "access-status")).rejects.toThrow("Payout access is unavailable");
+});

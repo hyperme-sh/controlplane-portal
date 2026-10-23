@@ -1,0 +1,38 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
+const fixtures = vi.hoisted(() => ({ tenant: "tenant", request: vi.fn(), initialize: vi.fn(), logout: vi.fn(), scope: vi.fn(), callback: undefined as undefined | (() => Promise<string>) }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accessToken: "original" } }) }));
+vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: fixtures.tenant }) }));
+vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ accessToken: "tenant-token", tokenKind: "tenant_session" }) }));
+vi.mock("@/lib/connect-access", () => ({ connectScope: () => ({ tenant: fixtures.tenant }), requireConnectScope: fixtures.scope, connectAccessRequest: fixtures.request }));
+vi.mock("@stripe/connect-js/pure", () => ({ loadConnectAndInitialize: fixtures.initialize }));
+afterEach(cleanup);
+beforeEach(() => {
+ fixtures.tenant = "tenant"; fixtures.request.mockReset(); fixtures.scope.mockReset(); fixtures.logout.mockReset().mockResolvedValue(undefined); fixtures.callback = undefined;
+ vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_fixture");
+ fixtures.request.mockResolvedValue({ enabled: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 2, requirements_past_due: true });
+ fixtures.initialize.mockImplementation(({ fetchClientSecret }) => { fixtures.callback = fetchClientSecret; return { logout: fixtures.logout, create: () => Object.assign(document.createElement("div"), { setOnLoadError: vi.fn(), setOnExit: vi.fn() }) }; });
+});
+it("shows remediation and MFA without an Express link or synthetic readiness", async () => {
+ render(<EmbeddedPayoutSetup />);
+ expect(await screen.findByText(/2 verification requirements/)).toHaveTextContent("past due");
+ expect(screen.getByRole("link", { name: /Verify identity/ })).toHaveAttribute("href", "/auth/step-up");
+ expect(screen.queryByText(/Open Stripe Dashboard/)).not.toBeInTheDocument();
+ expect(fixtures.initialize).not.toHaveBeenCalled();
+});
+it("tears down and refuses a late secret after tenant changes", async () => {
+ const view = render(<EmbeddedPayoutSetup />);
+ await waitFor(() => expect(screen.getByRole("button", { name: "Update payout details" })).toBeEnabled());
+ await userEvent.click(screen.getByRole("button", { name: "Update payout details" }));
+ await waitFor(() => expect(fixtures.callback).toBeDefined());
+ let resolve!: (v: unknown) => void;
+ fixtures.request.mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+ const late = fixtures.callback!();
+ fixtures.tenant = "other"; view.rerender(<EmbeddedPayoutSetup />);
+ resolve({ client_secret: "DO_NOT_DELIVER", expires_at: new Date(Date.now()+120000).toISOString() });
+ await expect(late).rejects.toThrow("unavailable");
+ expect(fixtures.logout).toHaveBeenCalled();
+ expect(screen.queryByText("DO_NOT_DELIVER")).not.toBeInTheDocument();
+});

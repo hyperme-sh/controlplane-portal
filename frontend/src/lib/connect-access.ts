@@ -1,0 +1,28 @@
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
+import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
+
+export function connectScope(tenant: string | null, original: string | undefined) {
+  const scope = getEdgeAuthSnapshot();
+  if (!tenant || !original || scope.mode !== "oidc" || scope.tokenKind !== "tenant_session" || scope.tenantId !== tenant || !scope.accessToken) throw new Error("Authenticated host session required.");
+  return { tenant, original, bearer: scope.accessToken };
+}
+export type ConnectScope = ReturnType<typeof connectScope>;
+
+export function requireConnectScope(scope: ConnectScope) {
+  const current = getEdgeAuthSnapshot();
+  if (current.mode !== "oidc" || current.tokenKind !== "tenant_session" || current.tenantId !== scope.tenant || current.accessToken !== scope.bearer) throw new Error("Your host session changed. Reopen payout setup.");
+}
+
+export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session", body?: { purpose: "onboarding" | "maintenance" }) {
+  requireConnectScope(scope);
+  const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
+    method: body ? "POST" : "GET", cache: "no-store", redirect: "error",
+    headers: { Authorization: `Bearer ${scope.bearer}`, "X-Tenant-ID": scope.tenant,
+      "X-Auth-Session-Token": scope.original, "Content-Type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  requireConnectScope(scope);
+  if (!response.ok) throw new Error(response.status === 403 ? "Verify your identity again to change payout details." : "Payout access is unavailable or a prior change is still fenced. Please retry later.");
+  // Callers consume secrets directly in Connect.js; never use a query/mutation cache.
+  return response.json();
+}

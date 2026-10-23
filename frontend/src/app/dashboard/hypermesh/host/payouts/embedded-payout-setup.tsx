@@ -1,0 +1,93 @@
+"use client";
+
+import { useSession } from "next-auth/react";
+import { useEffect, useRef, useState } from "react";
+import { useTenant } from "@/lib/tenant-context";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
+import type { StripeConnectInstance } from "@stripe/connect-js";
+
+type Status = { enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
+  requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
+
+export function EmbeddedPayoutSetup() {
+  const { data: session } = useSession();
+  const { tenantId } = useTenant();
+  const { accessToken, tokenKind } = useTenantSession();
+  const original = session?.accessToken;
+  const target = useRef<HTMLDivElement>(null);
+  const openedFor = useRef<string | undefined>(undefined);
+  const context = `${tenantId}|${accessToken}|${original}|${tokenKind}`;
+  const [status, setStatus] = useState<Status>();
+  const [error, setError] = useState<string>();
+  const [purpose, setPurpose] = useState<"onboarding" | "maintenance">();
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus(undefined); setError(undefined);
+    void (async () => {
+      try {
+        const scope = connectScope(tenantId, original);
+        const result = await connectAccessRequest(scope, "access-status");
+        if (!cancelled) setStatus(result);
+      } catch { if (!cancelled) setError("Payout status could not be verified. Sign in again or retry later."); }
+    })();
+    return () => { cancelled = true; };
+  }, [tenantId, original, accessToken, tokenKind, refresh]);
+
+  useEffect(() => {
+    if (!purpose) return;
+    if (openedFor.current !== context) { setPurpose(undefined); return; }
+    let stopped = false;
+    let instance: StripeConnectInstance | undefined;
+    const mount = target.current;
+    let expires: ReturnType<typeof setTimeout> | undefined;
+    const close = () => {
+      stopped = true; if (expires) clearTimeout(expires); mount?.replaceChildren();
+      // The backend fence is authoritative; logout never releases it early.
+      if (instance) void instance.logout().catch(() => undefined);
+    };
+    const hidden = () => { if (document.visibilityState === "hidden") close(); };
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", close);
+    void (async () => {
+      try {
+        const scope = connectScope(tenantId, original);
+        const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+        if (!publishableKey?.startsWith("pk_test_")) throw new Error();
+        const { loadConnectAndInitialize } = await import("@stripe/connect-js/pure");
+        if (stopped) return;
+        requireConnectScope(scope);
+        instance = loadConnectAndInitialize({ publishableKey, fetchClientSecret: async () => {
+          if (stopped) throw new Error("Payout access closed.");
+          const result = await connectAccessRequest(scope, "account-session", { purpose });
+          if (stopped || typeof result.client_secret !== "string" || !result.client_secret || !(Date.parse(result.expires_at) > Date.now())) throw new Error("Payout access unavailable.");
+          requireConnectScope(scope);
+          if (expires) clearTimeout(expires);
+          expires = setTimeout(close, Math.max(0, Date.parse(result.expires_at) - Date.now()));
+          return result.client_secret;
+        } });
+        const component = instance.create(purpose === "onboarding" ? "account-onboarding" : "account-management");
+        component.setOnLoadError(() => { if (!stopped) { setError("Stripe could not open payout details. Retry after the prior session expires."); close(); } });
+        if (purpose === "onboarding" && "setOnExit" in component) component.setOnExit(() => { setPurpose(undefined); setRefresh(v => v + 1); });
+        mount?.replaceChildren(component);
+      } catch { if (!stopped) setError("Payout changes require a recent verified second factor and an available account. Verify your identity again or retry later."); close(); }
+    })();
+    return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", close); close(); };
+  }, [purpose, tenantId, original, accessToken, tokenKind, context]);
+
+  return <section className="space-y-3">
+    <p>Your payout details are managed here. The platform controls payout timing.</p>
+    <a href="/auth/step-up">Verify identity to change payout details</a>
+    {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}
+    {status?.maintenance_fenced && <p role="status">An account change is active or awaiting reconciliation. New transfers and payouts remain paused until the server clears the maintenance fence.</p>}
+    {status?.money_pending && <p role="status">A payment operation needs reconciliation before details can be changed.</p>}
+    <button disabled={!status?.enabled || status.money_pending || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
+    <button disabled={!status?.enabled || status.money_pending || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
+    {purpose && <button onClick={() => { setPurpose(undefined); setRefresh(v => v + 1); }}>Close payout details</button>}
+    <button onClick={() => setRefresh(v => v + 1)}>Refresh payout status</button>
+    {error && <p role="alert">{error}</p>}
+    <div ref={target} />
+  </section>;
+}
