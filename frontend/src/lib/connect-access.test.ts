@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { connectAccessRequest, connectScope } from "./connect-access";
+import { connectAccessRequest, connectScope, endConnectIssuerSession } from "./connect-access";
 const state = vi.hoisted(() => ({ mode: "oidc", tokenKind: "tenant_session", tenantId: "tenant", accessToken: "private-tenant" }));
 vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({ ...state }) }));
 vi.mock("@/lib/service-urls", () => ({ getPaymentServiceBaseUrl: () => "https://payment.test" }));
@@ -30,4 +30,14 @@ it("reserves short cancellation for status/logout, allowing the full issuance bu
  expect(fetch.mock.calls[0][1].signal).toBeUndefined();
  expect(fetch.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);
  expect(fetch.mock.calls[2][1].signal).toBeInstanceOf(AbortSignal);
+});
+
+it("ends the issuer session without a tenant bearer", async () => {
+ const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ended: true }) }); vi.stubGlobal("fetch", fetch);
+ await endConnectIssuerSession("private-original");
+ expect(fetch.mock.calls[0][0]).toBe("https://payment.test/api/v1/payments/connect/access-session/end");
+ expect(fetch.mock.calls[0][1].headers).toEqual({ "X-Auth-Session-Token": "private-original", "Content-Type": "application/json" });
+ expect(fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
+ await endConnectIssuerSession("private-original", { tenant: "tenant", bearer: "private-tenant" });
+ expect(fetch.mock.calls[1][1].headers).toMatchObject({ Authorization: "Bearer private-tenant", "X-Tenant-ID": "tenant", "X-Auth-Session-Token": "private-original" });
 });
