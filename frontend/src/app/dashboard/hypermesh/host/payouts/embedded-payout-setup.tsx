@@ -7,7 +7,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
-type Status = { activation_available?: boolean; bank_approval_required?: boolean; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
+type Status = { policy?: string; activation_available?: boolean; bank_approval_required?: boolean; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
   requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
 
 export function EmbeddedPayoutSetup() {
@@ -114,7 +114,7 @@ export function EmbeddedPayoutSetup() {
   return <section className="space-y-3">
     <p>Your payout details are managed here. The platform controls payout timing.</p>
     <a href="/auth/step-up">Verify identity to change payout details</a>
-    {status?.activation_available && !status.enabled && <button disabled={changingBankPolicy || status.money_pending || status.maintenance_fenced} onClick={() => void changeBankPolicy(true)}>Activate secure payout setup</button>}
+    {status && (status.activation_available || status.policy === "embedded-api/v1") && !status.enabled && <button disabled={changingBankPolicy || status.money_pending || status.maintenance_fenced} onClick={() => void changeBankPolicy(true)}>Activate secure payout setup</button>}
     {status?.enabled && status.bank_approval_required && <p role="status">Review your bank details below, close the secure form and wait for the account-change fence to clear. Then approve those details for future payouts.</p>}
     {status?.enabled && status.bank_approval_required && <button disabled={changingBankPolicy || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => void changeBankPolicy(false)}>Approve the bank details I reviewed</button>}
     {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}

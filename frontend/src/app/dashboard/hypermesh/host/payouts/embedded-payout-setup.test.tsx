@@ -79,3 +79,10 @@ it("requires explicit activation and reviewed-bank approval without minting anot
  expect(sent.approval_id).toMatch(/^[0-9a-f-]{36}$/);
  expect(fixtures.initialize).not.toHaveBeenCalled();
 });
+
+it("offers explicit reactivation for a disabled native policy", async () => {
+ fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, requirements_known: true, requirements_count: 0 });
+ render(<EmbeddedPayoutSetup />);
+ await userEvent.click(await screen.findByRole("button", { name: "Activate secure payout setup" }));
+ expect(fixtures.request).toHaveBeenCalledWith(expect.anything(), "access-policy/activate", {});
+});
