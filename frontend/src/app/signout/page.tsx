@@ -24,7 +24,8 @@ export default function SignOutPage() {
   useEffect(() => {
     if (sessionStatus === "loading" || started.current) return;
     const original = session?.accessToken;
-    if (sessionStatus === "authenticated" && !original) return;
+    // A rejected refresh clears the credential and will not produce another one.
+    if (sessionStatus === "authenticated" && !original && session?.authError !== "SignInRequired") return;
     if (original && tenantExchangePending(tokenKind, switching, switchError)) return;
     started.current = true;
     const audit = original && tokenKind === "tenant_session" && tenantAccess && validTenantId(tenantId)

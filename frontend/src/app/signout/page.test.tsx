@@ -14,8 +14,17 @@ const mocks = vi.hoisted(() => ({
   tenantAccess: null as string | null,
   switching: false,
   switchError: null as string | null,
+  authError: null as "SignInRequired" | "RefreshUnavailable" | null,
 }));
-vi.mock("next-auth/react", () => ({ signOut: mocks.signOut, useSession: () => ({ data: mocks.accessToken ? { accessToken: mocks.accessToken } : null, status: mocks.sessionStatus }) }));
+vi.mock("next-auth/react", () => ({
+  signOut: mocks.signOut,
+  useSession: () => ({
+    data: mocks.sessionStatus === "authenticated"
+      ? { accessToken: mocks.accessToken ?? undefined, authError: mocks.authError ?? undefined }
+      : null,
+    status: mocks.sessionStatus,
+  }),
+}));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ clear: mocks.clear }) }));
 vi.mock("@/lib/tenant-context", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tenant-context")>("@/lib/tenant-context");
@@ -36,6 +45,7 @@ afterEach(() => {
   mocks.tenantAccess = null;
   mocks.switching = false;
   mocks.switchError = null;
+  mocks.authError = null;
 });
 it("clears the portal session and account state before navigating to Keycloak logout", async () => {
   mocks.signOut.mockResolvedValue({});
@@ -81,6 +91,27 @@ it("waits for tenant-session exchange before fencing the issuer session", async 
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).toHaveBeenCalledWith("original", { tenant: mocks.tenantId, bearer: "tenant-token" });
   expect(mocks.end.mock.invocationCallOrder[0]).toBeLessThan(mocks.signOut.mock.invocationCallOrder[0]);
+});
+
+it("continues logout when the original credential is already gone", async () => {
+  mocks.accessToken = null;
+  mocks.authError = "SignInRequired";
+  mocks.signOut.mockResolvedValue({});
+  vi.stubGlobal("location", { assign: mocks.navigate });
+  render(<SignOutPage />);
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  expect(mocks.end).not.toHaveBeenCalled();
+  expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+});
+
+it("waits while an authenticated session has not exposed its access token", async () => {
+  mocks.accessToken = null;
+  mocks.signOut.mockResolvedValue({});
+  vi.stubGlobal("location", { assign: mocks.navigate });
+  render(<SignOutPage />);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(mocks.end).not.toHaveBeenCalled();
+  expect(mocks.signOut).not.toHaveBeenCalled();
 });
 
 it("fences the issuer session when tenant exchange fails", async () => {
