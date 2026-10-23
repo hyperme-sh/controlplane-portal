@@ -80,6 +80,14 @@ it("requires explicit activation and reviewed-bank approval without minting anot
  expect(fixtures.initialize).not.toHaveBeenCalled();
 });
 
+it("hides native bank actions when the recipient is not eligible", async () => {
+ fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, activation_available: false, bank_approval_required: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
+ render(<EmbeddedPayoutSetup />);
+ expect(await screen.findByRole("button", { name: "Refresh payout status" })).toBeInTheDocument();
+ expect(screen.queryByRole("button", { name: "Activate secure payout setup" })).not.toBeInTheDocument();
+ expect(screen.queryByRole("button", { name: "Approve the bank details I reviewed" })).not.toBeInTheDocument();
+});
+
 it("offers explicit reactivation for a disabled native policy", async () => {
  fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, requirements_known: true, requirements_count: 0 });
  render(<EmbeddedPayoutSetup />);
