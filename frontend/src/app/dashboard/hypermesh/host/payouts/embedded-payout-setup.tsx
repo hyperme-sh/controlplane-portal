@@ -7,7 +7,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
-type Status = { notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
+type Status = { policy?: string; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
   requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
 
 export function EmbeddedPayoutSetup() {
@@ -87,6 +87,13 @@ export function EmbeddedPayoutSetup() {
   return <section className="space-y-3">
     <p>Your payout details are managed here. The platform controls payout timing.</p>
     <a href="/auth/step-up">Verify identity to change payout details</a>
+    {status?.policy === "embedded-api/v1" && !status.enabled && <button onClick={async () => {
+      try {
+        const scope = connectScope(tenantId, original);
+        await connectAccessRequest(scope, "access-policy/activate", {});
+        requireConnectScope(scope); setRefresh(value => value + 1);
+      } catch { setError("Verify your identity again and retry payout activation."); }
+    }}>Activate secure payout setup</button>}
     {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}
     {status?.notice?.kind === "provider_pending" && <p role="status">Stripe is reviewing verification details. No owner action is currently requested.</p>}
     {status?.notice && !["clear", "provider_pending"].includes(status.notice.kind) && <p role="status">Payout verification needs attention ({status.notice.kind.replaceAll("_", " ")}).{status.notice.deadline ? ` Complete verification by ${new Date(status.notice.deadline).toLocaleString()}.` : " Open payout details to review the required action."}</p>}

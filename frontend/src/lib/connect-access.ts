@@ -13,7 +13,7 @@ export function requireConnectScope(scope: ConnectScope) {
   if (current.mode !== "oidc" || current.tokenKind !== "tenant_session" || current.tenantId !== scope.tenant || current.accessToken !== scope.bearer) throw new Error("Your host session changed. Reopen payout setup.");
 }
 
-export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session" | "access-session/end", body?: { purpose: "onboarding" | "maintenance" }) {
+export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session" | "access-session/end" | "access-policy/activate", body?: { purpose: "onboarding" | "maintenance" } | Record<string, never>) {
   requireConnectScope(scope);
   const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
     method: body || path === "access-session/end" ? "POST" : "GET",
