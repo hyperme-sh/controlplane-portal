@@ -13,7 +13,7 @@ beforeEach(() => {
  fixtures.tenant = "tenant"; fixtures.request.mockReset(); fixtures.scope.mockReset(); fixtures.logout.mockReset().mockResolvedValue(undefined); fixtures.callback = undefined;
  vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_fixture");
  fixtures.request.mockResolvedValue({ enabled: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 2, requirements_past_due: true });
- fixtures.initialize.mockImplementation(({ fetchClientSecret }) => { fixtures.callback = fetchClientSecret; return { logout: fixtures.logout, create: () => Object.assign(document.createElement("div"), { setOnLoadError: vi.fn(), setOnExit: vi.fn() }) }; });
+ fixtures.initialize.mockReset().mockImplementation(({ fetchClientSecret }) => { fixtures.callback = fetchClientSecret; return { logout: fixtures.logout, create: () => Object.assign(document.createElement("div"), { setOnLoadError: vi.fn(), setOnExit: vi.fn() }) }; });
 });
 it("shows remediation and MFA without an Express link or synthetic readiness", async () => {
  render(<EmbeddedPayoutSetup />);
@@ -35,4 +35,18 @@ it("tears down and refuses a late secret after tenant changes", async () => {
  await expect(late).rejects.toThrow("unavailable");
  expect(fixtures.logout).toHaveBeenCalled();
  expect(screen.queryByText("DO_NOT_DELIVER")).not.toBeInTheDocument();
+});
+
+it("keeps write actions disabled until a status refresh clears the maintenance fence", async () => {
+ fixtures.request.mockResolvedValue({ enabled: true, maintenance_fenced: true, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
+ render(<EmbeddedPayoutSetup />);
+ expect(await screen.findByText(/account change is active/)).toBeInTheDocument();
+ expect(screen.getByRole("button", { name: "Update payout details" })).toBeDisabled();
+ expect(screen.getByRole("button", { name: "Complete missing payout details" })).toBeDisabled();
+ await userEvent.click(screen.getByRole("button", { name: "Update payout details" }));
+ expect(fixtures.initialize).not.toHaveBeenCalled();
+ fixtures.request.mockResolvedValue({ enabled: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
+ await userEvent.click(screen.getByRole("button", { name: "Refresh payout status" }));
+ await waitFor(() => expect(screen.getByRole("button", { name: "Update payout details" })).toBeEnabled());
+ expect(screen.getByRole("button", { name: "Complete missing payout details" })).toBeEnabled();
 });

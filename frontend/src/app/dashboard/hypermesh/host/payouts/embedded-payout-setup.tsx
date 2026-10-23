@@ -83,8 +83,8 @@ export function EmbeddedPayoutSetup() {
     {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}
     {status?.maintenance_fenced && <p role="status">An account change is active or awaiting reconciliation. New transfers and payouts remain paused until the server clears the maintenance fence.</p>}
     {status?.money_pending && <p role="status">A payment operation needs reconciliation before details can be changed.</p>}
-    <button disabled={!status?.enabled || status.money_pending || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
-    <button disabled={!status?.enabled || status.money_pending || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
+    <button disabled={!status?.enabled || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
+    <button disabled={!status?.enabled || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
     {purpose && <button onClick={() => { setPurpose(undefined); setRefresh(v => v + 1); }}>Close payout details</button>}
     <button onClick={() => setRefresh(v => v + 1)}>Refresh payout status</button>
     {error && <p role="alert">{error}</p>}
