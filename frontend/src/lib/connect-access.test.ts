@@ -20,3 +20,14 @@ it("does not surface private provider errors", async () => {
  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({ error: "secret-provider-error" }) }));
  await expect(connectAccessRequest(connectScope("tenant", "private-original"), "access-status")).rejects.toThrow("Payout access is unavailable");
 });
+
+it("reserves short cancellation for status/logout, allowing the full issuance budget", async () => {
+ const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }); vi.stubGlobal("fetch", fetch);
+ const scope = connectScope("tenant", "private-original");
+ await connectAccessRequest(scope, "account-session", {purpose:"maintenance"});
+ await connectAccessRequest(scope, "access-status");
+ await connectAccessRequest(scope, "access-session/end");
+ expect(fetch.mock.calls[0][1].signal).toBeUndefined();
+ expect(fetch.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);
+ expect(fetch.mock.calls[2][1].signal).toBeInstanceOf(AbortSignal);
+});

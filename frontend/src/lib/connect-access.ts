@@ -17,7 +17,8 @@ export async function connectAccessRequest(scope: ConnectScope, path: "access-st
   requireConnectScope(scope);
   const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
     method: body || path === "access-session/end" ? "POST" : "GET",
-    signal: AbortSignal.timeout(5000), cache: "no-store", redirect: "error",
+    // Issuance has sequential authority/provider budgets and native expiry.
+    ...(path === "access-status" || path === "access-session/end" ? { signal: AbortSignal.timeout(5000) } : {}), cache: "no-store", redirect: "error",
     headers: { Authorization: `Bearer ${scope.bearer}`, "X-Tenant-ID": scope.tenant,
       "X-Auth-Session-Token": scope.original, "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
