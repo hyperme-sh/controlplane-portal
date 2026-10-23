@@ -21,15 +21,19 @@ it("does not surface private provider errors", async () => {
  await expect(connectAccessRequest(connectScope("tenant", "private-original"), "access-status")).rejects.toThrow("Payout access is unavailable");
 });
 
-it("reserves short cancellation for status/logout, allowing the full issuance budget", async () => {
+it("reserves short cancellation for status and the full server budget for logout", async () => {
  const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }); vi.stubGlobal("fetch", fetch);
+ const timeout = vi.spyOn(AbortSignal, "timeout");
  const scope = connectScope("tenant", "private-original");
  await connectAccessRequest(scope, "account-session", {purpose:"maintenance"});
  await connectAccessRequest(scope, "access-status");
  await connectAccessRequest(scope, "access-session/end");
+ await endConnectIssuerSession("private-original");
  expect(fetch.mock.calls[0][1].signal).toBeUndefined();
  expect(fetch.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);
- expect(fetch.mock.calls[2][1].signal).toBeInstanceOf(AbortSignal);
+ expect(timeout).toHaveBeenNthCalledWith(1, 5_000);
+ expect(timeout).toHaveBeenNthCalledWith(2, 20_000);
+ expect(timeout).toHaveBeenNthCalledWith(3, 20_000);
 });
 
 it("ends the issuer session without a tenant bearer", async () => {

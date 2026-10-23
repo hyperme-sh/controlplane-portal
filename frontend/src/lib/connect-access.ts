@@ -8,6 +8,10 @@ export function connectScope(tenant: string | null, original: string | undefined
 }
 export type ConnectScope = ReturnType<typeof connectScope>;
 
+// Issuer verification allows five seconds. Payment then commits the fence and,
+// when a tenant session is present, may spend two more five-second owner checks.
+const ISSUER_END_BUDGET_MS = 20_000;
+
 export function requireConnectScope(scope: ConnectScope) {
   const current = getEdgeAuthSnapshot();
   if (current.mode !== "oidc" || current.tokenKind !== "tenant_session" || current.tenantId !== scope.tenant || current.accessToken !== scope.bearer) throw new Error("Your host session changed. Reopen payout setup.");
@@ -25,7 +29,7 @@ export async function endConnectIssuerSession(original: string, audit?: { tenant
   }
   const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/access-session/end`, {
     method: "POST",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(ISSUER_END_BUDGET_MS),
     cache: "no-store",
     redirect: "error",
     headers,
@@ -39,7 +43,7 @@ export async function connectAccessRequest(scope: ConnectScope, path: "access-st
   const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
     method: body || path === "access-session/end" ? "POST" : "GET",
     // Issuance has sequential authority/provider budgets and native expiry.
-    ...(path === "access-status" || path === "access-session/end" ? { signal: AbortSignal.timeout(5000) } : {}), cache: "no-store", redirect: "error",
+    ...(path === "access-status" ? { signal: AbortSignal.timeout(5000) } : path === "access-session/end" ? { signal: AbortSignal.timeout(ISSUER_END_BUDGET_MS) } : {}), cache: "no-store", redirect: "error",
     headers: { Authorization: `Bearer ${scope.bearer}`, "X-Tenant-ID": scope.tenant,
       "X-Auth-Session-Token": scope.original, "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
