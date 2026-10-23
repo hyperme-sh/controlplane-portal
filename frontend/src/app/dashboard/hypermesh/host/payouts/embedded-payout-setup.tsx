@@ -7,7 +7,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
-type Status = { enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
+type Status = { publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
   requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
 
 export function EmbeddedPayoutSetup() {
@@ -17,11 +17,12 @@ export function EmbeddedPayoutSetup() {
   const original = session?.accessToken;
   const target = useRef<HTMLDivElement>(null);
   const openedFor = useRef<string | undefined>(undefined);
-  const context = `${tenantId}|${accessToken}|${original}|${tokenKind}`;
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState<string>();
   const [purpose, setPurpose] = useState<"onboarding" | "maintenance">();
   const [refresh, setRefresh] = useState(0);
+  const publishableKey = status?.publishable_key;
+  const context = `${tenantId}|${accessToken}|${original}|${tokenKind}|${publishableKey}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -54,8 +55,7 @@ export function EmbeddedPayoutSetup() {
     void (async () => {
       try {
         const scope = connectScope(tenantId, original);
-        const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-        if (!publishableKey?.startsWith("pk_test_")) throw new Error();
+        if (!publishableKey || !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey)) throw new Error();
         const { loadConnectAndInitialize } = await import("@stripe/connect-js/pure");
         if (stopped) return;
         requireConnectScope(scope);
@@ -75,7 +75,7 @@ export function EmbeddedPayoutSetup() {
       } catch { if (!stopped) setError("Payout changes require a recent verified second factor and an available account. Verify your identity again or retry later."); close(); }
     })();
     return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", close); close(); };
-  }, [purpose, tenantId, original, accessToken, tokenKind, context]);
+  }, [purpose, tenantId, original, accessToken, tokenKind, context, publishableKey]);
 
   return <section className="space-y-3">
     <p>Your payout details are managed here. The platform controls payout timing.</p>
@@ -83,8 +83,8 @@ export function EmbeddedPayoutSetup() {
     {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}
     {status?.maintenance_fenced && <p role="status">An account change is active or awaiting reconciliation. New transfers and payouts remain paused until the server clears the maintenance fence.</p>}
     {status?.money_pending && <p role="status">A payment operation needs reconciliation before details can be changed.</p>}
-    <button disabled={!status?.enabled || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
-    <button disabled={!status?.enabled || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
+    <button disabled={!status?.enabled || !publishableKey || !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey) || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
+    <button disabled={!status?.enabled || !publishableKey || !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey) || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
     {purpose && <button onClick={() => { setPurpose(undefined); setRefresh(v => v + 1); }}>Close payout details</button>}
     <button onClick={() => setRefresh(v => v + 1)}>Refresh payout status</button>
     {error && <p role="alert">{error}</p>}
