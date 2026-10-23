@@ -16,7 +16,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const [state, setState] = useState("");
   const launch = (profile: ConnectProfile | null) => open.mutate(profile, { onSuccess: url => window.location.assign(url) });
   useEffect(() => {
-    if (callback === "refresh" && status.authenticated && status.data?.enabled && status.data.creation_status === "bound" && status.data.access_policy !== "embedded-api/v1" && !refreshed.current) {
+    if (callback === "refresh" && status.authenticated && status.data?.enabled && status.data.creation_status === "bound" && status.data.access_policy === "express-probe/v1" && !refreshed.current) {
       refreshed.current = true;
       launch(null);
     }
@@ -26,7 +26,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
   if (status.data.access_policy === "embedded-api/v1") return <section className="hm-panel"><h1>Host payout details</h1><EmbeddedPayoutSetup /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
-  if (status.data.access_policy === "unknown") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
+  if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
   const admission = status.data.admission;
   const profileAllowed = Boolean(admission?.legal_types.includes(legalType) && admission.countries.includes(country) && (country !== "US" || admission.us_states.includes(state)));

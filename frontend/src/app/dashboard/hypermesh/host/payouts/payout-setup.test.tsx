@@ -2,10 +2,10 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PayoutSetup } from "./payout-setup";
-const fixture = vi.hoisted(() => ({ authenticated: true, enabled: true, payout_method: "fiat_bank", admission: { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] } as { legal_types: string[]; countries: string[]; us_states: string[] } | undefined, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerData: null as object | null, providerMutate: vi.fn() }));
-vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ authenticated: fixture.authenticated, isPending: false, isError: false, data: { enabled: fixture.enabled, payout_method: fixture.payout_method, admission: fixture.admission, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ data: fixture.providerData, mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: () => ({ mutate: fixture.mutate, isPending: false, isError: false }) }));
+const fixture = vi.hoisted(() => ({ authenticated: true, enabled: true, access_policy: "express-probe/v1" as string | undefined, payout_method: "fiat_bank", admission: { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] } as { legal_types: string[]; countries: string[]; us_states: string[] } | undefined, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerData: null as object | null, providerMutate: vi.fn() }));
+vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ authenticated: fixture.authenticated, isPending: false, isError: false, data: { enabled: fixture.enabled, access_policy: fixture.access_policy, payout_method: fixture.payout_method, admission: fixture.admission, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ data: fixture.providerData, mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: () => ({ mutate: fixture.mutate, isPending: false, isError: false }) }));
 afterEach(cleanup);
-beforeEach(() => { fixture.authenticated = true; fixture.enabled = true; fixture.payout_method = "fiat_bank"; fixture.admission = { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] }; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); fixture.providerData = null; });
+beforeEach(() => { fixture.authenticated = true; fixture.enabled = true; fixture.access_policy = "express-probe/v1"; fixture.payout_method = "fiat_bank"; fixture.admission = { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] }; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); fixture.providerData = null; });
 it("does not verify onboarding from a return", () => { render(<PayoutSetup callback="return" />); expect(screen.getByRole("status")).toHaveTextContent("have not been verified"); expect(fixture.mutate).not.toHaveBeenCalled(); });
 it("waits for authentication before refreshing exactly once", async () => {
  fixture.authenticated = false; const view = render(<PayoutSetup callback="refresh" />); expect(fixture.mutate).not.toHaveBeenCalled(); fixture.authenticated = true; view.rerender(<PayoutSetup callback="refresh" />); await waitFor(() => expect(fixture.mutate).toHaveBeenCalledTimes(1)); expect(fixture.mutate.mock.calls[0][0]).toBeNull(); view.rerender(<PayoutSetup callback="refresh" />); expect(fixture.mutate).toHaveBeenCalledTimes(1);
@@ -87,4 +87,13 @@ it.each([true, false])("shows independent schedules without claiming withdrawal 
  render(<PayoutSetup />);
  expect(screen.getByText(/Payout schedules:/)).toHaveTextContent(context_confirmed ? "platform manual; recipient daily" : "platform unknown; recipient unknown");
  expect(screen.getByText(/Payout schedules:/)).toHaveTextContent("Schedule observations alone do not verify host withdrawal or schedule-editing permissions");
+});
+
+
+it.each([undefined, "unknown", "unrecognized-policy"])("refuses legacy fallback for a bound account with missing or unknown policy (%s)", access_policy => {
+ fixture.access_policy = access_policy;
+ render(<PayoutSetup callback="refresh" />);
+ expect(screen.getByRole("alert")).toHaveTextContent("policy needs reconciliation");
+ expect(fixture.mutate).not.toHaveBeenCalled();
+ expect(screen.queryByRole("button", { name: "Open Stripe Dashboard" })).not.toBeInTheDocument();
 });
