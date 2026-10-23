@@ -13,6 +13,27 @@ export function requireConnectScope(scope: ConnectScope) {
   if (current.mode !== "oidc" || current.tokenKind !== "tenant_session" || current.tenantId !== scope.tenant || current.accessToken !== scope.bearer) throw new Error("Your host session changed. Reopen payout setup.");
 }
 
+export async function endConnectIssuerSession(original: string, audit?: { tenant: string; bearer: string }) {
+  if (!original) throw new Error("Authenticated host session required.");
+  const headers: Record<string, string> = {
+    "X-Auth-Session-Token": original,
+    "Content-Type": "application/json",
+  };
+  if (audit) {
+    headers.Authorization = `Bearer ${audit.bearer}`;
+    headers["X-Tenant-ID"] = audit.tenant;
+  }
+  const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/access-session/end`, {
+    method: "POST",
+    signal: AbortSignal.timeout(5000),
+    cache: "no-store",
+    redirect: "error",
+    headers,
+  });
+  if (!response.ok) throw new Error(response.status === 403 ? "Verify your identity again to change payout details." : "Payout access is unavailable or a prior change is still fenced. Please retry later.");
+  return response.json();
+}
+
 export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session" | "access-session/end" | "access-policy/activate" | "access-bank" | "access-bank-approval", body?: { purpose: "onboarding" | "maintenance" } | {approval_id: string; bank_id: string} | Record<string, never>) {
   requireConnectScope(scope);
   const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
