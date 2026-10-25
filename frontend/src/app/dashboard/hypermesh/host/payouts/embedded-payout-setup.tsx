@@ -7,7 +7,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
-type Status = { publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
+type Status = { policy?: string; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
   requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
 
 export function EmbeddedPayoutSetup() {
@@ -17,6 +17,7 @@ export function EmbeddedPayoutSetup() {
   const original = session?.accessToken;
   const target = useRef<HTMLDivElement>(null);
   const openedFor = useRef<string | undefined>(undefined);
+  const observedScope = useRef<string | undefined>(undefined);
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState<string>();
   const [purpose, setPurpose] = useState<"onboarding" | "maintenance">();
@@ -26,19 +27,25 @@ export function EmbeddedPayoutSetup() {
 
   useEffect(() => {
     let cancelled = false;
-    setStatus(undefined); setError(undefined);
+    const scopeIdentity = `${tenantId}|${accessToken}|${original}|${tokenKind}`;
+    if (observedScope.current !== scopeIdentity) {
+      observedScope.current = scopeIdentity; setStatus(undefined);
+    }
+    setError(undefined);
     void (async () => {
       try {
         const scope = connectScope(tenantId, original);
         const result = await connectAccessRequest(scope, "access-status");
         if (!cancelled) setStatus(result);
-      } catch { if (!cancelled) setError("Payout status could not be verified. Sign in again or retry later."); }
+      } catch { if (!cancelled) { setStatus(undefined); setError("Payout status could not be verified. Sign in again or retry later."); } }
     })();
-    return () => { cancelled = true; };
+    const timer = setInterval(() => setRefresh(value => value + 1), 60000);
+    return () => { cancelled = true; clearInterval(timer); };
   }, [tenantId, original, accessToken, tokenKind, refresh]);
 
   useEffect(() => {
     if (!purpose) return;
+    if (!status?.enabled) { setPurpose(undefined); return; }
     if (openedFor.current !== context) { setPurpose(undefined); return; }
     let stopped = false;
     let instance: StripeConnectInstance | undefined;
@@ -75,12 +82,21 @@ export function EmbeddedPayoutSetup() {
       } catch { if (!stopped) setError("Payout changes require a recent verified second factor and an available account. Verify your identity again or retry later."); close(); }
     })();
     return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", close); close(); };
-  }, [purpose, tenantId, original, accessToken, tokenKind, context, publishableKey]);
+  }, [purpose, tenantId, original, accessToken, tokenKind, context, publishableKey, status?.enabled]);
 
   return <section className="space-y-3">
     <p>Your payout details are managed here. The platform controls payout timing.</p>
     <a href="/auth/step-up">Verify identity to change payout details</a>
+    {status?.policy === "embedded-api/v1" && !status.enabled && <button onClick={async () => {
+      try {
+        const scope = connectScope(tenantId, original);
+        await connectAccessRequest(scope, "access-policy/activate", {});
+        requireConnectScope(scope); setRefresh(value => value + 1);
+      } catch { setError("Verify your identity again and retry payout activation."); }
+    }}>Activate secure payout setup</button>}
     {status?.requirements_known ? <p role="status">{status.requirements_count ? `${status.requirements_count} verification requirements need attention.${status.requirements_past_due ? " Some requirements are past due." : ""}` : "No current verification requirements reported."} Complete missing details below; this status does not confirm payout readiness.</p> : <p>Verification requirements could not be confirmed.</p>}
+    {status?.notice?.kind === "provider_pending" && <p role="status">Stripe is reviewing verification details. No owner action is currently requested.</p>}
+    {status?.notice && !["clear", "provider_pending"].includes(status.notice.kind) && <p role="status">Payout verification needs attention ({status.notice.kind.replaceAll("_", " ")}).{status.notice.deadline ? ` Complete verification by ${new Date(status.notice.deadline).toLocaleString()}.` : " Open payout details to review the required action."}</p>}
     {status?.maintenance_fenced && <p role="status">An account change is active or awaiting reconciliation. New transfers and payouts remain paused until the server clears the maintenance fence.</p>}
     {status?.money_pending && <p role="status">A payment operation needs reconciliation before details can be changed.</p>}
     <button disabled={!status?.enabled || !publishableKey || !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey) || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>

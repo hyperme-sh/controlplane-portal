@@ -58,3 +58,10 @@ it("loads the runtime publishable key without a frontend build variable", async 
  await waitFor(() => expect(fixtures.initialize).toHaveBeenCalled());
  expect(fixtures.initialize.mock.calls[0][0].publishableKey).toBe("pk_test_fixture");
 });
+
+it("offers explicit reactivation for a disabled native policy", async () => {
+ fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, requirements_known: true, requirements_count: 0 });
+ render(<EmbeddedPayoutSetup />);
+ await userEvent.click(await screen.findByRole("button", { name: "Activate secure payout setup" }));
+ expect(fixtures.request).toHaveBeenCalledWith(expect.anything(), "access-policy/activate", {});
+});
