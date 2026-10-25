@@ -59,6 +59,35 @@ it("loads the runtime publishable key without a frontend build variable", async 
  expect(fixtures.initialize.mock.calls[0][0].publishableKey).toBe("pk_test_fixture");
 });
 
+it("requires explicit activation and reviewed-bank approval without minting another session", async () => {
+ let active = false;
+ fixtures.request.mockImplementation(async (_scope, path) => {
+  if (path === "access-status") return {publishable_key:"pk_test_fixture",activation_available:true,enabled:active,bank_approval_required:true,maintenance_fenced:false,money_pending:false,requirements_known:true,requirements_count:0,requirements_past_due:false};
+  if (path === "access-policy/activate") { active=true; return {activated:true}; }
+  if (path === "access-bank") return {bank_id:"ba_reviewed",currency:"usd"};
+  if (path === "access-bank-approval") return {approval_id:"recorded"};
+  throw new Error("Unexpected native operation");
+ });
+ render(<EmbeddedPayoutSetup/>);
+ await userEvent.click(await screen.findByRole("button",{name:"Activate secure payout setup"}));
+ const approve = await screen.findByRole("button",{name:"Approve the bank details I reviewed"});
+ await userEvent.click(approve);
+ await waitFor(()=>expect(fixtures.request.mock.calls.some(call=>call[1]==="access-bank-approval")).toBe(true));
+ const sent = fixtures.request.mock.calls.find(call=>call[1]==="access-bank-approval")![2];
+ expect(sent.bank_id).toBe("ba_reviewed");
+ expect(Object.keys(sent).sort()).toEqual(["approval_id","bank_id"]);
+ expect(sent.approval_id).toMatch(/^[0-9a-f-]{36}$/);
+ expect(fixtures.initialize).not.toHaveBeenCalled();
+});
+
+it("hides native bank actions when the recipient is not eligible", async () => {
+ fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, activation_available: false, bank_approval_required: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
+ render(<EmbeddedPayoutSetup />);
+ expect(await screen.findByRole("button", { name: "Refresh payout status" })).toBeInTheDocument();
+ expect(screen.queryByRole("button", { name: "Activate secure payout setup" })).not.toBeInTheDocument();
+ expect(screen.queryByRole("button", { name: "Approve the bank details I reviewed" })).not.toBeInTheDocument();
+});
+
 it("offers explicit reactivation for a disabled native policy", async () => {
  fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, requirements_known: true, requirements_count: 0 });
  render(<EmbeddedPayoutSetup />);
