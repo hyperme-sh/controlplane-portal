@@ -1,0 +1,16 @@
+{
+  "repository": "FyberLabs/controlplane-portal",
+  "source_repository": "FyberLabs/panopticon",
+  "source_revision": "2d92d13f38d491c298631b9b9296979c1fbadd19",
+  "selected_paths": [
+    "frontend"
+  ],
+  "filtered_history_head": "cd2b8a6038dfd42b2ad913d0613bb5f0cc599658",
+  "retained_files": 314,
+  "inventory_sha256": "db1a4193f74ed8d30773e152c56253aa5654e083889d74ede24c3b2202fdac93",
+  "blob_and_mode_equality_verified": true,
+  "rename_predecessors_followed": false,
+  "standalone_release_verified": false,
+  "cutover_verified": false,
+  "actions_enabled": false
+}

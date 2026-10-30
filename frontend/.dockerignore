@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.vercel
+*.md
+.gitignore
+e2e
+coverage
+test-results
+playwright-report
+blob-report
+.env*
+!.env.example

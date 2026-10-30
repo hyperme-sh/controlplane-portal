@@ -1,0 +1,299 @@
+.hm-instrument {
+  --hm-ground: #0e0f0c;
+  --hm-ink: #e8e6dc;
+  --hm-signal: #f5c400;
+  --hm-pass: #2f9e44;
+  --hm-fail: #c92a2a;
+  --hm-muted: color-mix(in srgb, var(--hm-ink) 64%, var(--hm-ground));
+  --hm-line: color-mix(in srgb, var(--hm-ink) 14%, var(--hm-ground));
+  --hm-panel: color-mix(in srgb, var(--hm-ink) 5%, var(--hm-ground));
+  background: var(--hm-ground);
+  color: var(--hm-ink);
+  font-family: var(--font-hm-recursive), ui-sans-serif, system-ui, sans-serif;
+  padding: 1.25rem;
+  margin: -1.5rem;
+  min-height: calc(100vh - 4rem);
+}
+
+.hm-instrument[data-ground="light"] {
+  --hm-ground: color-mix(in srgb, #e8e6dc 68%, #0e0f0c);
+  --hm-ink: #0e0f0c;
+  --hm-signal: #f5c400;
+}
+
+.hm-instrument[data-reader="ai"] {
+  font-variation-settings: "MONO" 0.12, "CASL" 0, "CRSV" 0;
+}
+
+.hm-instrument h1,
+.hm-instrument h2 {
+  color: var(--hm-ink);
+  letter-spacing: 0.02em;
+}
+
+.hm-instrument h1 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.hm-instrument h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.hm-instrument .hm-signal {
+  color: var(--hm-signal);
+}
+
+.hm-instrument .hm-muted {
+  color: var(--hm-muted);
+}
+
+.hm-instrument .hm-panel {
+  border: 1px solid var(--hm-line);
+  background: var(--hm-panel);
+  padding: 1rem;
+}
+
+.hm-instrument table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.hm-instrument th,
+.hm-instrument td {
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--hm-line);
+  vertical-align: middle;
+}
+
+.hm-instrument[data-reader="ai"] th,
+.hm-instrument[data-reader="ai"] td {
+  padding: 0.28rem 0.45rem;
+}
+
+.hm-instrument th {
+  color: var(--hm-signal);
+  font-weight: 550;
+}
+
+.hm-instrument .hm-mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-family: var(--font-hm-recursive), ui-monospace, monospace;
+  font-variation-settings: "MONO" 1, "CASL" 0, "CRSV" 0;
+}
+
+.hm-instrument .hm-pass {
+  color: var(--hm-pass);
+}
+
+.hm-instrument .hm-fail {
+  color: var(--hm-fail);
+}
+
+.hm-instrument .hm-hold {
+  color: var(--hm-muted);
+}
+
+.hm-instrument button.hm-btn {
+  background: transparent;
+  color: var(--hm-ink);
+  border: 1px solid var(--hm-signal);
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hm-instrument button.hm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hm-instrument button.hm-btn-danger {
+  border-color: var(--hm-fail);
+  color: var(--hm-fail);
+}
+
+.hm-instrument .hm-host-chooser {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.hm-instrument .hm-host-chooser legend {
+  color: var(--hm-signal);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.45rem;
+}
+
+.hm-instrument .hm-host-chooser input[type="radio"] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--hm-signal);
+}
+
+.hm-instrument input,
+.hm-instrument select {
+  background: var(--hm-ground);
+  color: var(--hm-ink);
+  border: 1px solid var(--hm-line);
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+.hm-instrument label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--hm-muted);
+  margin-bottom: 0.2rem;
+}
+
+.hm-instrument .hm-brand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.hm-instrument .hm-axis {
+  display: flex;
+  border: 1px solid var(--hm-line);
+}
+
+.hm-instrument .hm-axis button {
+  background: transparent;
+  color: var(--hm-muted);
+  border: 0;
+  padding: 0.25rem 0.55rem;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.hm-instrument .hm-axis button.hm-axis-on {
+  background: var(--hm-signal);
+  color: #0e0f0c;
+}
+
+.hm-instrument .hm-banner {
+  border: 1px solid var(--hm-signal);
+  color: var(--hm-ink);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.hm-instrument .hm-org-link {
+  color: var(--hm-ink);
+  font-size: 0.8rem;
+}
+
+.hm-instrument .hm-strip,
+.hm-instrument .hm-plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.hm-instrument .hm-strip li,
+.hm-instrument .hm-plain li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--hm-line);
+}
+
+.hm-instrument .hm-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .hm-instrument .hm-grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hm-instrument .hm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hm-instrument .hm-chip-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hm-instrument .hm-chip {
+  border: 1px solid var(--hm-line);
+  padding: 0.15rem 0.45rem;
+  font-size: 0.75rem;
+}
+
+.hm-instrument button.hm-chip {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hm-instrument .hm-match {
+  outline: 1px solid var(--hm-signal);
+  outline-offset: 2px;
+}
+
+.hm-instrument a.hm-btn-link,
+.hm-instrument .hm-btn-link {
+  display: inline-block;
+  border: 1px solid var(--hm-signal);
+  color: var(--hm-ink);
+  padding: 0.35rem 0.7rem;
+  text-decoration: none;
+}
+
+.hm-instrument a {
+  color: var(--hm-ink);
+}
+
+.hm-instrument h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.hm-instrument .hm-page-content { min-width: 0; }
+.hm-instrument .hm-frame-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.hm-instrument .hm-role-nav {
+  display: flex;
+  border: 1px solid var(--hm-line);
+}
+.hm-instrument .hm-role-nav span.hm-role-on {
+  display: inline-block;
+  background: var(--hm-signal);
+  color: #0e0f0c;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+.hm-instrument .hm-appearance {
+  font-size: 0.8rem;
+}
+.hm-instrument .hm-appearance > summary {
+  cursor: pointer;
+  color: var(--hm-muted);
+}
