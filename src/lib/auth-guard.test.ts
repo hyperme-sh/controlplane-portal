@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import {
+  isProtectedDashboardPath,
+  isHypermeshHostDestination,
+  hypermeshJoinTarget,
+  loginCallbackUrl,
+  loginHandoff,
+  safeCallbackUrl,
+  shouldRedirectToLogin,
+} from "./auth-guard";
+
+describe("auth-guard", () => {
+  it("requires host membership for host home and children, not renter query values", () => {
+    for (const path of ["/dashboard/hypermesh/host", "/dashboard/hypermesh/host/", "/dashboard/hypermesh/host/approve/request"]) {
+      expect(isHypermeshHostDestination(path)).toBe(true);
+      expect(hypermeshJoinTarget(path)).toContain("as=host");
+    }
+    expect(isHypermeshHostDestination("/dashboard/hypermesh/renter?next=/host/foo")).toBe(false);
+    expect(isHypermeshHostDestination("/dashboard/hypermesh/hostile")).toBe(false);
+  });
+  it("retains the approval request through login and enrollment", () => {
+    const path = "/dashboard/hypermesh/host/approve/request-id";
+    const login = new URL(loginCallbackUrl(path), "https://portal.test.hyperme.sh");
+    const join = new URL(login.searchParams.get("callbackUrl")!, login.origin);
+    expect(join.pathname).toBe("/dashboard/hypermesh/enroll");
+    expect(join.searchParams.get("as")).toBe("host");
+    expect(join.searchParams.get("next")).toBe(path);
+  });
+  it("marks /dashboard and nested paths as protected", () => {
+    expect(isProtectedDashboardPath("/dashboard")).toBe(true);
+    expect(isProtectedDashboardPath("/dashboard/users")).toBe(true);
+    expect(isProtectedDashboardPath("/login")).toBe(false);
+    expect(isProtectedDashboardPath("/")).toBe(false);
+  });
+
+  it("redirects unauthenticated users away from dashboard", () => {
+    expect(shouldRedirectToLogin("/dashboard", false)).toBe(true);
+    expect(shouldRedirectToLogin("/dashboard/settings", false)).toBe(true);
+  });
+
+  it("does not redirect when logged in", () => {
+    expect(shouldRedirectToLogin("/dashboard", true)).toBe(false);
+  });
+
+  it("does not redirect public paths when logged out", () => {
+    expect(shouldRedirectToLogin("/login", false)).toBe(false);
+    expect(shouldRedirectToLogin("/", false)).toBe(false);
+  });
+
+  it("sends a logged-out enroll visit back to login with that path", () => {
+    expect(loginCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll"
+    );
+    expect(loginCallbackUrl("/dashboard/hypermesh/enroll", "?as=host")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Dhost"
+    );
+  });
+
+  it("sends a logged-out host or renter page through join", () => {
+    expect(loginCallbackUrl("/dashboard/hypermesh/host/enroll")).toBe(
+      "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Fenroll%3Fas%3Dhost%26next%3D%252Fdashboard%252Fhypermesh%252Fhost%252Fenroll"
+    );
+    expect(loginCallbackUrl("/dashboard/hypermesh/renter/catalog")).toContain(
+      "as%3Drenter"
+    );
+    expect(loginCallbackUrl("/dashboard/hypermesh/renter/hosts")).toContain(
+      "as%3Drenter"
+    );
+  });
+
+  it("sends a logged-out visit straight to the provider", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: false,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+      })
+    ).toEqual({ kind: "provider", url: "/dashboard/hypermesh/enroll" });
+  });
+
+  it("continues a logged-in visit to the callback", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: true,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+      })
+    ).toEqual({ kind: "callback", url: "/dashboard/hypermesh/enroll" });
+  });
+
+  it("stays put when sign-in already failed", () => {
+    expect(
+      loginHandoff({
+        isLoggedIn: false,
+        callbackUrl: "/dashboard/hypermesh/enroll",
+        error: "OAuthSignin",
+      })
+    ).toEqual({ kind: "failed", url: "/dashboard/hypermesh/enroll" });
+  });
+
+  it("keeps callback paths on this site", () => {
+    expect(safeCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
+      "/dashboard/hypermesh/enroll"
+    );
+    expect(safeCallbackUrl("https://github.com/FyberLabs/panopticon")).toBe(
+      "/dashboard"
+    );
+    expect(safeCallbackUrl("//evil.example")).toBe("/dashboard");
+  });
+});

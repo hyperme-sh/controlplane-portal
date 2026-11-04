@@ -1,0 +1,53 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { signOut, useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { endConnectIssuerSession } from "@/lib/connect-access";
+import { TENANT_STORAGE_KEY, useTenant, validTenantId } from "@/lib/tenant-context";
+
+function tenantExchangePending(tokenKind: string, switching: boolean, switchError: string | null) {
+  if (switching) return true;
+  if (typeof window === "undefined") return false;
+  const stored = window.localStorage.getItem(TENANT_STORAGE_KEY);
+  if (!validTenantId(stored) || switchError || tokenKind === "tenant_session" || tokenKind === "api_key") return false;
+  return true;
+}
+
+export default function SignOutPage() {
+  const started = useRef(false);
+  const [state, setState] = useState("pending");
+  const client = useQueryClient();
+  const { tenantId, setTenantId } = useTenant();
+  const { accessToken: tenantAccess, tokenKind, switching, switchError } = useTenantSession();
+  const { data: session, status: sessionStatus } = useSession();
+  useEffect(() => {
+    if (sessionStatus === "loading" || started.current) return;
+    const original = session?.accessToken;
+    // A rejected refresh clears the credential and will not produce another one.
+    if (sessionStatus === "authenticated" && !original && session?.authError !== "SignInRequired") return;
+    if (original && tenantExchangePending(tokenKind, switching, switchError)) return;
+    started.current = true;
+    const audit = original && tokenKind === "tenant_session" && tenantAccess && validTenantId(tenantId)
+      ? { tenant: tenantId, bearer: tenantAccess }
+      : undefined;
+    void (async () => {
+      try {
+        if (original) await (audit ? endConnectIssuerSession(original, audit) : endConnectIssuerSession(original));
+      } catch {
+        // Non-hosts and disabled/unavailable embedded access still sign out.
+        // Native grants keep their expiry fences; never claim token revocation.
+      }
+      await signOut({ redirect: false });
+    })().then(() => {
+      setTenantId(null);
+      client.clear();
+      window.location.assign("/signout/keycloak");
+    }).catch(() => setState("failed"));
+  }, [client, setTenantId, tenantId, tenantAccess, tokenKind, switching, switchError, session, sessionStatus]);
+  return <main className="mx-auto max-w-lg space-y-4 p-8">
+    <h1 className="text-2xl font-semibold">Signing out</h1>
+    {state === "pending" && <p role="status">Ending your portal and Keycloak sessions…</p>}
+    {state === "failed" && <p role="alert">Sign-out could not complete. Reload this page to try again.</p>}
+  </main>;
+}

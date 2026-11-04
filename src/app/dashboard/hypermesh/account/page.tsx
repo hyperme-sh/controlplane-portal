@@ -1,0 +1,41 @@
+"use client";
+
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { keycloakAccountUrls, keycloakIssuerFromEnv } from "@/lib/keycloak-account";
+
+export default function HypermeshAccountPage() {
+  const { data: session, status } = useSession();
+  const { data: controls, isError, isLoading, refetch } = usePortalControls();
+  const { switchError, switching } = useTenantSession();
+  const account = keycloakAccountUrls(keycloakIssuerFromEnv());
+  if (status === "loading") return <p role="status">Loading your account…</p>;
+  if (!session) return <Link href="/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Faccount">Sign in to Hypermesh</Link>;
+  const host = controls?.groups.includes("host");
+  const renter = controls?.groups.includes("renter") || controls?.can_checkout;
+  return <div className="space-y-6 max-w-3xl">
+    <header><h1>Your account</h1><p className="hm-muted">Your sign-in, Hypermesh memberships and account security.</p></header>
+    <section className="hm-panel space-y-3">
+      <h2>Signed in</h2>
+      <p>{session.user?.name || session.user?.email || "Hypermesh account"}</p>
+      {session.user?.name && <p>{session.user?.email}</p>}
+      <p>You already have an account. There is no separate registration form to complete.</p>
+      {account && <div className="flex gap-4"><a href={account.account}>Edit profile</a><a href={account.mfa}>Password and sign-in security</a></div>}
+      <button className="hm-btn" onClick={() => { window.location.assign("/signout"); }}>Sign out</button>
+    </section>
+    <section className="hm-panel space-y-3">
+      <h2>Your Hypermesh activities</h2>
+      <p>You can rent compute and host machines with the same account.</p>
+      {switching || isLoading ? <p role="status">Loading memberships…</p> : null}
+      {switchError && <p role="alert">We couldn’t connect your marketplace session. Return to Get started to reconnect.</p>}
+      {isError && <p role="alert">We couldn’t load your memberships. <button onClick={() => void refetch()}>Try again</button></p>}
+      <div className="flex gap-4">
+        <Link href={renter ? "/dashboard/hypermesh/renter" : "/dashboard/hypermesh/enroll?as=renter"}>{renter ? "Renter dashboard" : "Join as a renter"}</Link>
+        <Link href={host ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>{host ? "Host dashboard" : "Join as a host"}</Link>
+      </div>
+      <Link href="/dashboard/hypermesh/enroll">Get started</Link>
+    </section>
+  </div>;
+}

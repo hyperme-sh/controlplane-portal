@@ -1,0 +1,121 @@
+import createClient from "openapi-fetch";
+
+import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
+import type { paths } from "@/lib/schema/panopticon-api";
+import {
+  getAclServiceBaseUrl,
+  getAiServiceBaseUrl,
+  getApiKeysServiceBaseUrl,
+  getMarketplaceServiceBaseUrl,
+  getPaymentServiceBaseUrl,
+  getUserServiceBaseUrl,
+} from "@/lib/service-urls";
+
+export type EdgeTokenKind = "none" | "oidc" | "tenant_session" | "api_key";
+
+export type EdgeAuthSnapshot = {
+  mode: EdgeAuthMode;
+  accessToken: string | null;
+  apiKey: string | null;
+  tenantId: string | null;
+  tokenKind: EdgeTokenKind;
+};
+
+let snapshot: EdgeAuthSnapshot = {
+  mode: "oidc",
+  accessToken: null,
+  apiKey: null,
+  tenantId: null,
+  tokenKind: "none",
+};
+
+export function setGatewayAuthSnapshot(next: EdgeAuthSnapshot): void {
+  snapshot = next;
+}
+
+export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
+  return snapshot;
+}
+
+export function getGatewayBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_CPEDGE_URL?.replace(/\/$/, "") ??
+    "http://127.0.0.1:8000"
+  );
+}
+
+const clientCache = new Map<
+  string,
+  ReturnType<typeof createClient<paths>>
+>();
+
+function attachAuthMiddleware(
+  client: ReturnType<typeof createClient<paths>>
+): void {
+  client.use({
+    onRequest({ request }) {
+      const auth = buildEdgeHeaders({
+        mode: snapshot.mode,
+        accessToken: snapshot.accessToken,
+        apiKey: snapshot.apiKey,
+        tenantId: snapshot.tenantId,
+      });
+      const h = new Headers(request.headers);
+      const flat: Record<string, string> =
+        auth instanceof Headers
+          ? Object.fromEntries(auth.entries())
+          : (auth as Record<string, string>);
+      for (const [k, v] of Object.entries(flat)) {
+        if (v) h.set(k, v);
+      }
+      return new Request(request, { headers: h });
+    },
+  });
+}
+
+/** Typed openapi-fetch client for any service; shares PKCE/API-key auth snapshot. */
+export function getServiceClient(baseUrl: string): ReturnType<
+  typeof createClient<paths>
+> {
+  const key = baseUrl.replace(/\/$/, "");
+  let c = clientCache.get(key);
+  if (!c) {
+    c = createClient<paths>({ baseUrl: key });
+    attachAuthMiddleware(c);
+    clientCache.set(key, c);
+  }
+  return c;
+}
+
+/** Same lazy pattern as the per-service clients (avoids constructing fetch at import). */
+export function edgeClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getGatewayBaseUrl());
+}
+
+export function userServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getUserServiceBaseUrl());
+}
+
+export function aclServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getAclServiceBaseUrl());
+}
+
+export function marketplaceServiceClient(): ReturnType<
+  typeof createClient<paths>
+> {
+  return getServiceClient(getMarketplaceServiceBaseUrl());
+}
+
+export function paymentServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getPaymentServiceBaseUrl());
+}
+
+export function aiServiceClient(): ReturnType<typeof createClient<paths>> {
+  return getServiceClient(getAiServiceBaseUrl());
+}
+
+export function apiKeysServiceClient(): ReturnType<
+  typeof createClient<paths>
+> {
+  return getServiceClient(getApiKeysServiceBaseUrl());
+}

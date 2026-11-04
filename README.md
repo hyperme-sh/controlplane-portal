@@ -1,2 +1,41 @@
-# controlplane-portal
-Private component extraction from Panopticon: frontend
+# Control plane portal
+
+Next.js portal with tenant-scoped dashboards and Keycloak sign-in. This
+repository contains the frontend, committed API types, an OpenAPI snapshot and
+the SDK auth helper needed by its tests; no neighboring checkout is required.
+
+Use Node 24.15.0 (see .node-version) and npm:
+
+    npm ci
+    npm run typecheck
+    npm test
+    npm run dev
+
+Copy .env.example to .env.local and configure the service endpoints and Auth.js
+settings for your environment. Keep secrets server-side. A browser-visible
+NEXT_PUBLIC_* value is compiled into the frontend and is not a secret store.
+
+Browser smoke checks use a local identity-provider stub, not live Keycloak:
+
+    npx playwright install chromium
+    CI=true AUTH_SECRET=local-test-only-secret-at-least-32-chars AUTH_KEYCLOAK_ID=controlplane-frontend AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:8081/realms/controlplane npm run test:e2e
+
+Production build: set the required auth configuration and run npm run build.
+Dockerfile builds a standalone Node 24 image; image publication, deployment,
+live login, service integration and payment behavior require separate acceptance.
+No deployment workflow or production credential is configured here.
+
+npm run generate:api-types consumes contracts/openapi-v1.json. The committed
+snapshot and vendor/sdk-auth/keycloakAuth.ts originate from owner revision
+2d92d13f38d491c298631b9b9296979c1fbadd19. They are explicit inputs, not evidence
+of compatibility with newer services. Reconcile owner contracts before updating.
+
+CI carries typecheck, unit, browser smoke and production build checks with pinned
+actions, read-only permissions and main/manual triggers. Actions remains disabled
+pending hosted-worker and runner-policy qualification.
+
+Dependency updates pin patched PostCSS and the brace-expansion v1 chain. The
+production-only audit is clean at validation time; remaining low/moderate
+development-tool findings are tracked in #4. Hosted CI qualification is #2;
+owner contracts, image, live authentication and deployment acceptance are #3.
+Use PLAYWRIGHT_PORT to select a separate local test-server port when needed.
