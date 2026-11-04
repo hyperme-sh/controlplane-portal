@@ -4,8 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
  * Login-page smoke — does not start Docker or Keycloak.
  * Set PLAYWRIGHT_BASE_URL to skip starting `next dev` (CI starts webServer).
  */
+const port = process.env.PLAYWRIGHT_PORT ?? "3000";
 const baseURL =
-  process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+  process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,8 +24,8 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
-        url: "http://127.0.0.1:3000/api/health",
+        command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
+        url: `${baseURL}/api/health`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

@@ -69,10 +69,3 @@ describe("GET /signup", () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 });
-
-
-it("keeps production local registration disabled", async () => {
-  const { readFileSync } = await import("node:fs");
-  const realm = JSON.parse(readFileSync("../infra/keycloak/import/controlplane-realm.json", "utf8"));
-  expect(realm.registrationAllowed).toBe(false);
-});

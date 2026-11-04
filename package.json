@@ -1,17 +1,17 @@
 {
-  "name": "frontend",
+  "name": "controlplane-portal",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "vitest run",
+    "lint": "eslint .",
+    "test": "vitest run --maxWorkers=2",
     "typecheck": "tsc --noEmit --incremental false",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "generate:api-types": "openapi-typescript ../sdk/openapi/v1/openapi.json -o src/lib/schema/panopticon-api.d.ts"
+    "generate:api-types": "openapi-typescript contracts/openapi-v1.json -o src/lib/schema/panopticon-api.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
@@ -30,7 +30,6 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.72.0",
-    "shadcn": "^4.1.2",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "tw-animate-css": "^1.4.0",
@@ -51,10 +50,18 @@
     "jsdom": "^29.0.1",
     "msw": "^2.12.14",
     "openapi-typescript": "^7.13.0",
-    "postcss": "^8",
+    "postcss": "8.5.32",
     "tailwindcss": "^3.4.1",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.2",
+    "shadcn": "^4.1.2"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "brace-expansion@^1.0.0": "1.1.21"
   }
 }
