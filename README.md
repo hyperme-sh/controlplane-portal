@@ -32,7 +32,7 @@ of compatibility with newer services. Reconcile owner contracts before updating.
 
 CI carries typecheck, unit, browser smoke and production build checks with pinned
 actions, read-only permissions and main/manual triggers. Actions remains disabled
-pending hosted-worker and runner-policy qualification.
+pending shared-runner qualification.
 
 Dependency updates pin patched PostCSS and the brace-expansion v1 chain. The
 production-only audit is clean at validation time; remaining low/moderate
@@ -54,3 +54,6 @@ already part of the owning portal validation workflow; the transitional
 Spanopticon workspace build job is not copied here. These source changes require
 the matching auth-service and controlplane-edge changes plus reviewed destination
 image/deployment cutover before live MACMINI-1 acceptance can resume.
+
+CI uses the approved shared-local Linux x64 runner group. Actions qualification
+runs the existing main/manual checks; it does not publish or deploy services.
