@@ -8,7 +8,9 @@ permissions:
 jobs:
   portal:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: shared-local
+      labels: [self-hosted, linux, x64]
     timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -28,5 +30,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - name: Choose local smoke-test ports
+        shell: bash
+        run: |
+          python3 - <<'PYPORT'
+          import os, socket
+          with socket.socket() as app, socket.socket() as idp:
+              app.bind(("127.0.0.1", 0))
+              idp.bind(("127.0.0.1", 0))
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write(f"PLAYWRIGHT_PORT={app.getsockname()[1]}\n")
+                  env.write(f"AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:{idp.getsockname()[1]}/realms/controlplane\n")
+          PYPORT
       - run: npm run test:e2e
       - run: npm run build
