@@ -1,3 +1,5 @@
+import { PUBLIC_CONFIG_ELEMENT_ID, serializePublicConfig } from "@/lib/public-runtime-config";
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -12,6 +14,9 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+// Public browser configuration belongs to each deployment, not the build.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Spanopticon",
@@ -28,6 +33,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <script id={PUBLIC_CONFIG_ELEMENT_ID} type="application/json"
+          dangerouslySetInnerHTML={{ __html: serializePublicConfig() }} />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

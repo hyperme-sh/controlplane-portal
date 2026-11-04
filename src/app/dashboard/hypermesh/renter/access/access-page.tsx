@@ -7,7 +7,7 @@ import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import {
   DEFAULT_CHAT_MODEL,
-  HYPERMESH_CHAT_ORIGIN,
+  hypermeshChatOrigin,
   curlChat,
   editorSetup,
   openaiChat,
@@ -24,7 +24,7 @@ export function RenterAccessPage() {
       <header>
         <h1>Call your lease</h1>
         <p className="hm-muted mt-1 text-sm">
-          Chat and the API use the router at {HYPERMESH_CHAT_ORIGIN}. This
+          Chat and the API use the router at {hypermeshChatOrigin()}. This
           page does not send a prompt. Mint a renter key on{" "}
           <Link href="/dashboard/hypermesh/renter/keys">Keys</Link>.
         </p>
@@ -57,8 +57,8 @@ export function RenterAccessPage() {
         <h2 id="hm-access-ui">UI</h2>
         <p className="text-sm">
           Open{" "}
-          <a href={HYPERMESH_CHAT_ORIGIN}>{HYPERMESH_CHAT_ORIGIN}</a> with a
-          renter key. The base URL is {HYPERMESH_CHAT_ORIGIN}/v1. The portal is
+          <a href={hypermeshChatOrigin()}>{hypermeshChatOrigin()}</a> with a
+          renter key. The base URL is {hypermeshChatOrigin()}/v1. The portal is
           not the chat host.
         </p>
       </section>

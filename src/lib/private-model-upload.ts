@@ -1,3 +1,5 @@
+import { publicSetting } from "@/lib/public-runtime-config";
+
 import { sha256 } from "@noble/hashes/sha256";
 
 export const MODEL_LIMIT = 50_000_000_000;
@@ -40,7 +42,7 @@ export async function uploadModel(file: File, revision: PrivateModel, tenant: st
     const grant = grants.files.find((entry) => entry.name === file.name);
     if (!grant || !grant.upload_token || grant.block_bytes !== HASH_BLOCK) throw new Error("A bounded model upload grant is required.");
     const url = new URL(grant.upload_url);
-    const origin = process.env.NEXT_PUBLIC_HYPERMESH_MODEL_UPLOAD_ORIGIN || "https://uploads.hyperme.sh";
+    const origin = publicSetting("NEXT_PUBLIC_HYPERMESH_MODEL_UPLOAD_ORIGIN") || "https://uploads.hyperme.sh";
     if (url.origin !== origin || url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       url.pathname !== `/v1/uploads/${revision.revision_id}/files/0`) throw new Error("Model upload origin or file binding differs.");
     return grant;

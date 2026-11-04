@@ -45,3 +45,5 @@ jobs:
           PYPORT
       - run: npm run test:e2e
       - run: npm run build
+      - name: Qualify unchanged build with test and production runtime URLs
+        run: node scripts/check-runtime-config.mjs

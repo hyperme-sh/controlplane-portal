@@ -1,3 +1,5 @@
+import { publicSetting } from "@/lib/public-runtime-config";
+
 import createClient from "openapi-fetch";
 
 import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
@@ -39,7 +41,7 @@ export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
 
 export function getGatewayBaseUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_CPEDGE_URL?.replace(/\/$/, "") ??
+    publicSetting("NEXT_PUBLIC_CPEDGE_URL")?.replace(/\/$/, "") ??
     "http://127.0.0.1:8000"
   );
 }

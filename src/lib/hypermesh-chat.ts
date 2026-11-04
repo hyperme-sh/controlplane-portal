@@ -1,16 +1,20 @@
+import { publicSetting } from "@/lib/public-runtime-config";
+
 /** Router chat door. The portal does not accept completions. */
 
-export const HYPERMESH_CHAT_ORIGIN = (
-  process.env.NEXT_PUBLIC_HYPERMESH_CHAT_URL ?? "https://chat.test.hyperme.sh"
-).replace(/\/$/, "");
+export function hypermeshChatOrigin(): string {
+  return (
+    publicSetting("NEXT_PUBLIC_HYPERMESH_CHAT_URL") ?? "https://chat.test.hyperme.sh"
+  ).replace(/\/$/, "");
+}
 
 export const DEFAULT_CHAT_MODEL = "llama-3.1-8b-q4";
 
-export function chatCompletionsUrl(origin = HYPERMESH_CHAT_ORIGIN): string {
+export function chatCompletionsUrl(origin = hypermeshChatOrigin()): string {
   return `${origin}/v1/chat/completions`;
 }
 
-export function curlChat(model = DEFAULT_CHAT_MODEL, origin = HYPERMESH_CHAT_ORIGIN): string {
+export function curlChat(model = DEFAULT_CHAT_MODEL, origin = hypermeshChatOrigin()): string {
   return [
     `curl -sS ${chatCompletionsUrl(origin)} \\`,
     `  -H "Authorization: Bearer $HYPERMESH_API_KEY" \\`,
@@ -19,7 +23,7 @@ export function curlChat(model = DEFAULT_CHAT_MODEL, origin = HYPERMESH_CHAT_ORI
   ].join("\n");
 }
 
-export function openaiChat(model = DEFAULT_CHAT_MODEL, origin = HYPERMESH_CHAT_ORIGIN): string {
+export function openaiChat(model = DEFAULT_CHAT_MODEL, origin = hypermeshChatOrigin()): string {
   return [
     "from openai import OpenAI",
     "",
@@ -34,7 +38,7 @@ export function openaiChat(model = DEFAULT_CHAT_MODEL, origin = HYPERMESH_CHAT_O
   ].join("\n");
 }
 
-export function editorSetup(origin = HYPERMESH_CHAT_ORIGIN): string {
+export function editorSetup(origin = hypermeshChatOrigin()): string {
   return [
     "Editor setup (Cursor, VS Code Copilot BYOK, Continue, Cline):",
     `Base URL: ${origin}/v1`,
