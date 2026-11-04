@@ -144,7 +144,7 @@ export function pathAFromClass(
     sku: cls.sku,
     vendor: cls.vendor,
     module: cls.module?.trim() || cls.sku,
-    intake_result: "accepted",
+    intake_result: cls.id === "darwin-arm64-lab" ? "pending" : "accepted",
     identity: serial,
   };
 }
@@ -370,14 +370,15 @@ export function useHypermeshRenterCatalog() {
   });
 }
 
-export function useHypermeshClasses() {
+export function useHypermeshClasses(forEnrollment = false) {
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
   return useQuery({
-    queryKey: hypermeshClassesQueryKey(tenantId),
+    queryKey: forEnrollment ? [...hypermeshClassesQueryKey(tenantId), "enrollment"] : hypermeshClassesQueryKey(tenantId),
     enabled: edgeOn,
     queryFn: () =>
-      hypermeshFetch<HardwareClass[]>("/api/v1/hypermesh/classes"),
+      hypermeshFetch<HardwareClass[]>(forEnrollment
+        ? "/api/v1/hypermesh/host-org/classes" : "/api/v1/hypermesh/classes"),
   });
 }
 

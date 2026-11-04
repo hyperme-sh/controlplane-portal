@@ -83,6 +83,25 @@ describe("host installation approval", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Registration not found");
     expect(screen.queryByRole("button", { name: "Approve this host" })).not.toBeInTheDocument();
   });
+
+  it.each([403, 404])("explains owner/tenant access after HTTP %s while preserving approval continuation", async (status) => {
+    vi.mocked(hypermeshFetch).mockRejectedValue(new PortalFetchError("Access unavailable", status));
+    setup();
+    expect(await screen.findByRole("alert")).toHaveTextContent("A renter-only account cannot approve hosts");
+    expect(screen.queryByRole("button", { name: "Approve this host" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue host setup" })).toHaveAttribute(
+      "href", "/dashboard/hypermesh/enroll?as=host&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fapprove%2Frequest");
+    expect(screen.queryByRole("link", { name: "Register a box" })).not.toBeInTheDocument();
+  });
+
+  it("keeps completed experimental enrollment distinct from certification and the host console", async () => {
+    vi.mocked(hypermeshFetch).mockResolvedValue({ ...body("completed"), class_id: "darwin-arm64-lab" });
+    setup();
+    expect(await screen.findByText(/Experimental host enrolled and paused/)).toHaveAttribute("role", "status");
+    expect(screen.getByText(/certification and selling are unavailable/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Hypermesh" })).toHaveAttribute("href", "/dashboard/hypermesh");
+    expect(screen.queryByRole("button", { name: "Approve this host" })).not.toBeInTheDocument();
+  });
 });
 
 it("returns to sign-in instead of offering retry for expired authentication", async () => {
