@@ -3,13 +3,18 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { cp, readFile } from 'node:fs/promises';
 import net from 'node:net';
+import path from 'node:path';
 import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 import { encode } from 'next-auth/jwt';
 
-await cp('public', '.next/standalone/public', { recursive: true });
-await cp('.next/static', '.next/standalone/.next/static', { recursive: true });
-const buildId = await readFile('.next/BUILD_ID', 'utf8');
+const standalone = path.resolve(process.argv[2] || '.next/standalone');
+if (!process.argv[2]) {
+  await cp('public', path.join(standalone, 'public'), { recursive: true });
+  await cp('.next/static', path.join(standalone, '.next/static'), { recursive: true });
+}
+const buildIdPath = path.join(standalone, '.next/BUILD_ID');
+const buildId = await readFile(buildIdPath, 'utf8');
 const secret = 'runtime-qualification-only-never-a-deployment-secret';
 const browser = await chromium.launch();
 try {
@@ -23,7 +28,7 @@ try {
     const edge = `https://api.${channel}.invalid`;
     const chat = `https://chat.${channel}.invalid`;
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('NEXT_PUBLIC_')));
-    const child = spawn(process.execPath, ['.next/standalone/server.js'], {
+    const child = spawn(process.execPath, [path.join(standalone, 'server.js')], {
       env: { ...env, HOSTNAME: '127.0.0.1', PORT: String(port), AUTH_SECRET: secret,
         AUTH_TRUST_HOST: 'true', NEXT_PUBLIC_CPEDGE_URL: edge,
         NEXT_PUBLIC_HYPERMESH_CHAT_URL: chat,
@@ -78,7 +83,7 @@ try {
         await page.locator(`a[href="${chat}"]`).waitFor();
         assert((await page.locator('body').innerText()).includes(`${chat}/v1/chat/completions`));
         assert.deepEqual(errors, [], 'Browser hydration must succeed');
-        assert.equal(await readFile('.next/BUILD_ID', 'utf8'), buildId);
+        assert.equal(await readFile(buildIdPath, 'utf8'), buildId);
         console.log(`${channel}: unchanged build ${buildId.trim()}, runtime URLs rendered, secrets excluded`);
       } finally { await context.close(); }
     } finally {

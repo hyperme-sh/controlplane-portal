@@ -70,3 +70,18 @@ Shared-local runners must have Playwright Chromium system libraries provisioned
 before admission to the runner group. CI downloads the pinned browser without
 running apt; this avoids package-manager lock contention between runner processes
 on the same machine. The browser smoke suite verifies that Chromium can launch.
+
+## Test and stable standalone archives
+
+Successful main validation packages the standalone Node server, static assets and
+public files, then tests the extracted archive in Chromium with test and production
+runtime settings. The qualified archive is retained as `tested-dist` for 90 days
+and published by the pinned shared publisher as `test-<commit>`. Publication has
+no deployment credentials and does not execute repository code.
+
+Stable `v*` tags promote the exact qualified bytes, with the existing coordinated
+0.24 release-admission check. The accepted baseline and candidate contract bundle
+must be valid before stable promotion can pass. Missing or expired validation
+artifacts fail promotion. No reviewer or branch-protection setting is required.
+The archive requires Node 24 and the platform libraries of its Linux build host;
+it is not an OCI image or evidence of live deployment or authentication acceptance.
