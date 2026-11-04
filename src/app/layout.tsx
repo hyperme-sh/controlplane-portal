@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "(s)panopticon",
+  title: "Spanopticon",
   description: "Multi-tenant control plane console",
 };
 

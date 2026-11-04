@@ -31,7 +31,7 @@ describe("Hypermesh account and product shell", () => {
     expect(screen.getByText(/no separate registration form/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Join as a host" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll?as=host");
     expect(screen.getByRole("link", { name: "Join as a renter" })).toBeInTheDocument();
-    expect(screen.queryByText("(s)panopticon")).not.toBeInTheDocument();
+    expect(screen.queryByText("Spanopticon")).not.toBeInTheDocument();
     expect(screen.queryByText("Marketplace")).not.toBeInTheDocument();
   });
   it("offers both dashboards when both memberships exist", () => {

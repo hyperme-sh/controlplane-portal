@@ -54,7 +54,7 @@ function ConsoleScopeShell({ pathname, children }: { pathname: string; children:
     consoleScope: true,
   };
   return (
-    <ShellFrame ctx={ctx} brand="(s)panopticon" switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
+    <ShellFrame ctx={ctx} brand="Spanopticon" switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
       {children}
     </ShellFrame>
   );

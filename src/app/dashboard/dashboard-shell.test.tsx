@@ -115,7 +115,7 @@ describe("console shell", () => {
     renderShell("/dashboard/hypermesh/renter/leases/lease-1");
     expect(state.accountLoads).toBe(0);
     expect(state.tenantLoads).toBe(0);
-    expect(screen.queryByText("(s)panopticon")).not.toBeInTheDocument();
+    expect(screen.queryByText("Spanopticon")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "IAM & Admin" })).not.toBeInTheDocument();
     const rent = screen.getByRole("navigation", { name: "Rent" });
     expect(within(rent).getByRole("link", { name: "Leases" })).toHaveAttribute("aria-current", "page");
