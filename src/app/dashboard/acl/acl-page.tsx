@@ -14,7 +14,7 @@ import {
 } from "@/hooks/use-acl";
 import { useGroupsList } from "@/hooks/use-groups";
 import { useUsersList } from "@/hooks/use-users";
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 import { predicateSummary } from "@/lib/sociacl-helpers";
 
 type PolicyRow = components["schemas"]["PolicyRowResponse"];

@@ -15,7 +15,7 @@ import {
 import { useAssignUserRole, useRemoveUserRole } from "@/hooks/use-role-mutations";
 import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 
 type RoleDto = components["schemas"]["RoleDto"];
 type UserRow = components["schemas"]["UserResponse"];

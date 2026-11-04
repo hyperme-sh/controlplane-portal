@@ -36,7 +36,7 @@ export function AiuditorOrgPage() {
       <header>
         <h1>Org</h1>
         <p className="hm-muted mt-1 text-sm">
-          Invite and assign on the existing Panopticon org and groups. Host,
+          Invite and assign on the existing (s)panopticon org and groups. Host,
           renter, billing, ir, ir_export. Not a Hypermesh team.
         </p>
       </header>

@@ -24,7 +24,7 @@ import { useCreateGroup } from "@/hooks/use-group-mutations";
 import { useCreateUser } from "@/hooks/use-user-mutations";
 import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 
 type UserRow = components["schemas"]["UserResponse"];
 

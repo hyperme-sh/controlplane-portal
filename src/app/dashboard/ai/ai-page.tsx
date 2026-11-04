@@ -25,7 +25,7 @@ import {
   useAiUsageSummary,
   useCryptoBudgetsList,
 } from "@/hooks/use-ai";
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 
 type UsageRow = components["schemas"]["InferenceRecordResponse"];
 

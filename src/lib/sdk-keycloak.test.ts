@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   exchangeCodeForTokens,
   pkceChallengeS256,
-} from "@panopticon/sdk-auth/keycloakAuth";
+} from "@spanopticon/sdk-auth/keycloakAuth";
 
 describe("keycloakAuth SDK", () => {
   afterEach(() => {

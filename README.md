@@ -39,3 +39,8 @@ production-only audit is clean at validation time; remaining low/moderate
 development-tool findings are tracked in #4. Hosted CI qualification is #2;
 owner contracts, image, live authentication and deployment acceptance are #3.
 Use PLAYWRIGHT_PORT to select a separate local test-server port when needed.
+
+The canonical portal brand is (s)panopticon. Generated API types and SDK aliases
+use spanopticon. Browser storage uses the new namespace; pre-rename credentials
+and tenant selection are erased rather than promoted into a new authenticated
+session. Users must select their tenant again after the migration.

@@ -9,17 +9,26 @@ import {
   useState,
 } from "react";
 
-export const API_KEY_STORAGE_KEY = "panopticon.api_key_plaintext";
-export const AUTH_MODE_KEY = "panopticon.auth_mode";
-export const M2M_TOKEN_KEY = "panopticon.m2m_access_token";
-export const M2M_CLIENT_ID_KEY = "panopticon.m2m_client_id";
+// Retained only to erase credentials created before the branding migration.
+export const LEGACY_STORAGE_PREFIX = "panopticon";
+
+export const API_KEY_STORAGE_KEY = "spanopticon.api_key_plaintext";
+export const AUTH_MODE_KEY = "spanopticon.auth_mode";
+export const M2M_TOKEN_KEY = "spanopticon.m2m_access_token";
+export const M2M_CLIENT_ID_KEY = "spanopticon.m2m_client_id";
 function clearLegacyTransportCookie() {
   if (typeof document === "undefined") return;
-  document.cookie = "panopticon_transport=; path=/; max-age=0; SameSite=Lax";
+  for (const name of ["spanopticon_transport", `${LEGACY_STORAGE_PREFIX}_transport`]) {
+    document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+  }
 }
 
 function clearOrphanPortalCredentials() {
   if (typeof window === "undefined") return;
+  for (const key of ["api_key_plaintext", "m2m_access_token", "m2m_client_id", "auth_mode"]) {
+    window.sessionStorage.removeItem(`${LEGACY_STORAGE_PREFIX}.${key}`);
+  }
+  window.localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}.current_tenant_id`);
   window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
   window.sessionStorage.removeItem(M2M_TOKEN_KEY);
   window.sessionStorage.removeItem(M2M_CLIENT_ID_KEY);

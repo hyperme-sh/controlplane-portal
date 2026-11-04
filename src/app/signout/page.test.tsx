@@ -86,7 +86,7 @@ it("waits for tenant-session exchange before fencing the issuer session", async 
   expect(mocks.signOut).not.toHaveBeenCalled();
   mocks.tokenKind = "tenant_session";
   mocks.tenantAccess = "tenant-token";
-  mocks.tenantId = window.localStorage.getItem("panopticon.current_tenant_id");
+  mocks.tenantId = window.localStorage.getItem("spanopticon.current_tenant_id");
   view.rerender(<SignOutPage />);
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).toHaveBeenCalledWith("original", { tenant: mocks.tenantId, bearer: "tenant-token" });

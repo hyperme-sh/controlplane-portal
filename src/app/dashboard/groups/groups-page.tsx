@@ -26,7 +26,7 @@ import {
 } from "@/hooks/use-organizations";
 import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 
 type GroupRow = components["schemas"]["GroupResponse"];
 type RoleDto = components["schemas"]["RoleDto"];
