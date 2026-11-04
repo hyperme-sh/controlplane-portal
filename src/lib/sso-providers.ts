@@ -1,3 +1,5 @@
+import { publicSetting } from "@/lib/public-runtime-config";
+
 /** Keycloak broker aliases declared in infra/keycloak/import/controlplane-realm.json. */
 export type SsoBroker = {
   alias: string;
@@ -15,7 +17,7 @@ export const DEFAULT_SSO_BROKERS: readonly SsoBroker[] = [
  * Set NEXT_PUBLIC_SSO_PROVIDERS to a comma list of aliases, or empty to hide them.
  */
 export function ssoBrokersFromEnv(
-  raw: string | undefined = process.env.NEXT_PUBLIC_SSO_PROVIDERS
+  raw: string | undefined = publicSetting("NEXT_PUBLIC_SSO_PROVIDERS")
 ): SsoBroker[] {
   if (raw === "") {
     return [];

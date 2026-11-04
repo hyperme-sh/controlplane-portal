@@ -12,8 +12,16 @@ Use Node 24.15.0 (see .node-version) and npm:
     npm run dev
 
 Copy .env.example to .env.local and configure the service endpoints and Auth.js
-settings for your environment. Keep secrets server-side. A browser-visible
-NEXT_PUBLIC_* value is compiled into the frontend and is not a secret store.
+settings for your environment. Keep secrets server-side. The allowlisted browser-visible
+NEXT_PUBLIC_* settings are read by the server at runtime and embedded as escaped
+JSON in each page. They are public configuration, never a secret store. The same
+standalone build can run in test and production without recompiling service URLs.
+Set the existing variables in the deployment environment; Docker build arguments
+are no longer used for these URLs. AUTH_* remains server-only.
+
+After `npm run build`, run `node scripts/check-runtime-config.mjs` to start the
+same standalone artifact twice and verify runtime URLs and secret exclusion in
+Chromium. Install Chromium with `npx playwright install chromium` first.
 
 Browser smoke checks use a local identity-provider stub, not live Keycloak:
 
