@@ -44,3 +44,13 @@ The canonical portal brand is (s)panopticon. Generated API types and SDK aliases
 use spanopticon. Browser storage uses the new namespace; pre-rename credentials
 and tenant selection are erased rather than promoted into a new authenticated
 session. Users must select their tenant again after the migration.
+
+## Native host owner setup
+
+The request-specific browser handoff, explicit installation review and experimental
+Apple silicon approval copy live in this repository. See
+[host setup continuation](docs/host-setup-browser-handoff.md). Production build is
+already part of the owning portal validation workflow; the transitional
+Spanopticon workspace build job is not copied here. These source changes require
+the matching auth-service and controlplane-edge changes plus reviewed destination
+image/deployment cutover before live MACMINI-1 acceptance can resume.

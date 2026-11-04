@@ -1232,6 +1232,25 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
   });
 
+  it("offers experimental Apple enrollment without exposing other private classes", async () => {
+    const user = userEvent.setup();
+    stubPortalControls(HOST_SESSION);
+    server.use(http.get(`${GW_BASE}/api/v1/hypermesh/host-org/classes`, () => HttpResponse.json([
+      { id: "darwin-arm64-lab", vendor: "Apple", sku: "Experimental Apple silicon (enrollment only)",
+        module: "Apple silicon", public_sku: false, hourly_rate_cents: 0 },
+      { id: "thor", vendor: "Seeed", sku: "Private Thor", public_sku: false, hourly_rate_cents: 0 },
+    ])));
+    nav.pathname = "/dashboard/hypermesh/host/enroll";
+    renderInShell(<HostEnrollPage />);
+    const option = await screen.findByRole("option", { name: /Experimental Apple silicon/ });
+    expect(option).toHaveValue("darwin-arm64-lab");
+    expect(screen.queryByRole("option", { name: /Private Thor/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/This class has no fixed RAM capacity/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Host name$/i), "macmini-lab");
+    await user.click(screen.getByRole("button", { name: /Register box/i }));
+    await screen.findByText(/HYPERMESH_ENROLL_TOKEN=/);
+  });
+
   it("registers a first box and shows the issued enroll token", async () => {
     const user = userEvent.setup();
     let created: Record<string, unknown> | undefined;

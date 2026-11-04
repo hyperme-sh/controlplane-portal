@@ -28,8 +28,8 @@ function hostTenantId(
   return fromHost?.trim() || null;
 }
 
-function publicHostClasses(rows: HardwareClass[] | undefined): HardwareClass[] {
-  return (rows ?? []).filter((row) => row.public_sku !== false);
+function registrationClasses(rows: HardwareClass[] | undefined): HardwareClass[] {
+  return (rows ?? []).filter((row) => row.public_sku !== false || row.id === "darwin-arm64-lab");
 }
 
 export function HostEnrollPage() {
@@ -39,7 +39,7 @@ export function HostEnrollPage() {
   const hosts = useHypermeshHosts(
     canEnroll && Boolean(controls?.can_see_host_status)
   );
-  const classes = useHypermeshClasses();
+  const classes = useHypermeshClasses(true);
   // The host list covers every organization in the tenant; registration and
   // host buttons use the caller's own organization from its membership.
   const caller = useCallerHostOrg(canEnroll);
@@ -51,7 +51,7 @@ export function HostEnrollPage() {
   const [serial, setSerial] = useState("");
   const [issuedName, setIssuedName] = useState("");
   const listed = hosts.data ?? [];
-  const choices = publicHostClasses(classes.data);
+  const choices = registrationClasses(classes.data);
   const [classId, setClassId] = useState("");
   const selectedClass =
     choices.find((row) => row.id === classId) ?? choices[0] ?? null;
@@ -104,6 +104,12 @@ export function HostEnrollPage() {
           Registration issues a one-time token. Run hypermesh-deploy inspect
           on the box to check its hardware and recommended setup.
         </p>
+        {selectedClass?.id === "darwin-arm64-lab" && (
+          <p className="hm-muted mb-3 text-sm">
+            Experimental Apple silicon enrollment only. This class has no fixed
+            RAM capacity, certification, selling eligibility or hardware-protection qualification.
+          </p>
+        )}
         {!canEnroll ? (
           <p className="hm-muted text-sm">
             Host organization membership is required. Open{" "}

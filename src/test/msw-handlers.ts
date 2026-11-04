@@ -1023,7 +1023,7 @@ export const handlers = [
       },
     ])
   ),
-  http.get(`${GW_BASE}/api/v1/hypermesh/classes`, () =>
+  http.get(new RegExp(`${GW_BASE}/api/v1/hypermesh/(classes|host-org/classes)$`), () =>
     HttpResponse.json([
       {
         id: "agx-large",

@@ -1,3 +1,4 @@
+import { bindNativeAccountSubject, enforceNativeAccountSubject } from "@/lib/native-account-subject";
 import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
@@ -23,14 +24,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, account }) {
-      return maintainOidcToken(token, account, {
+    async jwt({ token, account, profile }) {
+      return enforceNativeAccountSubject(await maintainOidcToken(bindNativeAccountSubject(token, account, profile), account, {
         issuer: keycloakIssuer,
         clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
         clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
-      });
+      }));
     },
     async session({ session, token }) {
+      session.accountSubject = typeof token.accountSubject === "string" ? token.accountSubject : undefined;
       session.authError = token.authError === "SignInRequired" || token.authError === "RefreshUnavailable" ? token.authError : undefined;
       if (token.accessToken) {
         session.accessToken = token.accessToken as string;
@@ -44,6 +46,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 declare module "next-auth" {
   interface Session {
     accessToken?: string;
+    accountSubject?: string;
     authError?: "SignInRequired" | "RefreshUnavailable";
   }
 }
