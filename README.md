@@ -57,3 +57,8 @@ image/deployment cutover before live MACMINI-1 acceptance can resume.
 
 CI uses the approved shared-local Linux x64 runner group. Actions qualification
 runs the existing main/manual checks; it does not publish or deploy services.
+
+Shared-local runners must have Playwright Chromium system libraries provisioned
+before admission to the runner group. CI downloads the pinned browser without
+running apt; this avoids package-manager lock contention between runner processes
+on the same machine. The browser smoke suite verifies that Chromium can launch.
