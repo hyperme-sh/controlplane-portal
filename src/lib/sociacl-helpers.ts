@@ -1,4 +1,4 @@
-import type { components } from "@/lib/schema/panopticon-api";
+import type { components } from "@/lib/schema/spanopticon-api";
 
 export type SociACLPredicate = components["schemas"]["SociACLPredicate"];
 export type SociACLShareLinkCreate = components["schemas"]["SociACLShareLinkCreate"];

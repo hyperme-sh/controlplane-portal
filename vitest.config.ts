@@ -12,7 +12,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@panopticon/sdk-auth": path.resolve(__dirname, "./vendor/sdk-auth"),
+      "@spanopticon/sdk-auth": path.resolve(__dirname, "./vendor/sdk-auth"),
     },
   },
 });

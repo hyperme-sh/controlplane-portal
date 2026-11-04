@@ -20,8 +20,8 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@panopticon/sdk-auth": ["./vendor/sdk-auth"],
-      "@panopticon/sdk-auth/*": ["./vendor/sdk-auth/*"]
+      "@spanopticon/sdk-auth": ["./vendor/sdk-auth"],
+      "@spanopticon/sdk-auth/*": ["./vendor/sdk-auth/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

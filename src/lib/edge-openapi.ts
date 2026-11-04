@@ -1,7 +1,7 @@
 import createClient from "openapi-fetch";
 
 import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
-import type { paths } from "@/lib/schema/panopticon-api";
+import type { paths } from "@/lib/schema/spanopticon-api";
 import {
   getAclServiceBaseUrl,
   getAiServiceBaseUrl,

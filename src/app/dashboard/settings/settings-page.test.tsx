@@ -141,7 +141,7 @@ describe("SettingsPage", () => {
           },
           environment: "development",
           enabled_sso_providers: ["github"],
-          branding: { id: "b1", tenant_id: "t", app_name: "Panopticon" },
+          branding: { id: "b1", tenant_id: "t", app_name: "(s)panopticon" },
         })
       ),
       http.put(
@@ -158,7 +158,7 @@ describe("SettingsPage", () => {
       expect(screen.getByDisplayValue("gpt-4o-mini")).toBeInTheDocument();
     });
     expect(screen.getByText("passkey_enabled")).toBeInTheDocument();
-    expect(screen.getByText("Panopticon")).toBeInTheDocument();
+    expect(screen.getByText("(s)panopticon")).toBeInTheDocument();
     expect(screen.getByText("github")).toBeInTheDocument();
     const input = screen.getByLabelText(/Preferred AI model/i);
     await user.clear(input);

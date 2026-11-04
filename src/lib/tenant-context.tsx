@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-export const TENANT_STORAGE_KEY = "panopticon.current_tenant_id";
+export const TENANT_STORAGE_KEY = "spanopticon.current_tenant_id";
 
 export function validTenantId(id: string | null): id is string {
   return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);

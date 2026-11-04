@@ -30,7 +30,7 @@ beforeEach(() => {
   });
   if (typeof localStorage !== "undefined") {
     localStorage.setItem(
-      "panopticon.current_tenant_id",
+      "spanopticon.current_tenant_id",
       "00000000-0000-0000-0000-000000000001"
     );
   }
