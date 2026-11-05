@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -133,7 +133,8 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.queryByRole("checkbox", { name: /org admin/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Wallet" })).queryByText(/unavailable/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Choose how to enroll" })).toHaveTextContent("Default for owners: installer and portal approval.");
     expect(screen.queryByText(/bind route/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/not in the repo/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/route is missing/i)).not.toBeInTheDocument();

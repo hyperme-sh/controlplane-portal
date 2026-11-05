@@ -1,5 +1,6 @@
 "use client";
 
+import { HostEnrollmentGuide } from "@/app/dashboard/hypermesh/host-enrollment-guide";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -73,10 +74,13 @@ export function HostEnrollPage() {
       <header>
         <h1>Enroll a box</h1>
         <p className="hm-muted mt-1 text-sm">
-          Register the box, then copy the tenant id and enroll token into
-          agent.env. Token shown once. No WireGuard keys on this page.
+          Most owners should start with the installer and its approval link.
+          The manual token setup below is available for non-owner or batch
+          installations. Tokens are shown once; no WireGuard keys appear here.
         </p>
       </header>
+
+      <HostEnrollmentGuide />
 
       <section className="hm-panel" aria-labelledby="hm-host-tenant">
         <h2 id="hm-host-tenant">Tenant id</h2>
