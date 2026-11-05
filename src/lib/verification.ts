@@ -20,8 +20,21 @@ export async function verificationRequest<T>(original: string | undefined, path:
       "X-Auth-Session-Token": original, "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+  const data = response.ok ? await response.json() : undefined;
   const current = getEdgeAuthSnapshot();
   if (current.accessToken !== scope.accessToken || current.tenantId !== scope.tenantId || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your session changed. Refresh verification.");
   if (!response.ok) throw new Error(response.status === 429 ? "Too many attempts. Please wait before trying again." : response.status === 400 ? "The code is invalid or expired." : response.status === 403 ? "Sign in again to verify your account." : "Verification is unavailable. Please try again later.");
-  return response.json();
+  if (path === "onboarding" || path === "onboarding/assess") {
+    const now = Date.now() / 1000;
+    if (!data || data.purpose !== "onboarding" || data.policy_version !== "onboarding-contact-v1"
+      || !["allow", "review", "deny", "unavailable"].includes(data.decision)
+      || !["verified", "required"].includes(data.email_status)
+      || !["verified", "required"].includes(data.phone_status)
+      || typeof data.phone_available !== "boolean"
+      || !Number.isInteger(data.expires_at) || data.expires_at <= now || data.expires_at > now + 300
+      || (data.decision === "allow" && (data.email_status !== "verified" || data.phone_status !== "verified"))) {
+      throw new Error("Verification is unavailable. Please try again later.");
+    }
+  }
+  return data;
 }

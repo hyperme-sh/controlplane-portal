@@ -20,3 +20,11 @@ it("reports unavailable without accepting provider evidence",async()=>{
  vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,status:503}));
  await expect(verificationRequest("original","onboarding")).rejects.toThrow("unavailable");
 });
+it.each([
+ {decision:"allow"},
+ {purpose:"onboarding",policy_version:"onboarding-contact-v1",decision:"allow",email_status:"verified",phone_status:"verified",phone_available:true,expires_at:1},
+ {purpose:"onboarding",policy_version:"onboarding-contact-v1",decision:"allow",email_status:"required",phone_status:"verified",phone_available:true,expires_at:Math.floor(Date.now()/1000)+200},
+])("rejects malformed or stale onboarding evidence",async data=>{
+ vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>data}));
+ await expect(verificationRequest("original","onboarding")).rejects.toThrow("unavailable");
+});

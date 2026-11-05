@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Page from "./page";
 const request = vi.hoisted(()=>vi.fn());
@@ -8,7 +8,7 @@ vi.mock("@/components/tenant-session-context",()=>({useTenantSession:()=>({acces
 vi.mock("@/lib/verification",()=>({verificationRequest:request}));
 const required={purpose:"onboarding",policy_version:"onboarding-contact-v1",decision:"unavailable",email_status:"verified",phone_status:"required",phone_available:true,expires_at:Date.now()/1000+300};
 beforeEach(()=>{request.mockReset();});
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.useRealTimers();});
 it("completes the contact challenge before offering continuation",async()=>{
  request.mockResolvedValueOnce(required).mockResolvedValueOnce({challenge_id:"challenge"}).mockResolvedValueOnce({status:"verified"}).mockResolvedValueOnce({...required,decision:"allow",phone_status:"verified"});
  render(<Page/>);
@@ -34,4 +34,25 @@ it("shows outage without presenting an accepted status",async()=>{
  fireEvent.click(screen.getByText("Check verification status"));
  await waitFor(()=>expect(screen.getByRole("alert").textContent).toContain("unavailable"));
  expect(screen.queryByText("Continue to Hypermesh")).toBeNull();
+});
+it("removes previous continuation when a refresh fails",async()=>{
+ request.mockResolvedValueOnce({...required,decision:"allow",phone_status:"verified"}).mockRejectedValueOnce(new Error("Verification unavailable."));
+ render(<Page/>);
+ fireEvent.click(screen.getByText("Check verification status"));
+ await screen.findByText("Continue to Hypermesh");
+ fireEvent.click(screen.getByText("Check verification status"));
+ await screen.findByRole("alert");
+ expect(screen.queryByText("Continue to Hypermesh")).toBeNull();
+});
+
+
+it("expires an accepted assessment without another request",async()=>{
+ vi.useFakeTimers();
+ request.mockResolvedValue({...required,decision:"allow",phone_status:"verified",expires_at:Math.floor(Date.now()/1000)+300});
+ render(<Page/>);
+ await act(async()=>{fireEvent.click(screen.getByText("Check verification status"));});
+ expect(screen.queryByText("Continue to Hypermesh")).not.toBeNull();
+ await act(async()=>{vi.advanceTimersByTime(300001);});
+ expect(screen.queryByText("Continue to Hypermesh")).toBeNull();
+ expect(screen.getByRole("alert").textContent).toContain("expired");
 });

@@ -27,9 +27,19 @@ export default function VerificationPage() {
     requestKey.current = undefined;
   }, [tenantId, accessToken, session?.accessToken]);
 
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => {
+      setStatus(undefined);
+      setError("Verification status expired. Check again to continue.");
+    }, Math.max(0, status.expires_at * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [status]);
+
   async function run(action: "refresh" | "send" | "complete") {
     const current = generation.current;
     setBusy(true); setError("");
+    if (action !== "send") setStatus(undefined);
     try {
       if (action === "send") {
         requestKey.current ??= crypto.randomUUID();
