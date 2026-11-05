@@ -1,0 +1,9 @@
+# Debian/glibc matches the qualified Linux archive, including native dependencies.
+FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+WORKDIR /app
+ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+# Build context is an extracted, hash-verified qualified release archive.
+COPY --chown=node:node . .
+USER node
+EXPOSE 8080
+CMD ["node", "server.js"]
