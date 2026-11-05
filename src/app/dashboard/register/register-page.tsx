@@ -123,7 +123,7 @@ export function RegisterPage() {
             {done && (
               <p className="text-sm">
                 Registration saved.{" "}
-                <Link href="/dashboard/hypermesh/enroll">Join Hypermesh</Link>
+                <Link href="/dashboard/register/verification">Verify contact details</Link>
               </p>
             )}
           </form>

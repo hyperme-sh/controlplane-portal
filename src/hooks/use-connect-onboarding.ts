@@ -41,12 +41,12 @@ export function validateConnectLink(body: { url?: unknown; expires_at?: unknown 
   return url.href;
 }
 
-export function useOpenConnectOnboarding() {
+export function useOpenConnectOnboarding(original?: string) {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
     const scope = getEdgeAuthSnapshot();
     const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding-link${profile ? "" : "/refresh"}`, {
-      method: "POST", headers: headers(tenantId), cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
+      method: "POST", headers: { ...headers(tenantId), ...(original ? { "X-Auth-Session-Token": original } : {}) }, cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
     });
     if (!response.ok) {
       const message = response.status === 403 ? "Host management permission required." : response.status === 409 ? "This account needs reconciliation or its saved profile cannot be changed. Contact support." : response.status === 422 ? "This host profile is not eligible for its payout method." : "Payout setup is unavailable. Please try again.";
