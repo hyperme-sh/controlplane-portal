@@ -8,11 +8,22 @@ describe("Hypermesh portal bookmarks", () => {
     expect(hypermeshPortalDestination(host, "/dashboard/marketplace")).toBe("/dashboard/hypermesh/renter/catalog");
     expect(hypermeshPortalDestination(host, "/dashboard/payments")).toBe("/dashboard/hypermesh/renter/receipts");
   });
-  it("preserves existing payment return handling", () => {
+
+  it("preserves Stripe platform Checkout success and cancel returns", () => {
     expect(hypermeshPortalDestination("portal.test.hyperme.sh", "/dashboard/payments", "?checkout=success")).toBeNull();
+    expect(hypermeshPortalDestination("portal.test.hyperme.sh", "/dashboard/payments", "?checkout=cancel")).toBeNull();
   });
-  it("leaves platform pages on other origins and approval deep links unchanged", () => {
+
+  it("leaves platform pages on other origins and agent deep links unchanged", () => {
     expect(hypermeshPortalDestination("console.example", "/dashboard/settings")).toBeNull();
-    expect(hypermeshPortalDestination("portal.test.hyperme.sh", "/dashboard/hypermesh/host/approve/request")).toBeNull();
+    for (const path of [
+      "/dashboard/hypermesh/host/approve/request",
+      "/dashboard/hypermesh/host/connect/request",
+      "/dashboard/hypermesh/enroll",
+      "/dashboard/hypermesh/host/payouts/return",
+      "/dashboard/hypermesh/host/payouts/refresh",
+    ]) {
+      expect(hypermeshPortalDestination("portal.test.hyperme.sh", path), path).toBeNull();
+    }
   });
 });

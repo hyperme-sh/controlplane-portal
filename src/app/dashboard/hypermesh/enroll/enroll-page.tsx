@@ -2,7 +2,7 @@
 
 import { HostEnrollmentGuide } from "@/app/dashboard/hypermesh/host-enrollment-guide";
 import Link from "next/link";
-import { isHypermeshHostDestination } from "@/lib/auth-guard";
+import { isHypermeshHostDestination, safeHypermeshNext } from "@/lib/auth-guard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,16 +40,6 @@ function oidcAccessTokenFromSession(session: { accessToken?: string } | null): s
 
 function joinRole(raw: string | null): "renter" | "host" {
   return raw === "host" ? "host" : "renter";
-}
-
-function safeHypermeshNext(raw: string | null): string | null {
-  if (!raw || !raw.startsWith("/dashboard/hypermesh/") || raw.startsWith("//")) {
-    return null;
-  }
-  if (raw.includes("\\") || raw.startsWith("/dashboard/hypermesh/enroll")) {
-    return null;
-  }
-  return raw;
 }
 
 export function HypermeshEnrollPage() {
