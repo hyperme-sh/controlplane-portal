@@ -8,3 +8,10 @@ The pinned shared publisher is permitted contents write and actions read on a
 disposable ubuntu-24.04 runner only to publish qualified archives. It does not
 check out or execute this repository and receives no deployment credentials.
 Keep the existing automated compatibility check for stable tags.
+
+## Preparation lane
+
+Credential-free pull-request qualification may use disposable ubuntu-24.04
+workers and install browser system dependencies there. Use only local fake auth
+configuration. Keep main's private runner policy unchanged. Retain qualified
+Actions artifacts only; preparation does not authorize tagging or publication.
