@@ -134,3 +134,11 @@ publisher independently verifies a real immutable stable baseline and refuses
 qualification snapshots, even if a caller job reports success. Existing valid
 stable records are retained; no release, version change, deployment or human
 approval prerequisite is introduced by this correction.
+
+US payout address assistance is exposed when payment-service advertises
+`payout_location_enabled`. Radar suggestions/standardization fill editable fields;
+the payment owner requests fresh Smarty postal-location evidence. Edits, session
+changes and expiry clear the displayed observation. Provider keys stay server-side.
+This observation does not authorize payouts or establish tax residency. Web phone
+verification continues to use OTP (SignalWire by default in verification); Firebase
+PNV is a native Android carrier flow, not a browser SMS SDK.

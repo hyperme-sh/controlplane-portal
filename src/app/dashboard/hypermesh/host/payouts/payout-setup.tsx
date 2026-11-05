@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, type ConnectProfile } from "@/hooks/use-connect-onboarding";
 
+import { PayoutLocation } from "./payout-location";
+
 import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
 
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
@@ -38,6 +40,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
     <p>Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled.</p>
     {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
     {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
+    {status.data.payout_location_enabled && <PayoutLocation />}
     {saved ? <p>Saved profile: {saved.legal_type === "individual" ? "Individual" : saved.legal_type === "company" ? "Company" : "Sole proprietor"}, {saved.country}{saved.state ? `, ${saved.state}` : ""}. This profile cannot be replaced here.</p> : <form onSubmit={event => { event.preventDefault(); if (!profileAllowed) return; launch({ legal_type: legalType, country, state: country === "US" ? state : null }); }} className="space-y-3">
       <label className="block">Legal type<select value={legalType} onChange={event => setLegalType(event.target.value as ConnectProfile["legal_type"])}>{admission?.legal_types.map(type => <option key={type} value={type}>{type === "individual" ? "Individual" : type === "company" ? "Company" : "Sole proprietor"}</option>)}</select></label>
       <label className="block">Country code<select required value={country} onChange={event => { setCountry(event.target.value); setState(""); }}><option value="" disabled>Select country</option>{admission?.countries.map(code => <option key={code} value={code}>{code}</option>)}</select></label>
