@@ -1,0 +1,54 @@
+name: Portal preparation
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_SECRET: local-ci-only-not-a-deployment-secret
+      AUTH_KEYCLOAK_ID: controlplane-frontend
+      AUTH_KEYCLOAK_ISSUER: http://127.0.0.1:8081/realms/controlplane
+    steps:
+      - name: Prepare release output
+        run: echo "RELEASE_ARTIFACT_DIR=$(mktemp -d "$RUNNER_TEMP/release-dist.XXXXXX")" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Choose local smoke-test ports
+        shell: bash
+        run: |
+          python3 - <<'PYPORT'
+          import os, socket
+          with socket.socket() as app, socket.socket() as idp:
+              app.bind(("127.0.0.1", 0))
+              idp.bind(("127.0.0.1", 0))
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write(f"PLAYWRIGHT_PORT={app.getsockname()[1]}\n")
+                  env.write(f"AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:{idp.getsockname()[1]}/realms/controlplane\n")
+          PYPORT
+      - run: npm run test:e2e
+      - run: npm run build
+      - name: Package and qualify unchanged archive in test and production
+        run: bash scripts/package-standalone.sh
+
+      - name: Retain qualified standalone archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prepared-dist
+          path: ${{ env.RELEASE_ARTIFACT_DIR }}/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
