@@ -15,3 +15,11 @@ Credential-free pull-request qualification may use disposable ubuntu-24.04
 workers and install browser system dependencies there. Use only local fake auth
 configuration. Keep main's private runner policy unchanged. Retain qualified
 Actions artifacts only; preparation does not authorize tagging or publication.
+
+## Private CI runner policy
+
+Private repository jobs use `[self-hosted, linux, x64, debrunner]`, including
+preparation, package validation and release jobs. This supersedes earlier hosted
+runner exceptions in this file. Keep dedicated infrastructure-convergence and
+trusted payment-smoke jobs on their existing specialized selectors. Reusable
+workflows must route private callers to debrunners. Do not add approval gates.

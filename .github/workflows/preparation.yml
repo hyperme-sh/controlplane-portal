@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   portal:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, debrunner]
     timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
