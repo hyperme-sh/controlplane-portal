@@ -1,5 +1,6 @@
 "use client";
 
+import { HostEnrollmentGuide } from "@/app/dashboard/hypermesh/host-enrollment-guide";
 import Link from "next/link";
 import { isHypermeshHostDestination } from "@/lib/auth-guard";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -188,6 +189,8 @@ export function HypermeshEnrollPage() {
           production, and it can be lost when this deployment is replaced.
         </p>
       </header>
+
+      <HostEnrollmentGuide />
 
       {nextHref && (
         <p role="status">Finish joining to continue to your requested page. Your host installation still requires your explicit approval.</p>

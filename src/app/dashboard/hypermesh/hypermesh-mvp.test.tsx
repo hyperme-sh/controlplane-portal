@@ -1197,7 +1197,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
     expect(screen.getByRole("heading", { name: /^Tenant id$/i })).toBeInTheDocument();
     expect(screen.getByText("00000000-0000-0000-0000-000000000001")).toBeInTheDocument();
-    expect(screen.getByText(/HYPERMESH_TENANT_ID/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Tenant id" })).getByText(/HYPERMESH_TENANT_ID/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Choose how to enroll" })).toHaveTextContent("Rare alternative: token setup for non-owner or batch installs.");
     await user.click(screen.getAllByRole("button", { name: /Mint enroll token/i })[0]);
     await waitFor(() => {
       expect(screen.getAllByText(/enroll-once-token/).length).toBeGreaterThan(0);
