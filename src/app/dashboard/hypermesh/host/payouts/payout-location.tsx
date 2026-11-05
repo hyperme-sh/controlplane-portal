@@ -18,7 +18,7 @@ export function PayoutLocation() {
 
 function LocationForm({ tenant, original }: { tenant: string | null; original?: string }) {
   const [address, setAddress] = useState<PostalAddress>(emptyUSAddress);
-  const [result, setResult] = useState<{ county: string; expires: number }>();
+  const [result, setResult] = useState<{ county: string; expires: number; matched: boolean }>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
@@ -43,7 +43,7 @@ function LocationForm({ tenant, original }: { tenant: string | null; original?: 
       requireConnectScope(scope);
       if (ticket !== generation.current) return;
       if (data.provider !== "smarty" || data.purpose !== "payout-postal-location" || data.status !== "verified" || !/^\d{5}$/.test(data.county_fips) || !Number.isInteger(data.expires_at) || data.expires_at <= Date.now()/1000 || data.expires_at > Date.now()/1000+300) throw new Error();
-      setResult({ county: data.county_fips, expires: data.expires_at });
+      setResult({ county: data.county_fips, expires: data.expires_at, matched: data.recipient_address_matched === true });
     } catch { if (ticket === generation.current) setMessage("The address could not be verified. Check the address and unit, or try again later."); }
     finally { if (ticket === generation.current) setBusy(false); }
   }
@@ -52,7 +52,7 @@ function LocationForm({ tenant, original }: { tenant: string | null; original?: 
     <p>Check the postal location for your payout details. This does not establish tax residency or replace Stripe verification.</p>
     <AddressFields original={original} value={address} onChange={change} />
     <button type="submit" disabled={busy}>Verify payout address</button>
-    {result && <p role="status">Postal location verified. County FIPS: {result.county}.</p>}
+    {result && <p role="status">Postal location verified. County FIPS: {result.county}. {result.matched ? "This address matches the Stripe payout account." : "Complete or correct your Stripe payout address, then verify again to match the account."}</p>}
     {message && <p role="alert">{message}</p>}
   </form>;
 }
