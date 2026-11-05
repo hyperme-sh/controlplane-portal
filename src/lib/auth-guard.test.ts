@@ -7,6 +7,7 @@ import {
   loginHandoff,
   safeCallbackUrl,
   shouldRedirectToLogin,
+  safeHypermeshNext,
 } from "./auth-guard";
 
 describe("auth-guard", () => {
@@ -104,5 +105,28 @@ describe("auth-guard", () => {
       "/dashboard"
     );
     expect(safeCallbackUrl("//evil.example")).toBe("/dashboard");
+  });
+});
+
+describe("safeHypermeshNext", () => {
+  it("keeps Hypermesh continuations used by enroll handoff", () => {
+    expect(safeHypermeshNext("/dashboard/hypermesh/host/approve/request-id")).toBe(
+      "/dashboard/hypermesh/host/approve/request-id",
+    );
+    expect(safeHypermeshNext("/dashboard/hypermesh/host/connect/request-id")).toBe(
+      "/dashboard/hypermesh/host/connect/request-id",
+    );
+    expect(safeHypermeshNext("/dashboard/hypermesh/renter/leases")).toBe(
+      "/dashboard/hypermesh/renter/leases",
+    );
+  });
+
+  it("rejects enroll itself and off-site values", () => {
+    expect(safeHypermeshNext("/dashboard/hypermesh/enroll")).toBeNull();
+    expect(safeHypermeshNext("/dashboard/hypermesh/enroll?as=host")).toBeNull();
+    expect(safeHypermeshNext("/dashboard")).toBeNull();
+    expect(safeHypermeshNext("https://evil.example/dashboard/hypermesh/host")).toBeNull();
+    expect(safeHypermeshNext("//evil.example")).toBeNull();
+    expect(safeHypermeshNext("/dashboard/hypermesh/host/approve/x\\y")).toBeNull();
   });
 });

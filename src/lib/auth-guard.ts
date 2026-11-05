@@ -64,3 +64,17 @@ export function loginHandoff(input: {
   }
   return { kind: "provider", url };
 }
+
+/**
+ * Same-origin Hypermesh continuation after enroll. Rejects enroll itself so a
+ * completed join cannot bounce back into the join form.
+ */
+export function safeHypermeshNext(raw: string | null | undefined): string | null {
+  if (!raw || !raw.startsWith("/dashboard/hypermesh/") || raw.startsWith("//")) {
+    return null;
+  }
+  if (raw.includes("\\") || raw.startsWith("/dashboard/hypermesh/enroll")) {
+    return null;
+  }
+  return raw;
+}

@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { PERMANENT_PORTAL_REDIRECTS } from "./src/lib/site-redirects";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
@@ -10,18 +12,7 @@ const nextConfig: NextConfig = {
     ] }];
   },
   async redirects() {
-    return [
-      {
-        source: "/dashboard/hypermesh/aiuditor",
-        destination: "/dashboard/aiuditor",
-        permanent: false,
-      },
-      {
-        source: "/dashboard/hypermesh/aiuditor/:path*",
-        destination: "/dashboard/aiuditor/:path*",
-        permanent: false,
-      },
-    ];
+    return [...PERMANENT_PORTAL_REDIRECTS];
   },
 };
 
