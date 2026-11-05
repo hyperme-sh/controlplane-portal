@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, type ConnectProfile } from "@/hooks/use-connect-onboarding";
 
 import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
 
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const status = useConnectOnboarding();
-  const open = useOpenConnectOnboarding();
+  const { data: session } = useSession();
+  const open = useOpenConnectOnboarding(session?.accessToken);
   const provider = useConnectProviderAction();
   const refreshed = useRef(false);
   const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");

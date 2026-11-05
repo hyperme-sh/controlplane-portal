@@ -86,6 +86,17 @@ artifacts fail promotion. No reviewer or branch-protection setting is required.
 The archive requires Node 24 and the platform libraries of its Linux build host;
 it is not an OCI image or evidence of live deployment or authentication acceptance.
 
+## Contact verification onboarding
+
+Set `NEXT_PUBLIC_VERIFICATION_ENABLED=true` at build time after configuring the
+service and edge route to link registration to `/dashboard/register/verification`.
+The default retains the existing enrollment link. This page calls the
+edge's authenticated verification routes using both the tenant bearer and original
+browser credential. It keeps phone/code state in memory, rejects responses after
+a tenant/session change, and does not offer success during outages or review.
+The service and edge route must be configured before enabling this journey.
+Payout onboarding carries the original credential for the optional payment-service
+contact prerequisite; Stripe's existing verification remains separate.
 ## Test qualification and stable acceptance
 
 GitHub `test-<commit>` prereleases are development snapshots. Their embedded
