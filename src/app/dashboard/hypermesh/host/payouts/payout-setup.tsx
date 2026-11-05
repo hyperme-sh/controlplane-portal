@@ -29,7 +29,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isPending) return <p>Loading payout setup…</p>;
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
-  if (status.data.access_policy === "embedded-api/v1") return <section className="hm-panel"><h1>Host payout details</h1><EmbeddedPayoutSetup /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
+  if (status.data.access_policy === "embedded-api/v1") return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
   if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
   const admission = status.data.admission;
