@@ -54,7 +54,7 @@ function ConsoleScopeShell({ pathname, children }: { pathname: string; children:
     consoleScope: true,
   };
   return (
-    <ShellFrame ctx={ctx} brand="Spanopticon" switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
+    <ShellFrame ctx={ctx} brand="Hypermesh" switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
       {children}
     </ShellFrame>
   );
@@ -111,7 +111,7 @@ function ShellFrame({
       >
         <div className="mb-4 font-semibold">{brand}</div>
         <div className="flex flex-col gap-4 text-sm">
-          <OperatorNavigation />
+          {consoleScope ? <OperatorNavigation /> : null}
           {nav.sections.map((section) => (
             <NavSection key={section.id} section={section} />
           ))}
