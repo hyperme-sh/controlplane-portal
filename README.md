@@ -95,3 +95,16 @@ a tenant/session change, and does not offer success during outages or review.
 The service and edge route must be configured before enabling this journey.
 Payout onboarding carries the original credential for the optional payment-service
 contact prerequisite; Stripe's existing verification remains separate.
+
+## Coordinated version preparation
+
+Pull requests run the complete portal checks on disposable hosted workers with
+read-only repository access and local-only authentication fixtures. The lane
+checks dependencies, types, unit tests, browser journeys and the actual standalone
+archive under both test and production runtime configuration, then retains the
+qualified archive as a `prepared-dist` Actions artifact. It does not tag, publish
+a GitHub release, promote an artifact or deploy a portal.
+
+The 0.24 target still needs archive-derived compatibility and exact candidate
+binding before changing the owning version. A successful preparation workflow
+is consumer evidence, not synchronized release acceptance or live backend proof.
