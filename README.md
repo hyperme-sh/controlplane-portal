@@ -97,6 +97,21 @@ a tenant/session change, and does not offer success during outages or review.
 The service and edge route must be configured before enabling this journey.
 Payout onboarding carries the original credential for the optional payment-service
 contact prerequisite; Stripe's existing verification remains separate.
+## Test qualification and stable acceptance
+
+GitHub `test-<commit>` prereleases are development snapshots. Their embedded
+package version does not reserve a stable version. Artifact and consumer evidence
+belongs under `releases/qualification`. Owning-package and artifact validation
+remain separate from stable release admission. Future test receipts must carry
+an explicit non-stable classification.
+
+`releases/accepted` and `SPANOPTICON_RELEASE_BASELINE_SHA` are reserved for an
+actual immutable stable GitHub release. The pinned shared guard verifies the live
+release channel, stable tag source and asset digests; a test snapshot cannot
+become accepted through a provenance label. No stable baseline is recorded until
+that release exists. Stable publication remains closed without a valid baseline;
+first stable bootstrap and coordinated release qualification remain separate.
+No stable version, approval prerequisite or deployment is introduced here.
 
 ## Coordinated version preparation
 
@@ -110,3 +125,12 @@ a GitHub release, promote an artifact or deploy a portal.
 The 0.24 target still needs archive-derived compatibility and exact candidate
 binding before changing the owning version. A successful preparation workflow
 is consumer evidence, not synchronized release acceptance or live backend proof.
+
+### Actions qualification and stable publication
+
+Main merges and workflow completion do not publish GitHub test releases. Exact
+qualification files remain in Actions artifacts with finite retention. The pinned
+publisher independently verifies a real immutable stable baseline and refuses
+qualification snapshots, even if a caller job reports success. Existing valid
+stable records are retained; no release, version change, deployment or human
+approval prerequisite is introduced by this correction.
