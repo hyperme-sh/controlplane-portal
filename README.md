@@ -88,7 +88,9 @@ it is not an OCI image or evidence of live deployment or authentication acceptan
 
 ## Contact verification onboarding
 
-Registration links to `/dashboard/register/verification`. This page calls the
+Set `NEXT_PUBLIC_VERIFICATION_ENABLED=true` at build time after configuring the
+service and edge route to link registration to `/dashboard/register/verification`.
+The default retains the existing enrollment link. This page calls the
 edge's authenticated verification routes using both the tenant bearer and original
 browser credential. It keeps phone/code state in memory, rejects responses after
 a tenant/session change, and does not offer success during outages or review.

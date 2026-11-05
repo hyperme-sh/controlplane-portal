@@ -123,7 +123,11 @@ export function RegisterPage() {
             {done && (
               <p className="text-sm">
                 Registration saved.{" "}
-                <Link href="/dashboard/register/verification">Verify contact details</Link>
+                {process.env.NEXT_PUBLIC_VERIFICATION_ENABLED === "true" ? (
+                  <Link href="/dashboard/register/verification">Verify contact details</Link>
+                ) : (
+                  <Link href="/dashboard/hypermesh/enroll">Continue to Hypermesh</Link>
+                )}
               </p>
             )}
           </form>
