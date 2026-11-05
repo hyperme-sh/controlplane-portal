@@ -114,3 +114,12 @@ a GitHub release, promote an artifact or deploy a portal.
 The 0.24 target still needs archive-derived compatibility and exact candidate
 binding before changing the owning version. A successful preparation workflow
 is consumer evidence, not synchronized release acceptance or live backend proof.
+
+### Actions qualification and stable publication
+
+Main merges and workflow completion do not publish GitHub test releases. Exact
+qualification files remain in Actions artifacts with finite retention. The pinned
+publisher independently verifies a real immutable stable baseline and refuses
+qualification snapshots, even if a caller job reports success. Existing valid
+stable records are retained; no release, version change, deployment or human
+approval prerequisite is introduced by this correction.
