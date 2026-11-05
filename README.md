@@ -85,3 +85,16 @@ must be valid before stable promotion can pass. Missing or expired validation
 artifacts fail promotion. No reviewer or branch-protection setting is required.
 The archive requires Node 24 and the platform libraries of its Linux build host;
 it is not an OCI image or evidence of live deployment or authentication acceptance.
+
+## Coordinated version preparation
+
+Pull requests run the complete portal checks on disposable hosted workers with
+read-only repository access and local-only authentication fixtures. The lane
+checks dependencies, types, unit tests, browser journeys and the actual standalone
+archive under both test and production runtime configuration, then retains the
+qualified archive as a `prepared-dist` Actions artifact. It does not tag, publish
+a GitHub release, promote an artifact or deploy a portal.
+
+The 0.24 target still needs archive-derived compatibility and exact candidate
+binding before changing the owning version. A successful preparation workflow
+is consumer evidence, not synchronized release acceptance or live backend proof.
