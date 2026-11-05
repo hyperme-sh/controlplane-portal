@@ -115,13 +115,20 @@ describe("console shell", () => {
     renderShell("/dashboard/hypermesh/renter/leases/lease-1");
     expect(state.accountLoads).toBe(0);
     expect(state.tenantLoads).toBe(0);
-    expect(screen.queryByText("Spanopticon")).not.toBeInTheDocument();
+    expect(screen.getByRole("complementary")).toHaveTextContent("Hypermesh");
+    expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "IAM & Admin" })).not.toBeInTheDocument();
     const rent = screen.getByRole("navigation", { name: "Rent" });
     expect(within(rent).getByRole("link", { name: "Leases" })).toHaveAttribute("aria-current", "page");
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(crumbs).getByRole("link", { name: "Hypermesh" })).toHaveAttribute("href", "/dashboard/hypermesh");
     expect(within(crumbs).getByRole("link", { name: "Leases" })).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases");
+  });
+
+  it("keeps Network administration on the console shell only", () => {
+    renderShell("/dashboard/groups");
+    // Without operator claims the staff nav stays hidden; Hypermesh routes must not mount it.
+    expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
   });
 
   it("loads the platform account and tenants on console routes", () => {
