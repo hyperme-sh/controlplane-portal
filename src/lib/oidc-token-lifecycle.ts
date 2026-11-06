@@ -10,6 +10,24 @@ type OidcToken = JWT & {
 };
 type Config = { issuer: string; clientId: string; clientSecret?: string };
 const pending = new Map<string, Promise<OidcToken>>();
+/** Same-process replay of a refresh that already rotated. Covers the session poll, not a longer lifetime. */
+const rotated = new Map<string, { token: OidcToken; until: number }>();
+const rotationWindowMs = 60_000;
+
+export function resetOidcTokenLifecycleForTests(): void {
+  pending.clear();
+  rotated.clear();
+}
+
+function replayRotation(refreshToken: string): OidcToken | undefined {
+  const saved = rotated.get(refreshToken);
+  if (!saved) return undefined;
+  if (Date.now() >= saved.until) {
+    rotated.delete(refreshToken);
+    return undefined;
+  }
+  return saved.token;
+}
 
 /** Refresh credentials remain in Auth.js's encrypted server session cookie. */
 export async function maintainOidcToken(token: OidcToken, account: Account | null | undefined, config: Config): Promise<OidcToken> {
@@ -33,6 +51,8 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
   const key = token.refreshToken;
   const existing = pending.get(key);
   if (existing) return existing;
+  const replay = replayRotation(key);
+  if (replay) return replay;
   const refresh = (async () => {
     try {
       const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: key, client_id: config.clientId });
@@ -41,13 +61,19 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body, cache: "no-store", signal: AbortSignal.timeout(10_000),
       });
-      if (!response.ok) return response.status >= 500 || response.status === 429 ? unavailable() : failed();
+      if (!response.ok) {
+        if (response.status >= 500 || response.status === 429) return unavailable();
+        const recovered = replayRotation(key);
+        return recovered ?? failed();
+      }
       const result = await response.json();
       if (typeof result.access_token !== "string" || !result.access_token ||
           typeof result.expires_in !== "number" || !Number.isFinite(result.expires_in) || result.expires_in <= 0) return failed();
-      return { ...token, accessToken: result.access_token,
+      const renewed: OidcToken = { ...token, accessToken: result.access_token,
         refreshToken: typeof result.refresh_token === "string" && result.refresh_token ? result.refresh_token : key,
         accessTokenExpiresAt: Date.now() + result.expires_in * 1000, authError: undefined, retryAfter: undefined };
+      rotated.set(key, { token: renewed, until: Date.now() + rotationWindowMs });
+      return renewed;
     } catch { return unavailable(); }
   })();
   pending.set(key, refresh);
