@@ -1,3 +1,4 @@
+import { rejectedPresentedCredential } from "@/lib/credential-rejection";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
 import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
 import { getApiKeysServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
@@ -41,9 +42,13 @@ function mergeAuth(init?: RequestInit): Headers {
 async function readJson<T>(res: Response, label: string, headers: Headers): Promise<T> {
   if (!res.ok) {
     const current = getEdgeAuthSnapshot();
-    if (res.status === 401 && typeof window !== "undefined" && current.accessToken &&
-        headers.get("Authorization") === `Bearer ${current.accessToken}` &&
-        headers.get("X-Tenant-ID") === current.tenantId) {
+    if (typeof window !== "undefined" && rejectedPresentedCredential({
+      status: res.status,
+      authorization: headers.get("Authorization"),
+      tenantId: headers.get("X-Tenant-ID"),
+      accessToken: current.accessToken,
+      currentTenantId: current.tenantId,
+    })) {
       window.dispatchEvent(new Event("portal:reauthenticate"));
     }
     let detail = `${label}: ${res.status}`;

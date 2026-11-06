@@ -1,4 +1,5 @@
 import { bindNativeAccountSubject, enforceNativeAccountSubject } from "@/lib/native-account-subject";
+import { accessTokenExpiresAtFromToken } from "@/lib/access-token-refresh";
 import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
@@ -34,6 +35,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       session.accountSubject = typeof token.accountSubject === "string" ? token.accountSubject : undefined;
       session.authError = token.authError === "SignInRequired" || token.authError === "RefreshUnavailable" ? token.authError : undefined;
+      session.accessTokenExpiresAt = accessTokenExpiresAtFromToken({ accessTokenExpiresAt: token.accessTokenExpiresAt });
+      session.accessTokenRefreshAt = typeof token.accessTokenRefreshAt === "number" && Number.isFinite(token.accessTokenRefreshAt) ? token.accessTokenRefreshAt : undefined;
       if (token.accessToken) {
         session.accessToken = token.accessToken as string;
       }
@@ -46,6 +49,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 declare module "next-auth" {
   interface Session {
     accessToken?: string;
+    accessTokenExpiresAt?: number;
+    accessTokenRefreshAt?: number;
     accountSubject?: string;
     authError?: "SignInRequired" | "RefreshUnavailable";
   }
