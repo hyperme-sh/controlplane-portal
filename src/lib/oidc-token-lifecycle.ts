@@ -22,14 +22,16 @@ export function resetOidcTokenLifecycleForTests(): void {
   rotated.clear();
 }
 
-function replayRotation(refreshToken: string): OidcToken | undefined {
+function replayRotation(refreshToken: string, presentedAccessToken: string | undefined): OidcToken | undefined {
   const saved = rotated.get(refreshToken);
   if (!saved) return undefined;
-  if (Date.now() >= saved.until) {
+  if (Date.now() >= Math.min(saved.until, saved.token.accessTokenExpiresAt ?? 0)) {
     clearTimeout(saved.timer);
     rotated.delete(refreshToken);
     return undefined;
   }
+  // Only a stale cookie may replay; the current generation must renew normally.
+  if (saved.token.accessToken === presentedAccessToken) return undefined;
   return saved.token;
 }
 
@@ -56,7 +58,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
   const key = token.refreshToken;
   const existing = pending.get(key);
   if (existing) return existing;
-  const replay = replayRotation(key);
+  const replay = replayRotation(key, token.accessToken);
   if (replay) return replay;
   const refresh = (async () => {
     try {
@@ -68,7 +70,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
       });
       if (!response.ok) {
         if (response.status >= 500 || response.status === 429) return unavailable();
-        const recovered = replayRotation(key);
+        const recovered = replayRotation(key, token.accessToken);
         return recovered ?? failed();
       }
       const result = await response.json();

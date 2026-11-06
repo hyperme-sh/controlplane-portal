@@ -95,6 +95,23 @@ describe("OIDC access token lifecycle", () => {
     expect(fetch.mock.calls[2][1].body.get("refresh_token")).toBe("refresh-2");
     expect(third.authError).toBeUndefined();
   });
+  it("renews short-lived tokens when the refresh credential does not rotate", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    let generation = 0;
+    const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ access_token: `access-${++generation}`, expires_in: 30 })));
+    vi.stubGlobal("fetch", fetch);
+    const first = await maintainOidcToken(expired(), null, config);
+    vi.setSystemTime(24_000);
+    const renewed = await maintainOidcToken(first, null, config);
+    expect(renewed.accessToken).toBe("access-2");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    // An older cookie can replay only while the cached access token is valid.
+    vi.setSystemTime(55_000);
+    const afterExpiry = await maintainOidcToken(expired(), null, config);
+    expect(afterExpiry.accessToken).toBe("access-3");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
   it.each([30, 60])("refreshes %s-second credentials only in their proportional lead window", async seconds => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000_000);
