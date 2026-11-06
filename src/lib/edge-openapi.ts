@@ -2,6 +2,7 @@ import { publicSetting } from "@/lib/public-runtime-config";
 
 import createClient from "openapi-fetch";
 
+import { rejectedPresentedCredential } from "@/lib/credential-rejection";
 import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
 import type { paths } from "@/lib/schema/spanopticon-api";
 import {
@@ -71,6 +72,21 @@ function attachAuthMiddleware(
         if (v) h.set(k, v);
       }
       return new Request(request, { headers: h });
+    },
+    onResponse({ request, response }) {
+      if (typeof window !== "undefined") {
+        const current = getEdgeAuthSnapshot();
+        if (rejectedPresentedCredential({
+          status: response.status,
+          authorization: request.headers.get("Authorization"),
+          tenantId: request.headers.get("X-Tenant-ID"),
+          accessToken: current.accessToken,
+          currentTenantId: current.tenantId,
+        })) {
+          window.dispatchEvent(new Event("portal:reauthenticate"));
+        }
+      }
+      return response;
     },
   });
 }
