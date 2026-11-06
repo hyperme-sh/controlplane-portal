@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { maintainOidcToken } from "./oidc-token-lifecycle";
+import { maintainOidcToken, resetOidcTokenLifecycleForTests } from "./oidc-token-lifecycle";
 const config = { issuer: "https://auth.example/realms/test", clientId: "portal" };
 const expired = () => ({ sub: "owner", accessToken: "old", refreshToken: "refresh", accessTokenExpiresAt: Date.now() - 1 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { resetOidcTokenLifecycleForTests(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe("OIDC access token lifecycle", () => {
   it.each([429, 503, "network"])("keeps a usable token during %s until its actual expiry, including backoff", async failure => {
     let now = 1_000_000;
@@ -66,7 +66,27 @@ describe("OIDC access token lifecycle", () => {
     expect(results[0]).toEqual(results[1]);
     expect(results[0].refreshToken).toBe("refresh");
   });
-  it.each([new Response("denied", { status: 400 }), new Response('{}')])("requires sign-in after rejected or malformed refresh", async response => {
+  it("replays a rotated refresh for a stale concurrent cookie without extending expiry", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "fresh", refresh_token: "rotated", expires_in: 300 })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
+    vi.stubGlobal("fetch", fetch);
+    const first = await maintainOidcToken(expired(), null, config);
+    const stale = await maintainOidcToken(expired(), null, config);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(stale).toMatchObject({ accessToken: "fresh", refreshToken: "rotated" });
+    expect(stale.authError).toBeUndefined();
+    expect(stale.accessTokenExpiresAt).toBe(first.accessTokenExpiresAt);
+    vi.setSystemTime(new Date("2026-01-01T00:01:01Z"));
+    const expiredReplay = await maintainOidcToken(expired(), null, config);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(expiredReplay.authError).toBe("SignInRequired");
+    expect(expiredReplay.accessToken).toBeUndefined();
+    expect(expiredReplay.refreshToken).toBeUndefined();
+  });
+  it.each([new Response("denied", { status: 400 }), new Response("{}")])("requires sign-in after rejected or malformed refresh", async response => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
     const result = await maintainOidcToken(expired(), null, config);
     expect(result.authError).toBe("SignInRequired");

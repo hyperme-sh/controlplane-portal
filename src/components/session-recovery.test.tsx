@@ -16,6 +16,7 @@ it("reflows expired sign-in and retains the complete approval destination across
   const view = render(<SessionRecovery><p>Protected content</p></SessionRecovery>);
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
   view.unmount(); render(<SessionRecovery />);
   await act(() => vi.advanceTimersByTimeAsync(59_000));
@@ -36,6 +37,28 @@ it("retries refresh outages without another login", async () => {
   render(<SessionRecovery />);
   await act(() => vi.advanceTimersByTimeAsync(30_000));
   expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+it("keeps a sign-in action available while a refresh outage has no access token", async () => {
+  mocks.session.data = { authError: "RefreshUnavailable" };
+  render(<SessionRecovery><p>Private</p></SessionRecovery>);
+  expect(screen.queryByText("Private")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+});
+it("restores protected content when a refresh outage recovers", async () => {
+  mocks.session.data = { authError: "RefreshUnavailable" };
+  const view = render(<SessionRecovery><p>Private</p></SessionRecovery>);
+  mocks.update.mockImplementation(async () => {
+    mocks.session = { data: { accessToken: "renewed" }, status: "authenticated" };
+    return mocks.session.data;
+  });
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  view.rerender(<SessionRecovery><p>Private</p></SessionRecovery>);
+  expect(screen.getByText("Private")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   expect(mocks.signIn).not.toHaveBeenCalled();
 });
 it("backs off failed sign-in requests", async () => {
@@ -67,15 +90,33 @@ it("withholds protected content during initial loading without a token", () => {
   mocks.session = { data: null, status: "loading" };
   render(<SessionRecovery><p>Private content</p></SessionRecovery>);
   expect(screen.queryByText("Private content")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
 });
 
-it("returns to login on an API 401 even while the browser session looks valid", async () => {
+it("renews a rejected API credential when refresh replaces the token", async () => {
   mocks.session.data = { accessToken: "rejected-token" };
-  render(<SessionRecovery><p>Approval</p></SessionRecovery>);
+  mocks.update.mockImplementation(async () => {
+    mocks.session = { data: { accessToken: "renewed-token" }, status: "authenticated" };
+    return mocks.session.data;
+  });
+  const view = render(<SessionRecovery><p>Approval</p></SessionRecovery>);
   act(() => window.dispatchEvent(new Event("portal:reauthenticate")));
   await act(() => vi.advanceTimersByTimeAsync(1));
+  view.rerender(<SessionRecovery><p>Approval</p></SessionRecovery>);
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+  expect(screen.getByText("Approval")).toBeInTheDocument();
+});
+
+it("returns to login when an API 401 survives refresh", async () => {
+  mocks.session.data = { accessToken: "rejected-token" };
+  render(<SessionRecovery><p>Approval</p></SessionRecovery>);
+  await act(async () => { window.dispatchEvent(new Event("portal:reauthenticate")); });
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
   expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
   expect(screen.queryByText("Approval")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
 });
 
 it("reflows expired operator login and preserves benchmark destination", async () => {
