@@ -85,7 +85,7 @@ describe("OIDC access token lifecycle", () => {
       maintainOidcToken(token, null, config),
     ]);
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(first).toEqual(second);
+    expect(second).toEqual({ ...first, refreshToken: undefined });
     expect(first).toMatchObject({ accessToken: "access-2", refreshToken: "refresh-2", accessTokenExpiresAt: 780_000 });
     expect(fetch.mock.calls[1][1].body.get("refresh_token")).toBe("refresh-1");
     vi.setSystemTime(720_000);
@@ -162,7 +162,11 @@ describe("OIDC access token lifecycle", () => {
     const first = await maintainOidcToken(expired(), null, config);
     const stale = await maintainOidcToken(expired(), null, config);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(stale).toMatchObject({ accessToken: "fresh", refreshToken: "rotated" });
+    expect(stale).toMatchObject({ accessToken: "fresh" });
+    expect(stale.refreshToken).toBeUndefined();
+    const cannotRenew = await maintainOidcToken({ ...stale, accessTokenRefreshAt: Date.now() }, null, config);
+    expect(cannotRenew.authError).toBe("SignInRequired");
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(stale.authError).toBeUndefined();
     expect(stale.accessTokenExpiresAt).toBe(first.accessTokenExpiresAt);
     vi.setSystemTime(new Date("2026-01-01T00:01:01Z"));

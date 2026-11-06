@@ -12,7 +12,7 @@ export type OidcToken = JWT & {
 };
 type Config = { issuer: string; clientId: string; clientSecret?: string };
 const pending = new Map<string, Promise<OidcToken>>();
-/** Same-process replay of a refresh that already rotated. Covers the session poll, not a longer lifetime. */
+/** Replay only non-renewable access state; stale cookies never acquire successor credentials. */
 const rotated = new Map<string, { token: OidcToken; until: number; timer: ReturnType<typeof setTimeout> }>();
 const rotationWindowMs = 60_000;
 
@@ -57,7 +57,10 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
   // Session polling and middleware can refresh the same cookie concurrently.
   const key = token.refreshToken;
   const existing = pending.get(key);
-  if (existing) return existing;
+  if (existing) {
+    const result = await existing;
+    return { ...result, refreshToken: result.refreshToken === key ? key : undefined };
+  }
   const replay = replayRotation(key, token.accessToken);
   if (replay) return replay;
   const refresh = (async () => {
@@ -85,7 +88,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
       if (previous) clearTimeout(previous.timer);
       const timer = setTimeout(() => rotated.delete(key), rotationWindowMs);
       timer.unref?.();
-      rotated.set(key, { token: renewed, until: Date.now() + rotationWindowMs, timer });
+      rotated.set(key, { token: { ...renewed, refreshToken: undefined }, until: Date.now() + rotationWindowMs, timer });
       while (rotated.size > 1024) {
         const oldest = rotated.keys().next().value!;
         clearTimeout(rotated.get(oldest)!.timer);
