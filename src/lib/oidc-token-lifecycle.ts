@@ -25,6 +25,7 @@ function replayRotation(refreshToken: string): OidcToken | undefined {
   const saved = rotated.get(refreshToken);
   if (!saved) return undefined;
   if (Date.now() >= saved.until) {
+    clearTimeout(saved.timer);
     rotated.delete(refreshToken);
     return undefined;
   }
