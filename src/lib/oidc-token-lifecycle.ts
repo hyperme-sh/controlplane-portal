@@ -1,3 +1,4 @@
+import { markSessionCookieReadOnly } from "./session-cookie-policy";
 import type { Account } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import { ACCESS_TOKEN_REFRESH_LEAD_MS } from "./access-token-refresh";
@@ -32,6 +33,7 @@ function replayRotation(refreshToken: string, presentedAccessToken: string | und
   }
   // Only a stale cookie may replay; the current generation must renew normally.
   if (saved.token.accessToken === presentedAccessToken) return undefined;
+  markSessionCookieReadOnly();
   return saved.token;
 }
 
@@ -59,6 +61,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
   const existing = pending.get(key);
   if (existing) {
     const result = await existing;
+    if (result.refreshToken !== key) markSessionCookieReadOnly();
     return { ...result, refreshToken: result.refreshToken === key ? key : undefined };
   }
   const replay = replayRotation(key, token.accessToken);
