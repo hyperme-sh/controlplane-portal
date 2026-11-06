@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SessionRecovery } from "./session-recovery";
-const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string } | null; status: string },
+const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string; accessTokenExpiresAt?: number } | null; status: string },
   signIn: vi.fn(), update: vi.fn(), pathname: "/dashboard/hypermesh/host/approve/request" }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ ...mocks.session, update: mocks.update }), signIn: mocks.signIn }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
@@ -39,14 +39,95 @@ it("retries refresh outages without another login", async () => {
   expect(mocks.update).toHaveBeenCalledTimes(1);
   expect(mocks.signIn).not.toHaveBeenCalled();
 });
-it("keeps a sign-in action available while a refresh outage has no access token", async () => {
+it("retries a refresh outage without asking for sign-in", async () => {
   mocks.session.data = { authError: "RefreshUnavailable" };
   render(<SessionRecovery><p>Private</p></SessionRecovery>);
   expect(screen.queryByText("Private")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: mocks.pathname + "?next=host#approval" });
+  expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   await act(() => vi.advanceTimersByTimeAsync(30_000));
   expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+});
+it("renews before each 300s access-token expiry without blocking or signing in", async () => {
+  const lifetime = 300_000;
+  mocks.update.mockImplementation(async () => {
+    mocks.session = { data: { accessToken: `renewed-${Date.now()}`, accessTokenExpiresAt: Date.now() + lifetime }, status: "authenticated" };
+    return mocks.session.data;
+  });
+  mocks.session = { data: { accessToken: "first", accessTokenExpiresAt: Date.now() + lifetime }, status: "authenticated" };
+  render(<SessionRecovery><p>Dash</p></SessionRecovery>);
+  const stillUsable = () => {
+    expect(screen.getByText("Dash")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(mocks.signIn).not.toHaveBeenCalled();
+  };
+  await act(() => vi.advanceTimersByTimeAsync(239_000));
+  expect(mocks.update).not.toHaveBeenCalled();
+  stillUsable();
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  stillUsable();
+  await act(() => vi.advanceTimersByTimeAsync(239_000));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  expect(mocks.update).toHaveBeenCalledTimes(2);
+  await act(() => vi.advanceTimersByTimeAsync(240_000));
+  expect(mocks.update).toHaveBeenCalledTimes(3);
+  stillUsable();
+});
+it("refreshes on resume when a background tab missed the lead window", async () => {
+  let visibility: DocumentVisibilityState = "hidden";
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  mocks.session = { data: { accessToken: "first", accessTokenExpiresAt: Date.now() + 300_000 }, status: "authenticated" };
+  render(<SessionRecovery><p>Dash</p></SessionRecovery>);
+  await act(() => vi.advanceTimersByTimeAsync(250_000));
+  expect(mocks.update).not.toHaveBeenCalled();
+  expect(screen.getByText("Dash")).toBeInTheDocument();
+  visibility = "visible";
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+  expect(screen.getByText("Dash")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+});
+it("renews when a background tab returns after the access token's own expiry", async () => {
+  let visibility: DocumentVisibilityState = "hidden";
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  mocks.update.mockImplementation(async () => {
+    mocks.session = { data: { accessToken: "renewed", accessTokenExpiresAt: Date.now() + 300_000 }, status: "authenticated" };
+    return mocks.session.data;
+  });
+  mocks.session = { data: { accessToken: "first", accessTokenExpiresAt: Date.now() + 300_000 }, status: "authenticated" };
+  render(<SessionRecovery><p>Dash</p></SessionRecovery>);
+  await act(() => vi.advanceTimersByTimeAsync(301_000));
+  expect(mocks.update).not.toHaveBeenCalled();
+  expect(screen.getByText("Dash")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  visibility = "visible";
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.signIn).not.toHaveBeenCalled();
+  expect(screen.getByText("Dash")).toBeInTheDocument();
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+});
+it("ignores a second refresh while the first rotation is in flight", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  mocks.session = { data: { accessToken: "first", accessTokenExpiresAt: Date.now() + 300_000 }, status: "authenticated" };
+  mocks.update.mockImplementation(() => gate.then(() => null));
+  render(<SessionRecovery><p>Dash</p></SessionRecovery>);
+  await act(() => vi.advanceTimersByTimeAsync(240_000));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  document.dispatchEvent(new Event("visibilitychange"));
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
+  release();
+  await act(async () => { await gate; });
+  expect(screen.getByText("Dash")).toBeInTheDocument();
+  expect(mocks.signIn).not.toHaveBeenCalled();
 });
 it("restores protected content when a refresh outage recovers", async () => {
   mocks.session.data = { authError: "RefreshUnavailable" };
