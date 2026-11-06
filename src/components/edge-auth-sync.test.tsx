@@ -95,6 +95,10 @@ describe("EdgeAuthSync", () => {
       await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-2"));
       expect(login).not.toHaveBeenCalled();
       expect(exchanges).toBe(2);
+      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/tenants/"); });
+      expect(exchanges).toBe(2);
+      expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-2");
+      expect(login).not.toHaveBeenCalled();
     } finally {
       view.unmount();
       window.removeEventListener("portal:reauthenticate", login);

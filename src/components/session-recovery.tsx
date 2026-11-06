@@ -29,6 +29,8 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   }, [session?.accessToken]);
   const presentedToken = session?.accessToken ?? "";
   const expiresAt = typeof session?.accessTokenExpiresAt === "number" ? session.accessTokenExpiresAt : undefined;
+  const leadMs = typeof expiresAt === "number" && typeof session?.accessTokenRefreshAt === "number"
+    ? Math.max(0, expiresAt - session.accessTokenRefreshAt) : 60_000;
   const tokenRejected = rejectedToken !== null && rejectedToken === presentedToken;
   const needsLogin = tokenRejected || status === "unauthenticated" || session?.authError === "SignInRequired";
   const refreshBlocked = session?.authError === "RefreshUnavailable" && !session?.accessToken;
@@ -44,22 +46,22 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
       setVisible(shown);
       if (!shown || refreshInFlight.current || typeof expiresAt !== "number") return;
       if (session?.authError === "SignInRequired" || tokenRejected || !presentedToken) return;
-      if (nextAccessTokenRefreshDelay(expiresAt, Date.now()) > 0) return;
+      if (nextAccessTokenRefreshDelay(expiresAt, Date.now(), leadMs) > 0) return;
       setRenewals(n => n + 1);
     };
     onChange();
     document.addEventListener("visibilitychange", onChange);
     return () => document.removeEventListener("visibilitychange", onChange);
-  }, [expiresAt, presentedToken, session?.authError, tokenRejected]);
+  }, [expiresAt, leadMs, presentedToken, session?.authError, tokenRejected]);
   useEffect(() => {
     if (typeof expiresAt !== "number" || !presentedToken || !visible) return;
     if (session?.authError === "SignInRequired" || tokenRejected || status === "unauthenticated") return;
-    let delay = nextAccessTokenRefreshDelay(expiresAt, Date.now());
+    let delay = nextAccessTokenRefreshDelay(expiresAt, Date.now(), leadMs);
     if (delay === 0 && triedExpiry.current === expiresAt) delay = unchangedRefreshRetryMs;
     const dueExpiry = expiresAt;
     const timer = window.setTimeout(() => {
       if (refreshInFlight.current) return;
-      if (nextAccessTokenRefreshDelay(dueExpiry, Date.now()) > 0) return;
+      if (nextAccessTokenRefreshDelay(dueExpiry, Date.now(), leadMs) > 0) return;
       triedExpiry.current = dueExpiry;
       refreshInFlight.current = true;
       void updateRef.current().catch(() => { /* the next lead window or resume retries */ }).finally(() => {
@@ -68,7 +70,7 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [expiresAt, presentedToken, renewals, session?.authError, status, tokenRejected, visible]);
+  }, [expiresAt, leadMs, presentedToken, renewals, session?.authError, status, tokenRejected, visible]);
   useEffect(() => {
     if (!protectedRoute || status === "loading") return;
     if (!needsLogin) {

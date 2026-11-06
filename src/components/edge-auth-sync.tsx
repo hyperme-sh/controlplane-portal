@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TenantSessionProvider } from "@/components/tenant-session-context";
 import {
@@ -39,6 +39,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
   const [switching, setSwitching] = useState(false);
   const [renewAt, setRenewAt] = useState<number | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const lastRejectionRecovery = useRef<{ tenant: string | null; at: number } | null>(null);
   useEffect(() => {
     if (!renewAt) return;
     const timer = setTimeout(() => {
@@ -53,6 +54,12 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
     const recover = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (!scopedToken || detail?.accessToken !== scopedToken || detail?.tenantId !== tenantId) return;
+      const previous = lastRejectionRecovery.current;
+      if (previous?.tenant === tenantId && Date.now() - previous.at < 60_000) {
+        setSwitchError("The service rejected the renewed tenant session. Retry in a minute.");
+        return;
+      }
+      lastRejectionRecovery.current = { tenant: tenantId, at: Date.now() };
       setScopedToken(null);
       setScopedFor(null);
       setRenewAt(null);

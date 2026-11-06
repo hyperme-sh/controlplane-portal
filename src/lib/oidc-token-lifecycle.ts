@@ -6,6 +6,7 @@ export type OidcToken = JWT & {
   accessToken?: string;
   refreshToken?: string;
   accessTokenExpiresAt?: number;
+  accessTokenRefreshAt?: number;
   authError?: "SignInRequired" | "RefreshUnavailable";
   retryAfter?: number;
 };
@@ -39,11 +40,12 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
       typeof account.expires_in === "number" ? Date.now() / 1000 + account.expires_in : 0
     );
     token = { ...token, accessToken: account.access_token, refreshToken: account.refresh_token,
-      accessTokenExpiresAt: expiresAt * 1000, authError: undefined, retryAfter: undefined };
+      accessTokenExpiresAt: expiresAt * 1000,
+      accessTokenRefreshAt: expiresAt * 1000 - Math.min(ACCESS_TOKEN_REFRESH_LEAD_MS, Math.max(0, expiresAt * 1000 - Date.now()) / 5), authError: undefined, retryAfter: undefined };
   }
-  if (token.accessToken && token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt - ACCESS_TOKEN_REFRESH_LEAD_MS) return token;
+  if (token.accessToken && token.accessTokenExpiresAt && Date.now() < (token.accessTokenRefreshAt ?? token.accessTokenExpiresAt - ACCESS_TOKEN_REFRESH_LEAD_MS)) return token;
   const failed = (): OidcToken => ({ ...token, accessToken: undefined, refreshToken: undefined,
-    accessTokenExpiresAt: undefined, authError: "SignInRequired" });
+    accessTokenExpiresAt: undefined, accessTokenRefreshAt: undefined, authError: "SignInRequired" });
   const usableAccessToken = () => token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt
     ? token.accessToken : undefined;
   const unavailable = (): OidcToken => ({ ...token, accessToken: usableAccessToken(),
@@ -74,7 +76,8 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
           typeof result.expires_in !== "number" || !Number.isFinite(result.expires_in) || result.expires_in <= 0) return failed();
       const renewed: OidcToken = { ...token, accessToken: result.access_token,
         refreshToken: typeof result.refresh_token === "string" && result.refresh_token ? result.refresh_token : key,
-        accessTokenExpiresAt: Date.now() + result.expires_in * 1000, authError: undefined, retryAfter: undefined };
+        accessTokenExpiresAt: Date.now() + result.expires_in * 1000,
+        accessTokenRefreshAt: Date.now() + result.expires_in * 1000 - Math.min(ACCESS_TOKEN_REFRESH_LEAD_MS, result.expires_in * 200), authError: undefined, retryAfter: undefined };
       // Actively release old credentials even when the old cookie never returns.
       const previous = rotated.get(key);
       if (previous) clearTimeout(previous.timer);

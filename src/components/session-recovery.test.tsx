@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import { SessionRecovery } from "./session-recovery";
-const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string; accessTokenExpiresAt?: number } | null; status: string },
+const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string; accessTokenExpiresAt?: number; accessTokenRefreshAt?: number } | null; status: string },
   signIn: vi.fn(), update: vi.fn(), pathname: "/dashboard/hypermesh/host/approve/request" }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ ...mocks.session, update: mocks.update }), signIn: mocks.signIn }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
@@ -216,4 +216,14 @@ it("renders on the server without browser globals", () => {
   vi.stubGlobal("document", undefined);
   try { expect(renderToString(<SessionRecovery><p>Private</p></SessionRecovery>)).toContain("Private"); }
   finally { vi.stubGlobal("document", document); }
+});
+
+it("waits for the proportional refresh time of short-lived tokens", async () => {
+  const now = Date.now();
+  mocks.session.data = { accessToken: "short", accessTokenExpiresAt: now + 60_000, accessTokenRefreshAt: now + 48_000 };
+  render(<SessionRecovery />);
+  await act(() => vi.advanceTimersByTimeAsync(47_999));
+  expect(mocks.update).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.update).toHaveBeenCalledTimes(1);
 });

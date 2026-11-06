@@ -95,6 +95,29 @@ describe("OIDC access token lifecycle", () => {
     expect(fetch.mock.calls[2][1].body.get("refresh_token")).toBe("refresh-2");
     expect(third.authError).toBeUndefined();
   });
+  it.each([30, 60])("refreshes %s-second credentials only in their proportional lead window", async seconds => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ access_token: "fresh", refresh_token: "next", expires_in: seconds })));
+    vi.stubGlobal("fetch", fetch);
+    const token = await maintainOidcToken(expired(), null, config);
+    expect(token.accessTokenRefreshAt).toBe(1_000_000 + seconds * 800);
+    vi.setSystemTime(1_000_000 + seconds * 800 - 1);
+    await maintainOidcToken(token, null, config);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(1_000_000 + seconds * 800);
+    await maintainOidcToken(token, null, config);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("cancels an overdue eviction timer before caching the same refresh key again", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 }))));
+    await maintainOidcToken(expired(), null, config);
+    vi.setSystemTime(61_000);
+    await maintainOidcToken(expired(), null, config);
+    expect(vi.getTimerCount()).toBe(1);
+  });
   it("expires cached credentials without another request for the old cookie", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 }))));
