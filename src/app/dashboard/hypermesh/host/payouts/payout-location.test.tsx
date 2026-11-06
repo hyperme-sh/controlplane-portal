@@ -19,6 +19,7 @@ test("payment owner checks the address and edits clear the evidence", async () =
   render(<PayoutLocation />); fill();
   fireEvent.click(screen.getByText("Verify payout address"));
   await screen.findByText(/Postal location verified/);
+  expect(screen.getByText(/Complete or correct your Stripe payout address/)).toBeInTheDocument();
   expect(fetcher.mock.calls[0][0]).toBe("https://payment.test/api/v1/payments/connect/payout-location");
   expect(fetcher.mock.calls[0][1].headers["X-Auth-Session-Token"]).toBe("original");
   fireEvent.change(screen.getByLabelText("Apartment or unit"), { target: { value: "2" } });
