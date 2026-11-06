@@ -1,5 +1,7 @@
 import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
 
+export type VerificationChallenge = { challenge_id: string; expires_at: number };
+
 export type VerificationStatus = {
   purpose: "onboarding";
   policy_version: "onboarding-contact-v1";
@@ -35,6 +37,13 @@ export async function verificationRequest<T>(original: string | undefined, path:
       || (data.decision === "allow" && (data.email_status !== "verified" || data.phone_status !== "verified"))) {
       throw new Error("Verification is unavailable. Please try again later.");
     }
+  }
+  if (path === "challenges" && (!data
+    || typeof data.challenge_id !== "string"
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.challenge_id)
+    || !Number.isInteger(data.expires_at) || data.expires_at <= Date.now() / 1000
+    || data.expires_at > Date.now() / 1000 + 600)) {
+    throw new Error("Verification is unavailable. Please try again later.");
   }
   return data;
 }

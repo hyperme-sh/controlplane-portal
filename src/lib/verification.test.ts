@@ -4,7 +4,7 @@ const state = vi.hoisted(() => ({mode:"oidc",tokenKind:"tenant_session",accessTo
 vi.mock("@/lib/edge-openapi", () => ({getEdgeAuthSnapshot:()=>({...state}),getGatewayBaseUrl:()=>"https://edge.test"}));
 afterEach(()=>{vi.unstubAllGlobals();state.tenantId="tenant";state.tokenKind="tenant_session";});
 it("forwards both credentials and idempotency without caching", async()=>{
- const fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({challenge_id:"id"})});vi.stubGlobal("fetch",fetch);
+ const fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({challenge_id:"00000000-0000-0000-0000-000000000001",expires_at:Math.floor(Date.now()/1000)+600})});vi.stubGlobal("fetch",fetch);
  await verificationRequest("original","challenges",{phone:"+12025550123"},"request-id");
  expect(fetch.mock.calls[0][1]).toMatchObject({cache:"no-store",redirect:"error",headers:{Authorization:"Bearer tenant-token","X-Auth-Session-Token":"original","X-Tenant-ID":"tenant","Idempotency-Key":"request-id"}});
 });
@@ -27,4 +27,14 @@ it.each([
 ])("rejects malformed or stale onboarding evidence",async data=>{
  vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>data}));
  await expect(verificationRequest("original","onboarding")).rejects.toThrow("unavailable");
+});
+
+it.each([
+ {},
+ {challenge_id:"bad/id",expires_at:Math.floor(Date.now()/1000)+600},
+ {challenge_id:"00000000-0000-0000-0000-000000000001",expires_at:1},
+ {challenge_id:"00000000-0000-0000-0000-000000000001",expires_at:Math.floor(Date.now()/1000)+601},
+])("rejects malformed or expired challenge metadata",async data=>{
+ vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>data}));
+ await expect(verificationRequest("original","challenges",{phone:"+12025550123"})).rejects.toThrow("unavailable");
 });

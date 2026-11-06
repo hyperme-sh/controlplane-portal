@@ -7,7 +7,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { verificationRequest, type VerificationStatus } from "@/lib/verification";
+import { verificationRequest, type VerificationChallenge, type VerificationStatus } from "@/lib/verification";
 
 export default function VerificationPage() {
   const { data: session } = useSession();
@@ -16,7 +16,7 @@ export default function VerificationPage() {
   const [status, setStatus] = useState<VerificationStatus>();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState<string>();
+  const [challenge, setChallenge] = useState<VerificationChallenge>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
@@ -25,6 +25,7 @@ export default function VerificationPage() {
     generation.current++;
     setStatus(undefined); setPhone(""); setCode(""); setChallenge(undefined); setError(""); setBusy(false);
     requestKey.current = undefined;
+    return () => { generation.current++; };
   }, [tenantId, accessToken, session?.accessToken]);
 
   useEffect(() => {
@@ -36,6 +37,15 @@ export default function VerificationPage() {
     return () => clearTimeout(timer);
   }, [status]);
 
+  useEffect(() => {
+    if (!challenge) return;
+    const timer = setTimeout(() => {
+      setChallenge(undefined); setCode("");
+      setError("This code expired. Check verification status to request a new code.");
+    }, Math.max(0, challenge.expires_at * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [challenge]);
+
   async function run(action: "refresh" | "send" | "complete") {
     const current = generation.current;
     setBusy(true); setError("");
@@ -43,14 +53,23 @@ export default function VerificationPage() {
     try {
       if (action === "send") {
         requestKey.current ??= crypto.randomUUID();
-        const result = await verificationRequest<{challenge_id:string}>(session?.accessToken, "challenges", {phone}, requestKey.current);
+        const result = await verificationRequest<VerificationChallenge>(session?.accessToken, "challenges", {phone}, requestKey.current);
         if (current !== generation.current) return;
-        setChallenge(result.challenge_id); setCode(""); requestKey.current = undefined;
+        setChallenge(result); setCode(""); requestKey.current = undefined;
       } else {
-        if (action === "complete") await verificationRequest(session?.accessToken, `challenges/${challenge}/complete`, {code});
+        if (action === "complete") {
+          if (!challenge || challenge.expires_at * 1000 <= Date.now()) {
+            setChallenge(undefined); setCode("");
+            throw new Error("This code expired. Check verification status to request a new code.");
+          }
+          await verificationRequest(session?.accessToken, `challenges/${challenge.challenge_id}/complete`, {code});
+          if (current !== generation.current) return;
+          setChallenge(undefined); setCode("");
+        }
         const result = await verificationRequest<VerificationStatus>(session?.accessToken, "onboarding/assess", {});
         if (current !== generation.current) return;
         setStatus(result); setCode("");
+        if (result.phone_status === "verified") setChallenge(undefined);
       }
     } catch (err) {
       if (current === generation.current) setError(err instanceof Error ? err.message : "Verification unavailable.");
