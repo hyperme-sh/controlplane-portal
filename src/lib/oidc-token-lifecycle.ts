@@ -1,5 +1,6 @@
 import type { Account } from "next-auth";
 import type { JWT } from "next-auth/jwt";
+import { ACCESS_TOKEN_REFRESH_LEAD_MS } from "./access-token-refresh";
 
 type OidcToken = JWT & {
   accessToken?: string;
@@ -38,7 +39,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
     token = { ...token, accessToken: account.access_token, refreshToken: account.refresh_token,
       accessTokenExpiresAt: expiresAt * 1000, authError: undefined, retryAfter: undefined };
   }
-  if (token.accessToken && token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt - 60_000) return token;
+  if (token.accessToken && token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt - ACCESS_TOKEN_REFRESH_LEAD_MS) return token;
   const failed = (): OidcToken => ({ ...token, accessToken: undefined, refreshToken: undefined,
     accessTokenExpiresAt: undefined, authError: "SignInRequired" });
   const usableAccessToken = () => token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt

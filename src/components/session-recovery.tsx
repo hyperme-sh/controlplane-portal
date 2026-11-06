@@ -3,8 +3,10 @@
 import { signIn, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { nextAccessTokenRefreshDelay } from "@/lib/access-token-refresh";
 
 const retryKey = "portal-signin-retry-at";
+const unchangedRefreshRetryMs = 5_000;
 
 function currentReturnUrl(): string {
   return window.location.pathname + window.location.search + window.location.hash;
@@ -26,9 +28,46 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
     return () => window.removeEventListener("portal:reauthenticate", recover);
   }, [session?.accessToken]);
   const presentedToken = session?.accessToken ?? "";
+  const expiresAt = typeof session?.accessTokenExpiresAt === "number" ? session.accessTokenExpiresAt : undefined;
   const tokenRejected = rejectedToken !== null && rejectedToken === presentedToken;
   const needsLogin = tokenRejected || status === "unauthenticated" || session?.authError === "SignInRequired";
   const refreshBlocked = session?.authError === "RefreshUnavailable" && !session?.accessToken;
+  const updateRef = useRef(update);
+  updateRef.current = update;
+  const refreshInFlight = useRef(false);
+  const triedExpiry = useRef<number | null>(null);
+  const [visible, setVisible] = useState(() => document.visibilityState !== "hidden");
+  const [renewals, setRenewals] = useState(0);
+  useEffect(() => {
+    const onChange = () => {
+      const shown = document.visibilityState !== "hidden";
+      setVisible(shown);
+      if (!shown || refreshInFlight.current || typeof expiresAt !== "number") return;
+      if (session?.authError === "SignInRequired" || tokenRejected || !presentedToken) return;
+      if (nextAccessTokenRefreshDelay(expiresAt, Date.now()) > 0) return;
+      setRenewals(n => n + 1);
+    };
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, [expiresAt, presentedToken, session?.authError, tokenRejected]);
+  useEffect(() => {
+    if (typeof expiresAt !== "number" || !presentedToken || !visible) return;
+    if (session?.authError === "SignInRequired" || tokenRejected || status === "unauthenticated") return;
+    let delay = nextAccessTokenRefreshDelay(expiresAt, Date.now());
+    if (delay === 0 && triedExpiry.current === expiresAt) delay = unchangedRefreshRetryMs;
+    const dueExpiry = expiresAt;
+    const timer = window.setTimeout(() => {
+      if (refreshInFlight.current) return;
+      if (nextAccessTokenRefreshDelay(dueExpiry, Date.now()) > 0) return;
+      triedExpiry.current = dueExpiry;
+      refreshInFlight.current = true;
+      void updateRef.current().catch(() => { /* the next lead window or resume retries */ }).finally(() => {
+        refreshInFlight.current = false;
+        setRenewals(n => n + 1);
+      });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [expiresAt, presentedToken, renewals, session?.authError, status, tokenRejected, visible]);
   useEffect(() => {
     if (!protectedRoute || status === "loading") return;
     if (!needsLogin) {
@@ -57,14 +96,12 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   }, [pathname, protectedRoute, status, needsLogin, tokenRejected, refreshBlocked, presentedToken, session?.authError, update, attempt]);
   const blocked = protectedRoute && ((status === "loading" && !hasAccessToken) || needsLogin || refreshBlocked);
   if (!blocked) return <>{children}</>;
-  const actionable = needsLogin || refreshBlocked;
+  const actionable = needsLogin;
   return (
     <div role="status">
       <p>Reconnecting your account…</p>
       {actionable ? (
-        <button type="button" onClick={() => { void signIn("keycloak", { redirectTo: currentReturnUrl() }).catch(() => { /* the status stays until navigation */ }); }}>
-          Sign in
-        </button>
+        <button type="button" onClick={() => { void signIn("keycloak", { redirectTo: currentReturnUrl() }).catch(() => { /* the status stays until navigation */ }); }}>\n          Sign in\n        </button>
       ) : null}
     </div>
   );
