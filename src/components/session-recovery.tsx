@@ -101,7 +101,7 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
     <div role="status">
       <p>Reconnecting your account…</p>
       {actionable ? (
-        <button type="button" onClick={() => { void signIn("keycloak", { redirectTo: currentReturnUrl() }).catch(() => { /* the status stays until navigation */ }); }}>\n          Sign in\n        </button>
+        <button type="button" onClick={() => { void signIn("keycloak", { redirectTo: currentReturnUrl() }).catch(() => { /* the status stays until navigation */ }); }}>Sign in</button>
       ) : null}
     </div>
   );
