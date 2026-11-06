@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { SessionRecovery } from "./session-recovery";
 const mocks = vi.hoisted(() => ({ session: { data: null, status: "authenticated" } as { data: { authError?: string; accessToken?: string; accessTokenExpiresAt?: number } | null; status: string },
   signIn: vi.fn(), update: vi.fn(), pathname: "/dashboard/hypermesh/host/approve/request" }));
@@ -207,4 +208,12 @@ it("reflows expired operator login and preserves benchmark destination", async (
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(screen.queryByText("Private benchmarks")).not.toBeInTheDocument();
   expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/operator/benchmarks?run=review" });
+});
+
+it("renders on the server without browser globals", () => {
+  mocks.session.data = { accessToken: "fresh", accessTokenExpiresAt: Date.now() + 300_000 };
+  const document = globalThis.document;
+  vi.stubGlobal("document", undefined);
+  try { expect(renderToString(<SessionRecovery><p>Private</p></SessionRecovery>)).toContain("Private"); }
+  finally { vi.stubGlobal("document", document); }
 });

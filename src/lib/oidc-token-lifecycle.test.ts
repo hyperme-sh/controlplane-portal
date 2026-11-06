@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { maintainOidcToken, resetOidcTokenLifecycleForTests } from "./oidc-token-lifecycle";
+import { type OidcToken, maintainOidcToken, resetOidcTokenLifecycleForTests } from "./oidc-token-lifecycle";
 const config = { issuer: "https://auth.example/realms/test", clientId: "portal" };
 const expired = () => ({ sub: "owner", accessToken: "old", refreshToken: "refresh", accessTokenExpiresAt: Date.now() - 1 });
 afterEach(() => { resetOidcTokenLifecycleForTests(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -67,7 +67,7 @@ describe("OIDC access token lifecycle", () => {
       return new Response(JSON.stringify({ access_token: `access-${n}`, refresh_token: `refresh-${n}`, expires_in: 300, sent }));
     });
     vi.stubGlobal("fetch", fetch);
-    let token = { sub: "owner", accessToken: "access-0", refreshToken: "refresh-0", accessTokenExpiresAt: 300_000 };
+    let token: OidcToken = { sub: "owner", accessToken: "access-0", refreshToken: "refresh-0", accessTokenExpiresAt: 300_000 };
     vi.setSystemTime(239_999);
     token = await maintainOidcToken(token, null, config);
     expect(fetch).not.toHaveBeenCalled();
@@ -94,6 +94,15 @@ describe("OIDC access token lifecycle", () => {
     expect(third).toMatchObject({ accessToken: "access-3", refreshToken: "refresh-3", accessTokenExpiresAt: 1_020_000 });
     expect(fetch.mock.calls[2][1].body.get("refresh_token")).toBe("refresh-2");
     expect(third.authError).toBeUndefined();
+  });
+  it("expires cached credentials without another request for the old cookie", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 }))));
+    const before = vi.getTimerCount();
+    await maintainOidcToken(expired(), null, config);
+    expect(vi.getTimerCount()).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(vi.getTimerCount()).toBe(before);
   });
   it("deduplicates concurrent refreshes", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 })));

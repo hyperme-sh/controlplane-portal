@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { OperatorNavigation } from "./operator-navigation";
 import { EdgeAuthSync } from "./edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
-import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
+import { getEdgeAuthSnapshot, getServiceClient } from "@/lib/edge-openapi";
 import { TenantProvider, TENANT_STORAGE_KEY } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -75,6 +75,30 @@ describe("EdgeAuthSync", () => {
     view.refresh();
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();
     view.unmount();
+  });
+  it("renews a rejected tenant JWT without rejecting the valid OIDC session", async () => {
+    let exchanges = 0;
+    const login = vi.fn();
+    window.addEventListener("portal:reauthenticate", login);
+    server.use(
+      http.post(`${GW_BASE}/auth/switch-tenant`, () => {
+        exchanges++;
+        return HttpResponse.json({ access_token: `scoped-${exchanges}`, expires_in: 300 });
+      }),
+      http.get(`${GW_BASE}/api/v1/tenants/`, () => new HttpResponse(null, { status: 401 })),
+    );
+    localStorage.setItem(TENANT_STORAGE_KEY, "00000000-0000-0000-0000-000000000001");
+    const view = renderSync();
+    try {
+      await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-1"));
+      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/tenants/"); });
+      await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-2"));
+      expect(login).not.toHaveBeenCalled();
+      expect(exchanges).toBe(2);
+    } finally {
+      view.unmount();
+      window.removeEventListener("portal:reauthenticate", login);
+    }
   });
   it("renews a tenant session before it expires", async () => {
     let calls = 0;

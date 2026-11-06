@@ -49,6 +49,19 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
     return () => clearTimeout(timer);
   }, [renewAt]);
 
+  useEffect(() => {
+    const recover = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (!scopedToken || detail?.accessToken !== scopedToken || detail?.tenantId !== tenantId) return;
+      setScopedToken(null);
+      setScopedFor(null);
+      setRenewAt(null);
+      setRefreshTick(tick => tick + 1);
+    };
+    window.addEventListener("portal:refresh-tenant", recover);
+    return () => window.removeEventListener("portal:refresh-tenant", recover);
+  }, [scopedToken, tenantId]);
+
   const sourceToken =
     status !== "unauthenticated" && session?.authError !== "SignInRequired"
       ? (session?.accessToken ?? null) : null;

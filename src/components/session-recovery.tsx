@@ -36,7 +36,7 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   updateRef.current = update;
   const refreshInFlight = useRef(false);
   const triedExpiry = useRef<number | null>(null);
-  const [visible, setVisible] = useState(() => document.visibilityState !== "hidden");
+  const [visible, setVisible] = useState(false);
   const [renewals, setRenewals] = useState(0);
   useEffect(() => {
     const onChange = () => {
@@ -47,6 +47,7 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
       if (nextAccessTokenRefreshDelay(expiresAt, Date.now()) > 0) return;
       setRenewals(n => n + 1);
     };
+    onChange();
     document.addEventListener("visibilitychange", onChange);
     return () => document.removeEventListener("visibilitychange", onChange);
   }, [expiresAt, presentedToken, session?.authError, tokenRejected]);

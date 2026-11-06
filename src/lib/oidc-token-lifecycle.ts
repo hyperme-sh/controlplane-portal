@@ -2,7 +2,7 @@ import type { Account } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import { ACCESS_TOKEN_REFRESH_LEAD_MS } from "./access-token-refresh";
 
-type OidcToken = JWT & {
+export type OidcToken = JWT & {
   accessToken?: string;
   refreshToken?: string;
   accessTokenExpiresAt?: number;
@@ -12,11 +12,12 @@ type OidcToken = JWT & {
 type Config = { issuer: string; clientId: string; clientSecret?: string };
 const pending = new Map<string, Promise<OidcToken>>();
 /** Same-process replay of a refresh that already rotated. Covers the session poll, not a longer lifetime. */
-const rotated = new Map<string, { token: OidcToken; until: number }>();
+const rotated = new Map<string, { token: OidcToken; until: number; timer: ReturnType<typeof setTimeout> }>();
 const rotationWindowMs = 60_000;
 
 export function resetOidcTokenLifecycleForTests(): void {
   pending.clear();
+  for (const entry of rotated.values()) clearTimeout(entry.timer);
   rotated.clear();
 }
 
@@ -73,7 +74,17 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
       const renewed: OidcToken = { ...token, accessToken: result.access_token,
         refreshToken: typeof result.refresh_token === "string" && result.refresh_token ? result.refresh_token : key,
         accessTokenExpiresAt: Date.now() + result.expires_in * 1000, authError: undefined, retryAfter: undefined };
-      rotated.set(key, { token: renewed, until: Date.now() + rotationWindowMs });
+      // Actively release old credentials even when the old cookie never returns.
+      const previous = rotated.get(key);
+      if (previous) clearTimeout(previous.timer);
+      const timer = setTimeout(() => rotated.delete(key), rotationWindowMs);
+      timer.unref?.();
+      rotated.set(key, { token: renewed, until: Date.now() + rotationWindowMs, timer });
+      while (rotated.size > 1024) {
+        const oldest = rotated.keys().next().value!;
+        clearTimeout(rotated.get(oldest)!.timer);
+        rotated.delete(oldest);
+      }
       return renewed;
     } catch { return unavailable(); }
   })();
