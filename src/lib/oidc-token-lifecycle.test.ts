@@ -58,6 +58,43 @@ describe("OIDC access token lifecycle", () => {
     expect(init.body.get("refresh_token")).toBe("refresh");
     expect(init.body.has("client_secret")).toBe(false);
   });
+  it("refreshes before each 300s expiry, rotates the refresh token, and dedupes the in-flight call", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const fetch = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
+      const n = fetch.mock.calls.length;
+      const sent = init.body instanceof URLSearchParams ? init.body.get("refresh_token") : "";
+      return new Response(JSON.stringify({ access_token: `access-${n}`, refresh_token: `refresh-${n}`, expires_in: 300, sent }));
+    });
+    vi.stubGlobal("fetch", fetch);
+    let token = { sub: "owner", accessToken: "access-0", refreshToken: "refresh-0", accessTokenExpiresAt: 300_000 };
+    vi.setSystemTime(239_999);
+    token = await maintainOidcToken(token, null, config);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(token.accessToken).toBe("access-0");
+    vi.setSystemTime(240_000);
+    token = await maintainOidcToken(token, null, config);
+    expect(token).toMatchObject({ accessToken: "access-1", refreshToken: "refresh-1", accessTokenExpiresAt: 540_000 });
+    expect(fetch.mock.calls[0][1].body.get("refresh_token")).toBe("refresh-0");
+    vi.setSystemTime(479_999);
+    token = await maintainOidcToken(token, null, config);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(480_000);
+    const [first, second] = await Promise.all([
+      maintainOidcToken(token, null, config),
+      maintainOidcToken(token, null, config),
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({ accessToken: "access-2", refreshToken: "refresh-2", accessTokenExpiresAt: 780_000 });
+    expect(fetch.mock.calls[1][1].body.get("refresh_token")).toBe("refresh-1");
+    vi.setSystemTime(720_000);
+    const third = await maintainOidcToken(first, null, config);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(third).toMatchObject({ accessToken: "access-3", refreshToken: "refresh-3", accessTokenExpiresAt: 1_020_000 });
+    expect(fetch.mock.calls[2][1].body.get("refresh_token")).toBe("refresh-2");
+    expect(third.authError).toBeUndefined();
+  });
   it("deduplicates concurrent refreshes", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ access_token: "fresh", expires_in: 300 })));
     vi.stubGlobal("fetch", fetch);
