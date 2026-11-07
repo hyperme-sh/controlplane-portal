@@ -9,6 +9,7 @@ vi.mock("@/components/tenant-session-context", () => ({useTenantSession: () => (
  accessToken:"h."+btoa(JSON.stringify({permissions:state.permissions}))+".s",
 })}));
 vi.mock("@/app/operator/benchmarks/benchmark-review", () => ({BenchmarkReview: () => <p>Live benchmark review</p>}));
+vi.mock("@/app/operator/hosts/host-certification",()=>({HostCertification:()=> <p>Live host certification</p>}));
 afterEach(() => {cleanup(); state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
 it("opens live benchmark review without a stub picker", () => {
  render(<OperatorRoute screen="benchmarks" />);
@@ -29,4 +30,12 @@ it("does not grant operator access to an ordinary admin role", () => {
  state.permissions=["admin"]; render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByRole("alert")).toHaveTextContent("does not have network administration access");
  expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
+});
+
+it("makes the host workflow discoverable from the admin overview",()=>{
+ render(<OperatorRoute screen="home"/>);
+ expect(screen.getByRole("link",{name:"Manage host certification"})).toHaveAttribute("href","/operator/hosts");
+});
+it("opens live host certification rather than the prototype",()=>{
+ render(<OperatorRoute screen="hosts"/>);expect(screen.getByText("Live host certification")).toBeInTheDocument();
 });

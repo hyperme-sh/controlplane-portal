@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export type OperatorScreen =
+  | "hosts"
   | "benchmarks"
   | "home"
   | "directory"

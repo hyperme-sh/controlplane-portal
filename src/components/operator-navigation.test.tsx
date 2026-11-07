@@ -8,6 +8,7 @@ function token(permissions: string[]) { state.accessToken = `header.${btoa(JSON.
 afterEach(() => { cleanup(); state.switching = false; state.switchError = null; state.tokenKind = "tenant_session"; });
 it("shows operator and benchmark links", () => {
  token(["operator:console", "operator:program"]); render(<OperatorNavigation />);
+ expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
  expect(screen.getByRole("link", {name:"Benchmark review"})).toHaveAttribute("href", "/operator/benchmarks");
  expect(screen.getByRole("link", {name:"Administration overview"})).toHaveAttribute("href", "/operator");
 });
