@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { parseRecipe } from "./conductor-recipe";
+
+const tier = { model: "local-small", max_output_tokens: 256 };
+const recipe = { schema: "hypermesh.conductor.recipe.v1", cheap: tier, frontier: tier };
+describe("Conductor recipe import", () => {
+  it("preserves the model IDs and output budgets", () => {
+    expect(parseRecipe(JSON.stringify(recipe))).toEqual(recipe);
+  });
+  it("refuses unsupported policy fields instead of silently dropping them", () => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, task_budget: 10 }))).toThrow();
+  });
+  it.each([0, 1.5, 2147483648])("rejects invalid token limit %s", value => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, cheap: { ...tier, max_output_tokens: value } }))).toThrow(/cheap/);
+  });
+});

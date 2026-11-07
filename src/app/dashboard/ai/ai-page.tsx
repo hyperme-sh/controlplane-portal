@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 
+import { ConductorRecipe } from "./conductor-recipe";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -98,6 +99,7 @@ export function AiPage() {
         </p>
       </div>
 
+      <ConductorRecipe />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
