@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
   }
   return <section className="space-y-4">
     <h1 className="text-xl font-semibold">Reference benchmarks</h1>
+    <Link className="underline" href="/operator/hosts">View host certification status and next steps</Link>
     <p>New hardware classes submit measurements here. Review the model, runtime and all samples before approving the first reference. Approval also accepts this host’s hardware intake. The installer then completes certification and paused activation; approval does not enable selling.</p>
     <p>Only the latest failed attempt per host is listed. Earlier attempt evidence is retained.</p>
     <Button disabled={busy} onClick={() => void queue.refetch()}>Refresh benchmarks</Button>

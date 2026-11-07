@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { HostCertification } from "@/app/operator/hosts/host-certification";
 import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useSession } from "next-auth/react";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { type OperatorScreen } from "@/app/operator/operator-console";
-import { consoleAllowed, permissionsFromJwt, programAllowed } from "@/lib/operator/access";
+import { consoleAllowed, permissionsFromJwt, programAllowed, resolveAllowed } from "@/lib/operator/access";
 import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
 export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pluginId?: string }) {
@@ -25,9 +26,19 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
       <Link href="/dashboard">Return to dashboard</Link></main>;
   }
   // Other screens contain local-only prototype actions, not live administration.
+  if (screen === "hosts") {
+    return <main className="space-y-4 p-6"><Link href="/operator">Network administration</Link>
+      {programAllowed(claims) ? <HostCertification key={tenantId} canRun={resolveAllowed(claims)} /> :
+        <p role="alert">This account does not have host certification administration access.</p>}</main>;
+  }
   if (screen !== "benchmarks") {
     return <main className="space-y-4 p-6"><h1 className="text-xl font-semibold">Network administration</h1>
-      {programAllowed(claims) && <Link className="block underline" href="/operator/benchmarks">Review host benchmarks</Link>}
+      {programAllowed(claims) && <section className="space-y-3 rounded border p-4">
+        <h2 className="font-semibold">Hosts and certification</h2>
+        <p>Inspect each host’s certificate, heartbeat, inventory and latest job. Review benchmark references separately; an approved benchmark is not a current host certificate.</p>
+        <Link className="block underline" href="/operator/hosts">Manage host certification</Link>
+        <Link className="block underline" href="/operator/benchmarks">Review reference benchmarks</Link>
+      </section>}
       {screen !== "home" && <p>This administration page is not available yet.</p>}
       <Link className="block" href="/dashboard">Return to dashboard</Link></main>;
   }

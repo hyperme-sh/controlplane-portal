@@ -142,3 +142,7 @@ changes and expiry clear the displayed observation. Provider keys stay server-si
 This observation does not authorize payouts or establish tax residency. Web phone
 verification continues to use OTP (SignalWire by default in verification); Firebase
 PNV is a native Android carrier flow, not a browser SMS SDK.
+
+## Host certification administration
+
+The administration overview and dashboard link to live [host certification](docs/host-certification-administration.md) and benchmark review. The host page separates reference approvals, current certificates, queued work and concrete readiness issues; it uses the companion plane inventory API.

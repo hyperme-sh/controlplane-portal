@@ -13,6 +13,9 @@ export function OperatorNavigation() {
   return <nav aria-label="Network administration" className="space-y-2 border-t border-border pt-4">
     <h2 className="font-semibold">Network administration</h2>
     <Link className="block" href="/operator">Administration overview</Link>
-    {programAllowed(claims) && <Link className="block" href="/operator/benchmarks">Benchmark review</Link>}
+    {programAllowed(claims) && <>
+      <Link className="block" href="/operator/hosts">Host certification</Link>
+      <Link className="block" href="/operator/benchmarks">Benchmark review</Link>
+    </>}
   </nav>;
 }
