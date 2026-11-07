@@ -9,13 +9,14 @@ const fetcher=vi.hoisted(()=>vi.fn());
 const auth=vi.hoisted(()=>({value:{tenantId:"network-a",accessToken:"session-a",tokenKind:"tenant_session"}}));
 vi.mock("@/lib/portal-fetch",()=>({hypermeshFetch:fetcher}));
 vi.mock("@/lib/edge-openapi",()=>({getEdgeAuthSnapshot:()=>auth.value}));
-const host:CertificationHost={device_id:"node-a",host_name:"J4012-1",class_id:"nx-volume",certification_state:"suspended",certificate_current:false,certified_at:null,certificate_expires_at:null,inventory_matches:false,heartbeat_at:"2026-11-07T00:00:00Z",heartbeat_fresh:true,sell_state:"paused",schedule_hold:false,request_supported:true,measurement_supported:true,blockers:["Current host certificate requires a separate accepted measurement."],benchmark:{run_id:"benchmark-a",state:"passed",decision:"approved",approved_at:"2026-11-07T00:00:00Z",catalog_id:"llama",completed_at:"2026-11-06T23:00:00Z"},latest_job:{job_id:"job-a",status:"failed",created_at:"2026-11-07T00:00:00Z",completed_at:"2026-11-07T00:01:00Z",dispatch_reason:null,result_effects_completed_at:"2026-11-07T00:01:01Z"}};
+const host:CertificationHost={device_id:"node-a",host_name:"J4012-1",class_id:"nx-volume",certification_state:"green",certificate_current:false,certified_at:null,certificate_expires_at:null,inventory_matches:false,heartbeat_at:"2026-11-07T00:00:00Z",heartbeat_fresh:true,sell_state:"paused",schedule_hold:false,request_supported:true,measurement_supported:true,blockers:["Current host certificate requires a separate accepted measurement."],benchmark:{run_id:"benchmark-a",state:"passed",decision:"approved",approved_at:"2026-11-07T00:00:00Z",catalog_id:"llama",completed_at:"2026-11-06T23:00:00Z"},latest_job:{job_id:"job-a",status:"failed",created_at:"2026-11-07T00:00:00Z",completed_at:"2026-11-07T00:01:00Z",dispatch_reason:null,result_effects_completed_at:"2026-11-07T00:01:01Z"}};
 const model={class_id:"nx-volume",catalog_id:"llama",context_tokens:16384,file_hash:"sha256:model",source_ref:"repo@commit/model.gguf",image_digest:"runtime@sha256:pin"};
 const page={hosts:[host],measurement_models:[model],observed_at:"2026-11-07T01:00:00Z",next_cursor:null};
 function show(canRun=true){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><HostCertificationPage tenantId="network-a" accountId="operator-a" enabled canRun={canRun}/></QueryClientProvider>);return userEvent.setup();}
 beforeEach(()=>{clearCertificationIntents();fetcher.mockReset();fetcher.mockResolvedValue(page);auth.value={tenantId:"network-a",accessToken:"session-a",tokenKind:"tenant_session"};});
 afterEach(()=>{cleanup();sessionStorage.clear();});
 it("shows approved benchmark separately from failed certification and unknown reason",async()=>{
+ fetcher.mockResolvedValue({...page,hosts:[{...host,certification_state:"suspended",measurement_supported:false,measurement_blockers:["Recover suspended certification before reference measurements."]}]});
  show();expect(await screen.findByText(/Not currently certified \(suspended\)/)).toBeInTheDocument();
  expect(screen.getByText(/approval alone does not issue a host certificate/)).toBeInTheDocument();
  expect(screen.getByText(/No detailed failure reason was retained/)).toBeInTheDocument();
@@ -91,4 +92,11 @@ it("recovers an ambiguous request already stored by the owner without creating c
  await user.click(recover);expect(await screen.findByText(/Continue measurements on J4012-1/)).toBeInTheDocument();
  expect(fetcher.mock.calls.filter(call=>call[1]?.method==="POST")).toHaveLength(1);
  expect(screen.getByText(new RegExp(created!),{selector:"code"})).toBeInTheDocument();
+});
+
+it("shows reference-only blockers without hiding an available certification retry",async()=>{
+ fetcher.mockResolvedValue({...page,hosts:[{...host,certification_state:"suspended",measurement_supported:false,measurement_blockers:["Recover suspended certification before reference measurements."]}]});
+ show();expect(await screen.findByRole("button",{name:"Authorize measurements on J4012-1"})).toBeDisabled();
+ expect(screen.getByRole("button",{name:"Run certification on J4012-1"})).toBeEnabled();
+ expect(screen.getByText(/Reference measurements: Recover suspended/)).toBeInTheDocument();
 });

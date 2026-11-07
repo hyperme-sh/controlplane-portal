@@ -16,7 +16,7 @@ export type CertificationHost = {
   certification_state: string; certificate_current: boolean;
   certified_at: string | null; certificate_expires_at: string | null;
   inventory_matches: boolean; heartbeat_at: string | null; heartbeat_fresh: boolean;
-  sell_state: string; schedule_hold: boolean; request_supported: boolean; measurement_supported: boolean; blockers: string[];
+  sell_state: string; schedule_hold: boolean; request_supported: boolean; measurement_supported: boolean; measurement_blockers?: string[]; blockers: string[];
   active_plan?: null | {run_id:string;purpose:string;catalog_id:string;expires_at:string};
   benchmark: null | {run_id: string; state: string; decision: string; approved_at: string | null; catalog_id: string; completed_at: string | null};
   latest_job: null | {job_id: string; status: string; created_at: string; completed_at: string | null; dispatch_reason: string | null; result_effects_completed_at: string | null};
@@ -132,7 +132,7 @@ export function HostCertificationPage({tenantId, accountId, enabled, canRun}: {t
       {host.benchmark?.approved_at && <p>Benchmark approved {date(host.benchmark.approved_at)}. This approval alone does not issue a host certificate.</p>}
       {host.active_plan && <p className="break-all">Active {host.active_plan.purpose} run: {host.active_plan.run_id}, expires {date(host.active_plan.expires_at)}. Continue this existing run on the host.</p>}
       {host.latest_job && <p>Latest certification job: {host.latest_job.status}{host.latest_job.dispatch_reason ? ` — ${host.latest_job.dispatch_reason}` : ""}. {host.latest_job.status === "failed" && !host.latest_job.dispatch_reason ? "No detailed failure reason was retained for this job." : ""}</p>}
-      <ul className="list-disc space-y-1 pl-5">{host.blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>
+      <ul className="list-disc space-y-1 pl-5">{host.blockers.map(reason => <li key={reason}>{reason}</li>)}{host.measurement_blockers?.map(reason=><li key={reason}>Reference measurements: {reason}</li>)}</ul>
       {!host.heartbeat_fresh && <p>On the host, continue its existing installer session. A manual enrollment needs its original agent plan; do not reinstall or re-enroll it.</p>}
       {recoverable && <Button disabled={Boolean(busy)} onClick={()=>recover(host)}>Recover measurement continuation on {host.host_name??host.device_id}</Button>}
       {models.length>0 && <section className="space-y-2">
