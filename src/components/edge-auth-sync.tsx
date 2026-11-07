@@ -10,6 +10,7 @@ import {
   setGatewayAuthSnapshot,
   type EdgeTokenKind,
 } from "@/lib/edge-openapi";
+import {certificationAccount,certificationScope,loadCertificationIntents,clearCertificationIntents} from "@/lib/operator/certification-intents";
 import { useTenant } from "@/lib/tenant-context";
 
 function switchTenantMessage(status: number, body: unknown): string {
@@ -32,6 +33,13 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
   const queryClient = useQueryClient();
+  const certificationAccountId=certificationAccount(session);
+  useEffect(()=>{
+    if(status==="unauthenticated"){clearCertificationIntents();return;}
+    // Do not clear state during scheduled tenant-token renewal or OIDC loading.
+    const scope=certificationScope(tenantId,certificationAccountId);
+    if(status==="authenticated"&&scope)loadCertificationIntents(scope);
+  },[status,tenantId,certificationAccountId]);
   const [scopedToken, setScopedToken] = useState<string | null>(null);
   const [scopedFor, setScopedFor] = useState<string | null>(null);
   const [scopedSource, setScopedSource] = useState<string | null>(null);

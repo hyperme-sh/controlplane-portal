@@ -21,7 +21,11 @@ Program operators can select a matching pinned catalog model and authorize a
 measurement run through the existing qualification API. The UI displays the actual
 run ID and host command. This creates a plan; it does not remotely run a command,
 re-enroll a host or import an arbitrary local report as trusted evidence. A request
-with an ambiguous outcome retains its run ID for retry. Up to 25 catalog recipes
+with an ambiguous outcome retains its run ID and selected model for retry,
+including across routine token-renewal remounts. Non-secret run identities and
+continuation details are scoped to the native account and tenant in tab storage;
+account/network changes and sign-out clear the previous scope. Credentials are
+never stored in this cache. Up to 25 catalog recipes
 per class are considered on each page; incomplete recipes are omitted.
 
 Operators with the existing resolution permission can request a certification
