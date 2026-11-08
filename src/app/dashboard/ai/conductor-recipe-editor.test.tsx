@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ConductorRecipe } from "./conductor-recipe";
 
-it("loads a task allowance, edits it, and omits it when cleared", async () => {
+it("imports, edits and clears tier context windows independently of the task allowance", async () => {
   const tier = { model: "coding", max_output_tokens: 16 };
   const recipe = { schema: "hypermesh.conductor.recipe.v1", cheap: tier, frontier: tier };
-  const imported = JSON.stringify({ ...recipe, max_task_output_tokens: 48 });
+  const imported = JSON.stringify({ ...recipe, cheap: { ...tier, context_window_tokens: 4096 }, frontier: { ...tier, context_window_tokens: 8192 }, max_task_output_tokens: 48 });
   const download = vi.fn();
   vi.stubGlobal("URL", class extends URL {
     static createObjectURL(blob: Blob) { download(blob); return "blob:test"; }
@@ -19,6 +19,12 @@ it("loads a task allowance, edits it, and omits it when cleared", async () => {
     });
     const field = screen.getByLabelText(/Maximum output tokens per task/);
     await waitFor(() => expect(field).toHaveValue("48"));
+    const contextField = (tierName: string) => within(screen.getByRole("group", { name: tierName })).getByLabelText(/Context window/);
+    expect(contextField("cheap tier")).toHaveValue("4096");
+    expect(contextField("frontier tier")).toHaveValue("8192");
+    fireEvent.change(contextField("cheap tier"), { target: { value: "" } });
+    fireEvent.change(contextField("frontier tier"), { target: { value: "32768" } });
+    const edited = { ...recipe, frontier: { ...tier, context_window_tokens: 32768 } };
     for (const value of ["96", ""]) {
       fireEvent.change(field, { target: { value } });
       fireEvent.click(screen.getByText("Download recipe"));
@@ -28,7 +34,7 @@ it("loads a task allowance, edits it, and omits it when cleared", async () => {
         reader.onload = () => resolve(reader.result);
         reader.readAsText(blob);
       });
-      expect(JSON.parse(String(text))).toEqual(value ? { ...recipe, max_task_output_tokens: 96 } : recipe);
+      expect(JSON.parse(String(text))).toEqual(value ? { ...edited, max_task_output_tokens: 96 } : edited);
     }
   } finally {
     click.mockRestore();
