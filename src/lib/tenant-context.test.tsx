@@ -1,6 +1,6 @@
 import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TenantProvider, useTenant, TENANT_STORAGE_KEY } from "./tenant-context";
 
 function Consumer() {
@@ -43,4 +43,15 @@ it("preserves a real selected tenant", () => {
   localStorage.setItem(TENANT_STORAGE_KEY, id);
   render(<TenantProvider><Selected /></TenantProvider>);
   expect(screen.getByText(id)).toBeInTheDocument();
+});
+
+it("opens a fresh session in the deployment login tenant", () => {
+  const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", id);
+  try {
+    render(<TenantProvider><Selected /></TenantProvider>);
+    expect(screen.getByText(id)).toBeInTheDocument();
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
