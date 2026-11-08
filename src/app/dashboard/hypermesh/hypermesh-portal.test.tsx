@@ -27,6 +27,12 @@ import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
+const networkScope = vi.hoisted(() => ({ selected: false }));
+vi.mock("@/components/configured-scope-sync", async importOriginal => ({
+  ...await importOriginal<typeof import("@/components/configured-scope-sync")>(),
+  useSelectedNetworkAdministration: () => networkScope.selected,
+}));
+
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
 
@@ -101,6 +107,16 @@ function renderInShell(ui: ReactNode) {
 }
 
 describe("HypermeshPortal", () => {
+  it("mounts the tenant directory only in selected network administration", async () => {
+    stubPortalControls({});
+    const view = renderPage();
+    expect(screen.queryByRole("region", { name: "Tenant directory" })).toBeNull();
+    view.unmount();
+    networkScope.selected = true;
+    renderPage();
+    expect(await screen.findByRole("region", { name: "Tenant directory" })).toBeInTheDocument();
+    expect(screen.getByText("Joined (all time)")).toBeInTheDocument();
+  });
   it("reports failed lease loads instead of inventing empty results", async () => {
     stubPortalControls({ groups: ["host", "renter"], can_checkout: true, can_see_leases: true, can_see_host_status: true });
     const gateway = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
@@ -112,6 +128,7 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByText(/^No leases/)).not.toBeInTheDocument();
   });
   afterEach(() => {
+    networkScope.selected = false;
     cleanup();
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");

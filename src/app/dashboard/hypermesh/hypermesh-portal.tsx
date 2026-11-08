@@ -32,6 +32,8 @@ import {
   useHypermeshLeases,
   useHypermeshPayouts,
 } from "@/hooks/use-hypermesh";
+import { useSelectedNetworkAdministration } from "@/components/configured-scope-sync";
+import { useDashboardMetrics } from "@/hooks/use-dashboard-metrics";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
@@ -53,6 +55,18 @@ export function HypermeshPortal() {
   );
 }
 
+function TenantDirectoryCounts() {
+  const { data, isError } = useDashboardMetrics();
+  return <section className="hm-panel" aria-label="Tenant directory">
+    <h2>Tenant directory</h2>
+    {isError ? <p role="alert">Could not load tenant counts.</p> :
+      <dl>
+        <dt>Total users</dt><dd>{data?.total_users ?? "—"}</dd>
+        <dt>Joined (all time)</dt><dd>{data?.joined_users ?? "—"}</dd>
+      </dl>}
+  </section>;
+}
+
 function PortalFrame({ children }: { children: ReactNode }) {
   const { ground, reader } = useBrand();
   return (
@@ -70,6 +84,7 @@ function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
   const hostOn = showHostNav(controls);
   const renterOn = showRenterNav(controls);
   const canHost = canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
+  const showTenantCounts = useSelectedNetworkAdministration();
   const catalog = useHypermeshCatalog();
   const leases = useHypermeshLeases(
     Boolean(controls?.can_see_leases) || allowCheckout || canHost
@@ -89,6 +104,7 @@ function PortalBody({ showBrand = true }: { showBrand?: boolean }) {
         {showBrand ? <BrandControls /> : null}
       </header>
 
+      {showTenantCounts && <TenantDirectoryCounts />}
       {controlsError && <p role="alert">We couldn’t load your memberships. <button onClick={() => void retryControls()}>Try again</button></p>}
       {controlsLoading ? (
         <p className="hm-muted text-sm">Loading your dashboard…</p>
