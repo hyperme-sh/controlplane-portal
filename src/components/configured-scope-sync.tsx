@@ -76,7 +76,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!body || typeof body !== "object" || !Array.isArray((body as { tenants?: unknown }).tenants)) throw new Error("Invalid access response");
         const context = (body as { tenants: { id: string; network_admin: boolean }[] }).tenants.find(item => item.id === tenantId);
         if (!context || typeof context.network_admin !== "boolean") throw new Error("No access to the selected tenant");
-        let organizations: Organization[] = [];
+        const organizations: Organization[] = [];
         if (!context.network_admin) {
           let offset = 0;
           let total = 0;
@@ -146,7 +146,8 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   // Only actual authority changes remount pages. Credential renewal must retain
   // one-time enrollment results and unsaved forms in component state.
   const cacheScope = JSON.stringify([account, tenantId, currentChoice?.value ?? null]);
-  const scopedQueries = useMemo(() => new QueryClient({ defaultOptions: queries.getDefaultOptions() }), [queries, cacheScope]);
+  const scopedCache = useMemo(() => ({ scope: cacheScope, client: new QueryClient({ defaultOptions: queries.getDefaultOptions() }) }), [queries, cacheScope]);
+  const scopedQueries = scopedCache.client;
   useEffect(() => () => { void scopedQueries.cancelQueries(); scopedQueries.clear(); }, [scopedQueries]);
   const wasReady = useRef(false);
   useLayoutEffect(() => {
@@ -160,5 +161,5 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   useEffect(() => { if (token) void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
   return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); setDiscovery(tick => tick + 1); }, select: value => {
     setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && account && tenantId ? { account, tenant: tenantId, value } : null);
-  } }}><QueryClientProvider key={cacheScope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setDiscovery(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
+  } }}><QueryClientProvider key={scopedCache.scope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setDiscovery(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
 }
