@@ -71,6 +71,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
       try {
         const headers = { Authorization: `Bearer ${source}` };
         const contexts = await fetch(`${getUserServiceBaseUrl()}/api/v1/authority/contexts`, { headers, signal: controller.signal, cache: "no-store" });
+        if (contexts.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
         if (!contexts.ok) throw new Error("Could not load current access");
         const body: unknown = await contexts.json();
         if (!body || typeof body !== "object" || !Array.isArray((body as { tenants?: unknown }).tenants)) throw new Error("Invalid access response");
@@ -82,6 +83,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
           let total = 0;
           do {
             const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=${offset}`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
+            if (response.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
             if (!response.ok) throw new Error("Could not load current organizations");
             const list: unknown = await response.json();
             const page = list && typeof list === "object" ? list as { items?: unknown; total?: unknown } : null;
@@ -111,7 +113,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
           method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
           body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
         });
-        if (response.status === 401) window.dispatchEvent(new Event("portal:reauthenticate"));
+        if (response.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
         if (!response.ok) throw new Error(response.status === 403 ? "Current access was refused. Select your scope again." : "Could not establish current access");
         const value = await response.json() as { access_token?: unknown; expires_in?: unknown };
         if (typeof value.access_token !== "string" || !value.access_token || typeof value.expires_in !== "number" || !Number.isFinite(value.expires_in) || value.expires_in <= 0) throw new Error("Invalid session response");

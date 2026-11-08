@@ -148,6 +148,15 @@ describe("Configured current scope",()=> {
     expect(pages).toEqual([0,500]);view.unmount();
   });
 
+  it.each(["contexts","organizations"])("requests normal issuer recovery when %s discovery rejects the issuer",async(stage)=> {
+    ownOrganizations();const recover=vi.fn();window.addEventListener("portal:reauthenticate",recover);
+    server.use(http.get(`${user}/api/v1/${stage==="contexts"?"authority/contexts":"organizations"}`,()=>new HttpResponse(null,{status:401})));
+    const view=setup();
+    await screen.findByText(stage==="contexts"?"Could not load current access":"Could not load current organizations");
+    expect(recover).toHaveBeenCalledTimes(1);expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    view.unmount();window.removeEventListener("portal:reauthenticate",recover);
+  });
+
   it("discards a late session result after tenant selection changes",async()=> {
     ownOrganizations();let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});const started=vi.fn();
     server.use(http.post(`${gateway}/auth/scoped-session`,async()=>{started();await held;return HttpResponse.json({access_token:"stale-first-tenant",expires_in:300});}),http.get(`${user}/api/v1/organizations`,({request})=>HttpResponse.json({items:request.headers.get("X-Tenant-ID")===tenant?[{id:org,tenant_id:tenant,legal_name:"Local org"}]:[],total:request.headers.get("X-Tenant-ID")===tenant?1:0})));
