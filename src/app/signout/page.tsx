@@ -1,4 +1,5 @@
 "use client";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,8 @@ import { endConnectIssuerSession } from "@/lib/connect-access";
 import { TENANT_STORAGE_KEY, useTenant, validTenantId } from "@/lib/tenant-context";
 
 function tenantExchangePending(tokenKind: string, switching: boolean, switchError: string | null) {
+  // Logout terminates the issuer session without acquiring fresh protected access.
+  if (publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true") return false;
   if (switching) return true;
   if (typeof window === "undefined") return false;
   const stored = window.localStorage.getItem(TENANT_STORAGE_KEY);

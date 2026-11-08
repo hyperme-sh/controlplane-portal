@@ -146,3 +146,49 @@ PNV is a native Android carrier flow, not a browser SMS SDK.
 ## Host certification administration
 
 The administration overview and dashboard link to live [host certification](docs/host-certification-administration.md) and benchmark review. The host page separates reference approvals, current certificates, queued work and concrete readiness issues; it uses the companion plane inventory API.
+
+
+## Configured network and organization sessions
+
+For a coordinated scope-aware TEST deployment, set the public runtime flag
+`NEXT_PUBLIC_AUTH_SCOPES_REQUIRED=true` with Auth's matching configured generation
+and manifest. The same standalone archive can keep the existing flow in other
+environments while their owners adopt scoped authority. This public flag contains
+no credential and does not itself grant or disable server authorization.
+
+Configured mode discovers only current User `/api/v1/authority/contexts` and the
+selected tenant's own `/api/v1/organizations`. After selecting a tenant, a person
+must explicitly select their organization, or the separate Network administration
+choice offered to a current network admin. Portal exchanges the verified issuer
+session at `/auth/scoped-session` or `/auth/network-session` respectively. It does
+not create tenants, org memberships or temporary grants to establish access.
+Unassociated users may sign in but receive no protected org session. A network
+admin needs no org profile; its owner-authorized operator capabilities remain a
+separate network session.
+
+Scope choices stay in memory and are bound to the stable authenticated account
+and tenant. Normal issuer-token rotation revalidates the same explicit choice;
+account/tenant changes clear it. Expired/rejected sessions and owner outages clear
+the protected snapshot; the raw issuer token is never substituted for a selected
+tenant session. Renewal uses the same explicit scope and current owner checks.
+Reload access re-discovers current contexts rather than patching roles or selecting
+another org automatically. Generic tenant switching remains unused in this mode.
+
+Adoption depends on the consolidated User #65 authority contract and Auth's network
+session support. Native host registration retains its dedicated verified setup
+path. This source change does not activate shared TEST, seed fixtures, cut over
+services, or complete Auth #3 public acceptance. Use only Infra's configured shared
+accounts/scopes after the single reset controller establishes readiness.
+
+
+The scope selector is available directly on product and operator deep links.
+Configured mode does not auto-select a marketplace tenant. Protected query caches
+are isolated by account, tenant and org/network selection. Changing authority
+unmounts/cancels the old cache instead of rendering its records under a new scope.
+Same-scope credential renewal clears protected query data while keeping page
+components mounted, preserving unsaved forms and one-time enrollment results. Sign-out can always end the issuer session without acquiring a
+new protected scope, including while selection or exchange is pending.
+
+Discovery follows every organization page before offering an explicit selection.
+After enrollment, the session refresh callback rediscovers current contexts/orgs;
+it does not manufacture a membership or pick a newly available organization.

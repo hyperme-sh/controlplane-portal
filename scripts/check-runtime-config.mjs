@@ -32,6 +32,7 @@ try {
       env: { ...env, HOSTNAME: '127.0.0.1', PORT: String(port), AUTH_SECRET: secret,
         AUTH_TRUST_HOST: 'true', NEXT_PUBLIC_CPEDGE_URL: edge,
         NEXT_PUBLIC_HYPERMESH_CHAT_URL: chat,
+        NEXT_PUBLIC_AUTH_SCOPES_REQUIRED: channel === 'test' ? 'true' : 'false',
         NEXT_PUBLIC_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         NEXT_PUBLIC_UNAPPROVED_SECRET: 'must-not-reach-browser' },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -54,9 +55,21 @@ try {
         const cookie = 'authjs.session-token';
         const token = await encode({ secret, salt: cookie, token: { sub: 'synthetic-runtime-check', name: 'Runtime check' } });
         await context.addCookies([{ name: cookie, value: token, url: origin, httpOnly: true }]);
+        const tenant = '00000000-0000-0000-0000-000000000001';
+        const organization = '00000000-0000-0000-0000-000000000011';
+        if (channel === 'test') await context.addInitScript(id => localStorage.setItem('spanopticon.current_tenant_id', id), tenant);
         // Keep qualification isolated: no real API or identity-provider calls.
         await context.route('**/*', async (route) => {
           const url = new URL(route.request().url());
+          if (channel === 'test' && url.origin === edge) {
+            if (url.pathname === '/api/v1/authority/contexts') return route.fulfill({ json: { tenants: [{ id: tenant, name: 'Local qualification', network_id: 'local-network', network_admin: false }] } });
+            if (url.pathname === '/api/v1/organizations') return route.fulfill({ json: { items: [{ id: organization, tenant_id: tenant, legal_name: 'Local qualification org' }], total: 1 } });
+            if (url.pathname === '/auth/scoped-session') {
+              assert.deepEqual(route.request().postDataJSON(), { tenant_id: tenant, organization_id: organization });
+              return route.fulfill({ json: { access_token: 'synthetic-scoped-session', expires_in: 300 } });
+            }
+            assert.notEqual(url.pathname, '/auth/switch-tenant', 'Configured scope mode cannot use legacy switching');
+          }
           if (url.origin !== origin) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
           if (url.pathname === '/api/auth/session') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { name: 'Runtime check' }, expires: '2099-01-01', accessToken: 'synthetic', accountSubject: 'synthetic-runtime-check' }) });
           return route.continue();
@@ -76,6 +89,13 @@ try {
         assert(!html.includes('must-not-reach-browser'));
         const config = JSON.parse(await page.locator('#portal-public-config').textContent());
         assert.equal(config.NEXT_PUBLIC_CPEDGE_URL, edge);
+        assert.equal(config.NEXT_PUBLIC_AUTH_SCOPES_REQUIRED, channel === 'test' ? 'true' : 'false');
+        if (channel === 'test') {
+          try { await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached', timeout: 10000 }); } catch (error) { console.error('Scoped qualification UI:', await page.locator('body').innerText()); console.error('Browser errors:', errors); throw error; }
+          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
+          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
+          await exchange;
+        }
         assert.equal(config.NEXT_PUBLIC_HYPERMESH_CHAT_URL, chat);
         assert(!('NEXT_PUBLIC_UNAPPROVED_SECRET' in config));
         // Actual client component consumes the runtime URL after hydration.

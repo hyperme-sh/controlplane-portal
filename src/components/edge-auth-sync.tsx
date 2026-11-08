@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSetting } from "@/lib/public-runtime-config";
+import { ConfiguredScopeSync } from "./configured-scope-sync";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -30,6 +32,10 @@ function switchTenantMessage(status: number, body: unknown): string {
  * Portal humans do not skip this hop with a pasted API key or M2M JWT.
  */
 export function EdgeAuthSync({ children }: { children?: ReactNode }) {
+  return publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" ? <ConfiguredScopeSync>{children}</ConfiguredScopeSync> : <LegacyEdgeAuthSync>{children}</LegacyEdgeAuthSync>;
+}
+
+function LegacyEdgeAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const { tenantId } = useTenant();
   const queryClient = useQueryClient();

@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSetting } from "@/lib/public-runtime-config";
+import { useTenantSession } from "@/components/tenant-session-context";
 import { useSession } from "next-auth/react";
 
 import { useAuthTransport } from "@/lib/auth-transport-context";
@@ -14,6 +16,8 @@ export function useEdgeQueryEnabled(options?: {
   const { status } = useSession();
   const { tenantId } = useTenant();
   const { mode } = useAuthTransport();
+  const { tokenKind } = useTenantSession();
+  if (publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" && requireTenant && tokenKind !== "tenant_session") return false;
   if (requireTenant && !tenantId) return false;
   return mode === "oidc" && status === "authenticated";
 }

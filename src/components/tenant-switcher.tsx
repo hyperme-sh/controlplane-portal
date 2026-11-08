@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSetting } from "@/lib/public-runtime-config";
+import { CurrentScopeSelector } from "./configured-scope-sync";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -32,6 +34,7 @@ export function TenantSwitcher() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError, isFetching } = useTenantsList();
   const [createOpen, setCreateOpen] = useState(false);
+  const configured = publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true";
 
   const tenants = (data?.tenants ?? []).filter(
     (t): t is TenantRow & { id: string } => Boolean(t.id)
@@ -57,7 +60,7 @@ export function TenantSwitcher() {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="__none__">Select…</SelectItem>
-          {tenantId && !selectedInList && (
+          {tenantId && !selectedInList && !configured && (
             <SelectItem value={tenantId}>{tenantId}</SelectItem>
           )}
           {tenants.map((t) => (
@@ -67,21 +70,22 @@ export function TenantSwitcher() {
           ))}
         </SelectContent>
       </Select>
-      <Button
+      {!configured && <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={() => setCreateOpen(true)}
       >
         New
-      </Button>
+      </Button>}
+      <CurrentScopeSelector />
       {isError && (
         <span className="text-destructive text-xs">Could not load tenants</span>
       )}
       {!isLoading && !isFetching && !isError && tenants.length === 0 && (
         <span className="text-muted-foreground text-xs">No tenants</span>
       )}
-      {createOpen && (
+      {createOpen && !configured && (
         <CreateTenantModal
           onClose={() => setCreateOpen(false)}
           onCreated={(id) => {
