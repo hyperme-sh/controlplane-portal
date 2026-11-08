@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { TenantSessionProvider } from "@/components/tenant-session-context";
 import { getGatewayBaseUrl, setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 import { getUserServiceBaseUrl } from "@/lib/service-urls";
@@ -11,7 +11,7 @@ import { useTenant, validTenantId } from "@/lib/tenant-context";
 type Organization = { id: string; legal_name: string };
 type Selection = { kind: "network" } | { kind: "organization"; organization_id: string };
 type Options = { source: string; tenant: string; networkAdmin: boolean; organizations: Organization[] };
-type Choice = { source: string; tenant: string; value: Selection };
+type Choice = { account: string; tenant: string; value: Selection };
 const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
 
 export function CurrentScopeSelector() {
@@ -36,6 +36,7 @@ export function CurrentScopeSelector() {
 export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const source = status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
+  const account = session?.accountSubject ? `subject:${session.accountSubject}` : source;
   const { tenantId } = useTenant();
   const queries = useQueryClient();
   const [options, setOptions] = useState<Options | null>(null);
@@ -47,7 +48,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const [discovery, setDiscovery] = useState(0);
   const lastRecovery = useRef(0);
   const currentOptions = options?.source === source && options?.tenant === tenantId ? options : null;
-  const currentChoice = choice?.source === source && choice?.tenant === tenantId ? choice : null;
+  const currentChoice = choice?.account === account && choice?.tenant === tenantId ? choice : null;
   const selection = currentChoice?.value;
   const selectionValid = selection?.kind === "network" ? currentOptions?.networkAdmin :
     selection?.kind === "organization" && currentOptions?.organizations.some(org => org.id === selection.organization_id);
@@ -55,7 +56,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const token = source && tenantId && scopeKey && issued?.source === source && issued.tenant === tenantId && issued.key === scopeKey && issued.expires > Date.now() ? issued.token : null;
 
   useEffect(() => {
-    setOptions(null); setChoice(null); setIssued(null); setError(null); lastRecovery.current = 0;
+    setOptions(null); setChoice(previous => previous?.account === account && previous.tenant === tenantId ? previous : null); setIssued(null); setError(null); lastRecovery.current = 0;
     if (!source || !tenantId) return;
     const controller = new AbortController();
     void (async () => {
@@ -80,7 +81,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
     })();
     return () => controller.abort();
-  }, [source, tenantId, discovery]);
+  }, [source, account, tenantId, discovery]);
 
   useEffect(() => {
     setIssued(null); setBusy(false);
@@ -125,8 +126,11 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   useLayoutEffect(() => {
     setGatewayAuthSnapshot({ mode: "oidc", accessToken: tenantId ? token : source, apiKey: null, tenantId, tokenKind: tenantId ? token ? "tenant_session" : "none" : source ? "oidc" : "none" });
   }, [source, tenantId, token]);
-  useEffect(() => { void queries.invalidateQueries(); }, [token, queries]);
+  const cacheScope = JSON.stringify([account, tenantId, scopeKey, Boolean(token)]);
+  const scopedQueries = useMemo(() => new QueryClient({ defaultOptions: queries.getDefaultOptions() }), [queries, cacheScope]);
+  useEffect(() => () => { void scopedQueries.cancelQueries(); scopedQueries.clear(); }, [scopedQueries]);
+  useEffect(() => { void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
   return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); setDiscovery(tick => tick + 1); }, select: value => {
-    setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && source && tenantId ? { source, tenant: tenantId, value } : null);
-  } }}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setRefresh(value => value + 1); } }}>{children}</TenantSessionProvider></ScopeContext.Provider>;
+    setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && account && tenantId ? { account, tenant: tenantId, value } : null);
+  } }}><QueryClientProvider key={cacheScope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setRefresh(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
 }

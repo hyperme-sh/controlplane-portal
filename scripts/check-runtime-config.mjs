@@ -91,6 +91,7 @@ try {
         assert.equal(config.NEXT_PUBLIC_CPEDGE_URL, edge);
         assert.equal(config.NEXT_PUBLIC_AUTH_SCOPES_REQUIRED, channel === 'test' ? 'true' : 'false');
         if (channel === 'test') {
+          try { await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached', timeout: 10000 }); } catch (error) { console.error('Scoped qualification UI:', await page.locator('body').innerText()); console.error('Browser errors:', errors); throw error; }
           const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
           await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
           await exchange;

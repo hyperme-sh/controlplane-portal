@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -79,7 +80,7 @@ function ProductScopeShell({
     consoleScope: false,
   };
   return (
-    <ShellFrame ctx={ctx} brand={product.label} switcher={null} accountHref={product.accountHref ?? product.href}>
+    <ShellFrame ctx={ctx} brand={product.label} switcher={publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" ? <TenantSwitcher /> : null} accountHref={product.accountHref ?? product.href}>
       {children}
     </ShellFrame>
   );

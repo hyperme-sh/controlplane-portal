@@ -166,8 +166,9 @@ Unassociated users may sign in but receive no protected org session. A network
 admin needs no org profile; its owner-authorized operator capabilities remain a
 separate network session.
 
-Scope choices stay in memory and are bound to the current issuer session and
-tenant. Account/tenant changes, expired/rejected sessions and owner outages clear
+Scope choices stay in memory and are bound to the stable authenticated account
+and tenant. Normal issuer-token rotation revalidates the same explicit choice;
+account/tenant changes clear it. Expired/rejected sessions and owner outages clear
 the protected snapshot; the raw issuer token is never substituted for a selected
 tenant session. Renewal uses the same explicit scope and current owner checks.
 Reload access re-discovers current contexts rather than patching roles or selecting
@@ -178,3 +179,11 @@ session support. Native host registration retains its dedicated verified setup
 path. This source change does not activate shared TEST, seed fixtures, cut over
 services, or complete Auth #3 public acceptance. Use only Infra's configured shared
 accounts/scopes after the single reset controller establishes readiness.
+
+
+The scope selector is available directly on product and operator deep links.
+Configured mode does not auto-select a marketplace tenant. Protected query caches
+are isolated by account, tenant, org/network selection and credential readiness;
+changing authority unmounts/cancels the old cache instead of rendering its records
+under a new scope. Sign-out can always end the issuer session without acquiring a
+new protected scope, including while selection or exchange is pending.

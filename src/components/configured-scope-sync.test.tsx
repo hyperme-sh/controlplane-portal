@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EdgeAuthSync } from "./edge-auth-sync";
+import { useTenantSession } from "./tenant-session-context";
 import { CurrentScopeSelector } from "./configured-scope-sync";
 import { getEdgeAuthSnapshot, setGatewayAuthSnapshot } from "@/lib/edge-openapi";
 import { TenantProvider, TENANT_STORAGE_KEY, useTenant } from "@/lib/tenant-context";
@@ -13,13 +14,14 @@ const user=process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? process.env.NEXT_PUBLIC_C
 const tenant="00000000-0000-0000-0000-000000000001";
 const otherTenant="00000000-0000-0000-0000-000000000002";
 const org="00000000-0000-0000-0000-000000000011";
-const identity=vi.hoisted(()=>({ token:"local-issuer",status:"authenticated" }));
-vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.token,user:{email:"local@example.invalid"} },status:identity.status }) }));
+const identity=vi.hoisted(()=>({ token:"local-issuer",status:"authenticated",subject:"local-first-person" }));
+vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.token,accountSubject:identity.subject,user:{email:"local@example.invalid"} },status:identity.status }) }));
 function Controls() { const {setTenantId}=useTenant();return <><CurrentScopeSelector/><button onClick={()=>setTenantId(otherTenant)}>Other tenant</button></>; }
-function setup() {
+function Records() { const {tokenKind}=useTenantSession();const result=useQuery({queryKey:["protected-records",tenant],enabled:tokenKind==="tenant_session",queryFn:async()=>getEdgeAuthSnapshot().accessToken});return <p>{result.data ? `Record ${result.data}` : "No cached records"}</p>; }
+function setup(extra?:React.ReactNode) {
   localStorage.setItem(TENANT_STORAGE_KEY,tenant);
   const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
-  const tree=()=> <QueryClientProvider client={client}><TenantProvider><EdgeAuthSync><Controls/></EdgeAuthSync></TenantProvider></QueryClientProvider>;
+  const tree=()=> <QueryClientProvider client={client}><TenantProvider><EdgeAuthSync><Controls/>{extra}</EdgeAuthSync></TenantProvider></QueryClientProvider>;
   const view=render(tree());return {...view,refresh:()=>view.rerender(tree())};
 }
 function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_name:"Local org"}]) {
@@ -33,7 +35,7 @@ function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_na
   );
 }
 
-beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";});
+beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
 afterEach(()=>{vi.unstubAllEnvs();localStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
@@ -81,9 +83,36 @@ describe("Configured current scope",()=> {
     const view=setup();await screen.findByRole("option",{name:"Local org"});
     fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("local-first-session"));
-    identity.token="local-second-issuer";view.refresh();
+    identity.token="local-second-issuer";identity.subject="local-second-person";view.refresh();
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();
     await waitFor(()=>expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue(""));view.unmount();
+  });
+
+  it("revalidates the same explicit choice after normal same-account issuer rotation",async()=> {
+    ownOrganizations();const exchange=vi.fn();
+    server.use(http.post(`${gateway}/auth/scoped-session`,({request})=>{exchange(request.headers.get("Authorization"));return HttpResponse.json({access_token:request.headers.get("Authorization")==="Bearer local-issuer"?"first-session":"renewed-session",expires_in:300});}));
+    const view=setup();await screen.findByRole("option",{name:"Local org"});
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("first-session"));
+    identity.token="local-renewed-issuer";view.refresh();
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewed-session"));
+    expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue(org);
+    expect(exchange).toHaveBeenCalledTimes(2);view.unmount();
+  });
+
+  it("isolates tenant-keyed cached protected records when the organization changes and refetch is refused",async()=> {
+    const otherOrg="00000000-0000-0000-0000-000000000012";
+    ownOrganizations(false,[{id:org,tenant_id:tenant,legal_name:"Local org"},{id:otherOrg,tenant_id:tenant,legal_name:"Other local org"}]);
+    server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>(await request.json() as {organization_id:string}).organization_id===org?HttpResponse.json({access_token:"first-org-record",expires_in:300}):new HttpResponse(null,{status:403})));
+    const view=setup(<Records/>);await screen.findByRole("option",{name:"Local org"});
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
+    await screen.findByText("Record first-org-record");
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:otherOrg}});
+    expect(screen.queryByText("Record first-org-record")).not.toBeInTheDocument();
+    await screen.findByText("Current access was refused. Select your scope again.");
+    expect(screen.queryByText("Record first-org-record")).not.toBeInTheDocument();
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();view.unmount();
   });
 
   it("discards a late session result after tenant selection changes",async()=> {

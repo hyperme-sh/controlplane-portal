@@ -55,7 +55,7 @@ beforeEach(() => {
   state.accountLoads = 0;
   state.tenantLoads = 0;
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 function renderShell(pathname: string) {
   state.pathname = pathname;
@@ -123,6 +123,13 @@ describe("console shell", () => {
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(crumbs).getByRole("link", { name: "Hypermesh" })).toHaveAttribute("href", "/dashboard/hypermesh");
     expect(within(crumbs).getByRole("link", { name: "Leases" })).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases");
+  });
+
+  it("offers the configured current-context selector inside product routes without loading platform account data", () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+    renderShell("/dashboard/hypermesh/renter/access");
+    expect(screen.getByText("Tenant switcher")).toBeInTheDocument();
+    expect(state.accountLoads).toBe(0);
   });
 
   it("keeps Network administration on the console shell only", () => {

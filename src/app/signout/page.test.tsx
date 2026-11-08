@@ -38,6 +38,8 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  localStorage.clear();
   mocks.tenantId = "tenant";
   mocks.sessionStatus = "authenticated";
   mocks.accessToken = "original";
@@ -122,4 +124,16 @@ it("fences the issuer session when tenant exchange fails", async () => {
   render(<SignOutPage />);
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).toHaveBeenCalledWith("original");
+});
+
+it.each([false,true])("configured sign-out does not require a new scope even with switching=%s", async (switching) => {
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");
+  localStorage.setItem("spanopticon.current_tenant_id","00000000-0000-0000-0000-000000000001");
+  mocks.tenantId=localStorage.getItem("spanopticon.current_tenant_id");
+  mocks.tokenKind="none";mocks.switching=switching;
+  mocks.signOut.mockResolvedValue({});vi.stubGlobal("location",{assign:mocks.navigate});
+  render(<SignOutPage />);
+  await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  expect(mocks.end).toHaveBeenCalledWith("original");
+  expect(mocks.signOut).toHaveBeenCalledWith({redirect:false});
 });
