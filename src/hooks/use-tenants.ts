@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { publicSetting } from "@/lib/public-runtime-config";
+import { getUserServiceBaseUrl } from "@/lib/service-urls";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -21,10 +24,19 @@ const TENANT_LIST_LIMIT = 100;
 
 export function useTenantsList() {
   const enabled = useEdgeQueryEnabled({ requireTenant: false });
+  const { data: session } = useSession();
+  const configured = publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true";
   return useQuery({
-    queryKey: tenantsListQueryKey,
-    enabled,
+    queryKey: configured ? [...tenantsListQueryKey, session?.accessToken ?? null] : tenantsListQueryKey,
+    enabled: enabled && (!configured || Boolean(session?.accessToken)),
     queryFn: async () => {
+      if (configured) {
+        const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/authority/contexts`, { headers: { Authorization: `Bearer ${session!.accessToken}` }, cache: "no-store" });
+        if (!response.ok) throw new Error(`Current contexts: ${response.status}`);
+        const result = await response.json() as { tenants: TenantRow[] };
+        if (!Array.isArray(result.tenants)) throw new Error("Invalid context response");
+        return { tenants: result.tenants };
+      }
       const { data, error, response } = await edgeClient().GET(
         "/api/v1/tenants/",
         {

@@ -1,0 +1,132 @@
+"use client";
+
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { TenantSessionProvider } from "@/components/tenant-session-context";
+import { getGatewayBaseUrl, setGatewayAuthSnapshot } from "@/lib/edge-openapi";
+import { getUserServiceBaseUrl } from "@/lib/service-urls";
+import { useTenant, validTenantId } from "@/lib/tenant-context";
+
+type Organization = { id: string; legal_name: string };
+type Selection = { kind: "network" } | { kind: "organization"; organization_id: string };
+type Options = { source: string; tenant: string; networkAdmin: boolean; organizations: Organization[] };
+type Choice = { source: string; tenant: string; value: Selection };
+const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
+
+export function CurrentScopeSelector() {
+  const scope = useContext(ScopeContext);
+  if (!scope) return null;
+  const { options, choice, select, error } = scope;
+  const value = choice?.value.kind === "network" ? "network" : choice?.value.organization_id ?? "";
+  return <div className="flex items-center gap-2 text-sm">
+    <label htmlFor="current-authority-scope">Scope</label>
+    <select id="current-authority-scope" aria-label="Current scope" value={value} disabled={!options}
+      onChange={event => select(!event.target.value ? null : event.target.value === "network" ? { kind: "network" } : { kind: "organization", organization_id: event.target.value })}>
+      <option value="">Select scope…</option>
+      {options?.networkAdmin && <option value="network">Network administration</option>}
+      {options?.organizations.map(org => <option key={org.id} value={org.id}>{org.legal_name}</option>)}
+    </select>
+    {options && !options.networkAdmin && options.organizations.length === 0 && <span>No organization access</span>}
+    {error && <><span role="status">{error}</span><button type="button" onClick={scope.reload}>Reload access</button></>}
+  </div>;
+}
+
+/** No persisted scope, role header, raw-token fallback, or automatic org choice. */
+export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
+  const { data: session, status } = useSession();
+  const source = status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
+  const { tenantId } = useTenant();
+  const queries = useQueryClient();
+  const [options, setOptions] = useState<Options | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [issued, setIssued] = useState<{ source: string; tenant: string; key: string; token: string; expires: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [discovery, setDiscovery] = useState(0);
+  const lastRecovery = useRef(0);
+  const currentOptions = options?.source === source && options?.tenant === tenantId ? options : null;
+  const currentChoice = choice?.source === source && choice?.tenant === tenantId ? choice : null;
+  const selection = currentChoice?.value;
+  const selectionValid = selection?.kind === "network" ? currentOptions?.networkAdmin :
+    selection?.kind === "organization" && currentOptions?.organizations.some(org => org.id === selection.organization_id);
+  const scopeKey = selectionValid ? JSON.stringify(selection) : null;
+  const token = source && tenantId && scopeKey && issued?.source === source && issued.tenant === tenantId && issued.key === scopeKey && issued.expires > Date.now() ? issued.token : null;
+
+  useEffect(() => {
+    setOptions(null); setChoice(null); setIssued(null); setError(null); lastRecovery.current = 0;
+    if (!source || !tenantId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const headers = { Authorization: `Bearer ${source}` };
+        const contexts = await fetch(`${getUserServiceBaseUrl()}/api/v1/authority/contexts`, { headers, signal: controller.signal, cache: "no-store" });
+        if (!contexts.ok) throw new Error("Could not load current access");
+        const body: unknown = await contexts.json();
+        if (!body || typeof body !== "object" || !Array.isArray((body as { tenants?: unknown }).tenants)) throw new Error("Invalid access response");
+        const context = (body as { tenants: { id: string; network_admin: boolean }[] }).tenants.find(item => item.id === tenantId);
+        if (!context || typeof context.network_admin !== "boolean") throw new Error("No access to the selected tenant");
+        let organizations: Organization[] = [];
+        if (!context.network_admin) {
+          const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=0`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
+          if (!response.ok) throw new Error("Could not load current organizations");
+          const list: unknown = await response.json();
+          const items = list && typeof list === "object" ? (list as { items?: unknown }).items : null;
+          if (!Array.isArray(items) || items.some(item => !item || !validTenantId(item.id) || item.tenant_id !== tenantId || typeof item.legal_name !== "string") || new Set(items.map(item => item.id)).size !== items.length) throw new Error("Invalid organization response");
+          organizations = items;
+        }
+        if (!controller.signal.aborted) setOptions({ source, tenant: tenantId, networkAdmin: context.network_admin, organizations });
+      } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
+    })();
+    return () => controller.abort();
+  }, [source, tenantId, discovery]);
+
+  useEffect(() => {
+    setIssued(null); setBusy(false);
+    if (!source || !tenantId || !scopeKey || !selection) return;
+    const controller = new AbortController(); setBusy(true); setError(null);
+    void (async () => {
+      try {
+        const network = selection.kind === "network";
+        const response = await fetch(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`, {
+          method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
+          body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
+        });
+        if (response.status === 401) window.dispatchEvent(new Event("portal:reauthenticate"));
+        if (!response.ok) throw new Error(response.status === 403 ? "Current access was refused. Select your scope again." : "Could not establish current access");
+        const value = await response.json() as { access_token?: unknown; expires_in?: unknown };
+        if (typeof value.access_token !== "string" || !value.access_token || typeof value.expires_in !== "number" || !Number.isFinite(value.expires_in) || value.expires_in <= 0) throw new Error("Invalid session response");
+        if (!controller.signal.aborted) setIssued({ source, tenant: tenantId, key: scopeKey, token: value.access_token, expires: Date.now() + value.expires_in * 1000 });
+      } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not establish current access"); }
+      finally { if (!controller.signal.aborted) setBusy(false); }
+    })();
+    return () => controller.abort();
+    // scopeKey is the complete immutable selection; it avoids object-identity renewals.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, tenantId, scopeKey, refresh]);
+
+  useEffect(() => {
+    if (!issued) return;
+    const timer = setTimeout(() => { setIssued(null); setRefresh(value => value + 1); }, Math.max(1000, issued.expires - Date.now() - 30_000));
+    return () => clearTimeout(timer);
+  }, [issued]);
+  useEffect(() => {
+    const reject = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (!token || detail?.accessToken !== token || detail?.tenantId !== tenantId) return;
+      setIssued(null);
+      if (Date.now() - lastRecovery.current > 60_000) { lastRecovery.current = Date.now(); setRefresh(value => value + 1); }
+      else setError("Current session was refused. Select your scope again.");
+    };
+    window.addEventListener("portal:refresh-tenant", reject);
+    return () => window.removeEventListener("portal:refresh-tenant", reject);
+  }, [token, tenantId]);
+  useLayoutEffect(() => {
+    setGatewayAuthSnapshot({ mode: "oidc", accessToken: tenantId ? token : source, apiKey: null, tenantId, tokenKind: tenantId ? token ? "tenant_session" : "none" : source ? "oidc" : "none" });
+  }, [source, tenantId, token]);
+  useEffect(() => { void queries.invalidateQueries(); }, [token, queries]);
+  return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); setDiscovery(tick => tick + 1); }, select: value => {
+    setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && source && tenantId ? { source, tenant: tenantId, value } : null);
+  } }}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setRefresh(value => value + 1); } }}>{children}</TenantSessionProvider></ScopeContext.Provider>;
+}
