@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { TenantSessionProvider } from "@/components/tenant-session-context";
 import { getGatewayBaseUrl, setGatewayAuthSnapshot } from "@/lib/edge-openapi";
+import { certificationAccount, certificationScope, loadCertificationIntents, clearCertificationIntents } from "@/lib/operator/certification-intents";
 import { getUserServiceBaseUrl } from "@/lib/service-urls";
 import { useTenant, validTenantId } from "@/lib/tenant-context";
 
@@ -36,8 +37,14 @@ export function CurrentScopeSelector() {
 export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const source = status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
-  const account = session?.accountSubject ? `subject:${session.accountSubject}` : source;
+  const certificationAccountId = certificationAccount(session);
+  const account = certificationAccountId ? `subject:${certificationAccountId}` : source;
   const { tenantId } = useTenant();
+  useEffect(() => {
+    if (status === "unauthenticated") { clearCertificationIntents(); return; }
+    const scope = certificationScope(tenantId, certificationAccountId);
+    if (status === "authenticated" && scope) loadCertificationIntents(scope);
+  }, [status, tenantId, certificationAccountId]);
   const queries = useQueryClient();
   const [options, setOptions] = useState<Options | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
