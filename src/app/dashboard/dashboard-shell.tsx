@@ -55,7 +55,7 @@ function ConsoleScopeShell({ pathname, children }: { pathname: string; children:
     consoleScope: true,
   };
   return (
-    <ShellFrame ctx={ctx} brand="Hypermesh" switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
+    <ShellFrame ctx={ctx} brand={publicSetting("NEXT_PUBLIC_PORTAL_BRAND") || "Hypermesh"} switcher={<TenantSwitcher />} accountHref={CONSOLE_SETTINGS_HREF}>
       {children}
     </ShellFrame>
   );
@@ -80,7 +80,7 @@ function ProductScopeShell({
     consoleScope: false,
   };
   return (
-    <ShellFrame ctx={ctx} brand={product.label} switcher={publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" ? <TenantSwitcher /> : null} accountHref={product.accountHref ?? product.href}>
+    <ShellFrame ctx={ctx} brand={publicSetting("NEXT_PUBLIC_PORTAL_BRAND") || product.label} switcher={publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" ? <TenantSwitcher /> : null} accountHref={product.accountHref ?? product.href}>
       {children}
     </ShellFrame>
   );

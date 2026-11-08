@@ -1,5 +1,6 @@
 "use client";
 
+import { TenantLoginPicker } from "./tenant-login-picker";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { CurrentScopeSelector } from "./configured-scope-sync";
 import { useState } from "react";
@@ -30,6 +31,15 @@ function tenantLabel(t: TenantRow): string {
 }
 
 export function TenantSwitcher() {
+  const picker = publicSetting("NEXT_PUBLIC_TENANT_PICKER");
+  if (picker !== undefined) return <>
+    {picker === "true" && publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" && <TenantLoginPicker />}
+    <CurrentScopeSelector />
+  </>;
+  return <LegacyTenantSwitcher />;
+}
+
+function LegacyTenantSwitcher() {
   const { tenantId, setTenantId } = useTenant();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, isFetching } = useTenantsList();
