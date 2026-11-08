@@ -15,6 +15,11 @@ type Options = { source: string; tenant: string; networkAdmin: boolean; organiza
 type Choice = { account: string; tenant: string; value: Selection };
 const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
 
+export function useSelectedNetworkAdministration() {
+  const scope = useContext(ScopeContext);
+  return scope?.options?.networkAdmin === true && scope.choice?.value.kind === "network";
+}
+
 export function CurrentScopeSelector() {
   const scope = useContext(ScopeContext);
   if (!scope) return null;
