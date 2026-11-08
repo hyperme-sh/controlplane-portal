@@ -14,6 +14,9 @@ describe("Conductor recipe import", () => {
   it.each([null, "32", 0, -1, 1.5, 2147483648])("rejects invalid task output limit %s", limit => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, max_task_output_tokens: limit }))).toThrow(/task/);
   });
+  it.each([null, "32", 0, -1, 1.5, 2147483648])("rejects invalid frontier context window %s", limit => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, frontier: { ...tier, context_window_tokens: limit } }))).toThrow(/context window.*frontier/);
+  });
   it("refuses unsupported policy fields instead of silently dropping them", () => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, task_budget: 10 }))).toThrow();
   });
