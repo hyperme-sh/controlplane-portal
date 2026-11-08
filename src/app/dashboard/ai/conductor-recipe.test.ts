@@ -7,6 +7,13 @@ describe("Conductor recipe import", () => {
   it("preserves the model IDs and output budgets", () => {
     expect(parseRecipe(JSON.stringify(recipe))).toEqual(recipe);
   });
+  it.each([1, 2147483647])("preserves task output limit %s", limit => {
+    const bounded = { ...recipe, max_task_output_tokens: limit };
+    expect(parseRecipe(JSON.stringify(bounded))).toEqual(bounded);
+  });
+  it.each([null, "32", 0, -1, 1.5, 2147483648])("rejects invalid task output limit %s", limit => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, max_task_output_tokens: limit }))).toThrow(/task/);
+  });
   it("refuses unsupported policy fields instead of silently dropping them", () => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, task_budget: 10 }))).toThrow();
   });

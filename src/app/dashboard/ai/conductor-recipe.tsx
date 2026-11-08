@@ -9,18 +9,24 @@ import { Label } from "@/components/ui/label";
 const schema = "hypermesh.conductor.recipe.v1";
 const tiers = ["cheap", "frontier"] as const;
 type Settings = { model: string; max_output_tokens: number };
-type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings };
+type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings; max_task_output_tokens?: number };
+
+function validLimit(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2147483647;
+}
 
 export function parseRecipe(text: string): Recipe {
   const value = JSON.parse(text);
-  if (value?.schema !== schema || Object.keys(value).sort().join() !== "cheap,frontier,schema")
+  if (value?.schema !== schema || Object.keys(value).some(key => !["schema", ...tiers, "max_task_output_tokens"].includes(key)))
     throw new Error("Expected a Conductor v1 recipe with cheap and frontier tiers.");
+  if ("max_task_output_tokens" in value && !validLimit(value.max_task_output_tokens))
+    throw new Error("Enter a positive 32-bit output limit for the task.");
   for (const tier of tiers) {
     const row = value[tier];
     if (!row || Object.keys(row).sort().join() !== "max_output_tokens,model" ||
         typeof row.model !== "string" || !row.model.trim())
       throw new Error(`Enter the configured model ID for the ${tier} tier.`);
-    if (!Number.isInteger(row.max_output_tokens) || row.max_output_tokens < 1 || row.max_output_tokens > 2147483647)
+    if (!validLimit(row.max_output_tokens))
       throw new Error(`Enter a positive 32-bit output limit for the ${tier} tier.`);
   }
   return value;
@@ -30,10 +36,13 @@ export function ConductorRecipe() {
   const [recipe, setRecipe] = useState<Recipe>({
     schema, cheap: { model: "", max_output_tokens: 256 }, frontier: { model: "", max_output_tokens: 1024 },
   });
+  const [taskLimit, setTaskLimit] = useState("");
   const [error, setError] = useState("");
   function download() {
     try {
-      const text = JSON.stringify(recipe, null, 2);
+      const input = taskLimit.trim();
+      if (input && !/^\d+$/.test(input)) throw new Error("Enter a whole number for the task output limit.");
+      const text = JSON.stringify({ ...recipe, max_task_output_tokens: input ? Number(input) : undefined }, null, 2);
       parseRecipe(text);
       const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
       const a = document.createElement("a");
@@ -52,7 +61,10 @@ export function ConductorRecipe() {
         if (!file) return;
         try {
           if (file.size > 65536) throw new Error("Recipe must be 64 KiB or smaller.");
-          setRecipe(parseRecipe(await file.text())); setError("");
+          const imported = parseRecipe(await file.text());
+          setRecipe(imported);
+          setTaskLimit(imported.max_task_output_tokens?.toString() ?? "");
+          setError("");
         } catch (err) { setError((err as Error).message); }
       }} />
       {tiers.map(tier => <fieldset key={tier} className="grid gap-2 sm:grid-cols-2">
@@ -62,6 +74,12 @@ export function ConductorRecipe() {
         <Label>Maximum output tokens<Input type="number" min={1} max={2147483647} value={recipe[tier].max_output_tokens || ""} onChange={e =>
           setRecipe({ ...recipe, [tier]: { ...recipe[tier], max_output_tokens: Number(e.target.value) } })} /></Label>
       </fieldset>)}
+      <Label htmlFor="task-output-limit">Maximum output tokens per task (optional)</Label>
+      <Input id="task-output-limit" aria-describedby="task-output-help" type="text" inputMode="numeric"
+        value={taskLimit} onChange={e => setTaskLimit(e.target.value)} />
+      <p id="task-output-help" className="text-sm text-muted-foreground">
+        Shared across both tiers and all steps in the task. Leave blank to use only the tier limits.
+      </p>
       <Button type="button" onClick={download}>Download recipe</Button>
       <p className="text-sm text-muted-foreground">Set recipe_file in your Conductor endpoints file to load this recipe.</p>
       {error && <p role="alert">{error}</p>}
