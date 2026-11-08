@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { publicSetting } from "@/lib/public-runtime-config";
-import { getUserServiceBaseUrl } from "@/lib/service-urls";
+import { loginContexts } from "@/lib/login-contexts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -31,7 +31,7 @@ export function useTenantsList() {
     enabled: enabled && (!configured || Boolean(session?.accessToken)),
     queryFn: async () => {
       if (configured) {
-        const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/authority/contexts`, { headers: { Authorization: `Bearer ${session!.accessToken}` }, cache: "no-store" });
+        const response = await loginContexts(session!.accessToken!);
         if (!response.ok) throw new Error(`Current contexts: ${response.status}`);
         const result = await response.json() as { tenants: TenantRow[] };
         if (!Array.isArray(result.tenants)) throw new Error("Invalid context response");
