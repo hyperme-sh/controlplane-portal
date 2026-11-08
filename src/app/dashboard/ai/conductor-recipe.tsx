@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 const schema = "hypermesh.conductor.recipe.v1";
 const tiers = ["cheap", "frontier"] as const;
 type Settings = { model: string; max_output_tokens: number; context_window_tokens?: number };
-type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings; max_task_output_tokens?: number };
+type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings; max_task_output_tokens?: number; max_task_tokens?: number };
 
 function validLimit(value: unknown): boolean {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2147483647;
@@ -17,10 +17,12 @@ function validLimit(value: unknown): boolean {
 
 export function parseRecipe(text: string): Recipe {
   const value = JSON.parse(text);
-  if (value?.schema !== schema || Object.keys(value).some(key => !["schema", ...tiers, "max_task_output_tokens"].includes(key)))
+  if (value?.schema !== schema || Object.keys(value).some(key => !["schema", ...tiers, "max_task_output_tokens", "max_task_tokens"].includes(key)))
     throw new Error("Expected a Conductor v1 recipe with cheap and frontier tiers.");
   if ("max_task_output_tokens" in value && !validLimit(value.max_task_output_tokens))
     throw new Error("Enter a positive 32-bit output limit for the task.");
+  if ("max_task_tokens" in value && !validLimit(value.max_task_tokens))
+    throw new Error("Enter a positive 32-bit combined token limit for the task.");
   for (const tier of tiers) {
     const row = value[tier];
     if (!row || Object.keys(row).some(key => !["model", "max_output_tokens", "context_window_tokens"].includes(key)) ||
@@ -34,22 +36,30 @@ export function parseRecipe(text: string): Recipe {
   return value;
 }
 
+function optionalLimit(text: string, label: string): number | undefined {
+  const input = text.trim();
+  if (!input) return undefined;
+  if (!/^\d+$/.test(input)) throw new Error(`Enter a whole number for the ${label}.`);
+  return Number(input);
+}
+
 export function ConductorRecipe() {
   const [recipe, setRecipe] = useState<Recipe>({
     schema, cheap: { model: "", max_output_tokens: 256 }, frontier: { model: "", max_output_tokens: 1024 },
   });
   const [windows, setWindows] = useState({ cheap: "", frontier: "" });
   const [taskLimit, setTaskLimit] = useState("");
+  const [combinedLimit, setCombinedLimit] = useState("");
   const [error, setError] = useState("");
   function download() {
     try {
-      const input = taskLimit.trim();
-      if (input && !/^\d+$/.test(input)) throw new Error("Enter a whole number for the task output limit.");
-      const output = { ...recipe, max_task_output_tokens: input ? Number(input) : undefined };
+      const output = {
+        ...recipe,
+        max_task_output_tokens: optionalLimit(taskLimit, "task output limit"),
+        max_task_tokens: optionalLimit(combinedLimit, "combined task token limit"),
+      };
       for (const tier of tiers) {
-        const window = windows[tier].trim();
-        if (window && !/^\d+$/.test(window)) throw new Error(`Enter a whole number for the ${tier} context window.`);
-        output[tier] = { ...recipe[tier], context_window_tokens: window ? Number(window) : undefined };
+        output[tier] = { ...recipe[tier], context_window_tokens: optionalLimit(windows[tier], `${tier} context window`) };
       }
       const text = JSON.stringify(output, null, 2);
       parseRecipe(text);
@@ -76,6 +86,7 @@ export function ConductorRecipe() {
             cheap: imported.cheap.context_window_tokens?.toString() ?? "",
             frontier: imported.frontier.context_window_tokens?.toString() ?? "",
           });
+          setCombinedLimit(imported.max_task_tokens?.toString() ?? "");
           setTaskLimit(imported.max_task_output_tokens?.toString() ?? "");
           setError("");
         } catch (err) { setError((err as Error).message); }
@@ -97,7 +108,13 @@ export function ConductorRecipe() {
       <Input id="task-output-limit" aria-describedby="task-output-help" type="text" inputMode="numeric"
         value={taskLimit} onChange={e => setTaskLimit(e.target.value)} />
       <p id="task-output-help" className="text-sm text-muted-foreground">
-        Shared across both tiers and all steps in the task. Leave blank to use only the tier limits.
+        Caps generated output across both tiers and all steps in the task.
+      </p>
+      <Label htmlFor="task-total-limit">Maximum combined tokens per task (optional)</Label>
+      <Input id="task-total-limit" aria-describedby="task-total-help" type="text" inputMode="numeric"
+        value={combinedLimit} onChange={e => setCombinedLimit(e.target.value)} />
+      <p id="task-total-help" className="text-sm text-muted-foreground">
+        Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
       <Button type="button" onClick={download}>Download recipe</Button>
       <p className="text-sm text-muted-foreground">Set recipe_file in your Conductor endpoints file to load this recipe.</p>

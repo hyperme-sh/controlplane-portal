@@ -17,6 +17,12 @@ describe("Conductor recipe import", () => {
   it.each([null, "32", 0, -1, 1.5, 2147483648])("rejects invalid frontier context window %s", limit => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, frontier: { ...tier, context_window_tokens: limit } }))).toThrow(/context window.*frontier/);
   });
+  it.each([null, "32", 0, -1, 1.5, 2147483648])("rejects invalid combined budget %s", limit => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, max_task_tokens: limit }))).toThrow(/combined token limit/);
+  });
+  it.each([1, 2147483647])("accepts combined budget %s", limit => {
+    expect(parseRecipe(JSON.stringify({ ...recipe, max_task_tokens: limit })).max_task_tokens).toBe(limit);
+  });
   it("refuses unsupported policy fields instead of silently dropping them", () => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, task_budget: 10 }))).toThrow();
   });
