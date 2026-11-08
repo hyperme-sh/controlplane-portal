@@ -5,7 +5,7 @@ import { useMarketplaceListings } from "@/hooks/use-marketplace";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function DashboardHome() {
-  const { data: dash, isLoading: dashLoading } = useDashboardMetrics("all");
+  const { data: dash, isLoading: dashLoading } = useDashboardMetrics();
   const { data: mkt, isLoading: mktLoading } = useMarketplaceListings(
     false,
     undefined,
@@ -35,7 +35,7 @@ export function DashboardHome() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Joined (filter)</CardTitle>
+            <CardTitle className="text-sm font-medium">Joined (all time)</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold tabular-nums">
