@@ -5,7 +5,7 @@ import { ConductorRecipe } from "./conductor-recipe";
 it("imports, edits and clears tier context windows independently of the task allowance", async () => {
   const tier = { model: "coding", max_output_tokens: 16 };
   const recipe = { schema: "hypermesh.conductor.recipe.v1", cheap: tier, frontier: tier };
-  const imported = JSON.stringify({ ...recipe, cheap: { ...tier, context_window_tokens: 4096 }, frontier: { ...tier, context_window_tokens: 8192 }, max_task_output_tokens: 48 });
+  const imported = JSON.stringify({ ...recipe, cheap: { ...tier, context_window_tokens: 4096 }, frontier: { ...tier, context_window_tokens: 8192 }, max_task_tokens: 128, max_task_output_tokens: 48 });
   const download = vi.fn();
   vi.stubGlobal("URL", class extends URL {
     static createObjectURL(blob: Blob) { download(blob); return "blob:test"; }
@@ -25,7 +25,10 @@ it("imports, edits and clears tier context windows independently of the task all
     fireEvent.change(contextField("cheap tier"), { target: { value: "" } });
     fireEvent.change(contextField("frontier tier"), { target: { value: "32768" } });
     const edited = { ...recipe, frontier: { ...tier, context_window_tokens: 32768 } };
-    for (const value of ["96", ""]) {
+    const combined = screen.getByLabelText(/Maximum combined tokens per task/);
+    expect(combined).toHaveValue("128");
+    for (const [value, total] of [["96", "256"], ["", "256"], ["96", ""]]) {
+      fireEvent.change(combined, { target: { value: total } });
       fireEvent.change(field, { target: { value } });
       fireEvent.click(screen.getByText("Download recipe"));
       const blob: Blob = download.mock.lastCall![0];
@@ -34,7 +37,7 @@ it("imports, edits and clears tier context windows independently of the task all
         reader.onload = () => resolve(reader.result);
         reader.readAsText(blob);
       });
-      expect(JSON.parse(String(text))).toEqual(value ? { ...edited, max_task_output_tokens: 96 } : edited);
+      expect(JSON.parse(String(text))).toEqual({ ...edited, ...(value && { max_task_output_tokens: 96 }), ...(total && { max_task_tokens: 256 }) });
     }
   } finally {
     click.mockRestore();
