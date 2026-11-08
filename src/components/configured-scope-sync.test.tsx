@@ -40,6 +40,28 @@ beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.t
 afterEach(()=>{vi.unstubAllEnvs();localStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it("discovers a first-time individual without inventing organization or spending access",async()=> {
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);
+    let enrolled=false;
+    const provision=vi.fn();const exchange=vi.fn();
+    server.use(
+      http.get(`${user}/api/v1/authority/contexts`,()=>HttpResponse.json({tenants:enrolled?[{id:tenant,name:"Local tenant",network_id:"local-network",network_admin:false}]:[]})),
+      http.post(`${user}/api/v1/authority/login-tenant`,async({request})=>{
+        expect(request.headers.get("Authorization")).toBe("Bearer local-issuer");
+        expect(request.headers.get("X-Tenant-ID")).toBeNull();
+        expect(await request.text()).toBe("");
+        enrolled=true;provision();return new HttpResponse(null,{status:204});
+      }),
+      http.get(`${user}/api/v1/organizations`,()=>HttpResponse.json({items:[],total:0})),
+      http.post(`${gateway}/auth/scoped-session`,()=>{exchange();return new HttpResponse(null,{status:403});}),
+      http.post(`${gateway}/auth/network-session`,()=>{exchange();return new HttpResponse(null,{status:403});}),
+    );
+    const view=setup();await screen.findByText("No organization access");
+    expect(provision).toHaveBeenCalledOnce();expect(exchange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("option",{name:"Network administration"})).not.toBeInTheDocument();
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();view.unmount();
+  });
+
   it("requires explicit own-org selection before exchange and never falls back to issuer",async()=> {
     ownOrganizations();const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{exchange(await request.json());expect(request.headers.get("Authorization")).toBe("Bearer local-issuer");return HttpResponse.json({access_token:"local-org-session",expires_in:300});}));
