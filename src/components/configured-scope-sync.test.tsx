@@ -16,6 +16,7 @@ const otherTenant="00000000-0000-0000-0000-000000000002";
 const org="00000000-0000-0000-0000-000000000011";
 const identity=vi.hoisted(()=>({ token:"local-issuer",status:"authenticated",subject:"local-first-person" }));
 vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.token,accountSubject:identity.subject,user:{email:"local@example.invalid"} },status:identity.status }) }));
+function RefreshAccess() { const session=useTenantSession();return <button onClick={session.refresh}>Refresh current access</button>; }
 function Controls() { const {setTenantId}=useTenant();return <><CurrentScopeSelector/><button onClick={()=>setTenantId(otherTenant)}>Other tenant</button></>; }
 function Records() { const {tokenKind}=useTenantSession();const result=useQuery({queryKey:["protected-records",tenant],enabled:tokenKind==="tenant_session",queryFn:async()=>getEdgeAuthSnapshot().accessToken});return <p>{result.data ? `Record ${result.data}` : "No cached records"}</p>; }
 function setup(extra?:React.ReactNode) {
@@ -55,7 +56,7 @@ describe("Configured current scope",()=> {
 
   it("uses a distinct network session without fetching or inventing an org",async()=> {
     ownOrganizations(true);const orgLookup=vi.fn();
-    server.use(http.get(`${user}/api/v1/organizations`,()=>{orgLookup();return HttpResponse.json({items:[]});}),http.post(`${gateway}/auth/network-session`,async({request})=>{expect(await request.json()).toEqual({tenant_id:tenant});return HttpResponse.json({access_token:"local-network-session",expires_in:300});}));
+    server.use(http.get(`${user}/api/v1/organizations`,()=>{orgLookup();return HttpResponse.json({items:[],total:0});}),http.post(`${gateway}/auth/network-session`,async({request})=>{expect(await request.json()).toEqual({tenant_id:tenant});return HttpResponse.json({access_token:"local-network-session",expires_in:300});}));
     const view=setup();await screen.findByRole("option",{name:"Network administration"});
     expect(orgLookup).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:"network"}});
@@ -115,9 +116,41 @@ describe("Configured current scope",()=> {
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();view.unmount();
   });
 
+  it("keeps local page state during scheduled same-scope credential renewal",async()=> {
+    ownOrganizations();let exchanges=0;
+    server.use(http.post(`${gateway}/auth/scoped-session`,()=>{exchanges++;return HttpResponse.json({access_token:`renewal-${exchanges}`,expires_in:exchanges===1?31:300});}));
+    const view=setup(<input aria-label="Unsaved enrollment result" defaultValue=""/>);
+    await screen.findByRole("option",{name:"Local org"});
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewal-1"));
+    fireEvent.change(screen.getByRole("textbox",{name:"Unsaved enrollment result"}),{target:{value:"keep this once-only result"}});
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewal-2"),{timeout:4000});
+    expect(screen.getByRole("textbox",{name:"Unsaved enrollment result"})).toHaveValue("keep this once-only result");view.unmount();
+  });
+
+  it("rediscovers current organizations after a successful enrollment refresh",async()=> {
+    let granted=false;ownOrganizations(false,[]);
+    server.use(http.get(`${user}/api/v1/organizations`,()=>HttpResponse.json({items:granted?[{id:org,tenant_id:tenant,legal_name:"New own organization"}]:[],total:granted?1:0})));
+    const view=setup(<RefreshAccess/>);await screen.findByText("No organization access");
+    granted=true;fireEvent.click(screen.getByRole("button",{name:"Refresh current access"}));
+    await screen.findByRole("option",{name:"New own organization"});
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull(); // Explicit choice still required.
+    view.unmount();
+  });
+
+  it("discovers and allows selection after the first 500 organizations",async()=> {
+    ownOrganizations();const organizations=Array.from({length:501},(_,i)=>({id:`00000000-0000-0000-0000-${(i+100).toString(16).padStart(12,"0")}`,tenant_id:tenant,legal_name:`Own organization ${i+1}`}));
+    const pages:number[]=[];
+    server.use(http.get(`${user}/api/v1/organizations`,({request})=>{const offset=Number(new URL(request.url).searchParams.get("offset"));pages.push(offset);return HttpResponse.json({items:organizations.slice(offset,offset+500),total:501});}),http.post(`${gateway}/auth/scoped-session`,async({request})=>{expect(await request.json()).toEqual({tenant_id:tenant,organization_id:organizations[500].id});return HttpResponse.json({access_token:"last-own-org-session",expires_in:300});}));
+    const view=setup();await screen.findByRole("option",{name:"Own organization 501"});
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:organizations[500].id}});
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("last-own-org-session"));
+    expect(pages).toEqual([0,500]);view.unmount();
+  });
+
   it("discards a late session result after tenant selection changes",async()=> {
     ownOrganizations();let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});const started=vi.fn();
-    server.use(http.post(`${gateway}/auth/scoped-session`,async()=>{started();await held;return HttpResponse.json({access_token:"stale-first-tenant",expires_in:300});}),http.get(`${user}/api/v1/organizations`,({request})=>HttpResponse.json({items:request.headers.get("X-Tenant-ID")===tenant?[{id:org,tenant_id:tenant,legal_name:"Local org"}]:[]})));
+    server.use(http.post(`${gateway}/auth/scoped-session`,async()=>{started();await held;return HttpResponse.json({access_token:"stale-first-tenant",expires_in:300});}),http.get(`${user}/api/v1/organizations`,({request})=>HttpResponse.json({items:request.headers.get("X-Tenant-ID")===tenant?[{id:org,tenant_id:tenant,legal_name:"Local org"}]:[],total:request.headers.get("X-Tenant-ID")===tenant?1:0})));
     const view=setup();await screen.findByRole("option",{name:"Local org"});
     fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(started).toHaveBeenCalled());fireEvent.click(screen.getByRole("button",{name:"Other tenant"}));

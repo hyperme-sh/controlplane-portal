@@ -29,7 +29,8 @@ export function CurrentScopeSelector() {
       {options?.organizations.map(org => <option key={org.id} value={org.id}>{org.legal_name}</option>)}
     </select>
     {options && !options.networkAdmin && options.organizations.length === 0 && <span>No organization access</span>}
-    {error && <><span role="status">{error}</span><button type="button" onClick={scope.reload}>Reload access</button></>}
+    {error && <span role="status">{error}</span>}
+    {(error || (options && !options.networkAdmin && options.organizations.length === 0)) && <button type="button" onClick={scope.reload}>Reload access</button>}
   </div>;
 }
 
@@ -77,12 +78,21 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!context || typeof context.network_admin !== "boolean") throw new Error("No access to the selected tenant");
         let organizations: Organization[] = [];
         if (!context.network_admin) {
-          const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=0`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
-          if (!response.ok) throw new Error("Could not load current organizations");
-          const list: unknown = await response.json();
-          const items = list && typeof list === "object" ? (list as { items?: unknown }).items : null;
-          if (!Array.isArray(items) || items.some(item => !item || !validTenantId(item.id) || item.tenant_id !== tenantId || typeof item.legal_name !== "string") || new Set(items.map(item => item.id)).size !== items.length) throw new Error("Invalid organization response");
-          organizations = items;
+          let offset = 0;
+          let total = 0;
+          do {
+            const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=${offset}`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
+            if (!response.ok) throw new Error("Could not load current organizations");
+            const list: unknown = await response.json();
+            const page = list && typeof list === "object" ? list as { items?: unknown; total?: unknown } : null;
+            const items = page?.items;
+            if (!Array.isArray(items) || items.length > 500 || items.some(item => !item || !validTenantId(item.id) || item.tenant_id !== tenantId || typeof item.legal_name !== "string")
+                || typeof page?.total !== "number" || !Number.isSafeInteger(page.total) || page.total < 0) throw new Error("Invalid organization response");
+            total = page.total;
+            organizations.push(...items);
+            if (new Set(organizations.map(item => item.id)).size !== organizations.length || (items.length === 0 && offset < total)) throw new Error("Invalid organization response");
+            offset += items.length;
+          } while (offset < total);
         }
         if (!controller.signal.aborted) setOptions({ source, tenant: tenantId, networkAdmin: context.network_admin, organizations });
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
@@ -133,11 +143,22 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   useLayoutEffect(() => {
     setGatewayAuthSnapshot({ mode: "oidc", accessToken: tenantId ? token : source, apiKey: null, tenantId, tokenKind: tenantId ? token ? "tenant_session" : "none" : source ? "oidc" : "none" });
   }, [source, tenantId, token]);
-  const cacheScope = JSON.stringify([account, tenantId, scopeKey, Boolean(token)]);
+  // Only actual authority changes remount pages. Credential renewal must retain
+  // one-time enrollment results and unsaved forms in component state.
+  const cacheScope = JSON.stringify([account, tenantId, currentChoice?.value ?? null]);
   const scopedQueries = useMemo(() => new QueryClient({ defaultOptions: queries.getDefaultOptions() }), [queries, cacheScope]);
   useEffect(() => () => { void scopedQueries.cancelQueries(); scopedQueries.clear(); }, [scopedQueries]);
-  useEffect(() => { void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
+  const wasReady = useRef(false);
+  useLayoutEffect(() => {
+    if (wasReady.current && !token) {
+      void scopedQueries.cancelQueries();
+      // Reset observed query state without auto-refetching or remounting pages.
+      for (const query of scopedQueries.getQueryCache().getAll()) query.reset();
+    }
+    wasReady.current = Boolean(token);
+  }, [token, scopedQueries]);
+  useEffect(() => { if (token) void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
   return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); setDiscovery(tick => tick + 1); }, select: value => {
     setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && account && tenantId ? { account, tenant: tenantId, value } : null);
-  } }}><QueryClientProvider key={cacheScope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setRefresh(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
+  } }}><QueryClientProvider key={cacheScope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setDiscovery(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
 }

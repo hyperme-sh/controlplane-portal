@@ -183,7 +183,12 @@ accounts/scopes after the single reset controller establishes readiness.
 
 The scope selector is available directly on product and operator deep links.
 Configured mode does not auto-select a marketplace tenant. Protected query caches
-are isolated by account, tenant, org/network selection and credential readiness;
-changing authority unmounts/cancels the old cache instead of rendering its records
-under a new scope. Sign-out can always end the issuer session without acquiring a
+are isolated by account, tenant and org/network selection. Changing authority
+unmounts/cancels the old cache instead of rendering its records under a new scope.
+Same-scope credential renewal clears protected query data while keeping page
+components mounted, preserving unsaved forms and one-time enrollment results. Sign-out can always end the issuer session without acquiring a
 new protected scope, including while selection or exchange is pending.
+
+Discovery follows every organization page before offering an explicit selection.
+After enrollment, the session refresh callback rediscovers current contexts/orgs;
+it does not manufacture a membership or pick a newly available organization.
