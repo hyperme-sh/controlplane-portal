@@ -115,11 +115,10 @@ No stable version, approval prerequisite or deployment is introduced here.
 
 ## Coordinated version preparation
 
-Pull requests run the complete portal checks on disposable hosted workers with
+Pull requests run the complete portal checks on shared Linux runners with
 read-only repository access and local-only authentication fixtures. The lane
 checks dependencies, types, unit tests, browser journeys and the actual standalone
-archive under both test and production runtime configuration, then retains the
-qualified archive as a `prepared-dist` Actions artifact. It does not tag, publish
+archive under both test and production runtime configuration. PR builds use runner-local archives only. It does not tag, publish
 a GitHub release, promote an artifact or deploy a portal.
 
 The 0.24 target still needs archive-derived compatibility and exact candidate
@@ -129,7 +128,7 @@ is consumer evidence, not synchronized release acceptance or live backend proof.
 ### Actions qualification and stable publication
 
 Main merges and workflow completion do not publish GitHub test releases. Exact
-qualification files remain in Actions artifacts with finite retention. The pinned
+qualification files from main are retained for one day as `tested-dist` for the exact-commit publisher. The pinned
 publisher independently verifies a real immutable stable baseline and refuses
 qualification snapshots, even if a caller job reports success. Existing valid
 stable records are retained; no release, version change, deployment or human

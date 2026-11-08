@@ -57,5 +57,5 @@ jobs:
           name: tested-dist
           path: ${{ env.RELEASE_ARTIFACT_DIR }}/*
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 1
           compression-level: 0
