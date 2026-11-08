@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 
+import { publicSetting } from "./public-runtime-config";
+
 export const TENANT_STORAGE_KEY = "spanopticon.current_tenant_id";
 
 export function validTenantId(id: string | null): id is string {
@@ -26,9 +28,17 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const landing = publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? null;
+    if (validTenantId(landing)) {
+      setTenantState(landing);
+      return;
+    }
     const v = window.localStorage.getItem(TENANT_STORAGE_KEY);
-    if (validTenantId(v)) setTenantState(v);
-    else window.localStorage.removeItem(TENANT_STORAGE_KEY);
+    if (validTenantId(v)) {
+      setTenantState(v);
+    } else {
+      window.localStorage.removeItem(TENANT_STORAGE_KEY);
+    }
   }, []);
 
   const setTenantId = useCallback((id: string | null) => {

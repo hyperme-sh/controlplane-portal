@@ -45,9 +45,9 @@ export function TenantSwitcher() {
     <div className="flex items-center gap-2 text-sm">
       <span className="text-muted-foreground">Tenant</span>
       <Select
-        value={tenantId ?? "__none__"}
+        value={tenantId}
         onValueChange={(v) => {
-          setTenantId(v === "__none__" ? null : v);
+          setTenantId(v);
           void queryClient.invalidateQueries();
         }}
       >
@@ -56,10 +56,11 @@ export function TenantSwitcher() {
           disabled={isLoading}
           aria-label="Current tenant"
         >
-          <SelectValue placeholder={isLoading ? "Loading…" : "Select…"} />
+          <SelectValue placeholder={isLoading ? "Loading…" : "Select…"}>
+            {tenantId ? (tenants.find(t => t.id === tenantId)?.name ?? (configured ? (isFetching ? "Checking tenant access…" : "Tenant access unavailable") : tenantId)) : (isLoading ? "Loading…" : "Select…")}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Select…</SelectItem>
           {tenantId && !selectedInList && !configured && (
             <SelectItem value={tenantId}>{tenantId}</SelectItem>
           )}
