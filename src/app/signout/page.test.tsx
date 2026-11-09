@@ -148,7 +148,7 @@ it.each([false, true])("clears local state during a refresh outage even with swi
   mocks.signOut.mockResolvedValue({});
   vi.stubGlobal("location", { assign: mocks.navigate });
   render(<SignOutPage />);
-  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signed-out?provider=unavailable"));
   expect(mocks.end).not.toHaveBeenCalled();
   expect(mocks.signOut).toHaveBeenCalledTimes(1);
   expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });

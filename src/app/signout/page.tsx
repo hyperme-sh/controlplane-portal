@@ -47,7 +47,10 @@ export default function SignOutPage() {
     })().then(() => {
       setTenantId(null);
       client.clear();
-      window.location.assign("/signout/keycloak");
+      // Complete local logout even while the identity provider is unavailable.
+      window.location.assign(session?.authError === "RefreshUnavailable" && !original
+        ? "/signed-out?provider=unavailable"
+        : "/signout/keycloak");
     }).catch(() => setState("failed"));
   }, [client, setTenantId, tenantId, tenantAccess, tokenKind, switching, switchError, session, sessionStatus]);
   return <main className="mx-auto max-w-lg space-y-4 p-8">
