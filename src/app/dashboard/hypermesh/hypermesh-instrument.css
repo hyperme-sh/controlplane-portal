@@ -302,3 +302,19 @@
   cursor: pointer;
   color: var(--hm-muted);
 }
+
+.hm-workspace-actions { max-width: 58rem; }
+.hm-workspace-action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  padding: clamp(1rem, 2.5vw, 1.75rem) .75rem;
+  border-top: 1px solid var(--hm-line);
+}
+.hm-workspace-action:hover, .hm-workspace-action:focus-visible { background: var(--hm-panel); }
+.hm-workspace-action > svg:first-child { width: 1.5rem; color: var(--hm-muted); }
+.hm-workspace-action > svg:last-child { width: 1.125rem; }
+.hm-workspace-action strong { display: block; font-size: clamp(1.125rem, 2vw, 1.5rem); letter-spacing: -.025em; }
+.hm-workspace-action small { display: block; margin-top: .25rem; font-size: .875rem; color: var(--hm-muted); }
+.hm-workspace-join { display: inline-block; margin: 1.5rem .75rem; text-decoration: underline; text-underline-offset: .2em; }
