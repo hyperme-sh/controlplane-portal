@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
     return [
+      { source: "/:path*", headers: [
+        { key: "Permissions-Policy", value: "local-network-access=(), loopback-network=(), local-network=()" },
+      ] },
       { source: "/api/auth/:path*", headers: [
         { key: "Cache-Control", value: "private, no-store, max-age=0" },
       ] },

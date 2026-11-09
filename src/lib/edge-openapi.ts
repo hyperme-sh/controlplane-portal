@@ -1,4 +1,4 @@
-import { publicSetting } from "@/lib/public-runtime-config";
+import { publicApiUrl } from "@/lib/service-urls";
 
 import createClient from "openapi-fetch";
 
@@ -41,10 +41,7 @@ export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
 }
 
 export function getGatewayBaseUrl(): string {
-  return (
-    publicSetting("NEXT_PUBLIC_CPEDGE_URL")?.replace(/\/$/, "") ??
-    "http://127.0.0.1:8000"
-  );
+  return publicApiUrl();
 }
 
 const clientCache = new Map<
