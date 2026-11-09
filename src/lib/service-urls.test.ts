@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getUserServiceBaseUrl, getAclServiceBaseUrl, getMarketplaceServiceBaseUrl,
-  getPaymentServiceBaseUrl, getAiServiceBaseUrl, getApiKeysServiceBaseUrl } from "./service-urls";
+  getPaymentServiceBaseUrl, getAiServiceBaseUrl, getApiKeysServiceBaseUrl, getHypermeshRouterBaseUrl } from "./service-urls";
 
 afterEach(() => vi.unstubAllEnvs());
 describe("public portal service routing", () => {
@@ -19,4 +19,14 @@ describe("public portal service routing", () => {
     vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "https://users.example/");
     expect(getUserServiceBaseUrl()).toBe("https://users.example");
   });
+});
+
+
+it.each([undefined, "", "   "])("refuses an absent IR router instead of requesting visitor loopback: %s", value => {
+  vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", value);
+  expect(() => getHypermeshRouterBaseUrl()).toThrow("IR router is not configured");
+});
+it("uses the explicitly configured runtime IR owner endpoint", () => {
+  vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", " https://chat.test.hyperme.sh/ ");
+  expect(getHypermeshRouterBaseUrl()).toBe("https://chat.test.hyperme.sh");
 });

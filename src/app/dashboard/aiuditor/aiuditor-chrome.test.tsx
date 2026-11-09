@@ -94,6 +94,7 @@ function renderInShell(ui: ReactNode, shell: "hypermesh" | "aiuditor" = "aiudito
 
 describe("AIuditor portal chrome", () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     cleanup();
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");
@@ -421,6 +422,7 @@ describe("AIuditor portal chrome", () => {
   });
 
   it("exports IR receipts from the AIuditor receipts page", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", "http://127.0.0.1:8011");
     stubPortalControls({
       can_use_ir_door: true,
       can_export_ir_receipts: true,
