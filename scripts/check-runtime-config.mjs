@@ -36,6 +36,8 @@ try {
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('NEXT_PUBLIC_')));
     const container = `portal-runtime-check-${randomUUID()}`;
     const runtime = { HOSTNAME: image ? '0.0.0.0' : '127.0.0.1', PORT: image ? '8080' : String(port), AUTH_SECRET: secret,
+        AUTH_URL: origin, AUTH_KEYCLOAK_ID: 'isolated-portal', AUTH_KEYCLOAK_SECRET: 'isolated-not-a-provider-credential',
+        AUTH_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         AUTH_TRUST_HOST: 'true', NEXT_PUBLIC_CPEDGE_URL: edge,
         NEXT_PUBLIC_HYPERMESH_CHAT_URL: chat,
         ...(channel === 'missing-router' ? {} : { NEXT_PUBLIC_HYPERMESH_GATEWAY_URL: chat }),
