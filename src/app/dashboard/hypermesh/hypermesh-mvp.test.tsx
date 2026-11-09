@@ -1036,7 +1036,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText(/owner console on the box/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Host certification$/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open performance/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /View benchmark results/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/performance"
     );
@@ -1451,7 +1451,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
     });
     expect(screen.getByText("active")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open audit/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /View host activity/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
     );

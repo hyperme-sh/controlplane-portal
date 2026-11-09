@@ -301,7 +301,7 @@ describe("Host certification / AGX bench T1 UI", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /^Host certification$/i })).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: /Open performance/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /View benchmark results/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/performance"
     );

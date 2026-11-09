@@ -8,7 +8,7 @@ export default async function SignedOutPage({ searchParams }: {
   const brand = publicSetting("NEXT_PUBLIC_PORTAL_BRAND") || "Hypermesh";
   return (
     <div className="portal-exit">
-      <header><a href="/" className="portal-wordmark">{brand}</a></header>
+      <header><Link href="/" className="portal-wordmark">{brand}</Link></header>
       <main>
         <h1>You’re signed out</h1>
         {providerUnavailable && (

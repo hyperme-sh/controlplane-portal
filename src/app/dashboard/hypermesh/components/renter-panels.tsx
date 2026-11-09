@@ -266,7 +266,7 @@ export function HostChooser({
 
 export function CatalogStrip({ entries }: { entries: CatalogEntry[] }) {
   if (entries.length === 0) {
-    return <p className="hm-muted text-sm">No public catalog rows.</p>;
+    return <p className="hm-muted text-sm">No models are listed yet.</p>;
   }
   return (
     <ul className="hm-strip">
@@ -296,7 +296,7 @@ export function ModelCards({
   const { reader } = useBrand();
   const human = reader === "human";
   if (entries.length === 0) {
-    return <p className="hm-muted text-sm">No public catalog rows.</p>;
+    return <p className="hm-muted text-sm">No models are listed yet.</p>;
   }
   return (
     <div className="hm-grid hm-grid-2">
