@@ -1,4 +1,5 @@
-import { publicSetting } from "@/lib/public-runtime-config";
+import { serviceFetch, type ServiceName } from "./service-connectivity";
+import { publicApiUrl } from "@/lib/service-urls";
 
 import createClient from "openapi-fetch";
 
@@ -41,10 +42,7 @@ export function getEdgeAuthSnapshot(): EdgeAuthSnapshot {
 }
 
 export function getGatewayBaseUrl(): string {
-  return (
-    publicSetting("NEXT_PUBLIC_CPEDGE_URL")?.replace(/\/$/, "") ??
-    "http://127.0.0.1:8000"
-  );
+  return publicApiUrl();
 }
 
 const clientCache = new Map<
@@ -98,15 +96,16 @@ function attachAuthMiddleware(
 }
 
 /** Typed openapi-fetch client for any service; shares PKCE/API-key auth snapshot. */
-export function getServiceClient(baseUrl: string): ReturnType<
+export function getServiceClient(baseUrl: string, service: ServiceName = "gateway"): ReturnType<
   typeof createClient<paths>
 > {
   const key = baseUrl.replace(/\/$/, "");
-  let c = clientCache.get(key);
+  const cacheKey = service + ":" + key;
+  let c = clientCache.get(cacheKey);
   if (!c) {
-    c = createClient<paths>({ baseUrl: key });
+    c = createClient<paths>({ baseUrl: key, fetch: request => serviceFetch(service, request) });
     attachAuthMiddleware(c);
-    clientCache.set(key, c);
+    clientCache.set(cacheKey, c);
   }
   return c;
 }
@@ -117,29 +116,29 @@ export function edgeClient(): ReturnType<typeof createClient<paths>> {
 }
 
 export function userServiceClient(): ReturnType<typeof createClient<paths>> {
-  return getServiceClient(getUserServiceBaseUrl());
+  return getServiceClient(getUserServiceBaseUrl(), "user");
 }
 
 export function aclServiceClient(): ReturnType<typeof createClient<paths>> {
-  return getServiceClient(getAclServiceBaseUrl());
+  return getServiceClient(getAclServiceBaseUrl(), "acl");
 }
 
 export function marketplaceServiceClient(): ReturnType<
   typeof createClient<paths>
 > {
-  return getServiceClient(getMarketplaceServiceBaseUrl());
+  return getServiceClient(getMarketplaceServiceBaseUrl(), "marketplace");
 }
 
 export function paymentServiceClient(): ReturnType<typeof createClient<paths>> {
-  return getServiceClient(getPaymentServiceBaseUrl());
+  return getServiceClient(getPaymentServiceBaseUrl(), "payment");
 }
 
 export function aiServiceClient(): ReturnType<typeof createClient<paths>> {
-  return getServiceClient(getAiServiceBaseUrl());
+  return getServiceClient(getAiServiceBaseUrl(), "ai");
 }
 
 export function apiKeysServiceClient(): ReturnType<
   typeof createClient<paths>
 > {
-  return getServiceClient(getApiKeysServiceBaseUrl());
+  return getServiceClient(getApiKeysServiceBaseUrl(), "api-keys");
 }

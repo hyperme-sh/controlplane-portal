@@ -30,3 +30,9 @@ it("uses the explicitly configured runtime IR owner endpoint", () => {
   vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", " https://chat.test.hyperme.sh/ ");
   expect(getHypermeshRouterBaseUrl()).toBe("https://chat.test.hyperme.sh");
 });
+
+it("fails before making a request when the deployment has no API address", () => {
+  vi.stubEnv("NEXT_PUBLIC_CPEDGE_URL", "");
+  vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "");
+  expect(getUserServiceBaseUrl).toThrow("Portal API address is not configured");
+});

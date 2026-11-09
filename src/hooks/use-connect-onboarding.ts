@@ -1,5 +1,6 @@
 "use client";
 
+import { serviceFetch } from "@/lib/service-connectivity";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
@@ -26,7 +27,7 @@ export function useConnectOnboarding() {
     queryKey: ["payment", "connect-onboarding", tenantId], enabled: authenticated,
     retry: false, refetchOnMount: "always",
     queryFn: async () => {
-      const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding`, { headers: headers(tenantId), cache: "no-store" });
+      const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding`, { headers: headers(tenantId), cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 403 ? "Host management permission required." : "Payout setup could not be loaded. Please try again.");
       return response.json();
     },
@@ -45,7 +46,7 @@ export function useOpenConnectOnboarding(original?: string) {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
     const scope = getEdgeAuthSnapshot();
-    const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding-link${profile ? "" : "/refresh"}`, {
+    const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding-link${profile ? "" : "/refresh"}`, {
       method: "POST", headers: { ...headers(tenantId), ...(original ? { "X-Auth-Session-Token": original } : {}) }, cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
     });
     if (!response.ok) {
@@ -71,7 +72,7 @@ export function useConnectProviderAction() {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (action: "status" | "dashboard-link") => {
     const scope = getEdgeAuthSnapshot();
-    const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${action}`, {
+    const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${action}`, {
       method: action === "status" ? "GET" : "POST", headers: headers(tenantId), cache: "no-store",
     });
     if (!response.ok) throw new Error(response.status === 403 ? "Host management permission required." : "Stripe account access is unavailable. Please try again.");

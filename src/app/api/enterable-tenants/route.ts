@@ -1,3 +1,4 @@
+import { serviceFetch } from "@/lib/service-connectivity";
 import { auth } from "@/auth";
 import { getUserServiceBaseUrl } from "@/lib/service-urls";
 
@@ -15,7 +16,7 @@ const discover = auth(async request => {
   if (!session?.accessToken || session.authError === "SignInRequired") return reply([], 401);
   try {
     const routes = JSON.parse(process.env.PORTAL_TENANT_ROUTES ?? "{}");
-    const response = await fetch(getUserServiceBaseUrl() + "/api/v1/authority/contexts", {
+    const response = await serviceFetch("user", getUserServiceBaseUrl() + "/api/v1/authority/contexts", {
       headers: { Authorization: `Bearer ${session.accessToken}` }, cache: "no-store", redirect: "error",
     });
     if (!response.ok) return reply([], response.status === 401 || response.status === 403 ? response.status : 503);

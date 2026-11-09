@@ -1,5 +1,6 @@
 "use client";
 
+import { serviceFetch } from "@/lib/service-connectivity";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTenant } from "@/lib/tenant-context";
@@ -34,7 +35,7 @@ function LocationForm({ tenant, original }: { tenant: string | null; original?: 
     setBusy(true); setResult(undefined); setMessage("");
     try {
       const scope = connectScope(tenant, original);
-      const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/payout-location`, {
+      const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/payout-location`, {
         method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
         headers: { Authorization: `Bearer ${scope.bearer}`, "X-Tenant-ID": scope.tenant, "X-Auth-Session-Token": scope.original, "Content-Type": "application/json" }, body: JSON.stringify(address),
       });

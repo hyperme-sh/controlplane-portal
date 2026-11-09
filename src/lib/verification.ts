@@ -1,3 +1,4 @@
+import { serviceFetch } from "@/lib/service-connectivity";
 import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
 
 export type VerificationChallenge = { challenge_id: string; expires_at: number };
@@ -15,7 +16,7 @@ export type VerificationStatus = {
 export async function verificationRequest<T>(original: string | undefined, path: string, body?: unknown, key?: string): Promise<T> {
   const scope = getEdgeAuthSnapshot();
   if (!original || !scope.accessToken || !scope.tenantId || scope.mode !== "oidc" || scope.tokenKind !== "tenant_session") throw new Error("Sign in and select a tenant to verify your contact details.");
-  const response = await fetch(`${getGatewayBaseUrl()}/api/v1/verification/${path}`, {
+  const response = await serviceFetch("gateway", `${getGatewayBaseUrl()}/api/v1/verification/${path}`, {
     method: body === undefined ? "GET" : "POST", cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(15000),
     headers: { Authorization: `Bearer ${scope.accessToken}`, "X-Tenant-ID": scope.tenantId,

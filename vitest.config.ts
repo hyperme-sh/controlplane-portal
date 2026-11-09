@@ -6,6 +6,15 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    env: {
+      NEXT_PUBLIC_CPEDGE_URL: "http://127.0.0.1:8000",
+      NEXT_PUBLIC_USER_SERVICE_URL: "http://127.0.0.1:8002",
+      NEXT_PUBLIC_PAYMENT_SERVICE_URL: "http://127.0.0.1:8003",
+      NEXT_PUBLIC_ACL_SERVICE_URL: "http://127.0.0.1:8004",
+      NEXT_PUBLIC_MARKETPLACE_SERVICE_URL: "http://127.0.0.1:8005",
+      NEXT_PUBLIC_AI_SERVICE_URL: "http://127.0.0.1:8006",
+      NEXT_PUBLIC_API_KEYS_SERVICE_URL: "http://127.0.0.1:8007",
+    },
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test/setup.ts"],
   },

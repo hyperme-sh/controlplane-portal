@@ -1,5 +1,6 @@
 "use client";
 
+import { serviceFetch } from "@/lib/service-connectivity";
 import { useQuery } from "@tanstack/react-query";
 
 import { buildEdgeHeaders } from "@/lib/edge-headers";
@@ -34,7 +35,7 @@ async function fetchIrReceipts(): Promise<IrReceipt[]> {
       tenantId: snap.tenantId,
     }) as HeadersInit
   );
-  const res = await fetch(`${getHypermeshRouterBaseUrl()}/v1/ir/receipts`, {
+  const res = await serviceFetch("router", `${getHypermeshRouterBaseUrl()}/v1/ir/receipts`, {
     headers,
   });
   if (!res.ok) {
