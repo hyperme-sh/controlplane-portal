@@ -62,6 +62,9 @@ try {
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
       assert(ready, `Standalone server did not start: ${output}`);
+      const license = await fetch(`${origin}/third-party/shadcn/LICENSE.txt`);
+      assert.equal(license.status, 200, 'Distributed CSS must retain its license notice');
+      assert((await license.text()).includes('Copyright (c) 2023 shadcn'));
       const context = await browser.newContext();
       try {
         const cookie = 'authjs.session-token';

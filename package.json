@@ -55,8 +55,7 @@
     "tailwindcss": "^3.4.1",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
-    "vitest": "^4.1.2",
-    "shadcn": "^4.1.2"
+    "vitest": "^4.1.2"
   },
   "engines": {
     "node": ">=24 <25"
@@ -65,9 +64,6 @@
     "postcss": "$postcss",
     "brace-expansion@^1.0.0": "1.1.21",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
-    },
-    "@ts-morph/common": {
       "minimatch": "11.0.1"
     }
   }
