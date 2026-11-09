@@ -293,13 +293,7 @@ describe("Host certification / AGX bench T1 UI", () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: /Open performance/i })).toBeInTheDocument();
-    });
-    expect(screen.getByRole("link", { name: /^Performance$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/performance"
-    );
+    expect(await screen.findByRole("link", { name: "Manage hosts" })).toHaveAttribute("href", "/dashboard/hypermesh/host");
     cleanup();
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host";

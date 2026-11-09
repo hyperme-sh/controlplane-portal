@@ -596,28 +596,6 @@ export function UsdcLeasePayment({
   );
 }
 
-function usdcFieldsFromBillingRecord(record: unknown): {
-  net_usdc_atoms?: number;
-  host_pubkey?: string;
-} {
-  if (!record || typeof record !== "object") return {};
-  const row = record as Record<string, unknown>;
-  const conversion = row.usdc_conversion;
-  const atoms = row.net_usdc_atoms;
-  const pubkey = row.host_pubkey;
-  const atomsOnRead =
-    typeof atoms === "number" && Number.isFinite(atoms);
-  const pubkeyOnRead = typeof pubkey === "string" && Boolean(pubkey.trim());
-  const unitMap = conversion === "unit_map";
-  // Atoms and host pubkey are not conversion and not host-paid. Show them
-  // only when this billing-record JSON already returns the field and
-  // usdc_conversion === "unit_map". Missing or any other value hides both.
-  return {
-    ...(unitMap && atomsOnRead ? { net_usdc_atoms: atoms } : {}),
-    ...(unitMap && pubkeyOnRead ? { host_pubkey: pubkey } : {}),
-  };
-}
-
 export function ReceiptCard({
   lease,
 }: {
@@ -631,7 +609,6 @@ export function ReceiptCard({
     && [tax.subtotal_cents, tax.tax_cents, tax.total_cents].every((value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
     && (tax.subtotal_cents as number) + (tax.tax_cents as number) === tax.total_cents;
   const bound = provenance.data?.lease_id === lease?.id && provenance.data?.billing_record_id === lease?.billing_record_id;
-  const usdc = usdcFieldsFromBillingRecord(billing.data);
   if (!lease) {
     return (
       <p className="hm-muted text-sm">
@@ -660,17 +637,6 @@ export function ReceiptCard({
       <p>Pricing ruleset version: <span className="hm-mono text-sm">{bound ? provenance.data?.ruleset_version ?? "Not recorded" : "Not recorded"}</span></p>
       <p>Throughput map version: <span className="hm-mono text-sm">{lease.kind === "p1_hardware" ? "Not applicable to hardware leases" : bound ? provenance.data?.throughput_map_version ?? "Not recorded" : "Not recorded"}</span></p>
       {provenance.isError || billing.isError ? <p role="alert">Receipt evidence could not be loaded. <button onClick={() => { void provenance.refetch(); void billing.refetch(); }}>Retry receipt evidence</button></p> : null}
-      {usdc.net_usdc_atoms != null ? (
-        <p>
-          unit_map{" "}
-          <span className="hm-mono">{usdc.net_usdc_atoms}</span>
-        </p>
-      ) : null}
-      {usdc.host_pubkey ? (
-        <p>
-          Host pubkey <span className="hm-mono">{usdc.host_pubkey}</span>
-        </p>
-      ) : null}
       {lease.status === "active" || lease.status === "paid" || lease.status === "starting" ? (
         <p className="mt-3">
           <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>

@@ -153,11 +153,8 @@ function NavSection({ section }: { section: ResolvedSection }) {
           {section.label}
         </Link>
         {section.expanded &&
-          section.groups.map((group) => (
-            <div key={group.id} className="mt-1 pl-2">
-              {group.label && (
-                <p className="px-2 pt-2 text-xs uppercase tracking-wide text-muted-foreground">{group.label}</p>
-              )}
+          section.groups.map((group) => {
+            const links = (
               <nav aria-label={group.label ?? section.label} className="flex flex-col gap-0.5">
                 {group.items.map((item) => (
                   <Link
@@ -170,8 +167,14 @@ function NavSection({ section }: { section: ResolvedSection }) {
                   </Link>
                 ))}
               </nav>
-            </div>
-          ))}
+            );
+            return group.label ? (
+              <details key={group.id} open={group.items.some((item) => item.active)} className="mt-1 pl-2">
+                <summary className="cursor-pointer rounded px-2 py-2 font-medium">{group.label}</summary>
+                {links}
+              </details>
+            ) : <div key={group.id} className="mt-1 pl-2">{links}</div>;
+          })}
       </div>
     );
   }

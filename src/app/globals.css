@@ -151,3 +151,19 @@
     @apply font-sans;
   }
 }
+@layer base {
+  main table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  main :is(th, td) {
+    padding: 0.75rem 1rem;
+    text-align: start;
+    border-bottom: 1px solid var(--border);
+  }
+  main thead {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+}

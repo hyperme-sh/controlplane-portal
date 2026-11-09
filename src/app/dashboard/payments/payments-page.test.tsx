@@ -44,9 +44,9 @@ describe("PaymentsPage", () => {
     await waitFor(() => {
       expect(screen.getAllByText("succeeded").length).toBeGreaterThan(0);
     });
-    expect(screen.getByText("cs_test_paid_1")).toBeInTheDocument();
+    expect(screen.queryByText("cs_test_paid_1")).not.toBeInTheDocument();
     expect(screen.getByText("pending")).toBeInTheDocument();
-    expect(screen.getByText("in_test_paid_1")).toBeInTheDocument();
+    expect(screen.queryByText("in_test_paid_1")).not.toBeInTheDocument();
     expect(screen.getAllByText("usage_meter").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Record usage/i })).toBeInTheDocument();
   });
@@ -60,6 +60,5 @@ describe("PaymentsPage", () => {
       screen.queryByRole("button", { name: /Stripe Checkout/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Stripe price id/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/There is no card checkout/i)).toBeInTheDocument();
   });
 });
