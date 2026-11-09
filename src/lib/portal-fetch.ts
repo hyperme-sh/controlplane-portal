@@ -1,3 +1,4 @@
+import { serviceFetch } from "./service-connectivity";
 import { rejectedPresentedCredential } from "@/lib/credential-rejection";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
 import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
@@ -69,7 +70,7 @@ export async function userServiceFetch<T>(
   init?: RequestInit
 ): Promise<T> {
   const headers = mergeAuth(init);
-  const res = await fetch(`${getUserServiceBaseUrl()}${path}`, {
+  const res = await serviceFetch("user", `${getUserServiceBaseUrl()}${path}`, {
     ...init,
     headers,
   });
@@ -81,7 +82,7 @@ export async function apiKeysFetch<T>(
   init?: RequestInit
 ): Promise<T> {
   const headers = mergeAuth(init);
-  const res = await fetch(`${getApiKeysServiceBaseUrl()}${path}`, {
+  const res = await serviceFetch("api-keys", `${getApiKeysServiceBaseUrl()}${path}`, {
     ...init,
     headers,
   });
@@ -93,7 +94,7 @@ export async function hypermeshFetch<T>(
   init?: RequestInit
 ): Promise<T> {
   const headers = mergeAuth(init);
-  const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
+  const res = await serviceFetch("gateway", `${getGatewayBaseUrl()}${path}`, {
     ...init,
     headers,
   });
@@ -106,7 +107,7 @@ export async function hypermeshFetchAllowMissing<T>(
   init?: RequestInit
 ): Promise<T | null> {
   const headers = mergeAuth(init);
-  const res = await fetch(`${getGatewayBaseUrl()}${path}`, {
+  const res = await serviceFetch("gateway", `${getGatewayBaseUrl()}${path}`, {
     ...init,
     headers,
   });

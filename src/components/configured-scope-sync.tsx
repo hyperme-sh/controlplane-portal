@@ -1,4 +1,5 @@
 "use client";
+import { serviceFetch } from "@/lib/service-connectivity";
 import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 
 import { loginContexts } from "@/lib/login-contexts";
@@ -91,7 +92,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
           let offset = 0;
           let total = 0;
           do {
-            const response = await fetch(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=${offset}`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
+            const response = await serviceFetch("user", `${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=${offset}`, { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
             if (response.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
             if (!response.ok) throw new Error("Could not load current organizations");
             const list: unknown = await response.json();
@@ -118,7 +119,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     void (async () => {
       try {
         const network = selection.kind === "network";
-        const response = await fetch(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`, {
+        const response = await serviceFetch("gateway", `${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`, {
           method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
           body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
         });

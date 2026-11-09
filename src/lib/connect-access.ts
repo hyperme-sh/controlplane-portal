@@ -1,3 +1,4 @@
+import { serviceFetch } from "@/lib/service-connectivity";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { getPaymentServiceBaseUrl } from "@/lib/service-urls";
 
@@ -27,7 +28,7 @@ export async function endConnectIssuerSession(original: string, audit?: { tenant
     headers.Authorization = `Bearer ${audit.bearer}`;
     headers["X-Tenant-ID"] = audit.tenant;
   }
-  const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/access-session/end`, {
+  const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/access-session/end`, {
     method: "POST",
     signal: AbortSignal.timeout(ISSUER_END_BUDGET_MS),
     cache: "no-store",
@@ -40,7 +41,7 @@ export async function endConnectIssuerSession(original: string, audit?: { tenant
 
 export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session" | "access-session/end" | "access-policy/activate" | "access-bank" | "access-bank-approval", body?: { purpose: "onboarding" | "maintenance" } | {approval_id: string; bank_id: string} | Record<string, never>) {
   requireConnectScope(scope);
-  const response = await fetch(`${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
+  const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
     method: body || path === "access-session/end" ? "POST" : "GET",
     // Issuance has sequential authority/provider budgets and native expiry.
     ...(path === "access-status" ? { signal: AbortSignal.timeout(5000) } : path === "access-session/end" ? { signal: AbortSignal.timeout(ISSUER_END_BUDGET_MS) } : {}), cache: "no-store", redirect: "error",
