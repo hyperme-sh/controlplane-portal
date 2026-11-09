@@ -10,12 +10,32 @@ export function shouldRedirectToLogin(pathname: string, isLoggedIn: boolean): bo
   return !isLoggedIn && isProtectedDashboardPath(pathname);
 }
 
-/** Same-origin path only. Rejects absolute and protocol-relative URLs. */
+function hasCallbackControl(value: string): boolean {
+  return Array.from(value).some(character => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
+/** Return a canonical path that remains same-origin when resolved by a caller. */
 export function safeCallbackUrl(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
-    return "/dashboard";
+  const fallback = "/dashboard";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || hasCallbackControl(raw)) {
+    return fallback;
   }
-  return raw;
+  try {
+    const base = "https://callback.invalid";
+    const resolved = new URL(raw, base);
+    const path = decodeURIComponent(resolved.pathname);
+    // URL parsing normalizes dot segments; decoded controls/separators must
+    // not turn the returned relative path into a new authority on reuse.
+    if (resolved.origin !== base || !path.startsWith("/") || path.startsWith("//") || path.includes("\\") || hasCallbackControl(path)) {
+      return fallback;
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 /** Host home and its descendants require host membership. Query values are not routes. */
