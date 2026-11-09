@@ -86,7 +86,7 @@ try {
               return route.fulfill({ status: 202, json: { subject: 'synthetic-runtime-check', state: 'closing', requested_at: '2026-11-09T00:00:00Z', source: 'self_service', closed_at: null, profile_deleted_at: null, financial_deleted_at: null, financial_hold: false } });
             }
 
-            if (url.pathname === '/api/v1/me/portal-controls') return route.fulfill({ json: { can_export_ir_receipts: true } });
+            if (url.pathname === '/api/v1/me/portal-controls') return route.fulfill({ json: { org_admin: false, groups: [], can_invite_members: false, can_assign_group: false, can_mint_keys: false, can_checkout: false, can_see_host_status: false, can_see_leases: false, can_use_ir_door: false, can_export_ir_receipts: true } });
             if (channel !== 'test' && url.pathname === '/auth/switch-tenant') return route.fulfill({ json: { access_token: 'synthetic-tenant-session', expires_in: 300 } });
             if (url.pathname === '/api/v1/authority/contexts') return route.fulfill({ json: { tenants: [{ id: tenant, name: 'Local qualification', network_id: 'local-network', network_admin: false }] } });
             if (url.pathname === '/api/v1/organizations') return route.fulfill({ json: { items: [{ id: organization, tenant_id: tenant, legal_name: 'Local qualification org' }], total: 1 } });
