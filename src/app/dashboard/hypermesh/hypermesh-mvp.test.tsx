@@ -251,7 +251,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
     await waitFor(() => {
-      expect(screen.getByText("Admin")).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: "Workspace actions" })).toBeInTheDocument();
     });
     expect(
       screen.getByText(
@@ -815,7 +815,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
   });
 
-  it("labels billing-record atoms unit_map when usdc_conversion is unit_map and does not claim conversion", async () => {
+  it("keeps host settlement details off renter receipts even with older API responses", async () => {
     stubPortalControls(RENTER_SESSION);
     server.use(
       http.get(
@@ -838,14 +838,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
     nav.search = new URLSearchParams();
     renderInShell(<RenterReceiptsPage />);
-    await waitFor(() => {
-      expect(screen.getByText("unit_map")).toBeInTheDocument();
-    });
-    expect(screen.getByText("12000000")).toBeInTheDocument();
-    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("HostUsdcPubkey1111111111111111111111111111")
-    ).toBeInTheDocument();
+    expect((await screen.findAllByRole("heading", { name: "Receipt" })).length).toBeGreaterThan(0);
+    expect(screen.queryByText("12000000")).not.toBeInTheDocument();
+    expect(screen.queryByText("HostUsdcPubkey1111111111111111111111111")).not.toBeInTheDocument();
     expect(screen.queryByText(/cash was converted/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/host was paid/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();

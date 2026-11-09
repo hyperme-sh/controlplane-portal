@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-payments";
 
 export function PaymentsPage() {
+  const [commitmentId, setCommitmentId] = useState("");
   const [budgetId, setBudgetId] = useState("");
 
   const { data: records, isLoading: recordsLoading } = useBillingRecords();
@@ -31,23 +32,19 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">Payments &amp; budgets</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Lease payments are USDC. There is no card checkout. Recurring
-          invoices and usage records come from payment-service. Crypto
-          budgets stay a ledger envelope (pubkey only, not a funded wallet).
-        </p>
+
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Recent billing records</CardTitle>
+          <CardTitle className="text-base">Your billing records</CardTitle>
         </CardHeader>
         <CardContent>
           {recordsLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : items.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No billing records for this tenant yet.
+              No billing records yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -57,8 +54,7 @@ export function PaymentsPage() {
                     <th className="py-2 pr-3 font-medium">Status</th>
                     <th className="py-2 pr-3 font-medium">Amount</th>
                     <th className="py-2 pr-3 font-medium">Type</th>
-                    <th className="py-2 pr-3 font-medium">Record</th>
-                    <th className="py-2 font-medium">Stripe ref</th>
+                    <th scope="col"><span className="sr-only">Usage</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -71,9 +67,13 @@ export function PaymentsPage() {
                           : `— ${row.currency}`}
                       </td>
                       <td className="py-2 pr-3">{row.payment_type}</td>
-                      <td className="py-2 pr-3 font-mono text-xs">{row.id}</td>
-                      <td className="py-2 font-mono text-xs">
-                        {stripeRef(row)}
+                      <td>
+                        {(row.status === "succeeded" || row.status === "recorded") && row.payment_type !== "usage_meter" && (
+                          <Button variant="outline" size="sm" onClick={() => {
+                            setCommitmentId(row.id);
+                            document.getElementById("qty")?.focus();
+                          }}>Select commitment</Button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -97,6 +97,8 @@ export function PaymentsPage() {
             catalog setup.
           </p>
           <UsageForm
+            commitmentId={commitmentId}
+            setCommitmentId={setCommitmentId}
             pending={usage.isPending}
             onRecord={async (body) => {
               await usage.mutateAsync(body);
@@ -151,30 +153,14 @@ export function PaymentsPage() {
   );
 }
 
-function stripeRef(row: {
-  stripe_session_id?: string | null;
-  stripe_subscription_id?: string | null;
-  extra_metadata?: Record<string, unknown>;
-}): string {
-  const meta = row.extra_metadata ?? {};
-  const invoice =
-    (typeof meta.invoice_id === "string" && meta.invoice_id) ||
-    (typeof meta.stripe_invoice_id === "string" && meta.stripe_invoice_id);
-  const usageId =
-    typeof meta.usage_identifier === "string" ? meta.usage_identifier : null;
-  return (
-    invoice ||
-    row.stripe_session_id ||
-    usageId ||
-    row.stripe_subscription_id ||
-    "—"
-  );
-}
-
 function UsageForm({
+  commitmentId,
+  setCommitmentId,
   onRecord,
   pending,
 }: {
+  commitmentId: string;
+  setCommitmentId: (id: string) => void;
   onRecord: (body: {
     commitmentBillingRecordId: string;
     quantity: number;
@@ -183,7 +169,6 @@ function UsageForm({
   }) => Promise<unknown>;
   pending: boolean;
 }) {
-  const [commitmentId, setCommitmentId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [eventName, setEventName] = useState("");
 

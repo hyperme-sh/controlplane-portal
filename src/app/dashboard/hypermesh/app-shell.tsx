@@ -8,7 +8,6 @@ import {
   BrandProvider,
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
-import { stackedGrantLabels } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
 const TEST_PLANE_COPY =
@@ -33,7 +32,6 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <TestPlaneBanner />
       <ConnectionStatus />
       <div className="hm-frame-row">
-        <GrantLabels />
         <details className="hm-appearance">
           <summary>Appearance</summary>
           <BrandControls />
@@ -48,19 +46,6 @@ export function TestPlaneBanner() {
   return (
     <p className="hm-banner" role="status">
       {TEST_PLANE_COPY}
-    </p>
-  );
-}
-
-function GrantLabels() {
-  const { data: controls } = usePortalControls();
-  return (
-    <p className="hm-role-nav" aria-label="Hypermesh grants">
-      {stackedGrantLabels(controls).map((label) => (
-        <span key={label} className="hm-role-on">
-          {label}
-        </span>
-      ))}
     </p>
   );
 }

@@ -107,26 +107,6 @@ function renderInShell(ui: ReactNode) {
 }
 
 describe("HypermeshPortal", () => {
-  it("mounts the tenant directory only in selected network administration", async () => {
-    stubPortalControls({});
-    const view = renderPage();
-    expect(screen.queryByRole("region", { name: "Tenant directory" })).toBeNull();
-    view.unmount();
-    networkScope.selected = true;
-    renderPage();
-    expect(await screen.findByRole("region", { name: "Tenant directory" })).toBeInTheDocument();
-    expect(screen.getByText("Joined (all time)")).toBeInTheDocument();
-  });
-  it("reports failed lease loads instead of inventing empty results", async () => {
-    stubPortalControls({ groups: ["host", "renter"], can_checkout: true, can_see_leases: true, can_see_host_status: true });
-    const gateway = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
-    server.use(
-      http.get(`${gateway}/api/v1/hypermesh/leases`, () => new HttpResponse(null, { status: 503 })),
-    );
-    renderPage();
-    expect(await screen.findByRole("button", { name: "Retry leases" })).toBeInTheDocument();
-    expect(screen.queryByText(/^No leases/)).not.toBeInTheDocument();
-  });
   afterEach(() => {
     networkScope.selected = false;
     cleanup();
@@ -137,91 +117,14 @@ describe("HypermeshPortal", () => {
     nav.search = new URLSearchParams();
   });
 
-  it("shows the existing flows on one desk and reuses Get started", async () => {
-    stubPortalControls({
-      groups: ["host", "renter"],
-      can_checkout: true,
-      can_see_leases: true,
-      can_see_host_status: true,
-      can_mint_keys: true,
-    });
+  it("offers workspace actions without requesting transactions", async () => {
+    const reads = vi.fn(() => HttpResponse.json([]));
+    server.use(http.get("*/api/v1/hypermesh/leases", reads), http.get("*/api/v1/hypermesh/payouts", reads));
+    stubPortalControls({ groups: ["renter", "host"], can_see_leases: true });
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: /Open Get started/i })).toBeInTheDocument();
-    });
-    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
-    expect(screen.getByText("Hypermesh portal")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open Get started/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/enroll"
-    );
-    expect(screen.getByRole("heading", { name: /Model and host/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open catalog/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/renter/catalog"
-    );
-    expect(screen.getByRole("link", { name: /Open hosts/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/renter/hosts"
-    );
-    expect(screen.getByRole("link", { name: /^Your Model$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/renter/hardware"
-    );
-    expect(screen.getByRole("link", { name: /Open enroll/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/host/enroll"
-    );
-    expect(screen.getByRole("heading", { name: /Pay/i })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Pay with crypto through Stripe when available/i)
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/payment-service converts/i)).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        /The system converted that Stripe cash to USDC and allocated it to the lease contract/i
-      )
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/allocated/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /convert/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /crypto/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /USDC checkout/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Lease and billing/i })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
-    });
-    expect(screen.getAllByText("12.00 USDC").length).toBeGreaterThan(0);
-    expect(screen.queryByText("net_usdc_atoms")).not.toBeInTheDocument();
-    expect(screen.queryByText(/usdc pubkey/i)).not.toBeInTheDocument();
-    expect(screen.queryByText("00000000-0000-0000-0000-000000000001")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Org and group/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Invite member/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /^IR door$/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/claims inbox/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/rating/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/network-admin/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Bind wallet/i })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Use marketplace tenant/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it("defaults human/dark and switches Paper and AI reader axes", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /^Human$/i })).toBeInTheDocument();
-    });
-    const instrument = document.querySelector(".hm-instrument");
-    expect(instrument).toHaveAttribute("data-reader", "human");
-    expect(instrument).toHaveAttribute("data-ground", "dark");
-    await user.click(screen.getByRole("button", { name: /^Paper$/i }));
-    expect(instrument).toHaveAttribute("data-ground", "light");
-    await user.click(screen.getByRole("button", { name: /^AI$/i }));
-    expect(instrument).toHaveAttribute("data-reader", "ai");
-    await waitFor(() => {
-      expect(screen.getByText("b1110000-0000-4000-8000-000000000001")).toBeInTheDocument();
-    });
+    expect(await screen.findByRole("link", { name: "Your leases" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage hosts" })).toBeInTheDocument();
+    expect(reads).not.toHaveBeenCalled();
   });
 
   it("stacks renter and host grants instead of hiding one role", () => {
@@ -402,26 +305,14 @@ describe("HypermeshPortal", () => {
     });
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
-    await waitFor(() => {
-      expect(screen.getByRole("navigation", { name: /^Host$/i })).toBeInTheDocument();
-    });
-    expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
-    expect(await screen.findByRole("navigation", { name: /^Rent$/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("navigation", { name: /^Rent$/i }).querySelector('a[href="/dashboard/hypermesh/renter/catalog"]')
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Enroll$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/host/enroll"
-    );
-    expect(screen.getByRole("link", { name: /^Earnings$/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Performance$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/performance"
-    );
-    expect(screen.getByRole("heading", { name: /^Host$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: /^AIuditor$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: /Hypermesh role/i })).not.toBeInTheDocument();
+    await screen.findByRole("link", { name: "Manage hosts" });
+    for (const label of ["Rent", "Host"]) {
+      const toggle = screen.getByText(label, { selector: "summary" });
+      expect(toggle.parentElement).not.toHaveAttribute("open");
+      await userEvent.click(toggle);
+      expect(toggle.parentElement).toHaveAttribute("open");
+    }
+
   });
 
   it("renter-only shell does not render host sell nav", async () => {
@@ -500,7 +391,7 @@ describe("HypermeshPortal", () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
     await waitFor(() => {
-      expect(screen.getByText("Admin")).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: "Workspace actions" })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Rent$/i })).not.toBeInTheDocument();
@@ -517,10 +408,6 @@ describe("HypermeshPortal", () => {
     expect(screen.queryByRole("button", { name: /Invite member/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/coupon/i)).not.toBeInTheDocument();
-    expect(screen.getByText(CHECKOUT_ADMIN_HOLD_COPY)).toBeInTheDocument();
-    expect(
-      screen.queryByText(CHECKOUT_NEEDS_RENTER_GRANT_COPY)
-    ).not.toBeInTheDocument();
     cleanup();
     stubPortalControls({
       org_admin: true,

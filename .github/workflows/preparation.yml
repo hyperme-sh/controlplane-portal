@@ -44,3 +44,8 @@ jobs:
       - run: npm run build
       - name: Package and qualify unchanged archive in test and production
         run: bash scripts/package-standalone.sh
+      - name: Verify registry handoff locally
+        run: |
+          image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
+          bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
