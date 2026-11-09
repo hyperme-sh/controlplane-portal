@@ -343,3 +343,20 @@
   color: var(--foreground);
 }
 .hm-instrument .hm-appearance { margin-inline-start: auto; }
+
+.portal-shell:has(.hm-instrument[data-ground="light"]) {
+  --background: #f7f6f1;
+  --foreground: #191a16;
+  --sidebar: #eeede6;
+  --sidebar-foreground: #191a16;
+  --sidebar-accent: #e0dfd6;
+  --sidebar-accent-foreground: #161713;
+  --border: #d4d3c9;
+  --input: #b7b6aa;
+  --muted: #e9e8e0;
+  --muted-foreground: #57584f;
+  --popover: #fffefa;
+  --popover-foreground: #191a16;
+  background: var(--background);
+  color: var(--foreground);
+}
