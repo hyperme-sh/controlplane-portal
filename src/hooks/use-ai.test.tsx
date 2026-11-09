@@ -18,7 +18,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const A = "00000000-0000-0000-0000-000000000001";
 const B = "00000000-0000-0000-0000-000000000002";
-const AI_BASE = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? "http://127.0.0.1:8004";
+const AI_BASE = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? "http://127.0.0.1:8006";
 const body = { prompt: "test", model: "gpt-test", billing_mode: "none" as const };
 let client: QueryClient;
 let spent: number;
@@ -37,7 +37,7 @@ function keys(id: string) {
     aiUsageHistoryKey(id, 10, 10, "11111111-1111-1111-1111-111111111111"),
     aiUsageSummaryKey(id), cryptoBudgetsKey(id)];
 }
-function observe() {
+function useObservedUsage() {
   return { history: useAiUsageHistory(), filtered: useAiUsageHistory(10, 10, "11111111-1111-1111-1111-111111111111"),
     summary: useAiUsageSummary(), infer: useAiInference() };
 }
@@ -67,7 +67,7 @@ it("refreshes active summary and every history variant after success without pol
   const untouched = { marker: "other tenant" };
   keys(B).forEach(key => client.setQueryData(key, untouched));
   client.setQueryData(cryptoBudgetsKey(A), { items: [] });
-  const { result } = renderHook(observe, { wrapper });
+  const { result } = renderHook(useObservedUsage, { wrapper });
   await waitFor(() => expect(result.current.filtered.isSuccess && result.current.summary.isSuccess && result.current.history.isSuccess).toBe(true));
   expect(reads).toEqual({ history: 2, summary: 1 });
   await act(async () => { await result.current.infer.mutateAsync(body); });
@@ -87,7 +87,7 @@ it("refreshes active summary and every history variant after success without pol
 it("does not refresh or fabricate usage when inference fails", async () => {
   server.use(http.post(`${AI_BASE}/api/v1/ai/inference`, () => HttpResponse.json({ message: "inference refused" }, { status: 503 })));
   client.setQueryData(cryptoBudgetsKey(A), { items: [] });
-  const { result } = renderHook(observe, { wrapper });
+  const { result } = renderHook(useObservedUsage, { wrapper });
   await waitFor(() => expect(result.current.filtered.isSuccess && result.current.summary.isSuccess && result.current.history.isSuccess).toBe(true));
   await act(async () => { await expect(result.current.infer.mutateAsync(body)).rejects.toBeDefined(); });
   expect(reads).toEqual({ history: 2, summary: 1 });
@@ -109,9 +109,11 @@ it("keeps a delayed success bound to the original request tenant after selection
   const { result, rerender } = renderHook(useAiInference, { wrapper });
   let completion!: ReturnType<typeof result.current.mutateAsync>;
   act(() => { completion = result.current.mutateAsync(body); });
-  await waitFor(() => expect(requestedTenant).toBe(A));
-  select(B); rerender();
-  await act(async () => { release(); await completion; });
+  try {
+    await waitFor(() => expect(requestedTenant).toBe(A));
+    select(B); rerender();
+    await act(async () => { release(); await completion; });
+  } finally { release(); }
   for (const key of keys(A)) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   for (const key of keys(B)) expect(client.getQueryState(key)?.isInvalidated).toBe(false);
 });
