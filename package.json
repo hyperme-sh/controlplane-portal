@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "generate:api-types": "openapi-typescript contracts/openapi-v1.json -o src/lib/schema/spanopticon-api.d.ts"
+    "generate:api-types": "openapi-typescript contracts/openapi-v1.json -o src/lib/schema/spanopticon-api.d.ts",
+    "test:dev-tools": "node --test scripts/dev-tool-compatibility.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
@@ -62,6 +63,12 @@
   },
   "overrides": {
     "postcss": "$postcss",
-    "brace-expansion@^1.0.0": "1.1.21"
+    "brace-expansion@^1.0.0": "1.1.21",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.1"
+    },
+    "@ts-morph/common": {
+      "minimatch": "11.0.1"
+    }
   }
 }
