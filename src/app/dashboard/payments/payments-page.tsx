@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-payments";
 
 export function PaymentsPage() {
+  const [commitmentId, setCommitmentId] = useState("");
   const [budgetId, setBudgetId] = useState("");
 
   const { data: records, isLoading: recordsLoading } = useBillingRecords();
@@ -53,6 +54,7 @@ export function PaymentsPage() {
                     <th className="py-2 pr-3 font-medium">Status</th>
                     <th className="py-2 pr-3 font-medium">Amount</th>
                     <th className="py-2 pr-3 font-medium">Type</th>
+                    <th scope="col"><span className="sr-only">Usage</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -65,6 +67,12 @@ export function PaymentsPage() {
                           : `— ${row.currency}`}
                       </td>
                       <td className="py-2 pr-3">{row.payment_type}</td>
+                      <td>
+                        <Button variant="outline" size="sm" onClick={() => {
+                          setCommitmentId(row.id);
+                          document.getElementById("qty")?.focus();
+                        }}>Record usage</Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -87,6 +95,8 @@ export function PaymentsPage() {
             catalog setup.
           </p>
           <UsageForm
+            commitmentId={commitmentId}
+            setCommitmentId={setCommitmentId}
             pending={usage.isPending}
             onRecord={async (body) => {
               await usage.mutateAsync(body);
@@ -142,9 +152,13 @@ export function PaymentsPage() {
 }
 
 function UsageForm({
+  commitmentId,
+  setCommitmentId,
   onRecord,
   pending,
 }: {
+  commitmentId: string;
+  setCommitmentId: (id: string) => void;
   onRecord: (body: {
     commitmentBillingRecordId: string;
     quantity: number;
@@ -153,7 +167,6 @@ function UsageForm({
   }) => Promise<unknown>;
   pending: boolean;
 }) {
-  const [commitmentId, setCommitmentId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [eventName, setEventName] = useState("");
 

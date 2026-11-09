@@ -162,7 +162,7 @@
     text-align: start;
     border-bottom: 1px solid var(--border);
   }
-  main thead {
+  main thead:not(.hm-instrument thead) {
     background: var(--muted);
     color: var(--muted-foreground);
   }
