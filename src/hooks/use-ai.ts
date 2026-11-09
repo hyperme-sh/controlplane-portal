@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { aiServiceClient, paymentServiceClient } from "@/lib/edge-openapi";
+import { aiServiceClient, getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
 import type { components } from "@/lib/schema/spanopticon-api";
 import { useTenant } from "@/lib/tenant-context";
 
@@ -11,12 +11,15 @@ import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type InferenceRequest = components["schemas"]["InferenceRequest"];
 
+export const aiUsageHistoryPrefix = (tenantId: string | null) =>
+  ["ai", "usage", "history", tenantId] as const;
+
 export const aiUsageHistoryKey = (
   tenantId: string | null,
   limit: number,
   offset: number,
   userId: string | undefined
-) => ["ai", "usage", "history", tenantId, limit, offset, userId] as const;
+) => [...aiUsageHistoryPrefix(tenantId), limit, offset, userId] as const;
 
 export function useAiUsageHistory(
   limit = 50,
@@ -95,20 +98,23 @@ export function useCryptoBudgetsList(limit = 50, offset = 0) {
 
 export function useAiInference() {
   const qc = useQueryClient();
-  const { tenantId } = useTenant();
   return useMutation({
     mutationFn: async (body: InferenceRequest) => {
+      // Use the same request-time tenant snapshot as the transport, rather than
+      // a later render's selection when an in-flight request finishes.
+      const inferenceTenantId = getEdgeAuthSnapshot().tenantId;
       const { data, error, response } = await aiServiceClient().POST(
         "/api/v1/ai/inference",
         { body }
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`inference: ${response.status}`);
+      if (inferenceTenantId) {
+        void qc.invalidateQueries({ queryKey: aiUsageHistoryPrefix(inferenceTenantId) });
+        void qc.invalidateQueries({ queryKey: aiUsageSummaryKey(inferenceTenantId) });
+        void qc.invalidateQueries({ queryKey: cryptoBudgetsKey(inferenceTenantId) });
+      }
       return data;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ai", "usage", tenantId] });
-      void qc.invalidateQueries({ queryKey: cryptoBudgetsKey(tenantId) });
     },
     onError: (e: Error) => toast.error(e.message || "Inference failed"),
   });
