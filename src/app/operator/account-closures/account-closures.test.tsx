@@ -113,7 +113,7 @@ it("keeps a hold in place when its release conflicts", async () => {
 it("directs an operator's own closure through the account logout flow", async () => {
   const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 })); vi.stubGlobal("fetch", fetch);
   render(<AccountClosures />); await lookup(state.subject);
-  expect(await screen.findByRole("link", { name: "Close your own account from account settings" })).toHaveAttribute("href", "/dashboard/settings");
+  expect(await screen.findByRole("link", { name: "Close your own account from account settings" })).toHaveAttribute("href", "/dashboard/hypermesh/account");
   expect(screen.queryByRole("button", { name: "Close selected account" })).not.toBeInTheDocument();
   expect(fetch).toHaveBeenCalledTimes(1);
 });

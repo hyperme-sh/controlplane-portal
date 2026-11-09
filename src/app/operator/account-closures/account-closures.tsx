@@ -92,7 +92,7 @@ function OperatorForm({ token, operatorSubject }: { token: string; operatorSubje
       onChange={event => select(event.target.value)} />
     <Button disabled={busy || !subject.trim()} onClick={() => void run("status")}>Check closure status</Button>
     {loaded === subject && !record && subject === operatorSubject && <p>
-      <Link href="/dashboard/settings">Close your own account from account settings</Link> to finish signing out safely.
+      <Link href="/dashboard/hypermesh/account">Close your own account from account settings</Link> to finish signing out safely.
     </p>}
     {loaded === subject && !record && subject !== operatorSubject && <section className="space-y-3">
       <p>No closure has been recorded for this account. Verify the native account subject before proceeding.</p>
