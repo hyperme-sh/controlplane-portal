@@ -1,4 +1,5 @@
 "use client";
+import { AccountClosure } from "@/components/account-closure";
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -37,5 +38,6 @@ export default function HypermeshAccountPage() {
       </div>
       <Link href="/dashboard/hypermesh/enroll">Get started</Link>
     </section>
+    <AccountClosure />
   </div>;
 }

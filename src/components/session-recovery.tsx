@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccountClosureSuspended } from "@/components/account-closure-logout";
 import { signIn, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,6 +16,7 @@ function currentReturnUrl(): string {
 /** One recovery owner for all dashboard routes, including deep approval links. */
 export function SessionRecovery({ children }: { children?: ReactNode }) {
   const { data: session, status, update } = useSession();
+  const closureSuspended = useAccountClosureSuspended();
   const hasAccessToken = Boolean(session?.accessToken);
   const pathname = usePathname();
   const protectedRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/operator");
@@ -41,6 +43,7 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   const [visible, setVisible] = useState(false);
   const [renewals, setRenewals] = useState(0);
   useEffect(() => {
+    if (closureSuspended) return;
     const onChange = () => {
       const shown = document.visibilityState !== "hidden";
       setVisible(shown);
@@ -52,9 +55,9 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
     onChange();
     document.addEventListener("visibilitychange", onChange);
     return () => document.removeEventListener("visibilitychange", onChange);
-  }, [expiresAt, leadMs, presentedToken, session?.authError, tokenRejected]);
+  }, [closureSuspended, expiresAt, leadMs, presentedToken, session?.authError, tokenRejected]);
   useEffect(() => {
-    if (typeof expiresAt !== "number" || !presentedToken || !visible) return;
+    if (closureSuspended || typeof expiresAt !== "number" || !presentedToken || !visible) return;
     if (session?.authError === "SignInRequired" || tokenRejected || status === "unauthenticated") return;
     let delay = nextAccessTokenRefreshDelay(expiresAt, Date.now(), leadMs);
     if (delay === 0 && triedExpiry.current === expiresAt) delay = unchangedRefreshRetryMs;
@@ -70,9 +73,9 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [expiresAt, leadMs, presentedToken, renewals, session?.authError, status, tokenRejected, visible]);
+  }, [closureSuspended, expiresAt, leadMs, presentedToken, renewals, session?.authError, status, tokenRejected, visible]);
   useEffect(() => {
-    if (!protectedRoute || status === "loading") return;
+    if (closureSuspended || !protectedRoute || status === "loading") return;
     if (!needsLogin) {
       attemptedRefreshFor.current = null;
       if (!refreshBlocked) return;
@@ -96,8 +99,8 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
         .finally(() => setAttempt(n => n + 1));
     }, Math.min(60_000, Math.max(0, retryAt - Date.now())));
     return () => clearTimeout(timer);
-  }, [pathname, protectedRoute, status, needsLogin, tokenRejected, refreshBlocked, presentedToken, session?.authError, update, attempt]);
-  const blocked = protectedRoute && ((status === "loading" && !hasAccessToken) || needsLogin || refreshBlocked);
+  }, [closureSuspended, pathname, protectedRoute, status, needsLogin, tokenRejected, refreshBlocked, presentedToken, session?.authError, update, attempt]);
+  const blocked = !closureSuspended && protectedRoute && ((status === "loading" && !hasAccessToken) || needsLogin || refreshBlocked);
   if (!blocked) return <>{children}</>;
   const actionable = needsLogin;
   return (

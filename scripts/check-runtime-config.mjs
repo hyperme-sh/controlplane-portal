@@ -24,7 +24,7 @@ const buildId = await readBuildId();
 const secret = 'runtime-qualification-only-never-a-deployment-secret';
 const browser = await chromium.launch();
 try {
-  for (const channel of ['test', 'prod', 'missing-router']) {
+  for (const channel of ['test', 'prod', 'missing-router', 'closure']) {
     const socket = net.createServer();
     socket.listen(0, '127.0.0.1');
     await once(socket, 'listening');
@@ -36,9 +36,12 @@ try {
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('NEXT_PUBLIC_')));
     const container = `portal-runtime-check-${randomUUID()}`;
     const runtime = { HOSTNAME: image ? '0.0.0.0' : '127.0.0.1', PORT: image ? '8080' : String(port), AUTH_SECRET: secret,
+        AUTH_URL: origin, AUTH_KEYCLOAK_ID: 'isolated-portal', AUTH_KEYCLOAK_SECRET: 'isolated-not-a-provider-credential',
+        AUTH_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         AUTH_TRUST_HOST: 'true', NEXT_PUBLIC_CPEDGE_URL: edge,
         NEXT_PUBLIC_HYPERMESH_CHAT_URL: chat,
         ...(channel === 'missing-router' ? {} : { NEXT_PUBLIC_HYPERMESH_GATEWAY_URL: chat }),
+        NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED: channel === 'closure' ? 'true' : 'false',
         NEXT_PUBLIC_AUTH_SCOPES_REQUIRED: channel === 'test' ? 'true' : 'false',
         NEXT_PUBLIC_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         NEXT_PUBLIC_UNAPPROVED_SECRET: 'must-not-reach-browser' };
@@ -77,7 +80,15 @@ try {
         await context.route('**/*', async (route) => {
           const url = new URL(route.request().url());
           if (url.origin === edge) {
-            if (url.pathname === '/api/v1/me/portal-controls') return route.fulfill({ json: { can_export_ir_receipts: true } });
+            if (url.pathname === '/api/v1/me/account-closure') {
+              assert.equal(channel, 'closure');
+              assert.equal(route.request().headers().authorization, 'Bearer synthetic');
+              assert.equal(route.request().headers()['x-tenant-id'], undefined);
+              assert.deepEqual(route.request().postDataJSON(), { confirmation: 'CLOSE MY ACCOUNT' });
+              return route.fulfill({ status: 202, json: { subject: 'synthetic-runtime-check', state: 'closing', requested_at: '2026-11-09T00:00:00Z', source: 'self_service', closed_at: null, profile_deleted_at: null, financial_deleted_at: null, financial_hold: false } });
+            }
+
+            if (url.pathname === '/api/v1/me/portal-controls') return route.fulfill({ json: { org_admin: false, groups: [], can_invite_members: false, can_assign_group: false, can_mint_keys: false, can_checkout: false, can_see_host_status: false, can_see_leases: false, can_use_ir_door: false, can_export_ir_receipts: true } });
             if (channel !== 'test' && url.pathname === '/auth/switch-tenant') return route.fulfill({ json: { access_token: 'synthetic-tenant-session', expires_in: 300 } });
             if (url.pathname === '/api/v1/authority/contexts') return route.fulfill({ json: { tenants: [{ id: tenant, name: 'Local qualification', network_id: 'local-network', network_admin: false }] } });
             if (url.pathname === '/api/v1/organizations') return route.fulfill({ json: { items: [{ id: organization, tenant_id: tenant, legal_name: 'Local qualification org' }], total: 1 } });
@@ -93,6 +104,7 @@ try {
             return route.fulfill({ json: { receipts: [{ receipt_id: 'isolated-receipt', who: 'Isolated exporter', class: 'local-check', decision: 'allow', time: '2026-11-09T00:00:00Z' }] } });
           }
           if (url.origin !== origin) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+          if (channel === 'closure' && url.pathname === '/signout/keycloak') return route.fulfill({ contentType: 'text/html', body: '<h1>Isolated signed out</h1>' });
           if (url.pathname === '/api/auth/session') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { name: 'Runtime check' }, expires: '2099-01-01', accessToken: 'synthetic', accountSubject: 'synthetic-runtime-check' }) });
           return route.continue();
         });
@@ -142,6 +154,14 @@ try {
           const download = await downloadEvent;
           const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
           assert.equal(exported[0].receipt_id, 'isolated-receipt');
+        }
+        assert.equal(config.NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED, channel === 'closure' ? 'true' : 'false');
+        if (channel === 'closure') {
+          await page.goto(`${origin}/dashboard/hypermesh/account`);
+          await page.getByLabel('Type CLOSE MY ACCOUNT to confirm').fill('CLOSE MY ACCOUNT');
+          await page.getByRole('button', { name: 'Close my account', exact: true }).click();
+          await page.getByRole('heading', { name: 'Isolated signed out' }).waitFor();
+          assert(!(await context.cookies()).some(value => value.name === cookie && value.value), 'Accepted closure must clear the actual local Auth.js session cookie');
         }
         assert.deepEqual(errors, [], 'Browser hydration must succeed');
         assert.equal(await readBuildId(), buildId);

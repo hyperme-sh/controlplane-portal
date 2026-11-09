@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "contract_reference": {
+    "repository": "hyperme-sh/user-service",
+    "revision": "17b11625766e6ceb2c631f58d02211d776f94bae",
+    "paths": [
+      "core/user-service/src/user_service/closure_proxy.py",
+      "core/user-service/src/user_service/closure_actions.py",
+      "core/user-service/src/user_service/closure_contracts.py",
+      "core/user-service/src/user_service/closure_authorization.py"
+    ]
+  },
+  "historical_ui_source": {
+    "repository": "FyberLabs/panopticon",
+    "revision": "a78e267be69af4a4fd49d2dc406b2478279fc7af"
+  },
+  "public_route_owner": "explicit NEXT_PUBLIC_USER_SERVICE_URL, otherwise explicit NEXT_PUBLIC_CPEDGE_URL; no implicit loopback fallback",
+  "credential": "original native account bearer; no tenant/session exchange token or reader credential",
+  "routes": [
+    "POST /api/v1/me/account-closure",
+    "POST /api/v1/operator/account-closures",
+    "GET /api/v1/operator/account-closures",
+    "POST /api/v1/operator/account-closures/hold"
+  ],
+  "ui_visibility_flag": "NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED",
+  "default_enabled": false,
+  "runtime_adoption_qualified": false,
+  "edge_route_reference": {
+    "repository": "hyperme-sh/controlplane-edge",
+    "revision": "34c6793a6b0da242a0966cf0cb91a81decff4659",
+    "paths": [
+      "src/controlplane_edge/edge_routes.py",
+      "src/controlplane_edge/edge_proxy.py"
+    ]
+  }
+}

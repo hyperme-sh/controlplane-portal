@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { AccountClosureNavigation } from "@/components/account-closure-navigation";
 import { OperatorNavigation } from "@/components/operator-navigation";
 
 import { PLATFORM_NAV } from "@/app/dashboard/platform-nav";
@@ -113,6 +114,7 @@ function ShellFrame({
         <div className="mb-4 font-semibold">{brand}</div>
         <div className="flex flex-col gap-4 text-sm">
           {consoleScope ? <OperatorNavigation /> : null}
+          <AccountClosureNavigation />
           {nav.sections.map((section) => (
             <NavSection key={section.id} section={section} />
           ))}
