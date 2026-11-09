@@ -110,9 +110,12 @@ export function useAiInference() {
       if (error) throw error;
       if (!response.ok) throw new Error(`inference: ${response.status}`);
       if (inferenceTenantId) {
-        void qc.invalidateQueries({ queryKey: aiUsageHistoryPrefix(inferenceTenantId) });
-        void qc.invalidateQueries({ queryKey: aiUsageSummaryKey(inferenceTenantId) });
-        void qc.invalidateQueries({ queryKey: cryptoBudgetsKey(inferenceTenantId) });
+        // A tenant switch must not refetch old cache entries using the new
+        // tenant's credentials. They stay stale until that tenant is selected.
+        const refetchType = getEdgeAuthSnapshot().tenantId === inferenceTenantId ? "active" : "none";
+        void qc.invalidateQueries({ queryKey: aiUsageHistoryPrefix(inferenceTenantId), refetchType });
+        void qc.invalidateQueries({ queryKey: aiUsageSummaryKey(inferenceTenantId), refetchType });
+        void qc.invalidateQueries({ queryKey: cryptoBudgetsKey(inferenceTenantId), refetchType });
       }
       return data;
     },

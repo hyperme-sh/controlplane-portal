@@ -105,7 +105,12 @@ it("keeps a delayed success bound to the original request tenant after selection
     await pending;
     return HttpResponse.json({ text: "ok" });
   }));
-  for (const id of [A, B]) keys(id).forEach(key => client.setQueryData(key, { marker: id }));
+  keys(B).forEach(key => client.setQueryData(key, { marker: B }));
+  client.setQueryData(cryptoBudgetsKey(A), { items: [] });
+  // Keep old-tenant observers active to exercise the interval before their
+  // component rerenders; invalidation must not fetch with tenant B's transport.
+  const observed = renderHook(useObservedUsage, { wrapper });
+  await waitFor(() => expect(observed.result.current.filtered.isSuccess && observed.result.current.summary.isSuccess && observed.result.current.history.isSuccess).toBe(true));
   const { result, rerender } = renderHook(useAiInference, { wrapper });
   let completion!: ReturnType<typeof result.current.mutateAsync>;
   act(() => { completion = result.current.mutateAsync(body); });
@@ -114,6 +119,7 @@ it("keeps a delayed success bound to the original request tenant after selection
     select(B); rerender();
     await act(async () => { release(); await completion; });
   } finally { release(); }
+  expect(reads).toEqual({ history: 2, summary: 1 });
   for (const key of keys(A)) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   for (const key of keys(B)) expect(client.getQueryState(key)?.isInvalidated).toBe(false);
 });
