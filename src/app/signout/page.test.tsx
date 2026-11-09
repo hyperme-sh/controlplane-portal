@@ -137,3 +137,36 @@ it.each([false,true])("configured sign-out does not require a new scope even wit
   expect(mocks.end).toHaveBeenCalledWith("original");
   expect(mocks.signOut).toHaveBeenCalledWith({redirect:false});
 });
+
+
+it.each([false, true])("clears local state during a refresh outage even with switching=%s", async (switching) => {
+  mocks.accessToken = null;
+  mocks.authError = "RefreshUnavailable";
+  mocks.tokenKind = "none";
+  mocks.switching = switching;
+  localStorage.setItem("spanopticon.current_tenant_id", "00000000-0000-0000-0000-000000000001");
+  mocks.signOut.mockResolvedValue({});
+  vi.stubGlobal("location", { assign: mocks.navigate });
+  render(<SignOutPage />);
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  expect(mocks.end).not.toHaveBeenCalled();
+  expect(mocks.signOut).toHaveBeenCalledTimes(1);
+  expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+  expect(mocks.select).toHaveBeenCalledWith(null);
+  expect(mocks.clear).toHaveBeenCalledTimes(1);
+  expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(mocks.clear.mock.invocationCallOrder[0]);
+  expect(mocks.clear.mock.invocationCallOrder[0]).toBeLessThan(mocks.navigate.mock.invocationCallOrder[0]);
+});
+
+it("keeps the failure UI when local logout fails during a refresh outage", async () => {
+  mocks.accessToken = null;
+  mocks.authError = "RefreshUnavailable";
+  mocks.signOut.mockRejectedValueOnce(new Error("local logout unavailable"));
+  vi.stubGlobal("location", { assign: mocks.navigate });
+  render(<SignOutPage />);
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("could not complete"));
+  expect(mocks.end).not.toHaveBeenCalled();
+  expect(mocks.select).not.toHaveBeenCalled();
+  expect(mocks.clear).not.toHaveBeenCalled();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
