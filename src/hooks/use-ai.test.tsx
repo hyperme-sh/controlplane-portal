@@ -120,6 +120,9 @@ it("keeps a delayed success bound to the original request tenant after selection
     await act(async () => { release(); await completion; });
   } finally { release(); }
   expect(reads).toEqual({ history: 2, summary: 1 });
-  for (const key of keys(A)) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  for (const key of keys(A)) {
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(key)?.fetchStatus).toBe("idle");
+  }
   for (const key of keys(B)) expect(client.getQueryState(key)?.isInvalidated).toBe(false);
 });
