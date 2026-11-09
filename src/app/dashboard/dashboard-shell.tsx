@@ -108,7 +108,7 @@ function ShellFrame({
     [pathname, controls, controlsError, platformAdmin, consoleScope]
   );
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="portal-shell flex min-h-screen flex-col md:flex-row">
       <aside
         aria-label="Console navigation"
         className="shrink-0 border-b border-border bg-sidebar p-4 text-sidebar-foreground md:w-60 md:border-r md:border-b-0"
@@ -130,7 +130,7 @@ function ShellFrame({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center justify-end gap-4 border-b border-border px-4 py-3">
           {switcher}
-          <ThemeModeToggle />
+          {productForPath(PRODUCT_NAV_MANIFESTS, pathname)?.id !== "hypermesh" && <ThemeModeToggle />}
           <AccountMenu accountHref={accountHref} />
         </header>
         <Breadcrumbs items={nav.breadcrumbs} />
