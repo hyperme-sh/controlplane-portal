@@ -27,8 +27,10 @@ export default function SignOutPage() {
   useEffect(() => {
     if (sessionStatus === "loading" || started.current) return;
     const original = session?.accessToken;
-    // A rejected refresh clears the credential and will not produce another one.
-    if (sessionStatus === "authenticated" && !original && session?.authError !== "SignInRequired") return;
+    // A failed refresh may leave the local session without a usable credential.
+    // Neither a rejected refresh nor a provider outage should prevent local logout.
+    const refreshFailed = session?.authError === "SignInRequired" || session?.authError === "RefreshUnavailable";
+    if (sessionStatus === "authenticated" && !original && !refreshFailed) return;
     if (original && tenantExchangePending(tokenKind, switching, switchError)) return;
     started.current = true;
     const audit = original && tokenKind === "tenant_session" && tenantAccess && validTenantId(tenantId)
@@ -45,7 +47,10 @@ export default function SignOutPage() {
     })().then(() => {
       setTenantId(null);
       client.clear();
-      window.location.assign("/signout/keycloak");
+      // Complete local logout even while the identity provider is unavailable.
+      window.location.assign(session?.authError === "RefreshUnavailable" && !original
+        ? "/signed-out?provider=unavailable"
+        : "/signout/keycloak");
     }).catch(() => setState("failed"));
   }, [client, setTenantId, tenantId, tenantAccess, tokenKind, switching, switchError, session, sessionStatus]);
   return <main className="mx-auto max-w-lg space-y-4 p-8">
