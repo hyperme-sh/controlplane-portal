@@ -64,18 +64,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RELEASE_ARTIFACT_DIR"
-          python3 -m zipfile -c tested-dist.zip controlplane-portal-standalone.tar.gz
           repo="ghcr.io/${GITHUB_REPOSITORY,,}/runtime"
           target="$repo:ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           export DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ghcr.XXXXXX")
           trap 'docker image rm "$target" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
-          docker build -f "$GITHUB_WORKSPACE/scripts/Dockerfile.qualified" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$target" .
-          probe=$(docker create --network none "$target")
-          trap 'docker rm -v "$probe" >/dev/null 2>&1 || true; docker image rm "$target" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
-          docker cp "$probe:/qualified/tested-dist.zip" "$DOCKER_CONFIG/roundtrip.zip"
-          cmp tested-dist.zip "$DOCKER_CONFIG/roundtrip.zip"
-          docker run --rm --network none --entrypoint node "$target" --check server.js
+          bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$target"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$target"
           digest=$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')
