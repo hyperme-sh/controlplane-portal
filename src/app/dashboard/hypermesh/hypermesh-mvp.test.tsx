@@ -1451,7 +1451,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
     });
     expect(screen.getByText("active")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View host activity/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open audit/i })).toHaveAttribute(
       "href",
       "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
     );
