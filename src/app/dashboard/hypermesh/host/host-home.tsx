@@ -23,10 +23,8 @@ import {
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { canManageHost } from "@/lib/hypermesh-host-org";
-import { useTenant } from "@/lib/tenant-context";
 
 export function HostHome() {
-  const { tenantId } = useTenant();
   const { data: controls } = usePortalControls();
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
@@ -34,10 +32,6 @@ export function HostHome() {
   // The tenant's host list includes other organizations' boxes.
   const caller = useCallerHostOrg(canHost);
   const listed = hosts.data ?? [];
-  const boxTenant =
-    tenantId?.trim() ||
-    listed.find((row) => row.tenant_id?.trim())?.tenant_id ||
-    null;
   const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
   const payouts = useHypermeshPayouts(canHost);
   const pause = useCreateSellPause();
@@ -48,27 +42,11 @@ export function HostHome() {
       <header>
         <h1>Host</h1>
         {canHost && <Link href="/dashboard/hypermesh/host/payouts">Set up payouts</Link>}
-        <p className="hm-muted mt-1 text-sm">
-          Manage your machines, check their readiness and review earnings.
-        </p>
+        <nav aria-label="Host actions" className="mt-3 flex flex-wrap gap-4">
+          <Link className="hm-btn-link" href="/dashboard/hypermesh/host/enroll">Enroll a host</Link>
+          <Link className="hm-btn-link" href="/dashboard/hypermesh/host/audit">View host activity</Link>
+        </nav>
       </header>
-      <section className="hm-panel" aria-labelledby="hm-host-box">
-        <h2 id="hm-host-box">For the box</h2>
-        <p className="hm-muted mb-2 text-sm">
-          Download the host installer from hyperme.sh and run it on your machine.
-          Sign in when prompted, then follow its link here to approve the installation.
-        </p>
-        {boxTenant ? (
-          <p className="hm-mono mb-2 break-all text-xs">
-            HYPERMESH_TENANT_ID={boxTenant}
-          </p>
-        ) : null}
-        <p>
-          <Link href="/dashboard/hypermesh/host/enroll">Open enroll</Link>
-          {" · "}
-          <Link href="/dashboard/hypermesh/host/audit">Open audit</Link>
-        </p>
-      </section>
       <section className="hm-panel" aria-labelledby="hm-host-status">
         <h2 id="hm-host-status">Status</h2>
         {hosts.isLoading ? (
@@ -105,11 +83,8 @@ export function HostHome() {
       </section>
       <section className="hm-panel" aria-labelledby="hm-host-path-b">
         <h2 id="hm-host-path-b">Host certification</h2>
-        <p className="hm-muted mb-2 text-sm">
-          AGX bench runs for this host. Table only.
-        </p>
         <p>
-          <Link href="/dashboard/hypermesh/performance">Open performance</Link>
+          <Link href="/dashboard/hypermesh/performance">View benchmark results</Link>
         </p>
       </section>
       <section className="hm-panel" aria-labelledby="hm-host-owner">

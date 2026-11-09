@@ -10,13 +10,13 @@
   background: var(--hm-ground);
   color: var(--hm-ink);
   font-family: var(--font-hm-recursive), ui-sans-serif, system-ui, sans-serif;
-  padding: 1.25rem;
+  padding: clamp(1rem, 3vw, 3rem);
   margin: -1.5rem;
   min-height: calc(100vh - 4rem);
 }
 
 .hm-instrument[data-ground="light"] {
-  --hm-ground: color-mix(in srgb, #e8e6dc 68%, #0e0f0c);
+  --hm-ground: #f7f6f1;
   --hm-ink: #0e0f0c;
   --hm-signal: #f5c400;
 }
@@ -28,16 +28,17 @@
 .hm-instrument h1,
 .hm-instrument h2 {
   color: var(--hm-ink);
-  letter-spacing: 0.02em;
+  letter-spacing: -0.025em;
 }
 
 .hm-instrument h1 {
-  font-size: 1.25rem;
+  font-size: clamp(1.75rem, 3vw, 2.625rem);
+  line-height: 1.12;
   font-weight: 650;
 }
 
 .hm-instrument h2 {
-  font-size: 0.95rem;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
@@ -77,8 +78,10 @@
 }
 
 .hm-instrument th {
-  color: var(--hm-signal);
-  font-weight: 550;
+  color: var(--hm-muted);
+  background: var(--hm-panel);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .hm-instrument .hm-mono {
@@ -272,7 +275,7 @@
   margin-bottom: 0.35rem;
 }
 
-.hm-instrument .hm-page-content { min-width: 0; }
+.hm-instrument .hm-page-content { min-width: 0; max-width: 78rem; margin-inline: auto; }
 .hm-instrument .hm-frame-row {
   display: flex;
   flex-wrap: wrap;
@@ -299,3 +302,19 @@
   cursor: pointer;
   color: var(--hm-muted);
 }
+
+.hm-workspace-actions { max-width: 58rem; }
+.hm-workspace-action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  padding: clamp(1rem, 2.5vw, 1.75rem) .75rem;
+  border-top: 1px solid var(--hm-line);
+}
+.hm-workspace-action:hover, .hm-workspace-action:focus-visible { background: var(--hm-panel); }
+.hm-workspace-action > svg:first-child { width: 1.5rem; color: var(--hm-muted); }
+.hm-workspace-action > svg:last-child { width: 1.125rem; }
+.hm-workspace-action strong { display: block; font-size: clamp(1.125rem, 2vw, 1.5rem); letter-spacing: -.025em; }
+.hm-workspace-action small { display: block; margin-top: .25rem; font-size: .875rem; color: var(--hm-muted); }
+.hm-workspace-join { display: inline-block; margin: 1.5rem .75rem; text-decoration: underline; text-underline-offset: .2em; }

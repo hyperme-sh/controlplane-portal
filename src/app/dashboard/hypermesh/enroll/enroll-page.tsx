@@ -1,6 +1,5 @@
 "use client";
 
-import { HostEnrollmentGuide } from "@/app/dashboard/hypermesh/host-enrollment-guide";
 import Link from "next/link";
 import { isHypermeshHostDestination, safeHypermeshNext } from "@/lib/auth-guard";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -171,16 +170,10 @@ export function HypermeshEnrollPage() {
       <header>
         <h1>Get started</h1>
         <p className="hm-muted mt-1 text-sm">
-          You can be both a host and a renter. Joining as a host also enables
-          renting. Both roles belong to Hypermesh.
-        </p>
-        <p className="hm-muted mt-1 text-sm">
           This is the test plane. An account created here does not move to
           production, and it can be lost when this deployment is replaced.
         </p>
       </header>
-
-      <HostEnrollmentGuide />
 
       {nextHref && (
         <p role="status">Finish joining to continue to your requested page. Your host installation still requires your explicit approval.</p>
@@ -262,8 +255,7 @@ export function HypermeshEnrollPage() {
         )}
         {(joinedHost || holdsHostOrg) && (
           <p className="mt-3 text-sm">
-            Host membership is not the enroll token.{" "}
-            <Link href={boxHref}>Register a box</Link>
+            <Link href={boxHref}>Enroll a host</Link>
           </p>
         )}
       </section>
@@ -294,9 +286,6 @@ export function HypermeshEnrollPage() {
 
       <section className="hm-panel" aria-labelledby="hm-enroll-grants">
         <h2 id="hm-enroll-grants">What you hold</h2>
-        <p className="hm-muted mb-2 text-sm">
-          Host membership is not the box enroll token.
-        </p>
         {controlsLoading ? (
           <p className="hm-muted text-sm">Loading controls</p>
         ) : (

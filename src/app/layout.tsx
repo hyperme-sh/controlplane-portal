@@ -1,4 +1,4 @@
-import { PUBLIC_CONFIG_ELEMENT_ID, serializePublicConfig } from "@/lib/public-runtime-config";
+import { PUBLIC_CONFIG_ELEMENT_ID, serializePublicConfig, serverPublicConfig } from "@/lib/public-runtime-config";
 
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -18,10 +18,10 @@ const geistMono = Geist_Mono({
 // Public browser configuration belongs to each deployment, not the build.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Spanopticon",
-  description: "Multi-tenant control plane console",
-};
+export function generateMetadata(): Metadata {
+  const brand = serverPublicConfig().NEXT_PUBLIC_PORTAL_BRAND || "Hypermesh";
+  return { title: brand, description: `Customer portal for ${brand}` };
+}
 
 export default function RootLayout({
   children,

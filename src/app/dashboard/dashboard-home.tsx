@@ -1,10 +1,38 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { useAccountMe } from "@/hooks/use-account-me";
+import { usePortalControls } from "@/hooks/use-portal-controls";
+import { showAiuditorNav } from "@/lib/portal-grants";
 import { useDashboardMetrics } from "@/hooks/use-dashboard-metrics";
 import { useMarketplaceListings } from "@/hooks/use-marketplace";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function DashboardHome() {
+  const { data: account } = useAccountMe();
+  const { data: controls } = usePortalControls();
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 py-4">
+      <h1 className="text-3xl font-semibold tracking-tight">Your workspace</h1>
+      <nav aria-label="Products" className="divide-y divide-border border-y border-border">
+        <Link className="workspace-entry" href="/dashboard/hypermesh">
+          <span><strong>Hypermesh</strong><small>Rent compute and manage your hosts.</small></span>
+          <ArrowUpRight aria-hidden="true" />
+        </Link>
+        {showAiuditorNav(controls) && (
+          <Link className="workspace-entry" href="/dashboard/aiuditor">
+            <span><strong>AIuditor</strong><small>Review policies, violations, and receipts.</small></span>
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        )}
+      </nav>
+      {account?.role?.name?.toLowerCase() === "admin" && <TenantMetrics />}
+    </div>
+  );
+}
+
+function TenantMetrics() {
   const { data: dash, isLoading: dashLoading } = useDashboardMetrics();
   const { data: mkt, isLoading: mktLoading } = useMarketplaceListings(
     false,
@@ -16,13 +44,8 @@ export function DashboardHome() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Overview metrics for the current tenant.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <h2 className="text-xl font-semibold">Tenant activity</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">Total users</CardTitle>
@@ -57,16 +80,7 @@ export function DashboardHome() {
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Recent events</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Use the audit log for live events.
-            </p>
-          </CardContent>
-        </Card>
+
       </div>
     </div>
   );

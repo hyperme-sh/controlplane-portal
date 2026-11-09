@@ -27,12 +27,13 @@ export function RenterCatalogPage() {
       <header>
         <h1>Catalog</h1>
         <p className="hm-muted mt-1 text-sm">
-          Full Model cards. Price comes from the catalog API. Checkout starts a
-          Hypermesh lease.
+          Compare models, hourly prices, and certified hosts.
         </p>
       </header>
       {catalog.isLoading ? (
         <p className="hm-muted text-sm">Loading catalog</p>
+      ) : catalog.isError ? (
+        <p role="alert">We couldn’t load the catalog. <button className="hm-btn" onClick={() => void catalog.refetch()}>Retry</button></p>
       ) : (
         <ModelCards
           entries={entries}
@@ -48,6 +49,8 @@ export function RenterCatalogPage() {
           <h2 id="hm-catalog-hosts">Hosts</h2>
           {hosts.isLoading ? (
             <p className="hm-muted text-sm">Loading hosts</p>
+          ) : hosts.isError ? (
+            <p role="alert">We couldn’t load the hosts. <button className="hm-btn" onClick={() => void hosts.refetch()}>Retry</button></p>
           ) : (
             <HostsTable
               hosts={hosts.data ?? []}
