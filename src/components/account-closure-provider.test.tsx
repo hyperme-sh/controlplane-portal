@@ -118,3 +118,28 @@ it("does not restore a late scoped credential after accepted global closure", as
   expect(client.getQueryData(["private-profile"])).toBeUndefined();
   expect(state.signOut).toHaveBeenCalledTimes(1);
 });
+
+it("retains the selected scope and cached account state when closure is rejected", async () => {
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+  const tenant = "00000000-0000-0000-0000-000000000001";
+  const organization = "00000000-0000-0000-0000-000000000011";
+  vi.stubGlobal("fetch", vi.fn((url: string) => {
+    if (url.includes("/authority/contexts")) return Promise.resolve(Response.json({ tenants: [{ id: tenant, name: "Isolated tenant", network_id: "isolated-network", network_admin: false }] }));
+    if (url.includes("/organizations")) return Promise.resolve(Response.json({ items: [{ id: organization, tenant_id: tenant, legal_name: "Isolated org" }], total: 1 }));
+    if (url.endsWith("/auth/scoped-session")) return Promise.resolve(Response.json({ access_token: "scoped-ready", expires_in: 300 }));
+    if (url.endsWith("/me/account-closure")) return Promise.resolve(new Response(null, { status: 503 }));
+    return Promise.reject(new Error("Unexpected fixture request"));
+  }));
+  render(tree());
+  await screen.findByRole("option", { name: "Isolated org" });
+  fireEvent.change(screen.getByRole("combobox", { name: "Current scope" }), { target: { value: organization } });
+  await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-ready"));
+  client.setQueryData(["private-profile"], { contact: "preserved" });
+  confirm();
+  await screen.findByRole("alert");
+  expect(screen.getByRole("combobox", { name: "Current scope" })).toHaveValue(organization);
+  expect(client.getQueryData(["private-profile"])).toEqual({ contact: "preserved" });
+  expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-ready");
+  expect(state.signOut).not.toHaveBeenCalled();
+  expect(state.navigate).not.toHaveBeenCalled();
+});

@@ -12,8 +12,9 @@ import { useTenant } from "@/lib/tenant-context";
 
 type Operation = { subject: string; controller: AbortController; accepted: boolean; running: boolean };
 type Screen = { subject: string; stage: "request" | "logout"; busy: boolean; error?: string };
-type Action = { close: (subject: string, confirmation: string) => void; busy: boolean; error: { subject: string; message: string } | null };
+type Action = { blocking: boolean; close: (subject: string, confirmation: string) => void; busy: boolean; error: { subject: string; message: string } | null };
 const Context = createContext<Action | null>(null);
+export function useAccountClosureSuspended(): boolean { return useContext(Context)?.blocking ?? false; }
 export function useAccountClosureAction(): Action {
   const action = useContext(Context);
   if (!action) throw new Error("Account closure requires the application logout owner");
@@ -100,12 +101,15 @@ export function AccountClosureLogout({ children }: { children: ReactNode }) {
   }
 
   const applies = screen && !differentAccount(screen.subject);
-  return <Context.Provider value={{ close: (target, confirmation) => { void close(target, confirmation); }, busy: Boolean(screen?.busy), error }}>
-    {applies ? <main className="mx-auto max-w-lg space-y-4 p-8">
+  return <Context.Provider value={{ blocking: Boolean(applies), close: (target, confirmation) => { void close(target, confirmation); }, busy: Boolean(screen?.busy), error }}>
+    {(!applies || screen?.stage === "request") && (publicSetting("NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED") === "true"
+      ? <div hidden={Boolean(applies)} style={{ display: applies ? "none" : "contents" }}>{children}</div>
+      : children)}
+    {applies && <main className="mx-auto max-w-lg space-y-4 p-8">
       <h1 className="text-2xl font-semibold">{screen.stage === "request" ? "Closing account" : "Signing out"}</h1>
       <p role="status">{screen.stage === "request" ? "Submitting your account closure…" : "Account closure accepted. Signing out…"}</p>
       {screen.error && <><p role="alert">{screen.error}</p>
         <Button disabled={screen.busy} onClick={() => { const operation = active.current; if (operation?.accepted) void logout(operation); }}>Finish signing out</Button></>}
-    </main> : children}
+    </main>}
   </Context.Provider>;
 }
