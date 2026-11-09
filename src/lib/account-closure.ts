@@ -1,4 +1,4 @@
-import { getUserServiceBaseUrl } from "@/lib/service-urls";
+import { publicSetting } from "@/lib/public-runtime-config";
 
 export class ClosureActionError extends Error {}
 
@@ -42,7 +42,10 @@ export function closureMessage(status: number): string {
 }
 
 export async function closureRequest(token: string, path: string, signal: AbortSignal, body?: object): Promise<Response> {
-  return fetch(`${getUserServiceBaseUrl()}${path}`, {
+  const base = publicSetting("NEXT_PUBLIC_USER_SERVICE_URL")?.trim()
+    || publicSetting("NEXT_PUBLIC_CPEDGE_URL")?.trim();
+  if (!base) throw new ClosureActionError(closureMessage(503));
+  return fetch(`${base.replace(/\/$/, "")}${path}`, {
     method: body ? "POST" : "GET", cache: "no-store", redirect: "error", credentials: "omit",
     signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },

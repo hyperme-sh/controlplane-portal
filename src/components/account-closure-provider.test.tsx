@@ -38,6 +38,7 @@ function confirm() {
   fireEvent.click(screen.getByRole("button", { name: "Close my account" }));
 }
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "https://closure-owner.invalid");
   state.subject = "provider-closure-" + ++sequence; state.status = "authenticated";
   state.signOut.mockReset().mockResolvedValue({}); state.signIn.mockReset().mockResolvedValue({});
   state.update.mockReset().mockResolvedValue({}); state.navigate.mockReset();

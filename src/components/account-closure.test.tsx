@@ -33,6 +33,7 @@ async function confirm() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "https://closure-owner.invalid");
   mocks.subject = "closure-browser-" + ++sequence;
   mocks.token = "native-token";
   mocks.status = "authenticated";
@@ -125,4 +126,18 @@ describe("account closure", () => {
     page(); await confirm(); await screen.findByRole("alert");
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
+});
+
+
+it("refuses a missing public owner before sending the native credential", async () => {
+  vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "");
+  vi.stubEnv("NEXT_PUBLIC_CPEDGE_URL", "");
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const view = page();
+  await confirm();
+  await screen.findByRole("alert");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(mocks.signOut).not.toHaveBeenCalled();
+  expect(view.client.getQueryData(["private-profile"])).toBeDefined();
 });

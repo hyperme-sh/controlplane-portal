@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AccountClosures } from "./account-closures";
@@ -19,7 +19,8 @@ async function lookup(subject = "exact-native-subject") {
   fireEvent.change(screen.getByLabelText("Native account subject"), { target: { value: subject } });
   await userEvent.click(screen.getByRole("button", { name: "Check closure status" }));
 }
-beforeEach(() => { state.token = token(); state.subject = "native-operator"; vi.stubEnv("NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED", "true"); });
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_USER_SERVICE_URL", "https://closure-owner.invalid"); state.token = token(); state.subject = "native-operator"; vi.stubEnv("NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED", "true"); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 it("keeps global closure navigation independent of network administration grants", () => {
