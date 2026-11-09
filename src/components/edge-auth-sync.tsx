@@ -1,5 +1,6 @@
 "use client";
 
+import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { ConfiguredScopeSync } from "./configured-scope-sync";
 import { useQueryClient } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ export function EdgeAuthSync({ children }: { children?: ReactNode }) {
 
 function LegacyEdgeAuthSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
+  const retired = usePortalAccountRetired(session?.accountSubject);
   const { tenantId } = useTenant();
   const queryClient = useQueryClient();
   const certificationAccountId=certificationAccount(session);
@@ -84,7 +86,7 @@ function LegacyEdgeAuthSync({ children }: { children?: ReactNode }) {
   }, [scopedToken, tenantId]);
 
   const sourceToken =
-    status !== "unauthenticated" && session?.authError !== "SignInRequired"
+    !retired && status !== "unauthenticated" && session?.authError !== "SignInRequired"
       ? (session?.accessToken ?? null) : null;
 
   useEffect(() => {

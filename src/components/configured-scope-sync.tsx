@@ -1,4 +1,5 @@
 "use client";
+import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 
 import { loginContexts } from "@/lib/login-contexts";
 
@@ -44,7 +45,8 @@ export function CurrentScopeSelector() {
 /** No persisted scope, role header, raw-token fallback, or automatic org choice. */
 export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
-  const source = status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
+  const retired = usePortalAccountRetired(session?.accountSubject);
+  const source = !retired && status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
   const certificationAccountId = certificationAccount(session);
   const account = certificationAccountId ? `subject:${certificationAccountId}` : source;
   const { tenantId } = useTenant();

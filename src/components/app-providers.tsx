@@ -3,6 +3,7 @@
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 
+import { AccountClosureLogout } from "@/components/account-closure-logout";
 import { SessionRecovery } from "@/components/session-recovery";
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -17,12 +18,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <QueryProvider>
           <ThemeProvider>
             <TenantProvider>
+              <AccountClosureLogout>
               <EdgeAuthSync>
                 <SessionRecovery>
                   <Toaster richColors closeButton position="top-right" />
                   {children}
                 </SessionRecovery>
               </EdgeAuthSync>
+              </AccountClosureLogout>
             </TenantProvider>
           </ThemeProvider>
         </QueryProvider>
