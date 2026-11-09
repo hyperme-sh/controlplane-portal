@@ -97,6 +97,7 @@ it("does not log out a replacement account through the production provider tree"
 it("does not restore a late scoped credential after accepted global closure", async () => {
   vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
   const tenant = "00000000-0000-0000-0000-000000000001";
+  vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", tenant);
   const organization = "00000000-0000-0000-0000-000000000011";
   let exchanged!: (response: Response) => void;
   const fetch = vi.fn((url: string) => {
@@ -123,6 +124,7 @@ it("does not restore a late scoped credential after accepted global closure", as
 it("retains the selected scope and cached account state when closure is rejected", async () => {
   vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
   const tenant = "00000000-0000-0000-0000-000000000001";
+  vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", tenant);
   const organization = "00000000-0000-0000-0000-000000000011";
   vi.stubGlobal("fetch", vi.fn((url: string) => {
     if (url.includes("/authority/contexts")) return Promise.resolve(Response.json({ tenants: [{ id: tenant, name: "Isolated tenant", network_id: "isolated-network", network_admin: false }] }));

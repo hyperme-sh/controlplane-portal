@@ -33,6 +33,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       setTenantState(landing);
       return;
     }
+    if (landing !== null || publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true") {
+      window.localStorage.removeItem(TENANT_STORAGE_KEY);
+      return;
+    }
     const v = window.localStorage.getItem(TENANT_STORAGE_KEY);
     if (validTenantId(v)) {
       setTenantState(v);

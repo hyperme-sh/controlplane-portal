@@ -1,6 +1,7 @@
 "use client";
 import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 
+import { publicSetting } from "@/lib/public-runtime-config";
 import { loginContexts } from "@/lib/login-contexts";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -46,7 +47,8 @@ export function CurrentScopeSelector() {
 export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const { data: session, status } = useSession();
   const retired = usePortalAccountRetired(session?.accountSubject);
-  const source = !retired && status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
+  const loginTenantConfigured = validTenantId(publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? null);
+  const source = loginTenantConfigured && !retired && status === "authenticated" && session?.authError !== "SignInRequired" ? session?.accessToken ?? null : null;
   const certificationAccountId = certificationAccount(session);
   const account = certificationAccountId ? `subject:${certificationAccountId}` : source;
   const { tenantId } = useTenant();
@@ -74,6 +76,10 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     setOptions(null); setChoice(previous => previous?.account === account && previous.tenant === tenantId ? previous : null); setIssued(null); setError(null); lastRecovery.current = 0;
+    if (!loginTenantConfigured) {
+      setError("The sign-in tenant is not configured. Contact your administrator.");
+      return;
+    }
     if (!source || !tenantId) return;
     const controller = new AbortController();
     void (async () => {
@@ -109,7 +115,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
     })();
     return () => controller.abort();
-  }, [source, account, tenantId, discovery]);
+  }, [source, account, tenantId, discovery, loginTenantConfigured]);
 
   useEffect(() => {
     setIssued(null); setBusy(false);
