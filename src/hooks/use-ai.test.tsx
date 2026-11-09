@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -61,7 +61,7 @@ beforeEach(() => {
     }),
   );
 });
-afterEach(() => client.clear());
+afterEach(() => { cleanup(); client.clear(); });
 
 it("refreshes active summary and every history variant after success without polling, only for the request tenant", async () => {
   const untouched = { marker: "other tenant" };
