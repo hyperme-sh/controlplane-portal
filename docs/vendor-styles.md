@@ -1,0 +1,5 @@
+# Static component styles
+
+The portal imports `src/styles/vendor/shadcn.css`, copied without modification from the locked shadcn 4.23.0 `dist/tailwind.css`. The original MIT notice and source tarball/integrity/hash record live in `public/third-party/shadcn/` so both the standalone archive and Docker image carry them. This replaces the CSS-only use of the registry CLI package and removes its unpatched deepmerge dependency chain.
+
+Checked-in components, Base UI integration, `components.json` aliases and the OpenAPI generation command are retained. The project has no registry CLI generation command to migrate. Component edits remain ordinary source changes; introducing a generator later is a separate tooling dependency change. To refresh the static stylesheet, copy the selected upstream bytes and license together, update provenance, then compare compiled CSS and API declarations and run the existing source/browser/build qualification. Do not restore the registry dependency merely to resolve a CSS import.
