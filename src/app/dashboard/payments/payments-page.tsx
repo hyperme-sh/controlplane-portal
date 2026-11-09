@@ -68,10 +68,12 @@ export function PaymentsPage() {
                       </td>
                       <td className="py-2 pr-3">{row.payment_type}</td>
                       <td>
-                        <Button variant="outline" size="sm" onClick={() => {
-                          setCommitmentId(row.id);
-                          document.getElementById("qty")?.focus();
-                        }}>Record usage</Button>
+                        {(row.status === "succeeded" || row.status === "recorded") && row.payment_type !== "usage_meter" && (
+                          <Button variant="outline" size="sm" onClick={() => {
+                            setCommitmentId(row.id);
+                            document.getElementById("qty")?.focus();
+                          }}>Select commitment</Button>
+                        )}
                       </td>
                     </tr>
                   ))}
