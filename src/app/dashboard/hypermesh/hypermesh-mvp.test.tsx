@@ -1187,20 +1187,23 @@ describe("Hypermesh MVP shell and renter/host", () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
+    const tokenSetup = screen.getByText("Set up a host with a token");
+    expect(tokenSetup.closest("details")).not.toHaveAttribute("open");
+    await user.click(tokenSetup);
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: /Mint enroll token/i }).length).toBeGreaterThan(0);
     });
     expect(screen.getByRole("heading", { name: /^Tenant id$/i })).toBeInTheDocument();
     expect(screen.getByText("00000000-0000-0000-0000-000000000001")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Tenant id" })).getByText(/HYPERMESH_TENANT_ID/)).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Choose how to enroll" })).toHaveTextContent("Rare alternative: token setup for non-owner or batch installs.");
+    expect(screen.getByRole("region", { name: "Install Hypermesh on your host" })).toHaveTextContent("Check the host name");
     await user.click(screen.getAllByRole("button", { name: /Mint enroll token/i })[0]);
     await waitFor(() => {
       expect(screen.getAllByText(/enroll-once-token/).length).toBeGreaterThan(0);
     });
     expect(screen.getByText(/HYPERMESH_ENROLL_TOKEN=enroll-once-token/)).toBeInTheDocument();
     expect(screen.queryByText(/peer_private_key/i)).not.toBeInTheDocument();
-    expect(screen.getAllByText(/WireGuard/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("agent.env")).toBeInTheDocument();
   });
 
   it("retires an enrolled box", async () => {
@@ -1219,6 +1222,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
+    const tokenSetup = screen.getByText("Set up a host with a token");
+    expect(tokenSetup.closest("details")).not.toHaveAttribute("open");
+    await user.click(tokenSetup);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Retire box/i })).toBeInTheDocument();
     });
@@ -1238,6 +1244,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ])));
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
+    const tokenSetup = screen.getByText("Set up a host with a token");
+    expect(tokenSetup.closest("details")).not.toHaveAttribute("open");
+    await user.click(tokenSetup);
     const option = await screen.findByRole("option", { name: /Experimental Apple silicon/ });
     expect(option).toHaveValue("darwin-arm64-lab");
     expect(screen.queryByRole("option", { name: /Private Thor/ })).not.toBeInTheDocument();
@@ -1279,6 +1288,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
+    const tokenSetup = screen.getByText("Set up a host with a token");
+    expect(tokenSetup.closest("details")).not.toHaveAttribute("open");
+    await user.click(tokenSetup);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Register box/i })).toBeInTheDocument();
     });
@@ -1351,6 +1363,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     nav.pathname = "/dashboard/hypermesh/host/enroll";
     renderInShell(<HostEnrollPage />);
+    const tokenSetup = screen.getByText("Set up a host with a token");
+    expect(tokenSetup.closest("details")).not.toHaveAttribute("open");
+    await user.click(tokenSetup);
     await waitFor(() => {
       expect(screen.getByText("ORG-B-BOX")).toBeInTheDocument();
     });

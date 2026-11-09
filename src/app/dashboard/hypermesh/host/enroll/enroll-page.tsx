@@ -73,114 +73,113 @@ export function HostEnrollPage() {
     <div className="space-y-6">
       <header>
         <h1>Enroll a box</h1>
-        <p className="hm-muted mt-1 text-sm">
-          Most owners should start with the installer and its approval link.
-          The manual token setup below is available for non-owner or batch
-          installations. Tokens are shown once; no WireGuard keys appear here.
-        </p>
       </header>
 
       <HostEnrollmentGuide />
 
-      <section className="hm-panel" aria-labelledby="hm-host-tenant">
-        <h2 id="hm-host-tenant">Tenant id</h2>
-        <p className="hm-muted mb-2 text-sm">
-          Paste as <span className="hm-mono">HYPERMESH_TENANT_ID</span> on the
-          box. Same tenant as this session.
-        </p>
-        {tenant ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="hm-mono break-all text-sm">{tenant}</p>
-            <CopyId value={tenant} label="tenant id" />
-          </div>
-        ) : (
-          <p className="hm-muted text-sm">
-            Use{" "}
-            <Link href="/dashboard/hypermesh/enroll">Get started</Link> to
-            select the marketplace tenant first.
-          </p>
-        )}
-      </section>
+      <details className="hm-panel">
+        <summary className="cursor-pointer font-medium">Set up a host with a token</summary>
+        <div className="mt-4 space-y-5">
+          <section aria-labelledby="hm-host-tenant">
+            <h2 id="hm-host-tenant">Tenant id</h2>
+            <p className="hm-muted mb-2 text-sm">
+              Paste as <span className="hm-mono">HYPERMESH_TENANT_ID</span> on the
+              box. Same tenant as this session.
+            </p>
+            {tenant ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="hm-mono break-all text-sm">{tenant}</p>
+                <CopyId value={tenant} label="tenant id" />
+              </div>
+            ) : (
+              <p className="hm-muted text-sm">
+                Use{" "}
+                <Link href="/dashboard/hypermesh/enroll">Get started</Link> to
+                select the marketplace tenant first.
+              </p>
+            )}
+          </section>
 
-      <section className="hm-panel" aria-labelledby="hm-host-register">
-        <h2 id="hm-host-register">Register a box</h2>
-        <p className="hm-muted mb-3 text-sm">
-          Registration issues a one-time token. Run hypermesh-deploy inspect
-          on the box to check its hardware and recommended setup.
-        </p>
-        {selectedClass?.id === "darwin-arm64-lab" && (
-          <p className="hm-muted mb-3 text-sm">
-            Experimental Apple silicon enrollment only. This class has no fixed
-            RAM capacity, certification, selling eligibility or hardware-protection qualification.
-          </p>
-        )}
-        {!canEnroll ? (
-          <p className="hm-muted text-sm">
-            Host organization membership is required. Open{" "}
-            <Link href="/dashboard/hypermesh/enroll">Get started</Link>.
-          </p>
-        ) : caller.isLoading ? (
-          <p className="hm-muted text-sm">Checking host organization</p>
-        ) : !hostOrgId ? (
-          <p className="hm-muted text-sm">
-            Add host organization membership on{" "}
-            <Link href="/dashboard/hypermesh/enroll">Get started</Link> first,
-            then register the box.
-          </p>
-        ) : (
-          <form
-            className="space-y-3"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!selectedClass || !hostOrgId || !serialTrimmed) return;
-              // The server registers under the caller's own organization.
-              const created = await create.mutateAsync({
-                class_id: selectedClass.id,
-                serial: serialTrimmed,
-                path_a: pathAFromClass(selectedClass, serialTrimmed),
-                role: "host",
-              });
-              setToken(created.issued_enroll_token ?? null);
-              setIssuedTenant(created.tenant_id ?? null);
-              setIssuedName(serialTrimmed);
-              setSerial("");
-            }}
-          >
-            <label htmlFor="hm-host-serial">
-              Host name
-              <input
-                id="hm-host-serial"
-                name="serial"
-                value={serial}
-                onChange={(event) => setSerial(event.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            <label htmlFor="hm-host-class">
-              Class
-              <select
-                id="hm-host-class"
-                name="class_id"
-                value={selectedClass?.id ?? ""}
-                onChange={(event) => setClassId(event.target.value)}
+          <section aria-labelledby="hm-host-register">
+            <h2 id="hm-host-register">Register a box</h2>
+            <p className="hm-muted mb-3 text-sm">
+              Register each host to get its own token.
+            </p>
+            {selectedClass?.id === "darwin-arm64-lab" && (
+              <p className="hm-muted mb-3 text-sm">
+                Experimental Apple silicon enrollment only. This class has no fixed
+                RAM capacity, certification, selling eligibility or hardware-protection qualification.
+              </p>
+            )}
+            {!canEnroll ? (
+              <p className="hm-muted text-sm">
+                Host organization membership is required. Open{" "}
+                <Link href="/dashboard/hypermesh/enroll">Get started</Link>.
+              </p>
+            ) : caller.isLoading ? (
+              <p className="hm-muted text-sm">Checking host organization</p>
+            ) : !hostOrgId ? (
+              <p className="hm-muted text-sm">
+                Add host organization membership on{" "}
+                <Link href="/dashboard/hypermesh/enroll">Get started</Link> first,
+                then register the box.
+              </p>
+            ) : (
+              <form
+                className="space-y-3"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (!selectedClass || !hostOrgId || !serialTrimmed) return;
+                  // The server registers under the caller's own organization.
+                  const created = await create.mutateAsync({
+                    class_id: selectedClass.id,
+                    serial: serialTrimmed,
+                    path_a: pathAFromClass(selectedClass, serialTrimmed),
+                    role: "host",
+                  });
+                  setToken(created.issued_enroll_token ?? null);
+                  setIssuedTenant(created.tenant_id ?? null);
+                  setIssuedName(serialTrimmed);
+                  setSerial("");
+                }}
               >
-                {choices.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.sku} ({row.id})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="submit"
-              className="hm-btn"
-              disabled={!registerReady || create.isPending}
-            >
-              Register box
-            </button>
-          </form>
-        )}
-      </section>
+                <label htmlFor="hm-host-serial">
+                  Host name
+                  <input
+                    id="hm-host-serial"
+                    name="serial"
+                    value={serial}
+                    onChange={(event) => setSerial(event.target.value)}
+                    autoComplete="off"
+                  />
+                </label>
+                <label htmlFor="hm-host-class">
+                  Class
+                  <select
+                    id="hm-host-class"
+                    name="class_id"
+                    value={selectedClass?.id ?? ""}
+                    onChange={(event) => setClassId(event.target.value)}
+                  >
+                    {choices.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.sku} ({row.id})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  className="hm-btn"
+                  disabled={!registerReady || create.isPending}
+                >
+                  Register box
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+      </details>
 
       <section className="hm-panel" aria-labelledby="hm-host-listed">
         <h2 id="hm-host-listed">Registered boxes</h2>
@@ -246,9 +245,7 @@ export function HostEnrollPage() {
         <section className="hm-panel" aria-labelledby="hm-host-token">
           <h2 id="hm-host-token">Enroll token</h2>
           <p className="hm-muted mb-2 text-sm">
-            Paste as <span className="hm-mono">HYPERMESH_ENROLL_TOKEN</span>.
-            Shown once. The agent generates a fresh WireGuard key locally.
-            Re-adding a retired box creates a new identity; old credentials stay revoked.
+            Copy these settings into <code>agent.env</code> on the host. The token is shown only once.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <p className="hm-mono break-all text-xs">Copy now: {token}</p>

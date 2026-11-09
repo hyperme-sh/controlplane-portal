@@ -134,7 +134,7 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Wallet" })).queryByText(/unavailable/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Choose how to enroll" })).toHaveTextContent("Default for owners: installer and portal approval.");
+    expect(screen.queryByRole("heading", { name: "Install Hypermesh on your host" })).not.toBeInTheDocument();
     expect(screen.queryByText(/bind route/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/not in the repo/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/route is missing/i)).not.toBeInTheDocument();
@@ -390,7 +390,7 @@ describe("Hypermesh get-started enrollment", () => {
       false
     );
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Register a box/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Enroll a host/i })).toHaveAttribute(
       "href",
       approval
     );
