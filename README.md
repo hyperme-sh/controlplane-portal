@@ -188,6 +188,22 @@ Same-scope credential renewal clears protected query data while keeping page
 components mounted, preserving unsaved forms and one-time enrollment results. Sign-out can always end the issuer session without acquiring a
 new protected scope, including while selection or exchange is pending.
 
+### First-time individual login
+
+When `NEXT_PUBLIC_LOGIN_TENANT_ID` is configured with a valid tenant UUID, the
+configured scope flow first discovers current User contexts. An empty successful
+result may invoke `POST /api/v1/authority/login-tenant`, then rediscover contexts.
+Existing contexts, discovery errors and provisioning refusals do not enroll the
+person elsewhere or fabricate access. The POST requires the exact `204` owner
+contract and uses the issuer bearer without cookies, redirects or cached results.
+
+The browser sends no tenant, org, role or spending fields. User-service selects
+the destination from its own trusted `USER_LOGIN_TENANT_ID`, issuer and client
+configuration. Its new individual profile has no implicit organization, billing
+or administrator grants. Enable the caller only after the matching owner contract
+is installed. Isolated signup tests must not create extra canonical shared TEST
+fixtures or change their declared authority.
+
 Discovery follows every organization page before offering an explicit selection.
 After enrollment, the session refresh callback rediscovers current contexts/orgs;
 it does not manufacture a membership or pick a newly available organization.

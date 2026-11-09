@@ -1,5 +1,7 @@
 "use client";
 
+import { loginContexts } from "@/lib/login-contexts";
+
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -75,7 +77,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     void (async () => {
       try {
         const headers = { Authorization: `Bearer ${source}` };
-        const contexts = await fetch(`${getUserServiceBaseUrl()}/api/v1/authority/contexts`, { headers, signal: controller.signal, cache: "no-store" });
+        const contexts = await loginContexts(source, controller.signal);
         if (contexts.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
         if (!contexts.ok) throw new Error("Could not load current access");
         const body: unknown = await contexts.json();
