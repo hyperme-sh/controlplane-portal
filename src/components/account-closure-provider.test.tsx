@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CurrentScopeSelector } from "./configured-scope-sync";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { AppProviders } from "./app-providers";
 import HypermeshAccountPage from "@/app/dashboard/hypermesh/account/page";
 
@@ -22,7 +24,7 @@ vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data
 let sequence = 0;
 let client: QueryClient;
 function Probe() { client = useQueryClient(); return null; }
-function tree() { return <AppProviders><Probe /><HypermeshAccountPage /></AppProviders>; }
+function tree() { return <AppProviders><Probe /><CurrentScopeSelector /><HypermeshAccountPage /></AppProviders>; }
 function accepted(subject: string) {
   return new Response(JSON.stringify({ subject, state: "closing", requested_at: "2026-11-03T00:00:00Z",
     source: "self_service", closed_at: null, profile_deleted_at: null, financial_deleted_at: null, financial_hold: false }), { status: 202 });
@@ -88,4 +90,31 @@ it("does not log out a replacement account through the production provider tree"
   expect(state.signOut).not.toHaveBeenCalled(); expect(state.navigate).not.toHaveBeenCalled();
   expect(client.getQueryData(["replacement-private-profile"])).toBeDefined();
   expect(screen.getByLabelText("Type CLOSE MY ACCOUNT to confirm")).toHaveValue("");
+});
+
+
+it("does not restore a late scoped credential after accepted global closure", async () => {
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+  const tenant = "00000000-0000-0000-0000-000000000001";
+  const organization = "00000000-0000-0000-0000-000000000011";
+  let exchanged!: (response: Response) => void;
+  const fetch = vi.fn((url: string) => {
+    if (url.includes("/authority/contexts")) return Promise.resolve(Response.json({ tenants: [{ id: tenant, name: "Isolated tenant", network_id: "isolated-network", network_admin: false }] }));
+    if (url.includes("/organizations")) return Promise.resolve(Response.json({ items: [{ id: organization, tenant_id: tenant, legal_name: "Isolated org" }], total: 1 }));
+    if (url.endsWith("/auth/scoped-session")) return new Promise<Response>(resolve => { exchanged = resolve; });
+    if (url.endsWith("/me/account-closure")) return Promise.resolve(accepted(state.subject));
+    return Promise.reject(new Error("Unexpected fixture request"));
+  });
+  vi.stubGlobal("fetch", fetch);
+  render(tree());
+  await screen.findByRole("option", { name: "Isolated org" });
+  fireEvent.change(screen.getByRole("combobox", { name: "Current scope" }), { target: { value: organization } });
+  await waitFor(() => expect(exchanged).toBeDefined());
+  client.setQueryData(["private-profile"], { contact: "isolated" });
+  confirm();
+  await waitFor(() => expect(state.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  await act(async () => exchanged(Response.json({ access_token: "late-scoped-token", expires_in: 300 })));
+  expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+  expect(client.getQueryData(["private-profile"])).toBeUndefined();
+  expect(state.signOut).toHaveBeenCalledTimes(1);
 });
