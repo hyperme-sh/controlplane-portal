@@ -167,3 +167,47 @@
     color: var(--muted-foreground);
   }
 }
+
+.portal-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  text-decoration: none;
+}
+.portal-wordmark::before {
+  content: "";
+  width: .55rem;
+  height: 1.25rem;
+  background: #f5c400;
+  transform: skewX(-12deg);
+}
+.workspace-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 1.5rem .5rem;
+}
+.workspace-entry:hover, .workspace-entry:focus-visible { background: var(--muted); }
+.workspace-entry strong { display: block; font-size: 1.375rem; letter-spacing: -.035em; }
+.workspace-entry small { display: block; margin-top: .35rem; font-size: .9375rem; color: var(--muted-foreground); }
+.portal-exit {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: #10110f;
+  color: #e8e6dc;
+  padding-inline: clamp(1.25rem, 7vw, 7rem);
+}
+.portal-exit header, .portal-exit footer { padding-block: 1.5rem; }
+.portal-exit header { border-bottom: 1px solid #373832; }
+.portal-exit footer { display: flex; justify-content: space-between; border-top: 1px solid #373832; color: #c8c7bc; font-size: .875rem; }
+.portal-exit main { align-self: center; padding-block: 4rem; max-width: 40rem; }
+.portal-exit h1 { font-size: clamp(2rem, 4.5vw, 3.75rem); line-height: 1.05; font-weight: 600; letter-spacing: -.055em; }
+.portal-exit main p { margin-top: 1.5rem; max-width: 50ch; line-height: 1.6; }
+.portal-exit main p a, .portal-exit footer a:hover { text-decoration: underline; }
+.portal-sign-in { display: inline-block; margin-top: 2rem; padding: .85rem 1.25rem; border-radius: .375rem; background: #f5c400; color: #15150e; font-weight: 600; }
+.portal-sign-in:hover { background: #ffdb48; }

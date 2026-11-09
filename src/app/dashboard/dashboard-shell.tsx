@@ -101,6 +101,8 @@ function ShellFrame({
   children: ReactNode;
 }) {
   const { pathname, controls, controlsError, platformAdmin, consoleScope } = ctx;
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const menuOpen = openPath === pathname;
   const nav = useMemo(
     () => buildConsoleNav(PLATFORM_NAV, PRODUCT_NAV_MANIFESTS, { pathname, controls, controlsError, platformAdmin, consoleScope }),
     [pathname, controls, controlsError, platformAdmin, consoleScope]
@@ -111,8 +113,13 @@ function ShellFrame({
         aria-label="Console navigation"
         className="shrink-0 border-b border-border bg-sidebar p-4 text-sidebar-foreground md:w-60 md:border-r md:border-b-0"
       >
-        <div className="mb-4 font-semibold">{brand}</div>
-        <div className="flex flex-col gap-4 text-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <Link href="/dashboard" aria-label={`${brand} workspace home`} className="portal-wordmark">{brand}</Link>
+          <button type="button" className="rounded border border-border px-3 py-2 text-sm md:hidden"
+            aria-expanded={menuOpen} aria-controls="portal-navigation"
+            onClick={() => setOpenPath(menuOpen ? null : pathname)}>Menu</button>
+        </div>
+        <div id="portal-navigation" className={cn("flex-col gap-5 pt-5 text-sm md:flex", menuOpen ? "flex" : "hidden")}>
           {consoleScope ? <OperatorNavigation /> : null}
           <AccountClosureNavigation />
           {nav.sections.map((section) => (
@@ -128,6 +135,10 @@ function ShellFrame({
         </header>
         <Breadcrumbs items={nav.breadcrumbs} />
         <main className="flex-1 p-6">{children}</main>
+        <footer className="flex justify-between border-t border-border px-6 py-4 text-sm text-muted-foreground">
+          <a className="hover:underline" href="https://fyberlabs.com">Fyber Labs</a>
+          <a className="hover:underline" href="mailto:contact@fyberlabs.com">Contact</a>
+        </footer>
       </div>
     </div>
   );
