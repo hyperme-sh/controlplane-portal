@@ -26,6 +26,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:dev-tools
       - run: npx playwright install chromium
       - name: Choose local smoke-test ports
         shell: bash
