@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EdgeAuthSync } from "./edge-auth-sync";
@@ -19,8 +19,8 @@ vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.t
 function RefreshAccess() { const session=useTenantSession();return <button onClick={session.refresh}>Refresh current access</button>; }
 function Controls() { const {setTenantId}=useTenant();return <><CurrentScopeSelector/><button onClick={()=>setTenantId(otherTenant)}>Other tenant</button></>; }
 function Records() { const {tokenKind}=useTenantSession();const result=useQuery({queryKey:["protected-records",tenant],enabled:tokenKind==="tenant_session",queryFn:async()=>getEdgeAuthSnapshot().accessToken});return <p>{result.data ? `Record ${result.data}` : "No cached records"}</p>; }
-function setup(extra?:React.ReactNode) {
-  localStorage.setItem(TENANT_STORAGE_KEY,tenant);
+function setup(extra?:React.ReactNode, storedTenant=tenant) {
+  localStorage.setItem(TENANT_STORAGE_KEY,storedTenant);
   const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
   const tree=()=> <QueryClientProvider client={client}><TenantProvider><EdgeAuthSync><Controls/>{extra}</EdgeAuthSync></TenantProvider></QueryClientProvider>;
   const view=render(tree());return {...view,refresh:()=>view.rerender(tree())};
@@ -36,10 +36,43 @@ function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_na
   );
 }
 
-beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
-afterEach(()=>{vi.unstubAllEnvs();localStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
+beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
+afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it("uses the configured authorized landing instead of a stale valid tenant",async()=> {
+    ownOrganizations();const exchange=vi.fn();
+    server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{exchange(await request.json());return HttpResponse.json({access_token:"landing-session",expires_in:300});}));
+    const view=setup(undefined,otherTenant);
+    await screen.findByRole("option",{name:"Local org"});
+    expect(getEdgeAuthSnapshot().tenantId).toBe(tenant);
+    expect(exchange).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
+    await waitFor(()=>expect(exchange).toHaveBeenCalledExactlyOnceWith({tenant_id:tenant,organization_id:org}));
+    view.unmount();
+  });
+
+  it.each([undefined, "", "invalid-tenant"])("shows missing deployment configuration rather than using stored access (%s)",async landing=> {
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",landing);
+    const contexts=vi.fn();const exchange=vi.fn();
+    server.use(http.get(`${user}/api/v1/authority/contexts`,()=>{contexts();return HttpResponse.json({tenants:[{id:otherTenant,network_admin:true}]});}),http.post(`${gateway}/auth/network-session`,()=>{exchange();return new HttpResponse(null,{status:403});}));
+    const view=setup(undefined,otherTenant);
+    await screen.findByText("The sign-in tenant is not configured. Contact your administrator.");
+    expect(getEdgeAuthSnapshot().tenantId).toBeNull();
+    expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBeNull();
+    expect(contexts).not.toHaveBeenCalled();expect(exchange).not.toHaveBeenCalled();view.unmount();
+  });
+
+  it("keeps unavailable configured access visible without selecting another authorized tenant",async()=> {
+    const organizations=vi.fn();const exchange=vi.fn();
+    server.use(http.get(`${user}/api/v1/authority/contexts`,()=>HttpResponse.json({tenants:[{id:otherTenant,network_admin:true}]})),http.get(`${user}/api/v1/organizations`,()=>{organizations();return HttpResponse.json({items:[],total:0});}),http.post(`${gateway}/auth/network-session`,()=>{exchange();return new HttpResponse(null,{status:403});}));
+    const view=setup(undefined,otherTenant);
+    await screen.findByText("No access to the selected tenant");
+    expect(getEdgeAuthSnapshot().tenantId).toBe(tenant);expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    expect(organizations).not.toHaveBeenCalled();expect(exchange).not.toHaveBeenCalled();view.unmount();
+  });
+
   it("discovers a first-time individual without inventing organization or spending access",async()=> {
     vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);
     let enrolled=false;

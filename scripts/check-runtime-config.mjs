@@ -34,6 +34,7 @@ try {
     const edge = `https://api.${channel}.invalid`;
     const chat = `https://chat.${channel}.invalid`;
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('NEXT_PUBLIC_')));
+    const tenant = '00000000-0000-0000-0000-000000000001';
     const container = `portal-runtime-check-${randomUUID()}`;
     const runtime = { HOSTNAME: image ? '0.0.0.0' : '127.0.0.1', PORT: image ? '8080' : String(port), AUTH_SECRET: secret,
         AUTH_URL: origin, AUTH_KEYCLOAK_ID: 'isolated-portal', AUTH_KEYCLOAK_SECRET: 'isolated-not-a-provider-credential',
@@ -43,6 +44,7 @@ try {
         ...(channel === 'missing-router' ? {} : { NEXT_PUBLIC_HYPERMESH_GATEWAY_URL: chat }),
         NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED: channel === 'closure' ? 'true' : 'false',
         NEXT_PUBLIC_AUTH_SCOPES_REQUIRED: channel === 'test' ? 'true' : 'false',
+        ...(channel === 'test' ? { NEXT_PUBLIC_LOGIN_TENANT_ID: tenant } : {}),
         NEXT_PUBLIC_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         NEXT_PUBLIC_UNAPPROVED_SECRET: 'must-not-reach-browser' };
     const child = spawn(image ? 'docker' : process.execPath, image
@@ -73,7 +75,7 @@ try {
         const cookie = 'authjs.session-token';
         const token = await encode({ secret, salt: cookie, token: { sub: 'synthetic-runtime-check', name: 'Runtime check' } });
         await context.addCookies([{ name: cookie, value: token, url: origin, httpOnly: true }]);
-        const tenant = '00000000-0000-0000-0000-000000000001';
+
         const organization = '00000000-0000-0000-0000-000000000011';
         await context.addInitScript(id => localStorage.setItem('spanopticon.current_tenant_id', id), tenant);
         // Keep qualification isolated: no real API or identity-provider calls.
