@@ -24,5 +24,13 @@
   ],
   "ui_visibility_flag": "NEXT_PUBLIC_ACCOUNT_CLOSURE_ENABLED",
   "default_enabled": false,
-  "runtime_adoption_qualified": false
+  "runtime_adoption_qualified": false,
+  "edge_route_reference": {
+    "repository": "hyperme-sh/controlplane-edge",
+    "revision": "34c6793a6b0da242a0966cf0cb91a81decff4659",
+    "paths": [
+      "src/controlplane_edge/edge_routes.py",
+      "src/controlplane_edge/edge_proxy.py"
+    ]
+  }
 }
