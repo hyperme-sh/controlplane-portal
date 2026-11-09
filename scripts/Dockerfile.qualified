@@ -1,0 +1,7 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+ADD controlplane-portal-standalone.tar.gz /app/
+COPY tested-dist.zip /qualified/tested-dist.zip
+ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0
+USER node
+CMD ["node", "server.js"]
