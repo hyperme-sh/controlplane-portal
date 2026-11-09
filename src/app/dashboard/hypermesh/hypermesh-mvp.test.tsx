@@ -9,7 +9,7 @@ import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-pa
 import type { ComponentProps } from "react";
 
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
-import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
+import { HypermeshAppShell, TestPlaneBanner } from "@/app/dashboard/hypermesh/app-shell";
 import { HostAuditPage } from "@/app/dashboard/hypermesh/host/audit/audit-page";
 import { HostEarningsPage } from "@/app/dashboard/hypermesh/host/earnings/earnings-page";
 import { HostEnrollPage } from "@/app/dashboard/hypermesh/host/enroll/enroll-page";
@@ -247,17 +247,26 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the Hypermesh shell under /dashboard/hypermesh and shows the test plane banner", async () => {
+  it("labels TEST without labeling production as a test environment", () => {
+    try {
+      vi.stubEnv("NEXT_PUBLIC_CPEDGE_URL", "https://api.test.hyperme.sh");
+      const view = render(<TestPlaneBanner />);
+      expect(screen.getByText("Test environment")).toBeInTheDocument();
+      vi.stubEnv("NEXT_PUBLIC_CPEDGE_URL", "https://api.hyperme.sh");
+      view.rerender(<TestPlaneBanner />);
+      expect(screen.queryByText("Test environment")).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("keeps the Hypermesh shell under /dashboard/hypermesh", async () => {
     nav.pathname = "/dashboard/hypermesh";
     renderInShell(<HypermeshPortal />);
     await waitFor(() => {
       expect(screen.getByRole("navigation", { name: "Workspace actions" })).toBeInTheDocument();
     });
-    expect(
-      screen.getByText(
-        "Test plane — card charges use test keys until live lease is enabled."
-      )
-    ).toBeInTheDocument();
+
     expect(screen.getByRole("heading", { name: /^Overview$/i })).toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: /Hypermesh role/i })

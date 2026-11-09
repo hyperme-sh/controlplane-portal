@@ -1,5 +1,6 @@
 "use client";
 
+import { publicSetting } from "@/lib/public-runtime-config";
 import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 
@@ -10,8 +11,6 @@ import {
 } from "@/app/dashboard/hypermesh/brand-axes";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 
-const TEST_PLANE_COPY =
-  "Test plane — card charges use test keys until live lease is enabled.";
 
 /**
  * Hypermesh page frame inside the console shell: brand styling, the test
@@ -29,9 +28,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const { ground, reader } = useBrand();
   return (
     <div className="hm-instrument" data-ground={ground} data-reader={reader}>
-      <TestPlaneBanner />
       <ConnectionStatus />
       <div className="hm-frame-row">
+        <TestPlaneBanner />
         <details className="hm-appearance">
           <summary>Appearance</summary>
           <BrandControls />
@@ -43,11 +42,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
 }
 
 export function TestPlaneBanner() {
-  return (
-    <p className="hm-banner" role="status">
-      {TEST_PLANE_COPY}
-    </p>
-  );
+  const edge = publicSetting("NEXT_PUBLIC_CPEDGE_URL");
+  if (!edge || !/^https:\/\/api\.test\.hyperme\.sh\/?$/.test(edge)) return null;
+  return <p className="hm-banner">Test environment</p>;
 }
 
 function ConnectionStatus() {
