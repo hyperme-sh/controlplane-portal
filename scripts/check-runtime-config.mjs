@@ -122,6 +122,13 @@ try {
         await page.locator(`a[href="${chat}"]`).waitFor();
         assert((await page.locator('body').innerText()).includes(`${chat}/v1/chat/completions`));
         await page.goto(`${origin}/dashboard/aiuditor/receipts`);
+        // Full document navigation creates a new scoped-session provider.
+        if (channel === 'test') {
+          await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached' });
+          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
+          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
+          await exchange;
+        }
         if (channel === 'missing-router') {
           await page.getByRole('alert').filter({ hasText: 'IR receipts are unavailable' }).waitFor();
           assert.equal(await page.getByRole('button', { name: 'Export JSON' }).count(), 0);
