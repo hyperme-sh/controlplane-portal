@@ -22,6 +22,8 @@ export function AiuditorReceiptsPage() {
         <p className="hm-muted text-sm">IR receipt export needs an export grant.</p>
       ) : receipts.isLoading ? (
         <p className="hm-muted text-sm">Loading receipts</p>
+      ) : receipts.isError ? (
+        <p role="alert">IR receipts are unavailable. <button type="button" onClick={() => void receipts.refetch()}>Retry receipts</button></p>
       ) : rows.length === 0 ? (
         <p className="hm-muted text-sm">No IR receipts yet.</p>
       ) : (

@@ -55,7 +55,7 @@ export function getApiKeysServiceBaseUrl(): string {
 }
 
 export function getHypermeshRouterBaseUrl(): string {
-  return trimSlash(
-    publicSetting("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL") ?? "http://127.0.0.1:8011"
-  );
+  const configured = publicSetting("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL")?.trim();
+  if (!configured) throw new Error("IR router is not configured.");
+  return trimSlash(configured);
 }
