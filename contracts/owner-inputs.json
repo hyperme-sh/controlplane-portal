@@ -9,11 +9,13 @@
   "staged_owners": {
     "controlplane-edge": {
       "pr_head": "15d2ca293caf906044a0fa77f981b26d0e0efcfb",
+      "qualification_run": "https://github.com/hyperme-sh/controlplane-edge/actions/runs/42838442857",
       "wheel_sha256": "747e892652d0f8b26e93d085bb02b95020d3ecb2bf7bd3afbd1f8630a37c1052"
     },
     "user": {
       "pr_head": "f6fec653ca31573232f7f157924b3da11cb7886f",
       "qualification_revision": "ee7bd02cc8d5b4d4c73b5249b88ff76aa5828499",
+      "qualification_run": "https://github.com/hyperme-sh/user-service/actions/runs/42844216822",
       "tree": "f1936e13d0762b839f5d4a1f2280461ca66b3963",
       "wheel_sha256": "0522e9bd44c4431ebcb25326cd31a78c72b556a26a81a24127e533d5fbc595f8"
     }
