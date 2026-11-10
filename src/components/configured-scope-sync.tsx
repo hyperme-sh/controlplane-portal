@@ -16,13 +16,25 @@ import { useTenant, validTenantId } from "@/lib/tenant-context";
 
 type Organization = { id: string; legal_name: string };
 type Selection = { kind: "network" } | { kind: "organization"; organization_id: string };
-type Options = { source: string; tenant: string; networkAdmin: boolean; organizations: Organization[] };
+type Options = { source: string; tenant: string; networkAdmin: boolean; networkId: string | null; organizations: Organization[] };
 type Choice = { account: string; tenant: string; value: Selection };
 const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
 
 export function useSelectedNetworkAdministration() {
   const scope = useContext(ScopeContext);
   return scope?.options?.networkAdmin === true && scope.choice?.value.kind === "network";
+}
+
+export function useSelectedKeyScope() {
+  const scope = useContext(ScopeContext);
+  const selected = scope?.choice?.value;
+  return selected?.kind === "organization" ? selected.organization_id : selected?.kind;
+}
+
+export function useSelectedAdminNetwork() {
+  const scope = useContext(ScopeContext);
+  return scope?.options?.networkAdmin && scope.choice?.value.kind === "network"
+    ? scope.options.networkId : null;
 }
 
 export function CurrentScopeSelector() {
@@ -91,7 +103,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!contexts.ok) throw new Error("Could not load current access");
         const body: unknown = await contexts.json();
         if (!body || typeof body !== "object" || !Array.isArray((body as { tenants?: unknown }).tenants)) throw new Error("Invalid access response");
-        const context = (body as { tenants: { id: string; network_admin: boolean }[] }).tenants.find(item => item.id === tenantId);
+        const context = (body as { tenants: { id: string; network_admin: boolean; network_id?: string }[] }).tenants.find(item => item.id === tenantId);
         if (!context || typeof context.network_admin !== "boolean") throw new Error("No access to the selected tenant");
         const organizations: Organization[] = [];
         if (!context.network_admin) {
@@ -112,7 +124,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
             offset += items.length;
           } while (offset < total);
         }
-        if (!controller.signal.aborted) setOptions({ source, tenant: tenantId, networkAdmin: context.network_admin, organizations });
+        if (!controller.signal.aborted) setOptions({ source, tenant: tenantId, networkAdmin: context.network_admin, networkId: context.network_id ?? null, organizations });
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
     })();
     return () => controller.abort();
