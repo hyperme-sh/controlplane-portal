@@ -18,6 +18,7 @@ import {
   keycloakIssuerFromEnv,
 } from "@/lib/keycloak-account";
 import { useTenant } from "@/lib/tenant-context";
+import { publicSetting } from "@/lib/public-runtime-config";
 
 function authModeLabel(_mode: string): string {
   return "OIDC (Keycloak)";
@@ -55,6 +56,7 @@ function FieldRow({
 
 export function SettingsPage() {
   const { tenantId } = useTenant();
+  const legacyPreferencesAvailable = publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") !== "true";
   const { mode } = useAuthTransport();
   const account = useAccountMe();
   const config = useAppConfiguration();
@@ -271,6 +273,7 @@ export function SettingsPage() {
           <CardTitle className="text-base">Preferences</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {!legacyPreferencesAvailable ? <p className="text-sm text-muted-foreground">Model preferences are unavailable in this console.</p> : <>
           {config.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : config.isError ? (
@@ -318,6 +321,7 @@ export function SettingsPage() {
               Save preferred model
             </Button>
           </form>
+          </>}
         </CardContent>
       </Card>
     </div>

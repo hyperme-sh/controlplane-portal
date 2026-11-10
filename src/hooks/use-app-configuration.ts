@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { publicSetting } from "@/lib/public-runtime-config";
 import { legacyEdgeClient } from "@/lib/legacy-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
@@ -16,7 +17,7 @@ export function useAppConfiguration() {
   const enabled = useEdgeQueryEnabled({ requireTenant: false });
   return useQuery({
     queryKey: appConfigurationQueryKey(tenantId),
-    enabled,
+    enabled: enabled && publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") !== "true",
     queryFn: async () => {
       const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/app_configuration/"

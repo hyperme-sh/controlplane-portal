@@ -46,8 +46,18 @@ describe("SettingsPage", () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllEnvs();
     sessionStorage.removeItem(AUTH_MODE_KEY);
     sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+  });
+
+  it("does not offer unsupported model preference writes in a scoped console", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", "00000000-0000-0000-0000-000000000001");
+    renderPage();
+    expect(screen.getByText("Model preferences are unavailable in this console.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Preferred AI model/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Save preferred model/i })).not.toBeInTheDocument();
   });
 
   it("shows tenant, auth mode, account, and app_configuration (MSW)", async () => {
