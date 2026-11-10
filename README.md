@@ -53,8 +53,9 @@ namespace; corrected Edge aggregations already supply those qualified targets.
 
 Scoped consoles use User's persisted `/api/v1/me/profile` identity, not the issuer
 subject as a tenant profile ID. Unavailable profiles remain errors and are not
-replaced with another account. Directory and payment consumers use the current
-owner contract. Legacy clients preserve older unscoped deployments separately;
+replaced with another account. Lease creation omits `renter_user_id`; Plane derives the current billing identity
+from verified authority, independently of a tenant profile or issuer subject.
+Directory and payment consumers use the current owner contract. Legacy clients preserve older unscoped deployments separately;
 when scoped authority is configured they refuse requests before transport. The
 standalone owner contracts do not implement legacy AI inference, Marketplace,
 ACL policy/share management, role-directory or registration screens. Those links

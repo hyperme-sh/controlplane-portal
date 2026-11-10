@@ -15,7 +15,6 @@ import {
   checkoutHoldCopy,
 } from "@/app/dashboard/hypermesh/role";
 import { useTenantSession } from "@/components/tenant-session-context";
-import { useAccountMe } from "@/hooks/use-account-me";
 import {
   HOST_LEASE_REJECT_COPY,
   useCreateHypermeshLease,
@@ -31,7 +30,6 @@ import {
 } from "@/lib/tenant-session";
 
 export function RenterHardwarePage() {
-  const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
   const { switching, switchError } = useTenantSession();
   const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
@@ -127,13 +125,12 @@ export function RenterHardwarePage() {
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || !me?.id || !deviceId || !sessionReady
+                createLease.isPending || !deviceId || !sessionReady
               }
               onClick={() => {
-                if (!me?.id || !deviceId || !selected) return;
+                if (!deviceId || !selected) return;
                 createLease.mutate({
                   kind: "p1_hardware",
-                  renter_user_id: me.id,
                   class_id: selected.id,
                   device_id: deviceId,
                   purpose: "renter",

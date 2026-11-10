@@ -472,7 +472,8 @@ export function useCreateHypermeshLease() {
     mutationFn: async (body: {
       request_id?: string;
       kind: "p2_loaded_model" | "p1_hardware";
-      renter_user_id: string;
+      // Plane resolves the current billing identity from verified authority.
+      renter_user_id?: never;
       catalog_id?: string;
       class_id?: string;
       device_id?: string;

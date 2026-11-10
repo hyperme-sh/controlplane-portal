@@ -698,6 +698,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.class_id).toBe("agx-large");
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
     expect(posted?.catalog_id).toBeUndefined();
+    expect(posted).not.toHaveProperty("renter_user_id");
     expect(posted?.purpose).toBe("renter");
   });
 

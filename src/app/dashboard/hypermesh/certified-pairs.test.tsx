@@ -19,6 +19,8 @@ const GW_BASE = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
 const USER_BASE =
   process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
 
+vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => { throw new Error("Checkout must not load or submit a tenant profile"); } }));
+
 const HOST_A = "a6400000-0640-4000-8000-000000000001";
 const HOST_B = "c1a55000-0c1a-4000-8000-000000000003";
 const DIGEST = `example.invalid/model@sha256:${"ab".repeat(32)}`;
@@ -138,6 +140,7 @@ describe("certified host and model map", () => {
     await user.click(screen.getByRole("button", { name: "Open USDC lease" }));
     await waitFor(() => expect(posted?.protection_requirements).toEqual(["physical_memory"]));
     expect(posted?.device_id).toBe(HOST_A);
+    expect(posted).not.toHaveProperty("renter_user_id");
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Physical RAM protection" })).toBeDisabled());
   });
 
@@ -328,6 +331,7 @@ describe("certified host and model map", () => {
       expect(posted?.catalog_id).toBe("certified-demo");
     });
     expect(posted?.device_id).toBe(HOST_A);
+    expect(posted).not.toHaveProperty("renter_user_id");
     cleanup();
 
     nav.pathname = "/dashboard/hypermesh/renter/checkout/llama-3.1-8b-q4";

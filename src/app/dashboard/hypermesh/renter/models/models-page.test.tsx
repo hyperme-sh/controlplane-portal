@@ -6,14 +6,14 @@ import { PrivateModelsPage } from "./models-page";
 
 const state = vi.hoisted(() => ({ allowed: false, enabled: true, events: [] as string[], requestIds: [] as string[], sealedRetry: false, resuming: false, hashReads: 0, validationIds: [] as string[], loseValidationReply: false, loseCreateReply: false, leaseStatus: "offered", expiredFirst: false, loseAttachReply: false, rejectAttach: false, failClose: false, tenant: "tenant", loseOfferReply: false, offerIds: [] as string[], leaseReadError: 0 }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
-vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => ({ data: { id: "owner" } }) }));
+vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => { throw new Error("Model checkout must not load a tenant profile"); } }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: {} }) }));
 vi.mock("@/app/dashboard/hypermesh/role", () => ({ canStartRenterCheckout: () => state.enabled }));
 vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({}) }));
 vi.mock("@/lib/tenant-session", () => ({ checkoutMayStart: () => true }));
 vi.mock("@/hooks/use-hypermesh", () => ({
   useHypermeshRenterHosts: () => ({ data: [{ device_id: "host", public_label: "Selected host", class_id: "agx", online: true, sell_state: "selling" }] }),
-  useCreateHypermeshLease: () => ({ mutateAsync: async (body: { request_id: string }) => { state.offerIds.push(body.request_id); state.events.push("offer"); if (state.loseOfferReply) { state.loseOfferReply = false; throw new Error("Lost offer response"); } return { id: "lease" }; } }),
+  useCreateHypermeshLease: () => ({ mutateAsync: async (body: { request_id: string; renter_user_id?: never }) => { expect(body).not.toHaveProperty("renter_user_id"); state.offerIds.push(body.request_id); state.events.push("offer"); if (state.loseOfferReply) { state.loseOfferReply = false; throw new Error("Lost offer response"); } return { id: "lease" }; } }),
 }));
 vi.mock("@/app/dashboard/hypermesh/components/renter-panels", () => ({ UsdcLeasePayment: () => <p>USDC checkout ready</p> }));
 vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: number }) => error?.status, hypermeshFetch: async (path: string, init?: RequestInit) => {
