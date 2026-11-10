@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ vi.mock("next-auth/react", () => ({
   useSession: () => ({ data: { user: { email: "actor@example.invalid" }, accessToken: "issuer-token" }, status: "authenticated" }),
 }));
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 it("uses the owner profile ID and preserves an unavailable profile as an error", async () => {
   vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
@@ -34,4 +34,20 @@ it("uses the owner profile ID and preserves an unavailable profile as an error",
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(result.current.error?.message).toContain("Active tenant profile unavailable");
   expect(result.current.data).toBeUndefined();
+});
+
+it.each([null, undefined])("preserves a successful legacy account with tenant %s", async tenant_id => {
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "false");
+  const gateway = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
+  server.use(http.get(`${gateway}/api/v1/account/me`, () => HttpResponse.json({
+    id: "legacy-account", first_name: "Legacy", last_name: "Account", email: "legacy@example.invalid",
+    gender: "other", is_active: true, created_at: "2026-01-01", updated_at: "2026-01-01", tenant_id,
+    role: { id: "legacy-role", name: "admin", description: null, created_at: "2026-01-01", updated_at: "2026-01-01" },
+  })));
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}><AuthTransportProvider><TenantProvider>{children}</TenantProvider></AuthTransportProvider></QueryClientProvider>;
+  const { result } = renderHook(() => useAccountMe(), { wrapper });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(result.current.data?.tenant_id).toBe(tenant_id);
+  expect(result.current.data?.role?.name).toBe("admin");
 });

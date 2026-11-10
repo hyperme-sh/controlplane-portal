@@ -17,7 +17,7 @@ export const accountMeQueryKey = ["account", "me"] as const;
 
 // Core identity comes from User. Older presentation fields are absent when the
 // owner does not supply them; they never grant scoped console permissions.
-export type AccountProfile = components["schemas"]["user__UserResponse"] &
+export type AccountProfile = Omit<components["schemas"]["user__UserResponse"], "tenant_id"> & { tenant_id?: string | null } &
   Partial<Pick<Legacy["schemas"]["MeResponseDto"], "role" | "keycloak_sub" | "subscription" | "image_url">>;
 
 export function useAccountMe() {
@@ -42,8 +42,8 @@ export function useAccountMe() {
       if (error) throw error;
       if (!response.ok)
         throw new Error(`account/me: ${response.status}`);
-      if (!data?.tenant_id) throw new Error("Account has no tenant profile");
-      return { ...data, tenant_id: data.tenant_id };
+      if (!data) throw new Error("Missing account response");
+      return data;
     },
   });
   return { ...query, data: enabled && query.isSuccess ? query.data : undefined };

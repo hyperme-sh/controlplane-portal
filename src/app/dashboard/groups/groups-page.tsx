@@ -42,7 +42,8 @@ export function GroupsPage() {
   const { data: orgsData, isLoading: orgsLoading } =
     useOrganizationsList(LIST_PARAMS);
   const { data: usersData } = useUsersList(LIST_PARAMS);
-  const { data: rolesData } = useRoles();
+  const { data: rolesData, isError: rolesUnavailable } = useRoles();
+  const groupCreationAvailable = Boolean(rolesData?.roles?.length) && !rolesUnavailable;
 
   const createGroup = useCreateGroup();
   const createOrg = useCreateOrganization();
@@ -66,7 +67,7 @@ export function GroupsPage() {
           <Button type="button" variant="outline" onClick={() => setOrgOpen(true)}>
             New organization
           </Button>
-          <Button type="button" onClick={() => setGroupOpen(true)}>
+          <Button type="button" onClick={() => setGroupOpen(true)} disabled={!groupCreationAvailable} title={!groupCreationAvailable ? "Group creation requires available role choices" : undefined}>
             New group
           </Button>
         </div>
@@ -134,7 +135,7 @@ export function GroupsPage() {
         </CardContent>
       </Card>
 
-      {groupOpen && (
+      {groupOpen && groupCreationAvailable && (
         <GroupModal
           title="Create group"
           roles={rolesData?.roles ?? []}

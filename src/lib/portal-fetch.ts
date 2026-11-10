@@ -50,7 +50,13 @@ async function readJson<T>(res: Response, label: string, headers: Headers): Prom
       accessToken: current.accessToken,
       currentTenantId: current.tenantId,
     })) {
-      window.dispatchEvent(new Event("portal:reauthenticate"));
+      if (current.tokenKind === "tenant_session") {
+        window.dispatchEvent(new CustomEvent("portal:refresh-tenant", {
+          detail: { accessToken: current.accessToken, tenantId: current.tenantId },
+        }));
+      } else if (current.tokenKind === "oidc") {
+        window.dispatchEvent(new Event("portal:reauthenticate"));
+      }
     }
     let detail = `${label}: ${res.status}`;
     try {
