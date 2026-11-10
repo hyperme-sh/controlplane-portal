@@ -1,5 +1,6 @@
 "use client";
 
+import { portalFetchStatus } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 import { useState } from "react";
 
@@ -98,8 +99,12 @@ export function AiuditorOrgPage() {
       )}
       <section className="hm-panel" aria-labelledby="hm-aiuditor-members">
         <h2 id="hm-aiuditor-members">Members</h2>
-        {users.isLoading ? (
+        {users.isError ? (
+          <DirectoryReadError label="members" error={users.error} />
+        ) : users.isPending ? (
           <p className="hm-muted text-sm">Loading members</p>
+        ) : members.length === 0 ? (
+          <p>No members in this tenant.</p>
         ) : (
           <table>
             <thead>
@@ -143,7 +148,9 @@ export function AiuditorOrgPage() {
         <p className="hm-muted mb-2 text-sm">
           Standing groups only. Assign does not create a new group.
         </p>
-        {groups.isLoading ? (
+        {groups.isError ? (
+          <DirectoryReadError label="groups" error={groups.error} />
+        ) : groups.isPending ? (
           <p className="hm-muted text-sm">Loading groups</p>
         ) : standing.length === 0 ? (
           <p className="hm-muted text-sm">No standing groups in this tenant.</p>
@@ -154,7 +161,7 @@ export function AiuditorOrgPage() {
             ))}
           </div>
         )}
-        {canAssign && standing.length > 0 && (
+        {canAssign && users.isSuccess && groups.isSuccess && standing.length > 0 && (
           <div className="mt-4 flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="hm-aiuditor-assign-user">Member</label>
@@ -220,7 +227,9 @@ function StandingGroupRow({
   return (
     <div>
       <p className="hm-mono text-sm">{name}</p>
-      {members.isLoading ? (
+      {members.isError ? (
+          <DirectoryReadError label="group members" error={members.error} />
+        ) : members.isPending ? (
         <p className="hm-muted text-sm">Loading</p>
       ) : rows.length === 0 ? (
         <p className="hm-muted text-sm">No members</p>
@@ -253,5 +262,16 @@ function StandingGroupRow({
         </ul>
       )}
     </div>
+  );
+}
+
+
+function DirectoryReadError({ label, error }: { label: string; error: unknown }) {
+  return (
+    <p role="alert">
+      {portalFetchStatus(error) === 403
+        ? `You don’t have permission to view ${label} in this scope.`
+        : `Couldn’t load ${label}. Try again later.`}
+    </p>
   );
 }
