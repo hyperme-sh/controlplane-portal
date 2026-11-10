@@ -27,6 +27,9 @@ export function publicContract(envelope) {
     // Local edge handlers are deliberately not inferred from remote schemas.
     if (!match) continue;
     const [, owner, path] = match;
+    // Broad product prefixes also contain service-only callbacks. Those are
+    // never consumer SDK routes, even when present in an owner's OpenAPI.
+    if (/(?:^|\/)(?:internal|_internal|__owners)(?:\/|$)/.test(path)) continue;
     const route = ranked.find(r => matches(path, r.prefix));
     if (!route || route.service_id !== owner) continue;
     if (Object.hasOwn(output.paths, path)) throw Error('Ambiguous public owner path');

@@ -6,6 +6,7 @@ function fixture() {
   return { configured_sources: ['user','payment'], public_routes: [{prefix:'/api/v1/users',service_id:'user'}, {prefix:'/api/v1/payments',service_id:'payment'}],
     spec: { openapi:'3.1.0', 'x-controlplane-edge-meta':{sources:['controlplane-edge','user','payment']}, paths:{
       '/_upstream/user/api/v1/users':{get:{operationId:'list',responses:{200:{content:{'application/json':{schema:{$ref:'#/components/schemas/user__Page'}}}}},security:[{Bearer:[]}]}},
+      '/_upstream/user/api/v1/users/internal/authority':{get:{responses:{200:{description:'nested private'}}}},
       '/_upstream/user/internal/authority':{get:{responses:{200:{description:'private'}}}},
       '/_upstream/user/api/v1/users-export':{get:{responses:{200:{description:'boundary'}}}},
       '/_upstream/payment/api/v1/users':{get:{responses:{200:{description:'wrong owner'}}}},
