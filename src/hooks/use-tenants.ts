@@ -6,8 +6,8 @@ import { loginContexts } from "@/lib/login-contexts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { edgeClient } from "@/lib/edge-openapi";
-import type { components } from "@/lib/schema/spanopticon-api";
+import { legacyEdgeClient } from "@/lib/legacy-openapi";
+import type { components } from "@/lib/schema/legacy-monolith-api";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
@@ -37,7 +37,7 @@ export function useTenantsList() {
         if (!Array.isArray(result.tenants)) throw new Error("Invalid context response");
         return { tenants: result.tenants };
       }
-      const { data, error, response } = await edgeClient().GET(
+      const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/tenants/",
         {
           params: { query: { skip: 0, limit: TENANT_LIST_LIMIT } },
@@ -56,7 +56,7 @@ export function useHostMainDomain(enabled: boolean) {
     enabled,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error, response } = await edgeClient().GET(
+      const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/app_configuration/"
       );
       if (error) throw error;
@@ -71,7 +71,7 @@ export function useCreateTenant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateTenantBody) => {
-      const { data, error, response } = await edgeClient().POST(
+      const { data, error, response } = await legacyEdgeClient().POST(
         "/api/v1/tenants/",
         { body }
       );

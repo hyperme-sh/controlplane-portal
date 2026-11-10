@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "generate:api-types": "openapi-typescript contracts/openapi-v1.json -o src/lib/schema/spanopticon-api.d.ts",
+    "generate:api-types": "openapi-typescript contracts/openapi-v1.json -o src/lib/schema/spanopticon-api.d.ts && openapi-typescript contracts/legacy-monolith-openapi.json -o src/lib/schema/legacy-monolith-api.d.ts",
     "test:dev-tools": "node --test scripts/dev-tool-compatibility.test.mjs",
     "test:owner-contracts": "node --test scripts/reconcile-owner-contracts.test.mjs"
   },

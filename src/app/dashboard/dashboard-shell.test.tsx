@@ -67,6 +67,18 @@ function renderShell(pathname: string) {
 }
 
 describe("console shell", () => {
+  it("does not mount unsupported legacy screens or advertise them in a scoped console", () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+    state.pathname = "/dashboard/acl";
+    const legacyScreen = vi.fn(() => <div>Legacy screen</div>);
+    const LegacyScreen = legacyScreen;
+    render(<DashboardShell><LegacyScreen /></DashboardShell>);
+    expect(screen.getByRole("heading", { name: "Feature unavailable" })).toBeInTheDocument();
+    expect(legacyScreen).not.toHaveBeenCalled();
+    for (const label of ["ACL", "AI", "Marketplace", "Roles", "Register"]) {
+      expect(screen.queryByRole("link", { name: label, exact: true })).not.toBeInTheDocument();
+    }
+  });
   it("renders one sidebar, the tenant switcher, the account menu and breadcrumbs on platform pages", () => {
     renderShell("/dashboard/groups");
     expect(screen.getAllByRole("complementary")).toHaveLength(1);

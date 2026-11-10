@@ -85,17 +85,17 @@ describe("EdgeAuthSync", () => {
         exchanges++;
         return HttpResponse.json({ access_token: `scoped-${exchanges}`, expires_in: 300 });
       }),
-      http.get(`${GW_BASE}/api/v1/tenants/`, () => new HttpResponse(null, { status: 401 })),
+      http.get(`${GW_BASE}/api/v1/me/portal-controls`, () => new HttpResponse(null, { status: 401 })),
     );
     localStorage.setItem(TENANT_STORAGE_KEY, "00000000-0000-0000-0000-000000000001");
     const view = renderSync();
     try {
       await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-1"));
-      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/tenants/"); });
+      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/me/portal-controls"); });
       await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-2"));
       expect(login).not.toHaveBeenCalled();
       expect(exchanges).toBe(2);
-      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/tenants/"); });
+      await act(async () => { await getServiceClient(GW_BASE).GET("/api/v1/me/portal-controls"); });
       expect(exchanges).toBe(2);
       expect(getEdgeAuthSnapshot().accessToken).toBe("scoped-2");
       expect(login).not.toHaveBeenCalled();

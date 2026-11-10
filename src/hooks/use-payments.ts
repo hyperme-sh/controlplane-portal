@@ -34,7 +34,8 @@ export function useBillingRecords(limit = 50, offset = 0) {
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`billing records: ${response.status}`);
-      return data;
+      if (!data) throw new Error("Missing billing records response");
+      return { ...data, items: data.items ?? [] };
     },
   });
 }

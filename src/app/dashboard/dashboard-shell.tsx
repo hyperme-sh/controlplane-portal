@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { publicSetting } from "@/lib/public-runtime-config";
+import { ownerFeatureAvailable } from "@/lib/owner-feature-availability";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -34,6 +35,9 @@ const CONSOLE_SETTINGS_HREF = "/dashboard/settings";
  */
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/dashboard";
+  if (!ownerFeatureAvailable(pathname, publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true")) {
+    return <ConsoleScopeShell pathname={pathname}><div role="status"><h1 className="text-xl font-semibold">Feature unavailable</h1><p>This feature is not available in this console.</p><Link href="/dashboard">Back to your workspace</Link></div></ConsoleScopeShell>;
+  }
   const product = productForPath(PRODUCT_NAV_MANIFESTS, pathname);
   if (product?.isolatePlatformData) {
     return (
@@ -104,7 +108,7 @@ function ShellFrame({
   const [openPath, setOpenPath] = useState<string | null>(null);
   const menuOpen = openPath === pathname;
   const nav = useMemo(
-    () => buildConsoleNav(PLATFORM_NAV, PRODUCT_NAV_MANIFESTS, { pathname, controls, controlsError, platformAdmin, consoleScope }),
+    () => buildConsoleNav(PLATFORM_NAV.map(section => ({ ...section, items: section.items.filter(item => ownerFeatureAvailable(item.href, publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true")) })), PRODUCT_NAV_MANIFESTS, { pathname, controls, controlsError, platformAdmin, consoleScope }),
     [pathname, controls, controlsError, platformAdmin, consoleScope]
   );
   return (

@@ -26,7 +26,7 @@ import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
 import type { components } from "@/lib/schema/spanopticon-api";
 
-type UserRow = components["schemas"]["UserResponse"];
+type UserRow = components["schemas"]["user__UserResponse"];
 
 export function UsersPage() {
   const [q, setQ] = useState("");
@@ -315,7 +315,7 @@ function UserModal({
   );
 }
 
-type RoleDto = components["schemas"]["RoleDto"];
+type RoleDto = import("@/lib/schema/legacy-monolith-api").components["schemas"]["RoleDto"];
 
 function GroupModal({
   title,

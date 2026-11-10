@@ -45,7 +45,8 @@ export function useOrganizationsList(params: OrganizationsListParams) {
       );
       if (error) throw error;
       if (!response.ok) throw new Error(`organizations: ${response.status}`);
-      return data;
+      if (!data) throw new Error("Missing organizations response");
+      return { ...data, items: data.items ?? [] };
     },
   });
 }

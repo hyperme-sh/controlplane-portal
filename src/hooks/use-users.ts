@@ -40,7 +40,8 @@ export function useUsersList(params: UsersListParams) {
       );
       if (!response.ok) throw new PortalFetchError("Could not load users", response.status);
       if (error) throw error;
-      return data;
+      if (!data) throw new Error("Missing users response");
+      return { ...data, items: data.items ?? [] };
     },
   });
 }

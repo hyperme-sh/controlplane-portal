@@ -28,8 +28,8 @@ import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
 import type { components } from "@/lib/schema/spanopticon-api";
 
-type GroupRow = components["schemas"]["GroupResponse"];
-type RoleDto = components["schemas"]["RoleDto"];
+type GroupRow = components["schemas"]["user__GroupResponse"];
+type RoleDto = import("@/lib/schema/legacy-monolith-api").components["schemas"]["RoleDto"];
 
 const LIST_PARAMS = { limit: 50, offset: 0 } as const;
 

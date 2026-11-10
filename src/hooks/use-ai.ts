@@ -1,10 +1,11 @@
 "use client";
+import { legacyAiServiceClient } from "@/lib/legacy-openapi";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { aiServiceClient, getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
-import type { components } from "@/lib/schema/spanopticon-api";
+import { getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
+import type { components } from "@/lib/schema/legacy-monolith-api";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -34,7 +35,7 @@ export function useAiUsageHistory(
     enabled,
     refetchInterval: refetchIntervalMs ?? false,
     queryFn: async () => {
-      const { data, error, response } = await aiServiceClient().GET(
+      const { data, error, response } = await legacyAiServiceClient().GET(
         "/api/v1/ai/usage/history",
         {
           params: {
@@ -63,7 +64,7 @@ export function useAiUsageSummary() {
     queryKey: aiUsageSummaryKey(tenantId),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await aiServiceClient().GET(
+      const { data, error, response } = await legacyAiServiceClient().GET(
         "/api/v1/ai/usage/summary"
       );
       if (error) throw error;
@@ -103,7 +104,7 @@ export function useAiInference() {
       // Use the same request-time tenant snapshot as the transport, rather than
       // a later render's selection when an in-flight request finishes.
       const inferenceTenantId = getEdgeAuthSnapshot().tenantId;
-      const { data, error, response } = await aiServiceClient().POST(
+      const { data, error, response } = await legacyAiServiceClient().POST(
         "/api/v1/ai/inference",
         { body }
       );

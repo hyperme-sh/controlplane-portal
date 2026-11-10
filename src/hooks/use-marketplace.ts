@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { marketplaceServiceClient } from "@/lib/edge-openapi";
+import { legacyMarketplaceServiceClient } from "@/lib/legacy-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -47,7 +47,7 @@ export function useMarketplaceListings(
     ),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await marketplaceServiceClient().GET(
+      const { data, error, response } = await legacyMarketplaceServiceClient().GET(
         "/api/v1/marketplace/listings",
         {
           params: {
@@ -83,7 +83,7 @@ export function useCreateListing() {
       metadata?: Record<string, unknown>;
       is_public: boolean;
     }) => {
-      const { data, error, response } = await marketplaceServiceClient().POST(
+      const { data, error, response } = await legacyMarketplaceServiceClient().POST(
         "/api/v1/marketplace/listings",
         { body }
       );
@@ -107,7 +107,7 @@ export function usePurchaseListing() {
       listingId: string;
       billingRecordId?: string | null;
     }) => {
-      const { data, error, response } = await marketplaceServiceClient().POST(
+      const { data, error, response } = await legacyMarketplaceServiceClient().POST(
         "/api/v1/marketplace/listings/{listing_id}/purchase",
         {
           params: { path: { listing_id: args.listingId } },

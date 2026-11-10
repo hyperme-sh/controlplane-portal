@@ -46,3 +46,14 @@ test('inline and component links resolve namespaced operation IDs and projected 
   assert.equal(links.inline.operationId,'user__list');assert.equal(result.components.links.Self.operationId,'user__list');
   assert.equal(links.pointer.operationRef,'#/paths/~1api~1v1~1users/get');
 });
+test('legacy discriminator mappings resolve only to their known owner namespace',()=>{
+  const value=fixture();
+  value.spec.components.schemas.user__Page.properties.choice={oneOf:[{$ref:'#/components/schemas/user__Choice'}],discriminator:{propertyName:'kind',mapping:{pointer:'#/components/schemas/Choice',bare:'Choice'}}};
+  value.spec.components.schemas.user__Choice={type:'object',properties:{kind:{const:'choice'}}};
+  value.spec.components.schemas.payment__Choice={type:'string'};
+  const result=publicContract(value),mapping=result.components.schemas.user__Page.properties.choice.discriminator.mapping;
+  assert.deepEqual(mapping,{pointer:'#/components/schemas/user__Choice',bare:'#/components/schemas/user__Choice'});
+  assert.ok(result.components.schemas.user__Choice);assert.equal(result.components.schemas.payment__Choice,undefined);
+  delete value.spec.components.schemas.user__Choice;
+  assert.throws(()=>publicContract(value),/Missing owner component/);
+});

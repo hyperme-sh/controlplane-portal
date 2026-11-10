@@ -17,8 +17,8 @@ import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
 import type { components } from "@/lib/schema/spanopticon-api";
 
-type RoleDto = components["schemas"]["RoleDto"];
-type UserRow = components["schemas"]["UserResponse"];
+type RoleDto = import("@/lib/schema/legacy-monolith-api").components["schemas"]["RoleDto"];
+type UserRow = components["schemas"]["user__UserResponse"];
 
 const LIST_PARAMS = { limit: 50, offset: 0 } as const;
 
