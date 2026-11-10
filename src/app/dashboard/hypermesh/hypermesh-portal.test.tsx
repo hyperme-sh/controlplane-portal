@@ -117,13 +117,25 @@ describe("HypermeshPortal", () => {
     nav.search = new URLSearchParams();
   });
 
-  it("offers workspace actions without requesting transactions", async () => {
+  it("shows owner rental activity without requesting payouts", async () => {
     const reads = vi.fn(() => HttpResponse.json([]));
-    server.use(http.get("*/api/v1/hypermesh/leases", reads), http.get("*/api/v1/hypermesh/payouts", reads));
-    stubPortalControls({ groups: ["renter", "host"], can_see_leases: true });
+    server.use(
+      http.get("*/api/v1/hypermesh/leases", () => HttpResponse.json([
+        {id: "my-rental", catalog_id: "Current model", status: "active", created_at: "2026-01-01"},
+        {id: "past-rental", catalog_id: "Previous model", status: "ended", created_at: "2025-12-15"},
+      ])),
+      http.get("*/api/v1/hypermesh/host-org/workloads", () => HttpResponse.json([
+        {device_id: "host", host_name: "Studio", running: 2, awaiting_start: 1},
+      ])),
+      http.get("*/api/v1/hypermesh/payouts", reads),
+    );
+    stubPortalControls({ groups: ["renter", "host"], can_see_leases: true, can_see_host_status: true });
     renderPage();
     expect(await screen.findByRole("link", { name: "Your leases" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage hosts" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", {name:"Current model"})).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases/my-rental");
+    expect(screen.getByRole("link", {name: "Previous model"})).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases/past-rental");
+    expect(await screen.findByText("2 running · 1 awaiting start")).toBeInTheDocument();
     expect(reads).not.toHaveBeenCalled();
   });
 
