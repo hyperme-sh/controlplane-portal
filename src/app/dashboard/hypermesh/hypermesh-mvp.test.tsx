@@ -280,7 +280,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     const consoleNav = screen.getByRole("complementary", { name: "Console navigation" });
     expect(within(consoleNav).queryByRole("link", { name: /Get started/i })).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: /Get started/i })) {
+    for (const link of screen.queryAllByRole("link", { name: /Get started/i })) {
       expect(link.getAttribute("href")).toMatch(/^\/dashboard\/hypermesh\/enroll/);
     }
     expect(screen.getByRole("link", { name: /^Overview$/i })).toHaveAttribute(

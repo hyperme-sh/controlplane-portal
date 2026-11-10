@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
@@ -276,11 +277,23 @@ export function useCallerHostOrg(enabled: boolean) {
   });
 }
 
+export function useHostWorkloads() {
+  const { tenantId } = useTenant();
+  const { data: session } = useSession();
+  const enabled = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: ["hypermesh", "host-workloads", tenantId, session?.accountSubject],
+    enabled,
+    queryFn: () => hypermeshFetch<{device_id: string; host_name: string; running: number; awaiting_start: number}[]>("/api/v1/hypermesh/host-org/workloads"),
+  });
+}
+
 export function useHypermeshLeases(enabled: boolean) {
+  const { data: session } = useSession();
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
   return useQuery({
-    queryKey: hypermeshLeasesQueryKey(tenantId),
+    queryKey: [...hypermeshLeasesQueryKey(tenantId), "list", session?.accountSubject],
     enabled: edgeOn && enabled,
     queryFn: () => hypermeshFetch<HypermeshLease[]>("/api/v1/hypermesh/leases"),
   });
