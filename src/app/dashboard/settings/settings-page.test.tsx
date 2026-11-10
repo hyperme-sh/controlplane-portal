@@ -1,10 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsPage } from "@/app/dashboard/settings/settings-page";
+import HypermeshAccountPage from "@/app/dashboard/hypermesh/account/page";
+import { TenantSessionProvider } from "@/components/tenant-session-context";
+import { getEdgeAuthSnapshot, setGatewayAuthSnapshot } from "@/lib/edge-openapi";
+import { hypermeshPortalDestination } from "@/lib/hypermesh-navigation";
 import {
   API_KEY_STORAGE_KEY,
   AUTH_MODE_KEY,
@@ -23,7 +28,7 @@ vi.mock("next-auth/react", () => ({
   }),
 }));
 
-function renderPage() {
+function renderPage(page: ReactNode = <SettingsPage />) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -31,7 +36,7 @@ function renderPage() {
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
         <TenantProvider>
-          <SettingsPage />
+          {page}
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
@@ -67,6 +72,35 @@ describe("SettingsPage", () => {
     server.use(http.get(`${userBase}/api/v1/me/profile`, () => HttpResponse.json({ detail: "Active tenant profile unavailable" }, { status: 404 })));
     renderPage();
     await waitFor(() => expect(screen.getByText("No tenant profile is available in this scope.")).toBeInTheDocument());
+  });
+
+  it.each([200, 404])("renders the scoped profile result (%s) on the public Settings destination", async status => {
+    const tenantId = "00000000-0000-0000-0000-000000000001";
+    const accessToken = "scoped-profile-fixture";
+    vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", tenantId);
+    expect(hypermeshPortalDestination("portal.test.hyperme.sh", "/dashboard/settings")).toBe("/dashboard/hypermesh/account");
+    const userBase = process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? "http://127.0.0.1:8002";
+    const presented: { authorization: string | null; tenant: string | null }[] = [];
+    server.use(http.get(`${userBase}/api/v1/me/profile`, ({ request }) => {
+      presented.push({ authorization: request.headers.get("Authorization"), tenant: request.headers.get("X-Tenant-ID") });
+      return status === 404 ? HttpResponse.json({ detail: "No active profile" }, { status }) : HttpResponse.json({
+        id: "persisted-tenant-profile", tenant_id: tenantId, first_name: "Tenant", last_name: "Member",
+        email: "profile@example.invalid", is_active: true,
+      });
+    }));
+    const before = getEdgeAuthSnapshot();
+    setGatewayAuthSnapshot({ mode: "oidc", accessToken, apiKey: null, tenantId, tokenKind: "tenant_session" });
+    try {
+      renderPage(<TenantSessionProvider value={{ accessToken, tokenKind: "tenant_session", switchError: null, switching: false, refresh: () => {} }}>
+        <HypermeshAccountPage />
+      </TenantSessionProvider>);
+      expect(await screen.findByText(status === 404 ? "No tenant profile is available in this scope." : "persisted-tenant-profile")).toBeInTheDocument();
+      expect(presented).toEqual([{ authorization: `Bearer ${accessToken}`, tenant: tenantId }]);
+      expect(screen.queryByRole("button", { name: "Save preferred model" })).not.toBeInTheDocument();
+    } finally {
+      setGatewayAuthSnapshot(before);
+    }
   });
 
   it("shows tenant, auth mode, account, and app_configuration (MSW)", async () => {
