@@ -5,8 +5,6 @@ import { HostHoldPanel } from "@/app/dashboard/hypermesh/components/host-hold-pa
 import Link from "next/link";
 
 import {
-  ActiveTicket,
-  EarningsCard,
   OwnerConsoleHint,
   SellPauseToggle,
   StatusChips,
@@ -16,9 +14,7 @@ import {
   useCallerHostOrg,
   useCreateSellPause,
   useCreateSellResume,
-  useHypermeshHosts,
-  useHypermeshLeases,
-  useHypermeshPayouts,
+  useOwnedHosts,
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -28,12 +24,9 @@ export function HostHome() {
   const { data: controls } = usePortalControls();
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
-  const hosts = useHypermeshHosts(canHost);
-  // The tenant's host list includes other organizations' boxes.
+  const hosts = useOwnedHosts(canHost);
   const caller = useCallerHostOrg(canHost);
   const listed = hosts.data ?? [];
-  const leases = useHypermeshLeases(Boolean(controls?.can_see_leases) || canHost);
-  const payouts = useHypermeshPayouts(canHost);
   const pause = useCreateSellPause();
   const resume = useCreateSellResume();
 
@@ -45,6 +38,7 @@ export function HostHome() {
         <nav aria-label="Host actions" className="mt-3 flex flex-wrap gap-4">
           <Link className="hm-btn-link" href="/dashboard/hypermesh/host/enroll">Enroll a host</Link>
           <Link className="hm-btn-link" href="/dashboard/hypermesh/host/audit">View host activity</Link>
+          {canHost && <Link className="hm-btn-link" href="/dashboard/hypermesh/host/earnings">Earnings</Link>}
         </nav>
       </header>
       <section className="hm-panel" aria-labelledby="hm-host-status">
@@ -68,18 +62,6 @@ export function HostHome() {
       <section className="hm-panel" aria-labelledby="hm-host-hb">
         <h2 id="hm-host-hb">Heartbeat</h2>
         <UptimeHeartbeat hosts={hosts.data ?? []} />
-      </section>
-      <section className="hm-panel" aria-labelledby="hm-host-ticket">
-        <h2 id="hm-host-ticket">Active ticket</h2>
-        <ActiveTicket hosts={hosts.data ?? []} leases={leases.data ?? []} />
-      </section>
-      <section className="hm-panel" aria-labelledby="hm-host-earn">
-        <h2 id="hm-host-earn">Earnings</h2>
-        <EarningsCard
-          payouts={payouts.data?.items ?? []}
-          payoutsMissing={Boolean(payouts.data?.endpointMissing)}
-          leases={leases.data ?? []}
-        />
       </section>
       <section className="hm-panel" aria-labelledby="hm-host-path-b">
         <h2 id="hm-host-path-b">Host certification</h2>

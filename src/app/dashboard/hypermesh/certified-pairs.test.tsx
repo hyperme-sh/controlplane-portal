@@ -348,9 +348,7 @@ describe("certified host and model map", () => {
       can_see_leases: true,
     });
     server.use(
-      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
-        const view = new URL(request.url).searchParams.get("view");
-        if (view !== "portal") return HttpResponse.json([]);
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () => {
         return HttpResponse.json([
           {
             id: HOST_A,
