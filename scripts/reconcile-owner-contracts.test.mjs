@@ -20,7 +20,7 @@ test('public projection preserves recursive models and security but excludes int
   assert.equal(result.paths['/api/v1/users'].get.operationId,'user__list');
 });
 test('missing owners, fetch errors, dangling references and external references refuse rather than qualify partial schemas',()=>{
-  const mutations=[v=>v.spec['x-controlplane-edge-meta'].sources.pop(),v=>v.spec['x-controlplane-edge-meta'].fetch_errors=[{service:'payment'}],v=>delete v.spec.components.schemas.user__Page,v=>v.spec.components.schemas.user__Page.properties.next.$ref='https://external.invalid/schema'];
+  const mutations=[v=>v.spec['x-controlplane-edge-meta'].sources.pop(),v=>v.spec['x-controlplane-edge-meta'].fetch_errors=[{service:'payment'}],v=>delete v.spec.components.schemas.user__Page,v=>v.spec.components.schemas.user__Page.properties.next.$ref='https://external.invalid/schema',v=>v.spec.components.schemas.user__Page.$dynamicRef='https://external.invalid/dynamic'];
   for(const mutate of mutations){const value=fixture();mutate(value);assert.throws(()=>publicContract(value));}
 });
 test('document security is retained and explicit anonymous operation overrides remain anonymous',()=>{

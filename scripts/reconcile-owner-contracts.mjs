@@ -68,6 +68,7 @@ export function publicContract(envelope) {
     // Interpret structural fields by OpenAPI context. Example/default/enum/const
     // values and extension payloads are application data, even with a $ref key.
     if (kind === 'schema') {
+      if (Object.hasOwn(value, '$dynamicRef') || Object.hasOwn(value, '$recursiveRef')) throw Error('Dynamic schema references require explicit reconciliation');
       for (const key of ['properties','patternProperties','$defs','definitions','dependentSchemas']) list(value[key], 'schema', owner);
       for (const key of ['allOf','oneOf','anyOf','prefixItems']) list(value[key], 'schema', owner);
       for (const key of ['items','additionalItems','additionalProperties','unevaluatedProperties','unevaluatedItems','not','contains','propertyNames','if','then','else','contentSchema']) walk(value[key], 'schema', owner);
