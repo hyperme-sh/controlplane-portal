@@ -76,7 +76,7 @@ describe("console shell", () => {
     expect(screen.getByRole("heading", { name: "Feature unavailable" })).toBeInTheDocument();
     expect(legacyScreen).not.toHaveBeenCalled();
     for (const label of ["ACL", "AI", "Marketplace", "Roles", "Register"]) {
-      expect(screen.queryByRole("link", { name: label, exact: true })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });
   it("renders one sidebar, the tenant switcher, the account menu and breadcrumbs on platform pages", () => {
