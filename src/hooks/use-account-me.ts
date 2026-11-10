@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuthTransport } from "@/lib/auth-transport-context";
 import { legacyEdgeClient } from "@/lib/legacy-openapi";
-import { userServiceFetch } from "@/lib/portal-fetch";
+import { userServiceClient } from "@/lib/edge-openapi";
+import { PortalFetchError } from "@/lib/portal-fetch";
 import { publicSetting } from "@/lib/public-runtime-config";
 import type { components } from "@/lib/schema/spanopticon-api";
 import type { components as Legacy } from "@/lib/schema/legacy-monolith-api";
@@ -34,7 +35,13 @@ export function useAccountMe() {
     enabled,
     queryFn: async (): Promise<AccountProfile> => {
       if (scoped) {
-        return userServiceFetch<components["schemas"]["user__UserResponse"]>("/api/v1/me/profile");
+        const { data, error, response } = await userServiceClient().GET("/api/v1/me/profile");
+        if (error || !response.ok) throw new PortalFetchError(
+          response.status === 404 ? "Active tenant profile unavailable" : `Tenant profile: ${response.status}`,
+          response.status,
+        );
+        if (!data) throw new Error("Missing tenant profile response");
+        return data;
       }
       const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/account/me"

@@ -1,0 +1,21 @@
+{
+  "live_acceptance": false,
+  "live_export_sha256": "280494109c1ed652173b478bb06389e35de882fb4a287ec7869eac5f10ae8728",
+  "public_contract_sha256": "bd4caed329071dd905a51ae6bed8c83a3b5f02a2209ba8faf518abfd2d6767d5",
+  "public_paths": 298,
+  "qualification": "candidate owner contract preparation; final deployed export pending",
+  "schema_version": 1,
+  "schemas": 324,
+  "staged_owners": {
+    "controlplane-edge": {
+      "pr_head": "15d2ca293caf906044a0fa77f981b26d0e0efcfb",
+      "wheel_sha256": "747e892652d0f8b26e93d085bb02b95020d3ecb2bf7bd3afbd1f8630a37c1052"
+    },
+    "user": {
+      "pr_head": "f6fec653ca31573232f7f157924b3da11cb7886f",
+      "qualification_revision": "ee7bd02cc8d5b4d4c73b5249b88ff76aa5828499",
+      "tree": "f1936e13d0762b839f5d4a1f2280461ca66b3963",
+      "wheel_sha256": "0522e9bd44c4431ebcb25326cd31a78c72b556a26a81a24127e533d5fbc595f8"
+    }
+  }
+}
