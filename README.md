@@ -35,12 +35,11 @@ No deployment workflow or production credential is configured here.
 
 `npm run generate:api-types` regenerates current types from
 `contracts/openapi-v1.json` and separate archived compatibility types from
-`contracts/legacy-monolith-openapi.json`. The candidate public snapshot projects
-298 paths from all nine configured owners. Its base is the readiness-gated TEST
-export; the User schema and Edge route registry come from their qualified PR
-artifacts. `contracts/owner-inputs.json` records exact input provenance and the
-public contract digest. The final post-rollout live export remains required for
-acceptance.
+`contracts/legacy-monolith-openapi.json`. The public snapshot projects 301 paths
+and 327 schemas from the complete deployed TEST export of all nine configured
+owners. `contracts/owner-inputs.json` records the export and public contract
+digests, the accepted fixture receipt, and the observed Edge image. Portal's
+post-rollout browser and service acceptance is tracked separately under #3.
 Owner names stay qualified to prevent schema collisions. The archived monolith
 snapshot and `vendor/sdk-auth/keycloakAuth.ts` originate from revision
 `2d92d13f38d491c298631b9b9296979c1fbadd19`; archived types do not establish current
@@ -68,9 +67,10 @@ screen. Current Hypermesh and AIuditor routes remain separate product surfaces.
 These source checks do not substitute for final deployment and live acceptance
 under #3.
 
-CI carries typecheck, unit, browser smoke and production build checks with pinned
-actions, read-only permissions and main/manual triggers. Actions remains disabled
-pending shared-runner qualification.
+CI checks types, unit tests, browser smoke, production build and the standalone
+runtime archive. Main publishes the qualified image to the moving TEST channel;
+Infra owns the TEST deployment and verifies the public build asset. The Portal
+repository does not configure a production deployment.
 
 Dependency updates pin patched PostCSS and the brace-expansion v1 chain. The
 production-only audit is clean at validation time; remaining low/moderate
