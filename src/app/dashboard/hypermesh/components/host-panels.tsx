@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CopyId,
   sellLabel,
   useBrand,
 } from "@/app/dashboard/hypermesh/brand-axes";
@@ -67,28 +66,6 @@ export function UptimeHeartbeat({ hosts }: { hosts: HostStatus[] }) {
       {reader === "ai" ? "last_heartbeat_at" : "Last heartbeat"}:{" "}
       {host.last_heartbeat_at ?? "—"}
       {host.last_uptime_s != null ? ` · ${host.last_uptime_s}s` : ""}
-    </p>
-  );
-}
-
-export function ActiveTicket({
-  hosts,
-  leases,
-}: {
-  hosts: HostStatus[];
-  leases: HypermeshLease[];
-}) {
-  const fromHost = hosts.find((host) => host.ticket_id)?.ticket_id;
-  const fromLease = leases.find(
-    (lease) => lease.status === "active" || lease.status === "starting"
-  );
-  const ticketId = fromHost ?? fromLease?.id ?? null;
-  if (!ticketId) {
-    return <p className="hm-muted text-sm">No active ticket.</p>;
-  }
-  return (
-    <p>
-      Ticket <CopyId value={ticketId} label="ticket id" />
     </p>
   );
 }

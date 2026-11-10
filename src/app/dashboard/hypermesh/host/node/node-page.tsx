@@ -22,20 +22,19 @@ import {
 import {
   useCallerHostOrg,
   useHypermeshClasses,
-  useHypermeshHosts,
+  useOwnedHosts,
   useHypermeshPathBDeviceRuns,
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { canManageHost } from "@/lib/hypermesh-host-org";
-import { useTenant } from "@/lib/tenant-context";
+import Link from "next/link";
 
 export function HostNodePage() {
-  const { tenantId } = useTenant();
   const { data: controls } = usePortalControls();
   const canHost =
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
-  const hosts = useHypermeshHosts(canHost);
+  const hosts = useOwnedHosts(canHost);
   const caller = useCallerHostOrg(canHost);
   const classes = useHypermeshClasses();
   const rows = hosts.data ?? [];
@@ -48,44 +47,36 @@ export function HostNodePage() {
     <div className="space-y-6">
       <header>
         <h1>Node</h1>
-        <p className="hm-muted mt-1 text-sm">
-          Box posture for this host. Tenant id is the same as enroll.
-        </p>
+        <Link href="/dashboard/hypermesh/host">All hosts</Link>
       </header>
-      {(tenantId || rows[0]?.tenant_id) && (
-        <section className="hm-panel" aria-labelledby="hm-node-tenant">
-          <h2 id="hm-node-tenant">Tenant id</h2>
-          <p className="hm-mono break-all text-sm">
-            HYPERMESH_TENANT_ID={tenantId || rows[0]?.tenant_id}
+      {hosts.isError && <p role="alert">Couldn’t load your hosts. <button onClick={() => void hosts.refetch()}>Retry</button></p>}
+      <section className="hm-panel">
+        <StatusChips hosts={selected ? [selected] : []} />
+        <div className="mt-3">
+          <UptimeHeartbeat hosts={selected ? [selected] : []} />
+        </div>
+      </section>
+      {selected && (
+        <section key={selected.id} className="hm-panel">
+          <h2>{selected.serial}</h2>
+          <Link href={`/dashboard/hypermesh/host/audit?device=${encodeURIComponent(selected.id)}`}>View this host’s activity</Link>
+          <p>Class: {selected.class_id}</p>
+          <p>Certification: {certifiedLabel(selected.path_b_state)}</p>
+          <p>Sell: {sellLabel(selected.sell_state)}</p>
+          <p>Tunnel: {tunnelLabel(selected)}</p>
+          <p>
+            Org <CopyId value={selected.host_org_id} label="org id" />
           </p>
         </section>
       )}
-      <section className="hm-panel">
-        <StatusChips hosts={hosts.data ?? []} />
-        <div className="mt-3">
-          <UptimeHeartbeat hosts={hosts.data ?? []} />
-        </div>
-      </section>
-      {(hosts.data ?? []).map((host) => (
-        <section key={host.id} className="hm-panel">
-          <h2>{host.serial}</h2>
-          <p>Class: {host.class_id}</p>
-          <p>Certification: {certifiedLabel(host.path_b_state)}</p>
-          <p>Sell: {sellLabel(host.sell_state)}</p>
-          <p>Tunnel: {tunnelLabel(host)}</p>
-          <p>
-            Org <CopyId value={host.host_org_id} label="org id" />
-          </p>
-        </section>
-      ))}
-      {canHost && (hosts.data ?? []).filter(host => host.schedule_hold).map(host => (
+      {canHost && selected?.schedule_hold && (
         <HostHoldPanel
-          key={host.id}
-          deviceId={host.id}
-          serial={host.serial}
-          canClear={canManageHost(caller.data, host)}
+          key={selected.id}
+          deviceId={selected.id}
+          serial={selected.serial}
+          canClear={canManageHost(caller.data, selected)}
         />
-      ))}
+      )}
       {canHost && (
         <section className="hm-panel" aria-labelledby="hm-host-path-b">
           <h2 id="hm-host-path-b">AGX bench history</h2>

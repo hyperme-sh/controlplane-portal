@@ -265,6 +265,17 @@ export function useHypermeshHosts(enabled: boolean) {
   });
 }
 
+export function useOwnedHosts(enabled: boolean) {
+  const { tenantId } = useTenant();
+  const { data: session } = useSession();
+  const edgeOn = useEdgeQueryEnabled();
+  return useQuery({
+    queryKey: [...hypermeshHostsQueryKey(tenantId), "owned", session?.accountSubject],
+    enabled: edgeOn && enabled,
+    queryFn: () => hypermeshFetch<HostStatus[]>("/api/v1/hypermesh/host-org/devices"),
+  });
+}
+
 /** The signed-in caller's own host organization (never another host's). */
 export function useCallerHostOrg(enabled: boolean) {
   const { tenantId } = useTenant();

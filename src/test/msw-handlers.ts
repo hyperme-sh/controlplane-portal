@@ -15,6 +15,39 @@ const KEYS_BASE =
 const ROUTER_BASE =
   process.env.NEXT_PUBLIC_HYPERMESH_GATEWAY_URL ?? "http://127.0.0.1:8011";
 
+const portalHosts = [
+  {
+    id: "a6400000-0640-4000-8000-000000000001",
+    tenant_id: "00000000-0000-0000-0000-000000000001",
+    class_id: "agx-large",
+    host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+    serial: "FYBER-AGX-01",
+    path_b_state: "green",
+    sell_state: "n/a",
+    enrolled: true,
+    last_heartbeat_at: "2020-01-02T00:00:00Z",
+    last_path_b_at: "2020-01-02T00:00:00Z",
+    tunnel_status: "allocated",
+    tunnel_peer_set: true,
+    tunnel_ack_applied: false,
+  },
+  {
+    id: "a6400000-0640-4000-8000-000000000002",
+    tenant_id: "00000000-0000-0000-0000-000000000001",
+    class_id: "agx-large",
+    host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+    serial: "FYBER-AGX-02",
+    path_b_state: "never-run",
+    sell_state: "n/a",
+    enrolled: false,
+    last_heartbeat_at: null,
+    last_path_b_at: null,
+    tunnel_status: "none",
+    tunnel_peer_set: false,
+    tunnel_ack_applied: false,
+  },
+];
+
 export const handlers = [
   http.get(
     `${PAY_BASE}/api/v1/payments/stripe/stablecoin-checkout/config`,
@@ -812,41 +845,14 @@ export const handlers = [
       fleet_wide: false,
     })
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () => HttpResponse.json(portalHosts)),
+  http.get(`${GW_BASE}/api/v1/hypermesh/host-org/workloads`, () => HttpResponse.json([
+    { device_id: portalHosts[0].id, host_name: portalHosts[0].serial, running: 1, awaiting_start: 0 },
+  ])),
   http.get(`${GW_BASE}/api/v1/hypermesh/devices`, ({ request }) => {
     const view = new URL(request.url).searchParams.get("view");
     if (view === "portal") {
-      return HttpResponse.json([
-        {
-          id: "a6400000-0640-4000-8000-000000000001",
-          tenant_id: "00000000-0000-0000-0000-000000000001",
-          class_id: "agx-large",
-          host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
-          serial: "FYBER-AGX-01",
-          path_b_state: "green",
-          sell_state: "n/a",
-          enrolled: true,
-          last_heartbeat_at: "2020-01-02T00:00:00Z",
-          last_path_b_at: "2020-01-02T00:00:00Z",
-          tunnel_status: "allocated",
-          tunnel_peer_set: true,
-          tunnel_ack_applied: false,
-        },
-        {
-          id: "a6400000-0640-4000-8000-000000000002",
-          tenant_id: "00000000-0000-0000-0000-000000000001",
-          class_id: "agx-large",
-          host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
-          serial: "FYBER-AGX-02",
-          path_b_state: "never-run",
-          sell_state: "n/a",
-          enrolled: false,
-          last_heartbeat_at: null,
-          last_path_b_at: null,
-          tunnel_status: "none",
-          tunnel_peer_set: false,
-          tunnel_ack_applied: false,
-        },
-      ]);
+      return HttpResponse.json(portalHosts);
     }
     return HttpResponse.json([]);
   }),

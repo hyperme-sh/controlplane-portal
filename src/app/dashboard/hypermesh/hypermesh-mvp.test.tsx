@@ -1012,7 +1012,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText("unit_map")).not.toBeInTheDocument();
   });
 
-  it("shows host certification states, net earnings explainer, and no bank CTA", async () => {
+  it("shows host certification states, a link to earnings, and no bank CTA", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host";
     renderInShell(<HostHome />);
@@ -1030,16 +1030,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText("draining")).not.toBeInTheDocument();
     expect(screen.queryByText("off")).not.toBeInTheDocument();
     expect(screen.queryByText(/soak/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/8% on Your Model and Full Model/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        /The system converted that Stripe cash to USDC and allocated it to the lease contract/i
-      )
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(/^Pending net/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Settled net/i)).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", {name: "Host actions"})).getByRole("link", {name: "Earnings"})).toHaveAttribute("href", "/dashboard/hypermesh/host/earnings");
     expect(screen.queryByText(/Connect/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/bank/i)).not.toBeInTheDocument();
     expect(screen.getByText(/owner console on the box/i)).toBeInTheDocument();
@@ -1082,7 +1073,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     let posted: Record<string, unknown> | undefined;
     stubPortalControls(HOST_SESSION);
     server.use(
-      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () =>
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () =>
         HttpResponse.json([
           {
             id: "a6400000-0640-4000-8000-000000000001",
@@ -1146,7 +1137,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       http.get(`${GW_BASE}/api/v1/hypermesh/host-org`, () =>
         HttpResponse.json({ host_org_id: orgB, fleet_wide: false })
       ),
-      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, () =>
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () =>
         HttpResponse.json([
           host("a6400000-0640-4000-8000-00000000000a", orgA, "ORG-A-BOX", "paused"),
           host("a6400000-0640-4000-8000-00000000000b", orgB, "ORG-B-BOX", "n/a"),
@@ -1186,7 +1177,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/Sell: draining/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sell: off/)).not.toBeInTheDocument();
     expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
-    expect(screen.getByText("Tunnel: not allocated")).toBeInTheDocument();
+    expect(screen.queryByText("Tunnel: not allocated")).not.toBeInTheDocument();
     expect(screen.queryByText(/peer_public_key/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/server_public_key/i)).not.toBeInTheDocument();
   });
@@ -1449,23 +1440,24 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();
   });
 
-  it("shows host audit for this box and keeps the witness on loopback", async () => {
+  it("does not show another host when an activity deep link is outside the scoped inventory", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/audit";
+    nav.search.set("device", "unavailable-device");
     renderInShell(<HostAuditPage />);
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /^Audit$/i })).toBeInTheDocument();
-    });
-    await waitFor(() => {
-      expect(screen.getByText("Tunnel: waiting on the box")).toBeInTheDocument();
-    });
-    expect(screen.getByText("active")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open audit/i })).toHaveAttribute(
-      "href",
-      "/dashboard/hypermesh/renter/leases/1ea5e000-0000-4000-8000-000000000001"
-    );
-    expect(screen.getByText(/Tok\/s stay unknown/i)).toBeInTheDocument();
-    expect(screen.getByText(/127\.0\.0\.1:8015/)).toBeInTheDocument();
-    expect(screen.queryByText(/peer_public_key/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Host not found.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", {name: "FYBER-AGX-01"})).not.toBeInTheDocument();
+  });
+
+  it("shows host work without reading the dual-role customer’s renter leases or tenant inventory", async () => {
+    stubPortalControls({ ...HOST_SESSION, groups: ["host", "renter"], can_see_leases: true });
+    const forbidden = vi.fn(() => HttpResponse.json([]));
+    server.use(http.get(`${GW_BASE}/api/v1/hypermesh/leases`, forbidden),
+      http.get(`${GW_BASE}/api/v1/hypermesh/devices`, forbidden));
+    nav.pathname = "/dashboard/hypermesh/host/audit";
+    renderInShell(<HostAuditPage />);
+    expect(await screen.findByText("1 running · 0 awaiting start")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /open audit/i })).not.toBeInTheDocument();
+    expect(forbidden).not.toHaveBeenCalled();
   });
 });
