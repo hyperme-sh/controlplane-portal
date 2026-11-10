@@ -57,12 +57,12 @@ export function useDeleteUser() {
       });
     },
     onSuccess: () => {
-      toast.success("Member removed");
+      toast.success("Tenant user deactivated");
       void qc.invalidateQueries({ queryKey: ["users"] });
       void qc.invalidateQueries({ queryKey: ["groups"] });
     },
     onError: (e: Error) => {
-      toast.error(e.message || "Failed to remove member");
+      toast.error(e.message || "Failed to deactivate tenant user");
     },
   });
 }

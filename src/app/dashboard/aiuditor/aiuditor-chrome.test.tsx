@@ -488,6 +488,50 @@ describe("AIuditor portal chrome", () => {
     await user.click(screen.getByRole("button", { name: /Assign group/i }));
   });
 
+  it("confirms the named group and tenant separately and reports a failed deletion", async () => {
+    const user = userEvent.setup();
+    const tenant = "00000000-0000-0000-0000-000000000001";
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", tenant);
+    stubPortalControls({ org_admin: true, can_invite_members: true, can_assign_group: true });
+    const groupDelete = vi.fn(() => new HttpResponse(null, { status: 204 }));
+    const userDelete = vi.fn(() => new HttpResponse(null, { status: 403 }));
+    server.use(
+      http.delete(`${USER_BASE}/api/v1/users/:user/groups/:group`, groupDelete),
+      http.delete(`${USER_BASE}/api/v1/users/:user`, userDelete)
+    );
+    const errorToast = vi.spyOn((await import("sonner")).toast, "error");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      renderInShell(<AiuditorOrgPage />);
+      const group = (await screen.findAllByRole("button", { name: "Remove from group" }))[0];
+      const deactivate = (await screen.findAllByRole("button", { name: "Deactivate tenant user" }))[0];
+      await user.click(group);
+      expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/Remove alice@example.com from the .+ group/));
+      await user.click(deactivate);
+      expect(confirm).toHaveBeenLastCalledWith(`Deactivate alice@example.com in tenant ${tenant}?`);
+      expect(groupDelete).not.toHaveBeenCalled();
+      expect(userDelete).not.toHaveBeenCalled();
+      confirm.mockReturnValue(true);
+      await user.click(group);
+      await waitFor(() => expect(groupDelete).toHaveBeenCalledTimes(1));
+      expect(userDelete).not.toHaveBeenCalled();
+      await user.click(deactivate);
+      await waitFor(() => expect(errorToast).toHaveBeenCalled());
+      expect(userDelete).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+      errorToast.mockRestore();
+    }
+  });
+
+  it("hides tenant deactivation from an invite-only user", async () => {
+    stubPortalControls({ can_invite_members: true });
+    renderInShell(<AiuditorOrgPage />);
+    await screen.findByRole("button", { name: "Invite member" });
+    await screen.findAllByText("alice@example.com");
+    expect(screen.queryByRole("button", { name: "Deactivate tenant user" })).toBeNull();
+  });
+
   it("hides invite when the session is not org admin", async () => {
     stubPortalControls({
       can_use_ir_door: true,
