@@ -38,6 +38,15 @@ snapshot and vendor/sdk-auth/keycloakAuth.ts originate from owner revision
 2d92d13f38d491c298631b9b9296979c1fbadd19. They are explicit inputs, not evidence
 of compatibility with newer services. Reconcile owner contracts before updating.
 
+For current owner reconciliation, Infra's read-only owner-contract exporter
+requires normal installed TEST readiness and refuses partial aggregations.
+Keep its full export private. `node scripts/reconcile-owner-contracts.mjs
+PRIVATE_EXPORT NEW_PUBLIC_OUTPUT` projects only the edge-declared public owner
+paths and their referenced components. It refuses missing owners, fetch errors,
+ambiguous routes and unresolved/external schema references. Internal paths and
+unreferenced models are excluded. This projection is preparation for #3;
+retaining the legacy snapshot is not current service compatibility evidence.
+
 CI carries typecheck, unit, browser smoke and production build checks with pinned
 actions, read-only permissions and main/manual triggers. Actions remains disabled
 pending shared-runner qualification.

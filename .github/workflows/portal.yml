@@ -37,6 +37,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:dev-tools
+      - run: npm run test:owner-contracts
       # System browser libraries belong to runner provisioning, not concurrent jobs.
       - run: npx playwright install chromium
       - name: Choose local smoke-test ports
