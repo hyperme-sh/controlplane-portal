@@ -1,152 +1,220 @@
 "use client";
 
 import { useState } from "react";
-
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  useSelectedAdminNetwork,
+  useSelectedKeyScope,
+} from "@/components/configured-scope-sync";
+import { useTenant } from "@/lib/tenant-context";
 import {
   useApiKeysList,
   useCreateApiKey,
   useRevokeApiKey,
+  type RenterApiKey,
 } from "@/hooks/use-api-keys";
-
-type PortalMintPurpose = "renter" | "service";
+import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 
 export function ApiKeysPage() {
-  const { data: keys, isLoading } = useApiKeysList();
+  const { data: session } = useSession();
+  const { tenantId } = useTenant();
+  const scope = useSelectedKeyScope();
+  return (
+    <Keys
+      key={JSON.stringify([
+        session?.accountSubject ?? session?.user?.email,
+        tenantId,
+        scope,
+      ])}
+    />
+  );
+}
+
+function Keys() {
+  const enabled = useEdgeQueryEnabled();
+  const keys = useApiKeysList();
   const create = useCreateApiKey();
   const revoke = useRevokeApiKey();
+  const controls = usePortalControls();
+  const network = useSelectedKeyScope() === "network";
+  const attest = useSelectedAdminNetwork() === "s3r.ch";
+  const renter = !network && Boolean(controls.data?.can_checkout);
+  const service = attest || (!network && Boolean(controls.data?.org_admin));
+  const [selected, setSelected] = useState<"renter" | "service">("renter");
+  const purpose = renter && service ? selected : renter ? "renter" : "service";
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState("");
-  const [purpose, setPurpose] = useState<PortalMintPurpose>("renter");
-  const [lastSecret, setLastSecret] = useState<string | null>(null);
-
-  const list = Array.isArray(keys) ? keys : [];
-
+  const [secret, setSecret] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
+  const [revoking, setRevoking] = useState<RenterApiKey | null>(null);
+  const [notice, setNotice] = useState("");
+  const list = keys.data ?? [];
+  function dismiss() {
+    setSecret("");
+    setCopyStatus("");
+    create.reset();
+  }
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">API keys</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tenant-scoped keys (api-keys-service). Secret shown once on create.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Create key</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 max-w-md">
-          <div>
-            <Label htmlFor="kn">Name</Label>
-            <Input id="kn" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <Label htmlFor="ks">Scopes (comma-separated)</Label>
-            <Input
-              id="ks"
-              value={scopes}
-              onChange={(e) => setScopes(e.target.value)}
-              placeholder="read, write"
-            />
-          </div>
-          <div>
-            <Label htmlFor="kp">Purpose</Label>
-            <select
-              id="kp"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-              value={purpose}
-              onChange={(e) => {
-                const next = e.target.value;
-                if (next === "renter" || next === "service") {
-                  setPurpose(next);
-                }
-              }}
-            >
-              <option value="renter">renter</option>
-              <option value="service">service</option>
-            </select>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Open products (TURN) need purpose=service.
-            </p>
-          </div>
-          <Button
-            type="button"
-            disabled={create.isPending}
-            onClick={async () => {
-              const sc = scopes
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean);
-              const res = await create.mutateAsync({
-                name: name || null,
-                scopes: sc.length ? sc : undefined,
-                purpose,
-              });
-              const raw = res as { api_key?: string; secret_plaintext?: string };
-              setLastSecret(raw.api_key ?? raw.secret_plaintext ?? null);
-            }}
-          >
-            Create
-          </Button>
-          {lastSecret && (
-            <p className="break-all rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-xs">
-              Copy now: {lastSecret}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Keys</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : (
-            <ul className="space-y-2">
-              {list.map((k) => (
-                <li
-                  key={k.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 text-sm"
+      <h1>API keys</h1>
+      {!enabled ? (
+        <p>Select a scope to manage API keys.</p>
+      ) : (
+        <>
+          {(renter || service) && (
+            <section className="hm-panel">
+              <h2>Create key</h2>
+              <form
+                className="space-y-3"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (create.isPending || secret) return;
+                  setNotice("");
+                  try {
+                    const result = await create.mutateAsync({
+                      name: name.trim() || null,
+                      purpose,
+                      scopes: attest ? ["oracles:attest"] : [],
+                    });
+                    setSecret(result?.api_key ?? "");
+                    setName("");
+                    if (!result?.api_key)
+                      setNotice(
+                        "The service returned no usable key. Check the list before creating another.",
+                      );
+                  } catch {
+                    setNotice("Key creation failed. Try again.");
+                  }
+                }}
+              >
+                <label htmlFor="key-name">Name</label>
+                <input
+                  id="key-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <label htmlFor="key-purpose">Purpose</label>
+                <select
+                  id="key-purpose"
+                  value={purpose}
+                  onChange={(e) =>
+                    setSelected(
+                      e.target.value === "service" ? "service" : "renter",
+                    )
+                  }
                 >
-                  <div>
-                    <span className="font-medium">{k.name ?? k.key_prefix}</span>
-                    <span className="ml-2 text-muted-foreground">
-                      {k.key_prefix}…
-                    </span>
-                    {k.purpose && (
-                      <span className="ml-2 text-muted-foreground">
-                        {k.purpose}
-                      </span>
-                    )}
-                    {k.revoked_at && (
-                      <span className="ml-2 text-destructive">revoked</span>
-                    )}
-                  </div>
-                  {!k.revoked_at && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      disabled={revoke.isPending}
-                      onClick={() => revoke.mutate(k.id)}
-                    >
-                      Revoke
-                    </Button>
+                  {renter && <option value="renter">Rental access</option>}
+                  {service && (
+                    <option value="service">
+                      {attest ? "Network attestation" : "Service integration"}
+                    </option>
                   )}
-                </li>
-              ))}
-              {list.length === 0 && (
-                <p className="text-sm text-muted-foreground">No API keys yet.</p>
+                </select>
+                <p>
+                  {attest
+                    ? "Scope: submit attestations for s3r.ch."
+                    : "Scope: current organization."}
+                </p>
+                <Button
+                  type="submit"
+                  disabled={create.isPending || Boolean(secret)}
+                >
+                  Create key
+                </Button>
+              </form>
+              {secret && (
+                <section aria-label="One-time API key">
+                  <p>Copy this key before dismissing it.</p>
+                  <code className="break-all">{secret}</code>
+                  <Button
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(secret);
+                        setCopyStatus("Copied.");
+                      } catch {
+                        setCopyStatus(
+                          "Copy unavailable. Select the key and copy it manually.",
+                        );
+                      }
+                    }}
+                  >
+                    Copy key
+                  </Button>
+                  <Button onClick={dismiss}>Dismiss key</Button>
+                  <span role="status">{copyStatus}</span>
+                </section>
               )}
-            </ul>
+            </section>
           )}
-        </CardContent>
-      </Card>
+          <section className="hm-panel">
+            <h2>Keys</h2>
+            {keys.isError ? (
+              <p role="alert">
+                Couldn’t load API keys.{" "}
+                <button onClick={() => void keys.refetch()}>Retry</button>
+              </p>
+            ) : keys.isPending ? (
+              <p role="status">Loading keys…</p>
+            ) : list.length === 0 ? (
+              <p>No API keys yet.</p>
+            ) : (
+              <ul>
+                {list.map((k) => (
+                  <li key={k.id} className="flex items-center gap-3">
+                    <span>{k.name || "Unnamed key"}</span>
+                    <code>{k.key_prefix}…</code>
+                    <span>{k.purpose}</span>
+                    {k.revoked_at ? (
+                      "Revoked"
+                    ) : (
+                      <Button
+                        variant="destructive"
+                        onClick={() => {
+                          setRevoking(k);
+                          setNotice("");
+                        }}
+                      >
+                        Revoke
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {revoking && (
+              <div role="group" aria-label="Confirm revocation">
+                <p>
+                  Revoke {revoking.name || "unnamed key"} ({revoking.key_prefix}
+                  …)? Applications using it will lose access.
+                </p>
+                <Button
+                  disabled={revoke.isPending}
+                  onClick={() => setRevoking(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={revoke.isPending}
+                  onClick={async () => {
+                    try {
+                      await revoke.mutateAsync(revoking.id);
+                      setNotice("Key revoked.");
+                      setRevoking(null);
+                    } catch {
+                      setNotice("Revocation failed. Try again.");
+                    }
+                  }}
+                >
+                  Confirm revocation
+                </Button>
+              </div>
+            )}
+          </section>
+          <p role="status">{notice}</p>
+        </>
+      )}
     </div>
   );
 }

@@ -32,6 +32,7 @@ export function useCreateApiKey() {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
   return useMutation({
+    gcTime: 0, // The create response contains a one-time credential.
     mutationFn: async (body: {
       name?: string | null;
       scopes?: string[];
