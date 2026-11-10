@@ -33,23 +33,44 @@ Dockerfile builds a standalone Node 24 image; image publication, deployment,
 live login, service integration and payment behavior require separate acceptance.
 No deployment workflow or production credential is configured here.
 
-npm run generate:api-types consumes contracts/openapi-v1.json. The committed
-snapshot and vendor/sdk-auth/keycloakAuth.ts originate from owner revision
-2d92d13f38d491c298631b9b9296979c1fbadd19. They are explicit inputs, not evidence
-of compatibility with newer services. Reconcile owner contracts before updating.
+`npm run generate:api-types` regenerates current types from
+`contracts/openapi-v1.json` and separate archived compatibility types from
+`contracts/legacy-monolith-openapi.json`. The public snapshot projects 301 paths
+and 327 schemas from the complete deployed TEST export of all nine configured
+owners. `contracts/owner-inputs.json` records the export and public contract
+digests, the accepted fixture receipt, and the observed Edge image. Portal's
+post-rollout browser and service acceptance is tracked separately under #3.
+Owner names stay qualified to prevent schema collisions. The archived monolith
+snapshot and `vendor/sdk-auth/keycloakAuth.ts` originate from revision
+`2d92d13f38d491c298631b9b9296979c1fbadd19`; archived types do not establish current
+service support.
 
-For current owner reconciliation, Infra's read-only owner-contract exporter
-requires normal installed TEST readiness and refuses partial aggregations.
-Keep its full export private. `node scripts/reconcile-owner-contracts.mjs
-PRIVATE_EXPORT NEW_PUBLIC_OUTPUT` projects only the edge-declared public owner
-paths and their referenced components. It refuses missing owners, fetch errors,
-ambiguous routes and unresolved/external schema references. Internal paths and
-unreferenced models are excluded. This projection is preparation for #3;
-retaining the legacy snapshot is not current service compatibility evidence.
+Infra's read-only owner-contract exporter requires normal installed TEST readiness
+and refuses partial aggregations. Keep its full export and fixture manifest
+private. `node scripts/reconcile-owner-contracts.mjs PRIVATE_EXPORT NEW_PUBLIC_OUTPUT`
+projects only edge-declared public owner paths and referenced components. It
+refuses missing owners, fetch errors, ambiguous routes and unresolved/external
+schema references. Internal paths and unreferenced models are excluded. Legacy
+local discriminator targets are resolved only against their exact owner's known
+namespace; corrected Edge aggregations already supply those qualified targets.
 
-CI carries typecheck, unit, browser smoke and production build checks with pinned
-actions, read-only permissions and main/manual triggers. Actions remains disabled
-pending shared-runner qualification.
+Scoped consoles use User's persisted `/api/v1/me/profile` identity, not the issuer
+subject as a tenant profile ID. Unavailable profiles remain errors and are not
+replaced with another account. Lease creation omits `renter_user_id`; Plane derives the current billing identity
+from verified authority, independently of a tenant profile or issuer subject.
+Directory and payment consumers use the current owner contract. Legacy clients preserve older unscoped deployments separately;
+when scoped authority is configured they refuse requests before transport. The
+standalone owner contracts do not implement legacy AI inference, Marketplace,
+ACL policy/share management, role-directory or registration screens. Those links
+are hidden and direct navigation shows availability without mounting the legacy
+screen. Current Hypermesh and AIuditor routes remain separate product surfaces.
+These source checks do not substitute for final deployment and live acceptance
+under #3.
+
+CI checks types, unit tests, browser smoke, production build and the standalone
+runtime archive. Main publishes the qualified image to the moving TEST channel;
+Infra owns the TEST deployment and verifies the public build asset. The Portal
+repository does not configure a production deployment.
 
 Dependency updates pin patched PostCSS and the brace-expansion v1 chain. The
 production-only audit is clean at validation time; remaining low/moderate

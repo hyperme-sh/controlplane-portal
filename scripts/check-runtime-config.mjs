@@ -77,11 +77,22 @@ try {
         await context.addCookies([{ name: cookie, value: token, url: origin, httpOnly: true }]);
 
         const organization = '00000000-0000-0000-0000-000000000011';
+        const profile = '00000000-0000-0000-0000-000000000022';
+        let profileReads = 0;
+        let legacyRequests = 0;
         await context.addInitScript(id => localStorage.setItem('spanopticon.current_tenant_id', id), tenant);
         // Keep qualification isolated: no real API or identity-provider calls.
         await context.route('**/*', async (route) => {
           const url = new URL(route.request().url());
           if (url.origin === edge) {
+            if (url.pathname === '/api/v1/me/profile') {
+              assert.equal(channel, 'test');
+              assert.equal(route.request().headers().authorization, 'Bearer synthetic-scoped-session');
+              assert.equal(route.request().headers()['x-tenant-id'], tenant);
+              profileReads++;
+              return route.fulfill({ json: { id: profile, tenant_id: tenant, email: 'isolated@example.invalid', first_name: 'Isolated', last_name: 'Profile', gender: 'unspecified', is_active: true } });
+            }
+            if (['/api/v1/account/me', '/api/v1/app_configuration/', '/api/v1/acl/policies'].includes(url.pathname)) legacyRequests++;
             if (url.pathname === '/api/v1/me/account-closure') {
               assert.equal(channel, 'closure');
               assert.equal(route.request().headers().authorization, 'Bearer synthetic');
@@ -138,6 +149,18 @@ try {
         await page.getByRole('heading', { name: 'Call your lease' }).waitFor();
         await page.locator(`a[href="${chat}"]`).waitFor();
         assert((await page.locator('body').innerText()).includes(`${chat}/v1/chat/completions`));
+        if (channel === 'test') {
+          await page.goto(`${origin}/dashboard/settings`);
+          await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached' });
+          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
+          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
+          await exchange;
+          await page.getByText(profile, { exact: true }).waitFor();
+          assert(profileReads > 0, 'Settings must use the persisted owner profile');
+          await page.goto(`${origin}/dashboard/acl`);
+          await page.getByRole('heading', { name: 'Feature unavailable' }).waitFor();
+          assert.equal(legacyRequests, 0, 'Scoped pages must not send legacy owner requests');
+        }
         await page.goto(`${origin}/dashboard/aiuditor/receipts`);
         // Full document navigation creates a new scoped-session provider.
         if (channel === 'test') {

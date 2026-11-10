@@ -51,7 +51,7 @@ export function publicContract(envelope) {
     }
     visited.set(ref, owner);
     const name = unescape(encodedName), bucket = spec.components?.[category];
-    if (!bucket || !Object.hasOwn(bucket, name)) throw Error('Missing owner component');
+    if (!bucket || !Object.hasOwn(bucket, name)) throw Error(`Missing owner component: ${ref} (${owner})`);
     output.components[category] ??= Object.create(null);
     const copy = structuredClone(bucket[name]);
     output.components[category][name] = copy;
@@ -72,7 +72,21 @@ export function publicContract(envelope) {
       for (const key of ['properties','patternProperties','$defs','definitions','dependentSchemas']) list(value[key], 'schema', owner);
       for (const key of ['allOf','oneOf','anyOf','prefixItems']) list(value[key], 'schema', owner);
       for (const key of ['items','additionalItems','additionalProperties','unevaluatedProperties','unevaluatedItems','not','contains','propertyNames','if','then','else','contentSchema']) walk(value[key], 'schema', owner);
-      for (const target of Object.values(value.discriminator?.mapping ?? {})) component(target.startsWith('#/') ? target : `#/components/schemas/${escape(target)}`, owner);
+      for (const [tag, target] of Object.entries(value.discriminator?.mapping ?? {})) {
+        if (typeof target !== 'string') throw Error('Discriminator target must be a string');
+        let ref = target.startsWith('#/') ? target : `#/components/schemas/${escape(target)}`;
+        // Older edge aggregation rewrote $refs but left discriminator strings
+        // at their upstream names. Resolve only an absent local schema in the
+        // known owner's exact namespace; never guess another owner's type.
+        const match = /^#\/components\/schemas\/([^/]+)$/.exec(ref);
+        if (match) {
+          const name = unescape(match[1]), schemas = spec.components?.schemas ?? {};
+          if (!Object.hasOwn(schemas, name) && Object.hasOwn(schemas, `${owner}__${name}`))
+            ref = `#/components/schemas/${escape(`${owner}__${name}`)}`;
+        }
+        component(ref, owner);
+        value.discriminator.mapping[tag] = ref;
+      }
     } else if (kind === 'path') {
       delete value.servers;
       for (const method of methods) walk(value[method], 'operation', owner);

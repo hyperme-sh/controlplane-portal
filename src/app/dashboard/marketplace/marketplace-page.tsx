@@ -31,7 +31,7 @@ import {
   useOpenUsdcListingPayment,
   useSettleUsdcTestCredit,
 } from "@/hooks/use-payments";
-import type { components } from "@/lib/schema/spanopticon-api";
+import type { components } from "@/lib/schema/legacy-monolith-api";
 
 type ListingRow = components["schemas"]["ListingResponse"];
 

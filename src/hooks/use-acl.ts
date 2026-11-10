@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { aclServiceClient } from "@/lib/edge-openapi";
-import type { components } from "@/lib/schema/spanopticon-api";
+import { legacyAclServiceClient } from "@/lib/legacy-openapi";
+import type { components } from "@/lib/schema/legacy-monolith-api";
 import {
   safeErrorMessage,
   type SociACLDecision,
@@ -33,7 +33,7 @@ export function useAclPolicies() {
     queryKey: aclPoliciesQueryKey(tenantId),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await aclServiceClient().GET(
+      const { data, error, response } = await legacyAclServiceClient().GET(
         "/api/v1/acl/policies"
       );
       if (error) throw error;
@@ -48,7 +48,7 @@ export function useCreateAclPolicy() {
   const { tenantId } = useTenant();
   return useMutation({
     mutationFn: async (body: { ptype: string; rule: string[] }) => {
-      const { data, error, response } = await aclServiceClient().POST(
+      const { data, error, response } = await legacyAclServiceClient().POST(
         "/api/v1/acl/policies",
         { body }
       );
@@ -71,13 +71,11 @@ export function useSociaclShares() {
   return useQuery({
     queryKey: sociaclSharesQueryKey(tenantId),
     enabled,
-    queryFn: async () => {
-      const { data, error, response } = await aclServiceClient().GET(
-        "/api/v1/acl/sociacl/shares"
-      );
+    queryFn: async (): Promise<SociACLShareLinkOwnerView[]> => {
+      const { data, error, response } = await legacyAclServiceClient().GET("/api/v1/acl/sociacl/shares");
       if (error) throw error;
-      if (!response.ok) throw new Error(`sociacl shares: ${response.status}`);
-      return data as SociACLShareLinkOwnerView[];
+      if (!response.ok || !data) throw new Error(`sociacl shares: ${response.status}`);
+      return data;
     },
   });
 }
@@ -87,7 +85,7 @@ export function useCreateSociaclShare() {
   const { tenantId } = useTenant();
   return useMutation({
     mutationFn: async (body: SociACLShareLinkCreate) => {
-      const { data, error, response } = await aclServiceClient().POST(
+      const { data, error, response } = await legacyAclServiceClient().POST(
         "/api/v1/acl/sociacl/shares",
         { body }
       );
@@ -108,7 +106,7 @@ export function useCreateSociaclShare() {
 export function useSociaclEvaluate() {
   return useMutation({
     mutationFn: async (body: SociACLEvaluateRequest) => {
-      const { data, error, response } = await aclServiceClient().POST(
+      const { data, error, response } = await legacyAclServiceClient().POST(
         "/api/v1/acl/sociacl/evaluate",
         { body }
       );

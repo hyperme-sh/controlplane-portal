@@ -43,7 +43,8 @@ export function useGroupsList(params: GroupsListParams) {
       );
       if (!response.ok) throw new PortalFetchError("Could not load groups", response.status);
       if (error) throw error;
-      return data;
+      if (!data) throw new Error("Missing groups response");
+      return { ...data, items: data.items ?? [] };
     },
   });
 }

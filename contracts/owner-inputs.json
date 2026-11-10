@@ -1,0 +1,29 @@
+{
+  "deployed_source": {
+    "accepted_receipt_sha256": "1cc6696232934a51112c3a53dfe4e3e5e6b60ca409706ad7326c976b4f0f5705",
+    "aggregated_paths": 381,
+    "configured_owners": [
+      "verification",
+      "auth",
+      "user",
+      "payment",
+      "acl",
+      "api_keys",
+      "hypermesh",
+      "aiuditor",
+      "oracles"
+    ],
+    "edge_revision": "f58ea5ba5c638bec286b54fa978db8cbea01740f",
+    "edge_runtime_manifest": "sha256:11ee1ce1762a1b5f198758922f5c13271451b42fdd62f74309a0e87f4e437ae6",
+    "exporter_sha256": "6db04de8d83f0459b1e638669433d07361a51cd4ce6e410577c9f2df0f470337",
+    "fixture_manifest_sha256": "78d5697e99687b238ac1f59d416571a03688ee5c4e398b21181b73e3bd5b84a3",
+    "generation": "test-reset-v1"
+  },
+  "live_acceptance": false,
+  "live_export_sha256": "f0c35b1211f0ce6bf28a7939fa7319fe7fc4d50c3dd5363774c9291af6a18355",
+  "public_contract_sha256": "e7cfe5a9f3523eb4cd78b66329b6533dcdf2b4f71804354a8e43987a32c6d768",
+  "public_paths": 301,
+  "qualification": "complete deployed TEST owner export; Portal browser acceptance pending",
+  "schema_version": 1,
+  "schemas": 327
+}

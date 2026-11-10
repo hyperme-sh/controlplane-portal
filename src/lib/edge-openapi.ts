@@ -1,7 +1,7 @@
 import { serviceFetch, type ServiceName } from "./service-connectivity";
 import { publicApiUrl } from "@/lib/service-urls";
 
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
 
 import { rejectedPresentedCredential } from "@/lib/credential-rejection";
 import { buildEdgeHeaders, type EdgeAuthMode } from "@/lib/edge-headers";
@@ -50,8 +50,8 @@ const clientCache = new Map<
   ReturnType<typeof createClient<paths>>
 >();
 
-function attachAuthMiddleware(
-  client: ReturnType<typeof createClient<paths>>
+export function attachAuthMiddleware(
+  client: { use(...middleware: Middleware[]): void }
 ): void {
   client.use({
     onRequest({ request }) {

@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { edgeClient } from "@/lib/edge-openapi";
+import { publicSetting } from "@/lib/public-runtime-config";
+import { legacyEdgeClient } from "@/lib/legacy-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -16,9 +17,9 @@ export function useAppConfiguration() {
   const enabled = useEdgeQueryEnabled({ requireTenant: false });
   return useQuery({
     queryKey: appConfigurationQueryKey(tenantId),
-    enabled,
+    enabled: enabled && publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") !== "true",
     queryFn: async () => {
-      const { data, error, response } = await edgeClient().GET(
+      const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/app_configuration/"
       );
       if (error) throw error;
@@ -38,7 +39,7 @@ export function useSetPreferredModel() {
     mutationFn: async (model_name: string) => {
       const name = model_name.trim();
       if (!name) throw new Error("Model name cannot be empty");
-      const { error, response } = await edgeClient().PUT(
+      const { error, response } = await legacyEdgeClient().PUT(
         "/api/v1/ai/set_model_preference/{model_name}",
         { params: { path: { model_name: name } } }
       );

@@ -26,7 +26,7 @@ import { useRoles } from "@/hooks/use-roles";
 import { useUsersList } from "@/hooks/use-users";
 import type { components } from "@/lib/schema/spanopticon-api";
 
-type UserRow = components["schemas"]["UserResponse"];
+type UserRow = components["schemas"]["user__UserResponse"];
 
 export function UsersPage() {
   const [q, setQ] = useState("");
@@ -47,7 +47,8 @@ export function UsersPage() {
     q: debouncedQ || undefined,
   });
 
-  const { data: rolesData } = useRoles();
+  const { data: rolesData, isError: rolesUnavailable } = useRoles();
+  const groupCreationAvailable = Boolean(rolesData?.roles?.length) && !rolesUnavailable;
   const createUser = useCreateUser();
   const createGroup = useCreateGroup();
 
@@ -98,7 +99,7 @@ export function UsersPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setGroupOpen(true)}>
+          <Button type="button" variant="outline" onClick={() => setGroupOpen(true)} disabled={!groupCreationAvailable} title={!groupCreationAvailable ? "Group creation requires available role choices" : undefined}>
             New group
           </Button>
           <Button type="button" onClick={() => setUserOpen(true)}>
@@ -232,7 +233,7 @@ export function UsersPage() {
           pending={createUser.isPending}
         />
       )}
-      {groupOpen && (
+      {groupOpen && groupCreationAvailable && (
         <GroupModal
           title="Create group"
           roles={rolesData?.roles ?? []}
@@ -315,7 +316,7 @@ function UserModal({
   );
 }
 
-type RoleDto = components["schemas"]["RoleDto"];
+type RoleDto = import("@/lib/schema/legacy-monolith-api").components["schemas"]["RoleDto"];
 
 function GroupModal({
   title,

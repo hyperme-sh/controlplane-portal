@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { edgeClient } from "@/lib/edge-openapi";
+import { legacyEdgeClient } from "@/lib/legacy-openapi";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -17,7 +17,7 @@ export function useRoles() {
     queryKey: rolesQueryKey(tenantId),
     enabled,
     queryFn: async () => {
-      const { data, error, response } = await edgeClient().GET(
+      const { data, error, response } = await legacyEdgeClient().GET(
         "/api/v1/roles/",
         { params: { query: { skip: 0, limit: 100 } } }
       );

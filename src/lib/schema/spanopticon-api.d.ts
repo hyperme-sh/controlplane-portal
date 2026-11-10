@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/api/v1/health/": {
+    "/api/v1/verification/onboarding": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Health Check */
-        get: operations["health_check_api_v1_health__get"];
+        /** Status */
+        get: operations["verification__status_api_v1_verification_onboarding_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,25 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tenants */
-        get: operations["list_tenants_api_v1_tenants__get"];
-        put?: never;
-        /** Create Tenant */
-        post: operations["create_tenant_api_v1_tenants__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{id}": {
+    "/api/v1/verification/onboarding/assess": {
         parameters: {
             query?: never;
             header?: never;
@@ -48,66 +30,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        /** Delete Tenant */
-        delete: operations["delete_tenant_api_v1_tenants__id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/search_by_name/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search By Name */
-        get: operations["search_by_name_api_v1_tenants_search_by_name__name__get"];
-        put?: never;
-        post?: never;
+        /** Assess */
+        post: operations["verification__assess_api_v1_verification_onboarding_assess_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/search_by_subdomain/{subdomain}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search By Subdomain */
-        get: operations["search_by_subdomain_api_v1_tenants_search_by_subdomain__subdomain__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/check_subdomain/{subdomain}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Check Subdomain Availability */
-        get: operations["check_subdomain_availability_api_v1_tenants_check_subdomain__subdomain__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/update_dns": {
+    "/api/v1/verification/challenges": {
         parameters: {
             query?: never;
             header?: never;
@@ -116,74 +47,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Update Tenant Dns Record
-         * @description When bringing your own domain you must map the DNS records for your custom domain to point to our main domain.
-         *                     You can do this by adding a CNAME record in your domain's DNS settings.
-         *                     Here is an example of how to set it up:
-         *                     Type: CNAME
-         *                     Name: app
-         *                     Value: fsrapp.com
-         */
-        post: operations["update_tenant_dns_record_api_v1_tenants__tenant_id__update_dns_post"];
+        /** Start */
+        post: operations["verification__start_api_v1_verification_challenges_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/check_dns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Check Dns Status */
-        get: operations["check_dns_status_api_v1_tenants__tenant_id__check_dns_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Tenant */
-        put: operations["update_tenant_api_v1_tenants__tenant_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/features": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tenant Features */
-        get: operations["get_tenant_features_api_v1_tenants__tenant_id__features_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/update_feature": {
+    "/api/v1/verification/challenges/{challenge_id}/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -192,15 +64,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        /** Complete */
+        post: operations["verification__complete_api_v1_verification_challenges__challenge_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Tenant Feature */
-        patch: operations["update_tenant_feature_api_v1_tenants__tenant_id__update_feature_patch"];
+        patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/activate_trial_plan": {
+    "/api/v1/verification/phone/carrier/challenges": {
         parameters: {
             query?: never;
             header?: never;
@@ -209,35 +81,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Activate Trial Plan */
-        patch: operations["activate_trial_plan_api_v1_tenants__tenant_id__activate_trial_plan_patch"];
-        trace?: never;
-    };
-    "/api/v1/features/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Features
-         * @description List all available features. Requires HOST_MANAGE_TENANTS permission.
-         */
-        get: operations["list_features_api_v1_features__get"];
-        put?: never;
-        post?: never;
+        /** Carrier Start */
+        post: operations["verification__carrier_start_api_v1_verification_phone_carrier_challenges_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/brandings/": {
+    "/api/v1/verification/phone/carrier/challenges/{challenge_id}/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -246,15 +98,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Update Branding */
-        post: operations["update_branding_api_v1_brandings__post"];
+        /** Carrier Complete */
+        post: operations["verification__carrier_complete_api_v1_verification_phone_carrier_challenges__challenge_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/brandings/{branding_id}": {
+    "/api/v1/verification/addresses/autocomplete": {
         parameters: {
             query?: never;
             header?: never;
@@ -263,83 +115,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Partial Update Branding */
-        patch: operations["partial_update_branding_api_v1_brandings__branding_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/brandings/logo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upload Logo */
-        put: operations["upload_logo_api_v1_brandings_logo_put"];
-        post?: never;
+        /** Autocomplete */
+        post: operations["verification__autocomplete_api_v1_verification_addresses_autocomplete_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/app_configuration/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get App Configuration */
-        get: operations["get_app_configuration_api_v1_app_configuration__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Users Me */
-        get: operations["read_users_me_api_v1_account_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Logout */
-        get: operations["logout_api_v1_account_logout_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/change_email_request": {
+    "/api/v1/verification/addresses/clean": {
         parameters: {
             query?: never;
             header?: never;
@@ -348,15 +132,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        /** Clean Address */
+        post: operations["verification__clean_address_api_v1_verification_addresses_clean_post"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Change Email */
-        patch: operations["change_email_api_v1_account_change_email_request_patch"];
+        patch?: never;
         trace?: never;
     };
-    "/api/v1/account/change_email_confirmation": {
+    "/api/v1/verification/addresses/payout-location": {
         parameters: {
             query?: never;
             header?: never;
@@ -365,15 +149,49 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        /** Payout Location */
+        post: operations["verification__payout_location_api_v1_verification_addresses_payout_location_post"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Change Email Confirmation */
-        patch: operations["change_email_confirmation_api_v1_account_change_email_confirmation_patch"];
+        patch?: never;
         trace?: never;
     };
-    "/api/v1/account/resend_activation_email": {
+    "/api/v1/verification/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review */
+        post: operations["verification__review_api_v1_verification_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/scoped-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scoped Session */
+        post: operations["auth__scoped_session_auth_scoped_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -383,28 +201,25 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Resend Activation Email
-         * @description Removed: activation is handled by Keycloak.
+         * Start OIDC login
+         * @description Returns Keycloak authorization URL; optional identity_provider_hint selects broker (Google, Entra, GitHub, …).
          */
-        post: operations["resend_activation_email_api_v1_account_resend_activation_email_post"];
+        post: operations["auth__auth_login_auth_login_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/security/passkeys": {
+    "/auth/callback": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Registered Passkeys
-         * @description Endpoint to retrieve registered passkeys for the current user.
-         */
-        get: operations["get_registered_passkeys_api_v1_security_passkeys_get"];
+        /** OAuth2 authorization code callback */
+        get: operations["auth__auth_callback_auth_callback_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -413,7 +228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/security/passkeys/{credential_id}": {
+    "/auth/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -422,26 +237,103 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        /**
-         * Delete Registered Passkey
-         * @description Endpoint to delete a registered passkey for the current user.
-         */
-        delete: operations["delete_registered_passkey_api_v1_security_passkeys__credential_id__delete"];
+        /** Refresh access token */
+        post: operations["auth__auth_refresh_auth_refresh_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/dashboard/": {
+    "/auth/switch-tenant": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Dashboard Metrics */
-        get: operations["get_dashboard_metrics_api_v1_dashboard__get"];
+        get?: never;
+        put?: never;
+        /**
+         * Attach tenant_id to a session JWT after membership
+         * @description Keycloak / M2M tokens have no tenant claim. After the actor is a member of the tenant (or has HOST_MANAGE_TENANTS), this mints a short-lived session JWT that carries tenant_id and the role's permissions. The pan-test admin seed also receives operator claims. Inside OPERATOR_OIDC_DOMAIN, OPERATOR_OIDC_GROUP_MAP and OPERATOR_OIDC_USER_MAP add operator and owner claims. X-Tenant-ID alone is not enough — do not use this to weaken mint.
+         */
+        post: operations["auth__auth_switch_tenant_auth_switch_tenant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/hypermesh-smoke/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a test-plane smoke renter session from GitHub OIDC
+         * @description Test plane only. Verifies a GitHub Actions OIDC token for Environment test, enrolls the configured smoke identity on the marketplace tenant, and returns a short-lived tenant-session JWT. The smoke job uses that JWT on the existing api-keys and lease routes. Not a stored credential. Not a Keycloak admin call. Off unless the configured enable flag is 1. Startup refuses that flag when the issuer or host has no .test.
+         */
+        post: operations["auth__auth_smoke_session_auth_hypermesh_smoke_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/siwe/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue an EIP-4361 nonce for the identified Keycloak person
+         * @description Keycloak OIDC remains the login. This nonce is only for binding one wallet to that same person. Password grant stays off.
+         */
+        post: operations["auth__auth_siwe_nonce_auth_siwe_nonce_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/siwe/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind one SIWE wallet onto the identified Keycloak person
+         * @description Verifies EIP-4361 and stores the recovered address only. Not a second login. Signature is not stored or returned.
+         */
+        post: operations["auth__auth_siwe_bind_auth_siwe_bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/siwe/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet bound to the identified Keycloak person */
+        get: operations["auth__auth_siwe_me_auth_siwe_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -450,7 +342,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/": {
+    "/auth/enrollment/marketplace": {
         parameters: {
             query?: never;
             header?: never;
@@ -458,18 +350,152 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List users (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
+         * Enrollment Marketplace
+         * @description Public enrollment target; identity and role checks remain on the grant.
          */
-        get: operations["list_users_api_v1_users__get"];
+        get: operations["auth__enrollment_marketplace_auth_enrollment_marketplace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/enrollment/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         /**
-         * Create user (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
+         * Add renter or host, then INSERT marketplace membership
+         * @description Workflow/job after Keycloak identify + SIWE bind. Membership is an internal users-row write for the existing tenant (service, not the renter JWT). Not POST /api/v1/users self-join. Not POST /api/v1/tenants/. May add renter or host for the identified person, then INSERT the marketplace users row and those groups. Org admin is not added unless a target-tenant-bound token already has it, and is not granted together with renter/host (invite stays POST /api/v1/users). No new events. No printed tokens.
          */
-        post: operations["create_user_api_v1_users__post"];
+        post: operations["auth__auth_enrollment_grant_auth_enrollment_grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Me */
+        get: operations["auth__auth_me_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Example route using get_current_tenant dependency */
+        get: operations["auth__auth_tenant_probe_auth_tenant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/host-setup/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Setup Me */
+        get: operations["auth__host_setup_me_auth_host_setup_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/host-setup/enrollment/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Host Setup Grant */
+        post: operations["auth__host_setup_grant_auth_host_setup_enrollment_grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/host-setup/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Host Setup Session */
+        post: operations["auth__host_setup_session_auth_host_setup_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/network-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Network Session */
+        post: operations["auth__network_session_auth_network_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["user__list_users_api_v1_users_get"];
+        put?: never;
+        /** Create User */
+        post: operations["user__create_user_api_v1_users_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -487,26 +513,40 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete User */
-        delete: operations["delete_user_api_v1_users__user_id__delete"];
+        delete: operations["user__delete_user_api_v1_users__user_id__delete"];
         options?: never;
         head?: never;
         /** Update User */
-        patch: operations["update_user_api_v1_users__user_id__patch"];
+        patch: operations["user__update_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
-    "/api/v1/users/profile/{image_key}": {
+    "/api/v1/groups": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get profile image URL (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
-         */
-        get: operations["get_profile_image_api_v1_users_profile__image_key__get"];
+        /** List Groups */
+        get: operations["user__list_groups_api_v1_groups_get"];
+        put?: never;
+        /** Create Group */
+        post: operations["user__create_group_api_v1_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group */
+        get: operations["user__get_group_api_v1_groups__group_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -515,7 +555,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{user_id}/update_profile_picture": {
+    "/api/v1/organizations/idp-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Match Organization For Sign In
+         * @description Enterprise this sign-in's identity-provider org is linked to.
+         */
+        get: operations["user__match_organization_for_sign_in_api_v1_organizations_idp_match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/idp-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Organization Idp Links */
+        get: operations["user__list_organization_idp_links_api_v1_organizations__organization_id__idp_links_get"];
+        put?: never;
+        /**
+         * Link Organization Idp
+         * @description Save an IdP org on this enterprise after the owner proves they administer it.
+         */
+        post: operations["user__link_organization_idp_api_v1_organizations__organization_id__idp_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/idp-links/{link_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -523,12 +604,43 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Update profile picture (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
-         */
-        put: operations["update_profile_picture_api_v1_users__user_id__update_profile_picture_put"];
+        put?: never;
+        post?: never;
+        /** Unlink Organization Idp */
+        delete: operations["user__unlink_organization_idp_api_v1_organizations__organization_id__idp_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Organizations */
+        get: operations["user__list_organizations_api_v1_organizations_get"];
+        put?: never;
+        /** Create Organization */
+        post: operations["user__create_organization_api_v1_organizations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization */
+        get: operations["user__get_organization_api_v1_organizations__organization_id__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -549,12 +661,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Assign user role (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
-         */
-        patch: operations["patch_user_api_v1_users__user_id__assign_role_patch"];
+        /** Assign User Role */
+        patch: operations["user__assign_user_role_api_v1_users__user_id__assign_role_patch"];
         trace?: never;
     };
     "/api/v1/users/{user_id}/remove_role": {
@@ -570,726 +678,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Remove user role (deprecated)
-         * @deprecated
-         * @description Prefer the dedicated user-service: same paths under `/api/v1/users` (e.g. `docker compose` service `user-service`, host port 8002). This monolith route remains for backward compatibility and will be removed later.
-         */
-        patch: operations["remove_user_role_api_v1_users__user_id__remove_role_patch"];
-        trace?: never;
-    };
-    "/api/v1/roles/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Roles */
-        get: operations["list_roles_api_v1_roles__get"];
-        put?: never;
-        /** Create Role */
-        post: operations["create_role_api_v1_roles__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles/search_by_name": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search Role By Name */
-        get: operations["search_role_by_name_api_v1_roles_search_by_name_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles/{role_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Role */
-        get: operations["get_role_api_v1_roles__role_id__get"];
-        /** Update Role */
-        put: operations["update_role_api_v1_roles__role_id__put"];
-        post?: never;
-        /**
-         * Delete Role
-         * @description Deletes a role if it is not assigned to any users.
-         */
-        delete: operations["delete_role_api_v1_roles__role_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Permissions */
-        get: operations["get_permissions_api_v1_permissions__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Storage Settings */
-        get: operations["get_storage_settings_api_v1_storage__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/available": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Available Providers */
-        get: operations["get_available_providers_api_v1_storage_available_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/configure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Configure Storage */
-        post: operations["configure_storage_api_v1_storage_configure_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/storage/{storage_id}/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Reset Storage */
-        patch: operations["reset_storage_api_v1_storage__storage_id__reset_patch"];
-        trace?: never;
-    };
-    "/api/v1/ai/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Models */
-        get: operations["get_models_api_v1_ai_models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get History */
-        get: operations["get_history_api_v1_ai_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/new_session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Create New Session */
-        get: operations["create_new_session_api_v1_ai_new_session_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/sessions/{session_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Single Session */
-        get: operations["get_single_session_api_v1_ai_sessions__session_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete Session */
-        delete: operations["delete_session_api_v1_ai_sessions__session_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/set_model_preference/{model_name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set Preferred Model */
-        put: operations["set_preferred_model_api_v1_ai_set_model_preference__model_name__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask Ai */
-        post: operations["ask_ai_api_v1_ai_ask_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Products */
-        get: operations["list_products_api_v1_products__get"];
-        put?: never;
-        /** Create a Product */
-        post: operations["create_product_api_v1_products__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/{product_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Product by ID */
-        get: operations["get_product_by_id_api_v1_products__product_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete a Product */
-        delete: operations["delete_product_api_v1_products__product_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update a Product */
-        patch: operations["update_product_api_v1_products__product_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/prices/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Pricing List */
-        get: operations["get_pricing_list_api_v1_prices__get"];
-        put?: never;
-        /** Create Pricing */
-        post: operations["create_pricing_api_v1_prices__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/prices/{price_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Pricing */
-        patch: operations["update_pricing_api_v1_prices__price_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/billing/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List available plans */
-        get: operations["list_plans_api_v1_billing_plans_get"];
-        put?: never;
-        /** Create a new plan */
-        post: operations["create_plan_api_v1_billing_plans_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/billing/plans/{plan_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieve a plan details */
-        get: operations["get_plan_api_v1_billing_plans__plan_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete existing plan */
-        delete: operations["delete_plan_api_v1_billing_plans__plan_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update a existing plan */
-        patch: operations["update_plan_api_v1_billing_plans__plan_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/configurations/stripe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Stripe Settings */
-        get: operations["get_stripe_settings_api_v1_configurations_stripe_get"];
-        put?: never;
-        /** Configure Stripe Setting */
-        post: operations["configure_stripe_setting_api_v1_configurations_stripe_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/configurations/stripe/webhooks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stripe Webhook */
-        post: operations["stripe_webhook_api_v1_configurations_stripe_webhooks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/invoices/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List invoices */
-        get: operations["list_invoices_api_v1_invoices__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/banner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Notification Banner
-         * @description Get the current notification banner information.
-         */
-        get: operations["get_notification_banner_api_v1_notifications_banner_get"];
-        put?: never;
-        /**
-         * Create Notification Banner
-         * @description Create a new notification banner setting.
-         */
-        post: operations["create_notification_banner_api_v1_notifications_banner_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/banner/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update Notification Banner
-         * @description Update an existing notification banner setting.
-         */
-        put: operations["update_notification_banner_api_v1_notifications_banner__id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/audit-logs/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Audit Logs */
-        get: operations["list_audit_logs_api_v1_audit_logs__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/audit-logs/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Download Audit Logs */
-        post: operations["download_audit_logs_api_v1_audit_logs_download_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ssos/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List */
-        get: operations["list_api_v1_ssos__get"];
-        put?: never;
-        /** Create Sso Settings */
-        post: operations["create_sso_settings_api_v1_ssos__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ssos/available-providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Available Sso Providers */
-        get: operations["get_available_sso_providers_api_v1_ssos_available_providers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ssos/{sso_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Sso Settings By Id */
-        get: operations["get_sso_settings_by_id_api_v1_ssos__sso_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete Sso Settings */
-        delete: operations["delete_sso_settings_api_v1_ssos__sso_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Sso Settings */
-        patch: operations["update_sso_settings_api_v1_ssos__sso_id__patch"];
-        trace?: never;
-    };
-    "/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start OIDC login
-         * @description Returns Keycloak authorization URL; optional identity_provider_hint selects broker (Google, Entra, GitHub, …).
-         */
-        post: operations["auth_login_auth_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** OAuth2 authorization code callback */
-        get: operations["auth_callback_auth_callback_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refresh access token */
-        post: operations["auth_refresh_auth_refresh_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Auth Me */
-        get: operations["auth_me_auth_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/tenant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Example route using get_current_tenant dependency */
-        get: operations["auth_tenant_probe_auth_tenant_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Users */
-        get: operations["list_users_api_v1_users_get"];
-        put?: never;
-        /** Create User */
-        post: operations["create_user_api_v1_users_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Groups */
-        get: operations["list_groups_api_v1_groups_get"];
-        put?: never;
-        /** Create Group */
-        post: operations["create_group_api_v1_groups_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/groups/{group_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Group */
-        get: operations["get_group_api_v1_groups__group_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Organizations */
-        get: operations["list_organizations_api_v1_organizations_get"];
-        put?: never;
-        /** Create Organization */
-        post: operations["create_organization_api_v1_organizations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organization_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Organization */
-        get: operations["get_organization_api_v1_organizations__organization_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        /** Remove User Role */
+        patch: operations["user__remove_user_role_api_v1_users__user_id__remove_role_patch"];
         trace?: never;
     };
     "/api/v1/users/{user_id}/groups/{group_id}": {
@@ -1302,14 +692,86 @@ export interface paths {
         get?: never;
         put?: never;
         /** Add User To Group */
-        post: operations["add_user_to_group_api_v1_users__user_id__groups__group_id__post"];
+        post: operations["user__add_user_to_group_api_v1_users__user_id__groups__group_id__post"];
+        /** Remove User From Group */
+        delete: operations["user__remove_user_from_group_api_v1_users__user_id__groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Group Members */
+        get: operations["user__list_group_members_api_v1_groups__group_id__members_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payments/stripe/webhook": {
+    "/api/v1/users/{user_id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List User Groups */
+        get: operations["user__list_user_groups_api_v1_users__user_id__groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/portal-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Portal Controls */
+        get: operations["user__get_portal_controls_api_v1_me_portal_controls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own Profile
+         * @description Return a durable subject binding, never an email match or issuer UUID guess.
+         */
+        get: operations["user__own_profile_api_v1_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authority/check": {
         parameters: {
             query?: never;
             header?: never;
@@ -1318,8 +780,582 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stripe Webhook */
-        post: operations["stripe_webhook_api_v1_payments_stripe_webhook_post"];
+        /** Check Authority */
+        post: operations["user__check_authority_api_v1_authority_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Member */
+        put: operations["user__put_member_api_v1_organizations__organization_id__members__user_id__put"];
+        post?: never;
+        /** Remove Member */
+        delete: operations["user__remove_member_api_v1_organizations__organization_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members */
+        get: operations["user__members_api_v1_organizations__organization_id__members_get"];
+        put?: never;
+        /** Create Member */
+        post: operations["user__create_member_api_v1_organizations__organization_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authority/billing-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Billing Context */
+        post: operations["user__billing_context_api_v1_authority_billing_context_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authority/identity-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Identity Context */
+        post: operations["user__identity_context_api_v1_authority_identity_context_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/networks/{network_id}/authority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Network Authority */
+        get: operations["user__network_authority_api_v1_networks__network_id__authority_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authority/login-tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Establish Login Tenant
+         * @description Create the individual profile for this deployment's portal login.
+         */
+        post: operations["user__establish_login_tenant_api_v1_authority_login_tenant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authority/contexts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contexts */
+        get: operations["user__contexts_api_v1_authority_contexts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator Session */
+        get: operations["user__operator_session_api_v1_operator_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator Plugins */
+        get: operations["user__operator_plugins_api_v1_operator_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/plugins/{plugin_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator Plugin */
+        get: operations["user__operator_plugin_api_v1_operator_plugins__plugin_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/bans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bans */
+        get: operations["user__list_bans_api_v1_operator_bans_get"];
+        put?: never;
+        /** Create Ban */
+        post: operations["user__create_ban_api_v1_operator_bans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/bans/{ban_id}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lift Ban */
+        post: operations["user__lift_ban_api_v1_operator_bans__ban_id__lift_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/mail/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Reset
+         * @description Request the bound identity provider's expiring password action email.
+         */
+        post: operations["user__password_reset_api_v1_operator_mail_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Audit */
+        get: operations["user__list_audit_api_v1_operator_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/peers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Peers */
+        get: operations["user__list_peers_api_v1_operator_peers_get"];
+        put?: never;
+        /** Save Peer */
+        post: operations["user__save_peer_api_v1_operator_peers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/networks/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog Health
+         * @description Catalog hop health. payments-access is not the Stripe case.
+         */
+        get: operations["user__catalog_health_api_v1_operator_networks_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/users/{user_id}/soft-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soft Delete User
+         * @description Soft-delete is not a ban and does not write operator_bans.
+         */
+        post: operations["user__soft_delete_user_api_v1_operator_users__user_id__soft_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/users/{user_id}/model-preference/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Model Preference
+         * @description Clear another user's model_name. Not a cert-suite edit.
+         */
+        post: operations["user__clear_model_preference_api_v1_operator_users__user_id__model_preference_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/directory/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Directory Users */
+        get: operations["user__directory_users_api_v1_operator_directory_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/directory/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Directory Orgs */
+        get: operations["user__directory_orgs_api_v1_operator_directory_organizations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/users/{user_id}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Membership */
+        post: operations["user__edit_membership_api_v1_operator_users__user_id__membership_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/users/{user_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Role */
+        post: operations["user__edit_role_api_v1_operator_users__user_id__role_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Suspend
+         * @description Temporary verbs only. This route never writes operator_bans.
+         */
+        post: operations["user__record_suspend_api_v1_operator_suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/account-closure-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator Closure Status */
+        get: operations["user__operator_closure_status_api_v1_operator_account_closure_requests_get"];
+        put?: never;
+        /** Request Operator Closure */
+        post: operations["user__request_operator_closure_api_v1_operator_account_closure_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/account-closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Self */
+        post: operations["user__close_self_api_v1_me_account_closure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/account-closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closure Status */
+        get: operations["user__closure_status_api_v1_operator_account_closures_get"];
+        put?: never;
+        /** Close Account */
+        post: operations["user__close_account_api_v1_operator_account_closures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/account-closures/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Hold */
+        post: operations["user__change_hold_api_v1_operator_account_closures_hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle */
+        post: operations["payment__settle_api_v1_payments_settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/tax-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freeze a sandbox lease tax quote
+         * @description Private billing address only. Seller, policy and compute subtotal are server-owned. Does not charge, start Checkout or record a tax sale.
+         */
+        post: operations["payment__tax_quote_api_v1_payments_usdc_lease_payments__billing_record_id__tax_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/tax-payable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freeze the sandbox compute and tax payable breakdown
+         * @description Uses the existing frozen calculation. Does not open Checkout, charge, settle or start a lease.
+         */
+        post: operations["payment__tax_payable_api_v1_payments_usdc_lease_payments__billing_record_id__tax_payable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/billing-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Billing Records */
+        get: operations["payment__list_billing_records_api_v1_payments_billing_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/billing-records/{billing_record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Record */
+        get: operations["payment__get_billing_record_api_v1_payments_billing_records__billing_record_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1337,9 +1373,78 @@ export interface paths {
         put?: never;
         /**
          * Open a USDC payment for a lease
-         * @description Accepts a tenant-session JWT (human after switch-tenant) or a gateway exchange JWT from a purpose=service key or a renter key minted via the org-admin API. Not a portal paste. Not a KV-stashed portal JWT. Raw Keycloak without tenant_id is 403. No card is charged. The renter pays the amount in USDC on Base.
+         * @description Accepts a tenant-session JWT (human after switch-tenant) or a gateway exchange JWT from a purpose=service key or a renter key minted via the org-admin API. Not a portal paste. Not a KV-stashed portal JWT. Raw Keycloak without tenant_id is 403. Final compute-plus-tax totals must be $0.50–$10,000.00 USD inclusive. No card is charged. The renter pays the amount in USDC on Base.
          */
-        post: operations["create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post"];
+        post: operations["payment__create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/stripe/stablecoin-checkout/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stablecoin Checkout Config */
+        get: operations["payment__stablecoin_checkout_config_api_v1_payments_stripe_stablecoin_checkout_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/stripe-onramp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet Onramp Status */
+        get: operations["payment__wallet_onramp_status_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_onramp_get"];
+        put?: never;
+        /** Create Wallet Onramp */
+        post: operations["payment__create_wallet_onramp_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_onramp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/stripe/onramp/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onramp Webhook */
+        post: operations["payment__onramp_webhook_api_v1_payments_stripe_onramp_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/stripe-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Stablecoin Checkout */
+        post: operations["payment__open_stablecoin_checkout_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_checkout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1357,86 +1462,67 @@ export interface paths {
         put?: never;
         /**
          * Settle a lease payment from the test-network credit
-         * @description Available only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is true and the deployment is Base Sepolia with Stripe in test mode. Marks the pending USDC payment succeeded and publishes payment.succeeded.v1, the same event a confirmed chain transfer publishes. Not available on Base mainnet.
+         * @description Available only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is true and the deployment is Base Sepolia with Stripe in test mode. Marks the pending USDC payment succeeded and publishes payment.succeeded.v3, the same event a confirmed chain transfer publishes. Not available on Base mainnet.
          */
-        post: operations["settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post"];
+        post: operations["payment__settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payments/billing-records": {
+    "/api/v1/payments/stripe/webhook/{tenant_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List billing records */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BillingRecordListPage"];
-                    };
-                };
-            };
-        };
+        get?: never;
         put?: never;
-        post?: never;
+        /** Stripe Webhook */
+        post: operations["payment__stripe_webhook_api_v1_payments_stripe_webhook__tenant_id__post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payments/billing-records/{billing_record_id}": {
+    "/api/v1/payments/stripe/webhook": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get billing record */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    billing_record_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BillingRecordReadResponse"];
-                    };
-                };
-            };
-        };
+        get?: never;
         put?: never;
-        post?: never;
+        /** Stripe Webhook */
+        post: operations["payment__stripe_webhook_api_v1_payments_stripe_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usage-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Usage Record
+         * @description Record metered usage against an existing checkout/subscription commitment.
+         *
+         *     Always writes an internal ``usage_meter`` billing_record. If ``event_name``
+         *     is set and the commitment has a Stripe customer id, also posts a Stripe
+         *     Billing meter event (best-effort; Stripe meter/price catalog is not created here).
+         */
+        post: operations["payment__create_usage_record_api_v1_payments_usage_records_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1450,33 +1536,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List crypto budgets */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["CryptoBudgetListPage"];
-                    };
-                };
-            };
-        };
+        /** List Crypto Budgets */
+        get: operations["payment__list_crypto_budgets_api_v1_budgets_get"];
         put?: never;
         /** Create Crypto Budget */
-        post: operations["create_crypto_budget_api_v1_budgets_post"];
+        post: operations["payment__create_crypto_budget_api_v1_budgets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1493,7 +1557,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Allocate Budget */
-        post: operations["allocate_budget_api_v1_budgets__budget_id__allocate_post"];
+        post: operations["payment__allocate_budget_api_v1_budgets__budget_id__allocate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1508,7 +1572,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Crypto Budget */
-        get: operations["get_crypto_budget_api_v1_budgets__budget_id__get"];
+        get: operations["payment__get_crypto_budget_api_v1_budgets__budget_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1517,26 +1581,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/acl/policies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Policies */
-        get: operations["list_policies_api_v1_acl_policies_get"];
-        put?: never;
-        /** Create Policy */
-        post: operations["create_policy_api_v1_acl_policies_post"];
-        /** Remove Policy */
-        delete: operations["remove_policy_api_v1_acl_policies_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/acl/enforce": {
+    "/api/v1/payments/usd/lease-payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1545,23 +1590,146 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Enforce Check */
-        post: operations["enforce_check_api_v1_acl_enforce_post"];
+        /** Create Quote */
+        post: operations["payment__create_quote_api_v1_payments_usd_lease_payments_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/acl/protected-ping": {
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/stripe-deposit": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Protected Ping */
-        get: operations["protected_ping_api_v1_acl_protected_ping_get"];
+        /** Deposit Status */
+        get: operations["payment__deposit_status_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_get"];
+        put?: never;
+        /** Create Deposit */
+        post: operations["payment__create_deposit_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/usdc/lease-payments/{billing_record_id}/stripe-deposit/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Deposit Route */
+        post: operations["payment__simulate_deposit_route_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/host-payout-address/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Challenge */
+        post: operations["payment__challenge_api_v1_payments_host_payout_address_challenge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/host-payout-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["payment__submit_api_v1_payments_host_payout_address_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/geographic-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Geographic Eligibility
+         * @description Preview the geographic rule only. Enrollment rechecks its selected payout method.
+         */
+        post: operations["payment__geographic_eligibility_api_v1_payments_connect_geographic_eligibility_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/onboarding-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onboarding Link */
+        post: operations["payment__onboarding_link_api_v1_payments_connect_onboarding_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/payout-location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Payout Location */
+        post: operations["payment__payout_location_api_v1_payments_connect_payout_location_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboarding Profile */
+        get: operations["payment__onboarding_profile_api_v1_payments_connect_onboarding_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1570,33 +1738,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/acl/sociacl/shares": {
+    "/api/v1/payments/connect/onboarding-link/refresh": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Sociacl List Shares */
-        get: operations["sociacl_list_shares_api_v1_acl_sociacl_shares_get"];
+        get?: never;
         put?: never;
-        /** Sociacl Create Share */
-        post: operations["sociacl_create_share_api_v1_acl_sociacl_shares_post"];
+        /** Refresh Link */
+        post: operations["payment__refresh_link_api_v1_payments_connect_onboarding_link_refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/acl/sociacl/shares/by-token/{token}": {
+    "/api/v1/payments/connect/status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Sociacl Resolve Share */
-        get: operations["sociacl_resolve_share_api_v1_acl_sociacl_shares_by_token__token__get"];
+        /** Provider Status */
+        get: operations["payment__provider_status_api_v1_payments_connect_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1605,112 +1772,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/acl/sociacl/evaluate": {
+    "/api/v1/payments/connect/native-readiness": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** Sociacl Evaluate */
-        post: operations["sociacl_evaluate_api_v1_acl_sociacl_evaluate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/acl/sociacl/recovery/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sociacl Recovery Create */
-        post: operations["sociacl_recovery_create_api_v1_acl_sociacl_recovery_sessions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/acl/sociacl/recovery/sessions/{session_id}/proof": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sociacl Recovery Proof */
-        post: operations["sociacl_recovery_proof_api_v1_acl_sociacl_recovery_sessions__session_id__proof_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/marketplace/listings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Listings */
-        get: operations["list_listings_api_v1_marketplace_listings_get"];
-        put?: never;
-        /** Create Listing */
-        post: operations["create_listing_api_v1_marketplace_listings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/marketplace/listings/{listing_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Listing */
-        get: operations["get_listing_api_v1_marketplace_listings__listing_id__get"];
+        /** Native Provider Readiness */
+        get: operations["payment__native_provider_readiness_api_v1_payments_connect_native_readiness_get"];
         put?: never;
         post?: never;
-        /** Delete Listing */
-        delete: operations["delete_listing_api_v1_marketplace_listings__listing_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Listing */
-        patch: operations["update_listing_api_v1_marketplace_listings__listing_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/marketplace/listings/{listing_id}/purchase": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Purchase Listing */
-        post: operations["purchase_listing_api_v1_marketplace_listings__listing_id__purchase_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/inference": {
+    "/api/v1/payments/connect/dashboard-link": {
         parameters: {
             query?: never;
             header?: never;
@@ -1719,15 +1798,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Inference */
-        post: operations["inference_api_v1_ai_inference_post"];
+        /** Dashboard Link */
+        post: operations["payment__dashboard_link_api_v1_payments_connect_dashboard_link_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/complete": {
+    "/api/v1/payments/connect/events": {
         parameters: {
             query?: never;
             header?: never;
@@ -1736,8 +1815,283 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Complete */
-        post: operations["complete_api_v1_ai_complete_post"];
+        /** Connect Event */
+        post: operations["payment__connect_event_api_v1_payments_connect_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile Account */
+        post: operations["payment__reconcile_account_api_v1_payments_connect_reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/control-proof/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Challenge */
+        post: operations["payment__control_challenge_api_v1_payments_connect_control_proof_challenge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/control-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Controls */
+        post: operations["payment__submit_controls_api_v1_payments_connect_control_proof_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/sandbox-adoption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adopt Fixture */
+        post: operations["payment__adopt_fixture_api_v1_payments_connect_sandbox_adoption_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/account-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Embedded Session */
+        post: operations["payment__embedded_session_api_v1_payments_connect_account_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Embedded Status */
+        get: operations["payment__embedded_status_api_v1_payments_connect_access_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-session/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Embedded Session */
+        post: operations["payment__end_embedded_session_api_v1_payments_connect_access_session_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-policy/ensure-legacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ensure Legacy Access
+         * @description Owner session restores legacy Phase B access. Embedded activate is separate.
+         */
+        post: operations["payment__ensure_legacy_access_api_v1_payments_connect_access_policy_ensure_legacy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-policy/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Native Access */
+        post: operations["payment__activate_native_access_api_v1_payments_connect_access_policy_activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Native Bank Preview */
+        get: operations["payment__native_bank_preview_api_v1_payments_connect_access_bank_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/access-bank-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Native Bank */
+        post: operations["payment__approve_native_bank_api_v1_payments_connect_access_bank_approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payouts */
+        get: operations["payment__payouts_api_v1_payments_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/connect/transfers/{billing_record_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile */
+        post: operations["payment__reconcile_api_v1_payments_connect_transfers__billing_record_id__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/billing-records/{billing_record_id}/late-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Late Refund */
+        post: operations["payment__late_refund_api_v1_payments_billing_records__billing_record_id__late_refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acl/sociacl/keyring/{kind}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Signed Operation */
+        post: operations["acl__apply_signed_operation_api_v1_acl_sociacl_keyring__kind__operations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acl/sociacl/keyring/{kind}/rows/{target}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Signed Row */
+        get: operations["acl__read_signed_row_api_v1_acl_sociacl_keyring__kind__rows__target__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1752,10 +2106,10 @@ export interface paths {
             cookie?: never;
         };
         /** List Api Keys */
-        get: operations["list_api_keys_api_v1_api_keys_get"];
+        get: operations["api_keys__list_api_keys_api_v1_api_keys_get"];
         put?: never;
         /** Create Api Key */
-        post: operations["create_api_key_api_v1_api_keys_post"];
+        post: operations["api_keys__create_api_key_api_v1_api_keys_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1773,14 +2127,341 @@ export interface paths {
         put?: never;
         post?: never;
         /** Revoke Api Key */
-        delete: operations["revoke_api_key_api_v1_api_keys__key_id__delete"];
+        delete: operations["api_keys__revoke_api_key_api_v1_api_keys__key_id__delete"];
         options?: never;
         head?: never;
         /** Rename Api Key */
-        patch: operations["rename_api_key_api_v1_api_keys__key_id__patch"];
+        patch: operations["api_keys__rename_api_key_api_v1_api_keys__key_id__patch"];
         trace?: never;
     };
-    "/api/v1/internal/validate": {
+    "/api/v1/hypermesh/checkout-principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checkout Principal */
+        get: operations["hypermesh__checkout_principal_api_v1_hypermesh_checkout_principal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/devices/{device_id}/selling-holds/{authority}/{held}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Selling Hold */
+        put: operations["hypermesh__set_selling_hold_api_v1_hypermesh_devices__device_id__selling_holds__authority___held__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hypermesh process is listening
+         * @description Cheap liveness for the deployed image. No key and no catalog read. The response carries x-hypermesh-revision. HTTP 200 means the process is listening. When AIUDITOR_SERVICE_URL is set and AIUDITOR_INTERNAL_TOKEN is empty, the body adds contract_client=aiuditor_token_unset. Checkout, lease, and chat stay authenticated. Served by hypermesh-service via the gateway edge proxy.
+         */
+        get: operations["hypermesh__hypermesh_ready_api_v1_hypermesh_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List public Hypermesh classes
+         * @description Public Hypermesh / Hyperme.sh hardware classes. No key required. Returns public_sku=true only. Thor is not listed. Tennessee Windage is a different product and is not on this path. Checkout, lease, and chat stay authenticated.
+         */
+        get: operations["hypermesh__list_classes_api_v1_hypermesh_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List public Hypermesh nodes
+         * @description Public Hypermesh / Hyperme.sh boxes that have checked in. No key. A seeded device with no heartbeat is not listed. Returns public_sku classes only. Public label is class_id plus the first eight of the device id. No serial, org, keys, or device_id. selling is true only when the box is selling. Not GET /devices and not the renter chooser. Checkout, lease, and chat stay authenticated.
+         */
+        get: operations["hypermesh__list_public_nodes_route_api_v1_hypermesh_nodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List public Hypermesh catalog
+         * @description Public Hypermesh / Hyperme.sh Full Model catalog. No key required. Returns marketplace rows whose hardware class has public_sku=true. No private SKUs, host credentials, or tickets. Checkout, lease, and chat stay authenticated.
+         */
+        get: operations["hypermesh__list_catalog_api_v1_hypermesh_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/scorecards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scorecards */
+        get: operations["hypermesh__list_scorecards_api_v1_hypermesh_scorecards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payouts
+         * @description Host-owed rows for a green window. Not a chain send.
+         */
+        get: operations["hypermesh__list_payouts_api_v1_hypermesh_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/ops/fleet-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List device health and open or recent fleet alerts
+         * @description Network admin (operator:console or operator:support, or a purpose=service exchange) sees the tenant fleet. A host operator sees devices for the host_org_id on the tenant session. Renters are refused. Health rows are not writable here. Each device includes held_pull_count and held_pull_reason when the disk gate is holding a lab_pull.
+         */
+        get: operations["hypermesh__list_fleet_health_api_v1_hypermesh_ops_fleet_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Devices */
+        get: operations["hypermesh__list_devices_api_v1_hypermesh_devices_get"];
+        put?: never;
+        /**
+         * Create Device
+         * @description Host organization session, host support, purpose=service or the internal token. host_org_id defaults to the caller's own host organization; naming another organization gets 403. A site_id follows the PATCH /devices/{id} rules: the host organization must own the site (403), a site without an owner is 409, and a new site_id is created owned by the host organization.
+         */
+        post: operations["hypermesh__create_device_api_v1_hypermesh_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's own host organization
+         * @description Host organization from the caller's membership, used to register boxes and to show which hosts the caller may manage. fleet_wide is true for host support, purpose=service and the internal token.
+         */
+        get: operations["hypermesh__get_caller_host_org_api_v1_hypermesh_host_org_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-org/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Org Devices */
+        get: operations["hypermesh__host_org_devices_api_v1_hypermesh_host_org_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-org/workloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Workloads */
+        get: operations["hypermesh__host_workloads_api_v1_hypermesh_host_org_workloads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-org/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Enrollment Classes
+         * @description Authenticated registration choices; experimental rows never enter public browse.
+         */
+        get: operations["hypermesh__list_enrollment_classes_api_v1_hypermesh_host_org_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Device */
+        get: operations["hypermesh__get_device_api_v1_hypermesh_devices__device_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Bind a box to a site_id
+         * @description Host owner or host support (operator:support). Another organization gets 403. The device's organization must own the site (403 otherwise; 409 when the site has no owner). A new site_id is created owned by the device's organization. Device.site_id is the Brewnix enqueue scope (token site_id). Empty site_id unbinds.
+         */
+        patch: operations["hypermesh__bind_device_site_api_v1_hypermesh_devices__device_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hypermesh/devices/{id}/path-b/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Path B / AGX bench runs for a device
+         * @description Portal-safe reads. Wires device path_b_state and existing path_b jobs. Measured fields (tokens_per_sec, power_w, thermal_c) are null until stored. Does not invent bench numbers. Raw llama-bench / tegrastats dumps stay off this door.
+         */
+        get: operations["hypermesh__list_device_path_b_runs_api_v1_hypermesh_devices__id__path_b_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/path-b/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one Path B / AGX bench run
+         * @description Portal-safe read of one path_b job as a bench run. Unknown or non-path_b ids are 404. Measured fields stay null until stored. Raw llama-bench / tegrastats dumps stay off this door.
+         */
+        get: operations["hypermesh__get_path_b_run_api_v1_hypermesh_path_b_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/devices/{device_id}/enroll-token": {
         parameters: {
             query?: never;
             header?: never;
@@ -1789,46 +2470,46 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Internal Validate */
-        post: operations["internal_validate_api_v1_internal_validate_post"];
+        /** Issue Enroll Token */
+        post: operations["hypermesh__issue_enroll_token_api_v1_hypermesh_devices__device_id__enroll_token_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/usage/history": {
+    "/api/v1/hypermesh/devices/{device_id}/deenroll": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List inference usage history */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    offset?: number;
-                    user_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InferenceHistoryPage"];
-                    };
-                };
-            };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a host: drop the device credential and the host peer
+         * @description Host owner or host support (operator:support). Another organization's session gets 403. Fails live leases (ticket + lease_stop), revokes the standing WG peer, and clears the device secret. Lease expiry does not do this. The identity is permanently archived. Register a new box for fresh credentials. Idempotent.
+         */
+        post: operations["hypermesh__deenroll_device_route_api_v1_hypermesh_devices__device_id__deenroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/renter/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        /**
+         * List hosts a renter may choose
+         * @description Same credentials as POST /leases. Optional catalog_id lists a selling host that can fit that model, including one with nothing loaded. A host already loaded green for the model is listed first. Omit catalog_id for the same selling posture with no model bind. Host role only. Public label is class_id plus the first eight of device_id. certified_catalog_ids lists catalog rows this host is certified to run. Not GET /devices and not the host console.
+         */
+        get: operations["hypermesh__list_renter_hosts_api_v1_hypermesh_renter_hosts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1837,36 +2518,2926 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/usage/summary": {
+    "/api/v1/hypermesh/renter/catalog": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Tenant usage summary */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["TenantUsageSummaryResponse"];
-                    };
-                };
-            };
-        };
+        /**
+         * List the renter catalog with certified hosts
+         * @description Same rows as the public catalog, for a signed-in renter. certified_hosts is device id and public label only. The public catalog does not include device ids. No serial and no measured rates. Checkout stays on the existing lease route.
+         */
+        get: operations["hypermesh__list_renter_catalog_route_api_v1_hypermesh_renter_catalog_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leases */
+        get: operations["hypermesh__list_leases_api_v1_hypermesh_leases_get"];
+        put?: never;
+        /**
+         * Create a renter lease and open its USDC payment
+         * @description Renter human / portal: tenant-session JWT after OIDC + PKCE + switch-tenant. Renter CLI: gateway exchange JWT from a purpose=renter API key (X-Api-Key + X-Tenant-ID at the gateway), scoped to that key's tenant. Automation: gateway exchange JWT from a purpose=service API key (X-Api-Key + X-Tenant-ID at the gateway). Authorization is verified (signature and tenant claims) before it is forwarded to payment-service. Not raw Keycloak. Not a pasted API key or chat/KV-stashed portal JWT. Raw Keycloak on the payment hop stays 403.
+         */
+        post: operations["hypermesh__create_lease_api_v1_hypermesh_leases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/renter/host-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which host leases already have a gateway ticket
+         * @description Same tenant credential as GET /leases. One row per issued ticket that is not revoked. ticket_present is the only grant fact. The signed blob and the host address stay on GET /gateway/tickets.
+         */
+        get: operations["hypermesh__list_renter_host_tickets_api_v1_hypermesh_renter_host_tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/auditor-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a purpose=ir ticket for AIuditor classify
+         * @description AIuditor grant. Not a renter lease payment. Tenant-session JWT, purpose=ir or purpose=service exchange, or internal token. Refuses renter keys, machine prefixes, and a device that already has a live renter lease.
+         */
+        post: operations["hypermesh__create_auditor_ticket_api_v1_hypermesh_auditor_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lease */
+        get: operations["hypermesh__get_lease_api_v1_hypermesh_leases__lease_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/receipt-provenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lease Receipt Provenance */
+        get: operations["hypermesh__lease_receipt_provenance_api_v1_hypermesh_leases__lease_id__receipt_provenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lease Audit
+         * @description Customer export of offered→paid→active→ended/failed/refunded. No prompt body.
+         */
+        get: operations["hypermesh__get_lease_audit_api_v1_hypermesh_leases__lease_id__audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Lease Window
+         * @description Extend reserved_hours and reissue the ticket. Does not stop the host job.
+         */
+        post: operations["hypermesh__renew_lease_window_api_v1_hypermesh_leases__lease_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Lease */
+        post: operations["hypermesh__complete_lease_api_v1_hypermesh_leases__lease_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw an unpaid offer or close a lease as an operator
+         * @description Renters may withdraw only offered, unpaid leases. Paid, starting, active and settled reservations require an internal token, an operator:resolve tenant session. Generic service keys do not authorize settlement. An operator close revokes the ticket, charges delivered minutes and refunds unused time, with the host owed for delivered time. Completed settlements are unchanged; an operator may reconcile an ended legacy window's undelivered time.
+         */
+        post: operations["hypermesh__close_lease_api_v1_hypermesh_leases__lease_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/token-attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reserve Attempt */
+        put: operations["hypermesh__reserve_attempt_api_v1_hypermesh_leases__lease_id__token_attempts__attempt_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/token-attempts/{attempt_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reconcile Attempt */
+        put: operations["hypermesh__reconcile_attempt_api_v1_hypermesh_leases__lease_id__token_attempts__attempt_id__receipt_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record P2 Usage */
+        post: operations["hypermesh__record_p2_usage_api_v1_hypermesh_leases__lease_id__usage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule Job */
+        post: operations["hypermesh__schedule_job_api_v1_hypermesh_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/lab/soaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a lab soak on one ready lab host of a class
+         * @description Control-plane intake after metadata crawl + fit-filter. Picks one ready lab=true host for class_id. Optionally enqueues lab_pull (host would fetch weights; plane never downloads). Then path_b soak. Catalog tagging stays on the lab scorecard path. Internal token only: this hop has no lease renter.
+         */
+        post: operations["hypermesh__queue_lab_soak_api_v1_hypermesh_lab_soaks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/catalog/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote an allowed upload into a class-scoped catalog row
+         * @description AIuditor admission allow hops here. Creates an origin=upload stub for the intended class only. certified stays false until a green lab scorecard stamps decode_tok_s + digest. Deny never calls this. Internal token only: this hop has no lease renter.
+         */
+        post: operations["hypermesh__promote_catalog_api_v1_hypermesh_catalog_promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enqueue lease_stop or sell_pause for a site-scoped box
+         * @description Authorization: Bearer <spanopticon-machine-site-token>. Writes the existing agent-jobs channel (same as lease_stop / sell_pause). lease_stop requires lease_id (no omit-for-active). Enqueue is not an apply. Host must report the result. Device.site_id must equal the token site. Not path_b. Hypermesh / Hyperme.sh.
+         */
+        post: operations["hypermesh__enqueue_site_agent_job_api_v1_hypermesh_site_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Poll a site-enqueued job result
+         * @description Authorization: Bearer <spanopticon-machine-site-token>. Poll until status is passed or failed. Cross-site id is 404. sell_pause result includes Host-reported sell_state. Never passed=true with sell_state n/a.
+         */
+        get: operations["hypermesh__get_site_agent_job_api_v1_hypermesh_site_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read last Host-reported sell_state for a site-scoped box
+         * @description Authorization: Bearer <spanopticon-machine-site-token>. Echoes Device.sell_state last written by Host heartbeat or a sell_pause result. lease_stop does not set this field. Omit on heartbeat leaves last known. Default n/a until Host reports. Not path_b_state. Not fyber.receipt/v0. Cross-site / unbound → 404. Hypermesh / Hyperme.sh.
+         */
+        get: operations["hypermesh__get_site_host_posture_api_v1_hypermesh_site_devices__device_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Enroll */
+        post: operations["hypermesh__agent_enroll_api_v1_hypermesh_agent_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Scorecard */
+        post: operations["hypermesh__agent_scorecard_api_v1_hypermesh_agent_scorecard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Heartbeat */
+        post: operations["hypermesh__agent_heartbeat_api_v1_hypermesh_agent_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pull the next job for this device
+         * @description lab_pull is not returned when health.disk_free_bytes is absent, or when free space plus health.model_cache_evictable_bytes, if that field is present, is below the catalog weight size plus 10% and 2 GiB. Cert jobs for that same catalog, including the soak, stay pending with the pull. The skip reason is stored on each held job. Model size is the catalog row, not infra config. Lease and sell jobs are unchanged.
+         */
+        get: operations["hypermesh__agent_pull_job_api_v1_hypermesh_agent_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/jobs/{job_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Job Result */
+        post: operations["hypermesh__agent_job_result_api_v1_hypermesh_agent_jobs__job_id__result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent Get Tunnel */
+        get: operations["hypermesh__agent_get_tunnel_api_v1_hypermesh_agent_tunnel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/tunnel/peer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agent Propose Tunnel Peer
+         * @description Host posts its WireGuard public key. The plane never sees the private key.
+         */
+        post: operations["hypermesh__agent_propose_tunnel_peer_api_v1_hypermesh_agent_tunnel_peer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/tunnel/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Tunnel Ack */
+        post: operations["hypermesh__agent_tunnel_ack_api_v1_hypermesh_agent_tunnel_ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/updates/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signed agent update for one channel
+         * @description Authorization: Bearer <device_secret> and X-Tenant-ID, same as the other /api/v1/hypermesh/agent/ routes. Query device_id is the same cross-check as GET /agent/jobs. channel is test or prod. Reads channels/{channel}.json when that blob exists and returns version, commit, release_id, build, and one read-only user-delegation SAS URL per artifact at {channel}/{release_id}/{name}. release_id is required and returned unchanged. On test it must equal {build}-{commit[:12]}. On prod it must equal version (X.Y.Z). A missing or mismatched release_id is 503. Unknown index or artifact keys are 503. build is a JSON integer from 1 through the int64 maximum on both channels. The plane does not verify the GPG signature or the sha256; the host does. SAS query strings are not logged. 204 when nothing is published. 503 with Retry-After when storage is unreachable or the index is malformed. Rate limited per device.
+         */
+        get: operations["hypermesh__agent_updates_api_v1_hypermesh_agent_updates__channel__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/renter/chat/completions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renter Chat Completions
+         * @description Not the product chat path. Customer chat is the Fyber router / chat.test.hyperme.sh.
+         *
+         *     Always 409, even when the P2 instance-ready gate would pass (lease
+         *     active + tunnel applied + certified catalog digest). Completions
+         *     never go through this plane.
+         */
+        post: operations["hypermesh__renter_chat_completions_api_v1_hypermesh_renter_chat_completions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List site machine tokens
+         * @description Metadata only. Never returns the plaintext token or secret hash.
+         */
+        get: operations["hypermesh__list_site_machine_tokens_api_v1_hypermesh_site_tokens_get"];
+        put?: never;
+        /**
+         * Mint a Spanopticon machine/site token
+         * @description Site owner organization or host support (operator:support, purpose=service, internal token). A new site_id is created owned by the caller's organization. A site with no owner accepts host support only. Binds a hashed opaque token to one site_id. Brewnix sites present Authorization: Bearer <spanopticon-machine-site-token>. Not hm_gw_, not host device_secret, not a renter portal API key. Plaintext is shown once. Hypermesh / Hyperme.sh plane only.
+         */
+        post: operations["hypermesh__mint_site_machine_token_api_v1_hypermesh_site_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site-tokens/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify the presented site machine token
+         * @description Authorization: Bearer <spanopticon-machine-site-token>. Unknown, invalid, expired, or revoked tokens are rejected. Returns {site_id, token_id, tenant_id}. fyber.auditor, /site/jobs, and /site/devices call the same helper.
+         */
+        get: operations["hypermesh__verify_site_machine_token_me_api_v1_hypermesh_site_tokens_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/site-tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a site machine token
+         * @description Site owner organization or host support. Another organization gets 403. A site with no owner accepts host support only.
+         */
+        delete: operations["hypermesh__revoke_site_machine_token_api_v1_hypermesh_site_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/sites/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a site's owner organization
+         * @description Site owner organization or host support. Lists the organizations of the active devices bound to the site so host support can choose an owner for a site that has none.
+         */
+        get: operations["hypermesh__get_site_api_v1_hypermesh_sites__site_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/sites/{site_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign a site's owner organization
+         * @description Host support only (operator:support, purpose=service, internal token). Sets owner_org, creating the site row if needed. owner_org must be a host organization of this tenant (422). Every call revokes all live tokens for the site, even when the owner is unchanged. Site tokens then act only on devices of that organization, and only it can mint, revoke, or bind.
+         */
+        put: operations["hypermesh__assign_site_owner_api_v1_hypermesh_sites__site_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gateway Identity
+         * @description Prove a receiver's registered identity even before it has tickets.
+         */
+        get: operations["hypermesh__gateway_identity_api_v1_hypermesh_gateway_identity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/tunnels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gateway List Tunnels */
+        get: operations["hypermesh__gateway_list_tunnels_api_v1_hypermesh_gateway_tunnels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/tunnels/{tunnel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gateway Get Tunnel */
+        get: operations["hypermesh__gateway_get_tunnel_api_v1_hypermesh_gateway_tunnels__tunnel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/tunnels/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gateway Propose Keys */
+        post: operations["hypermesh__gateway_propose_keys_api_v1_hypermesh_gateway_tunnels_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gateway Post Metrics */
+        post: operations["hypermesh__gateway_post_metrics_api_v1_hypermesh_gateway_metrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gateway List Tickets
+         * @description hm_gw_ pull of signed tickets. Router caches these and honors until exp.
+         */
+        get: operations["hypermesh__gateway_list_tickets_api_v1_hypermesh_gateway_tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/public/host-releases/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Release Index */
+        get: operations["hypermesh__host_release_index_api_v1_hypermesh_public_host_releases__channel__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/public/host-releases/{channel}/{release_id}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Host Release Artifact */
+        get: operations["hypermesh__host_release_artifact_api_v1_hypermesh_public_host_releases__channel___release_id___name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/public/host-installation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Host Installation
+         * @description Public network identity; no user, credential, or enrollment authority.
+         */
+        get: operations["hypermesh__host_installation_api_v1_hypermesh_public_host_installation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/pricing/transparency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read public Hypermesh pricing rules and pool flags
+         * @description No key required. Always reads public marketplace pools, regardless of tenant headers. Active rules are separate from each pool's recorded round version. Null flags mean no completed realtime round. This is transparency metadata, not a checkout quote.
+         */
+        get: operations["hypermesh__pricing_transparency_api_v1_hypermesh_pricing_transparency_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Registration */
+        post: operations["hypermesh__create_registration_api_v1_hypermesh_host_registrations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-registrations/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Registration */
+        get: operations["hypermesh__read_registration_api_v1_hypermesh_host_registrations__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-registrations/{request_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Registration */
+        post: operations["hypermesh__decide_registration_api_v1_hypermesh_host_registrations__request_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-registrations/{request_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Registration */
+        post: operations["hypermesh__complete_registration_api_v1_hypermesh_host_registrations__request_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/identity/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind Identity */
+        post: operations["hypermesh__bind_identity_api_v1_hypermesh_agent_identity_bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/identity/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Machine Token */
+        post: operations["hypermesh__machine_token_api_v1_hypermesh_agent_identity_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/identity/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuration */
+        get: operations["hypermesh__configuration_api_v1_hypermesh_agent_identity_configuration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/identity/authorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorities */
+        get: operations["hypermesh__authorities_api_v1_hypermesh_agent_identity_authorities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/identity/contract-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contract Token */
+        post: operations["hypermesh__contract_token_api_v1_hypermesh_agent_identity_contract_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-management/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Context */
+        get: operations["hypermesh__context_api_v1_hypermesh_host_management_context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["hypermesh__revoke_api_v1_hypermesh_private_models__revision_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete */
+        post: operations["hypermesh__delete_api_v1_hypermesh_private_models__revision_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/placement-hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Placement Hosts */
+        get: operations["hypermesh__placement_hosts_api_v1_hypermesh_private_models__revision_id__placement_hosts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach */
+        post: operations["hypermesh__attach_api_v1_hypermesh_private_models__revision_id__placements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/jobs/{job_id}/model-grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant */
+        post: operations["hypermesh__grant_api_v1_hypermesh_agent_jobs__job_id__model_grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/runtime-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available Profiles */
+        get: operations["hypermesh__available_profiles_api_v1_hypermesh_private_models_runtime_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/validations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Validations */
+        get: operations["hypermesh__list_validations_api_v1_hypermesh_private_models__revision_id__validations_get"];
+        put?: never;
+        /** Create */
+        post: operations["hypermesh__create_api_v1_hypermesh_private_models__revision_id__validations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Revisions */
+        get: operations["hypermesh__list_revisions_api_v1_hypermesh_private_models_get"];
+        put?: never;
+        /** Create Revision */
+        post: operations["hypermesh__create_revision_api_v1_hypermesh_private_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Revision */
+        get: operations["hypermesh__get_revision_api_v1_hypermesh_private_models__revision_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/upload-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Grants */
+        post: operations["hypermesh__upload_grants_api_v1_hypermesh_private_models__revision_id__upload_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Revision */
+        post: operations["hypermesh__complete_revision_api_v1_hypermesh_private_models__revision_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/private-models/{revision_id}/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abort Revision */
+        post: operations["hypermesh__abort_revision_api_v1_hypermesh_private_models__revision_id__abort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Onboarding */
+        post: operations["hypermesh__check_onboarding_api_v1_hypermesh_agent_onboarding_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Heartbeat Onboarding */
+        post: operations["hypermesh__heartbeat_onboarding_api_v1_hypermesh_agent_onboarding_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare Onboarding Tunnel */
+        post: operations["hypermesh__prepare_onboarding_tunnel_api_v1_hypermesh_agent_onboarding_tunnel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/native-certification/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan */
+        post: operations["hypermesh__plan_api_v1_hypermesh_agent_onboarding_native_certification_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/native-certification/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Result */
+        post: operations["hypermesh__result_api_v1_hypermesh_agent_onboarding_native_certification_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/certification/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan */
+        post: operations["hypermesh__plan_api_v1_hypermesh_agent_onboarding_certification_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/certification/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Result */
+        post: operations["hypermesh__result_api_v1_hypermesh_agent_onboarding_certification_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-onboarding/approve-activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["hypermesh__approve_api_v1_hypermesh_host_onboarding_approve_activation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-onboarding/approve-resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Resume */
+        post: operations["hypermesh__approve_resume_api_v1_hypermesh_host_onboarding_approve_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/certification/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activation */
+        post: operations["hypermesh__activation_api_v1_hypermesh_agent_onboarding_certification_activation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/certification/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Activation */
+        post: operations["hypermesh__resume_activation_api_v1_hypermesh_agent_onboarding_certification_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["hypermesh__review_queue_api_v1_hypermesh_host_qualification_runs_get"];
+        put?: never;
+        /** Create */
+        post: operations["hypermesh__create_api_v1_hypermesh_host_qualification_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/qualification/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next Step
+         * @description Choose a first-baseline run only after a successful authoritative empty read.
+         */
+        post: operations["hypermesh__next_step_api_v1_hypermesh_agent_onboarding_qualification_next_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/qualification/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Host Plan */
+        post: operations["hypermesh__host_plan_api_v1_hypermesh_agent_onboarding_qualification_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/agent/onboarding/qualification/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Result */
+        post: operations["hypermesh__result_api_v1_hypermesh_agent_onboarding_qualification_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect */
+        get: operations["hypermesh__inspect_api_v1_hypermesh_host_qualification_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/runs/{run_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["hypermesh__publish_api_v1_hypermesh_host_qualification_runs__run_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/runs/{run_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["hypermesh__reject_api_v1_hypermesh_host_qualification_runs__run_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/runs/{run_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry
+         * @description An admin explicitly authorizes another attempt; failures never auto-loop.
+         */
+        post: operations["hypermesh__retry_api_v1_hypermesh_host_qualification_runs__run_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-qualification/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hosts
+         * @description Report certificate, benchmark and dispatch separately; GET never enqueues work.
+         */
+        get: operations["hypermesh__hosts_api_v1_hypermesh_host_qualification_hosts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/self-use-members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Members
+         * @description List self-use members. Verified host-owner tenant-session required.
+         */
+        get: operations["hypermesh__list_members_api_v1_hypermesh_self_use_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/self-use-members/{member_subject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grant Member
+         * @description Approve an active organization member. Verified host-owner tenant-session required.
+         */
+        put: operations["hypermesh__grant_member_api_v1_hypermesh_self_use_members__member_subject__put"];
+        post?: never;
+        /**
+         * Revoke Member
+         * @description Revoke self-use membership. Verified host-owner tenant-session required.
+         */
+        delete: operations["hypermesh__revoke_member_api_v1_hypermesh_self_use_members__member_subject__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List host certification overrides
+         * @description Plane operator. purpose=service API key or portal JWT. Optional device_id filter. Not hm_site_.
+         */
+        get: operations["hypermesh__list_overrides_api_v1_hypermesh_host_certification_overrides_get"];
+        put?: never;
+        /**
+         * Start host certification / AGX bench validation override
+         * @description Plane operator. Automation: purpose=service API key + X-Tenant-ID (gateway exchange). Interactive: signed-in human with operator:resolve. Sets schedule_hold, optionally preempts a live lease via enqueue_lease_stop (same GET /agent/jobs channel), then enqueues the existing path_b cert job. Not chat Bearer. Not KV-stashed portal JWT. Not hm_site_. Not POST /jobs. Hypermesh / Hyperme.sh.
+         */
+        post: operations["hypermesh__create_host_cert_override_api_v1_hypermesh_host_certification_overrides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/overrides/{override_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one host certification override */
+        get: operations["hypermesh__get_override_api_v1_hypermesh_host_certification_overrides__override_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/overrides/{override_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore lease scheduling after a certification window
+         * @description Signed-in human with operator:resolve, or purpose=service. Lifts schedule_hold. Automatic restore also runs when the cert window completes or fails closed. Not hm_site_.
+         */
+        post: operations["hypermesh__restore_override_api_v1_hypermesh_host_certification_overrides__override_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/devices/{device_id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explain this host's scheduling hold */
+        get: operations["hypermesh__get_device_hold_api_v1_hypermesh_host_certification_devices__device_id__hold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/devices/{device_id}/clear-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Host owner clears a scheduling hold */
+        post: operations["hypermesh__clear_host_hold_api_v1_hypermesh_host_certification_devices__device_id__clear_hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/host-certification/devices/{device_id}/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Designate Lab */
+        put: operations["hypermesh__designate_lab_api_v1_hypermesh_host_certification_devices__device_id__lab_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditor/v0/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create fyber.auditor ticket (idempotent upsert)
+         * @description Site create. Authorization: Bearer <spanopticon-machine-site-token>. Upsert key is (site_id, receipt_id) when receipt_id is set, else (site_id, trace_id, reason_code). Token site_id is the sole scope.
+         */
+        post: operations["hypermesh__create_ticket_api_v1_auditor_v0_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditor/v0/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one fyber.auditor ticket
+         * @description Site machine token (same site) or plane operator (X-Tenant-ID / portal JWT). Cross-site id is 404. No collection list.
+         */
+        get: operations["hypermesh__get_ticket_api_v1_auditor_v0_tickets__ticket_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditor/v0/tickets/{ticket_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record plane resolution intent
+         * @description Signed-in human with operator:resolve, or purpose=service. Not a site token. Valid from open. Identical replay returns the same ticket. UI must not claim blocked from this call alone.
+         */
+        post: operations["hypermesh__resolve_ticket_api_v1_auditor_v0_tickets__ticket_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditor/v0/tickets/{ticket_id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Site ack after apply/observe receipt
+         * @description Site-only. receipt_id is the new apply/observe receipt, not the held create receipt. Valid from resolved. Actuation SoT stays on the site receipt.
+         */
+        post: operations["hypermesh__ack_ticket_api_v1_auditor_v0_tickets__ticket_id__ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grants/v0/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List grants for this site (narrow status)
+         * @description Site only. status=proposed|approved is required. No unfiltered inbox. Optional incident_id narrows to one case for sync / hot-reload. Cross-tenant rows are not visible.
+         */
+        get: operations["hypermesh__list_grants_api_v1_grants_v0_grants_get"];
+        put?: never;
+        /**
+         * Propose fyber.privilege_grant (site)
+         * @description Site propose. Authorization: Bearer <spanopticon-machine-site-token>. incident_id required. asks must be non-empty. Token site_id is the sole scope. Idempotent on (site_id, incident_id, trace_id), or Idempotency-Key when set. No policy change until plane resolve. Site must not POST resolve (home offline mint stays site-local; no plane sync door).
+         */
+        post: operations["hypermesh__propose_grant_api_v1_grants_v0_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grants/v0/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one fyber.privilege_grant
+         * @description Site machine token (same site) or plane operator (X-Tenant-ID / portal JWT). Cross-site id is 404. expired / revoked / denied / timed_out still return 200 for audit.
+         */
+        get: operations["hypermesh__get_grant_api_v1_grants_v0_grants__grant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grants/v0/grants/{grant_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint or refuse a privilege grant
+         * @description Signed-in human with operator:resolve, or purpose=service. Not a site token. Approve may amend asks down and clamp TTL. Never expand. break_glass requires auditor ticket reason_code: break_glass and notes_redacted. LLM is never resolved_by.
+         */
+        post: operations["hypermesh__resolve_grant_api_v1_grants_v0_grants__grant_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grants/v0/grants/{grant_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an approved grant
+         * @description Signed-in human with operator:resolve, or purpose=service. Policy returns to strict.
+         */
+        post: operations["hypermesh__revoke_grant_api_v1_grants_v0_grants__grant_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/gateway/safety-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a request flagged by automated safety screening
+         * @description Gateway credential only. Stores one flagged request for operator review. Idempotent on id. Unflagged requests are never sent here.
+         */
+        post: operations["hypermesh__gateway_record_safety_flag_api_v1_hypermesh_gateway_safety_flags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/safety-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List flagged requests (operators)
+         * @description operator:resolve only. Newest first, without the flagged text. state is open (default), closed or all. Keyset paging: pass next_cursor as before for the next page; closing or adding records does not shift pages.
+         */
+        get: operations["hypermesh__list_safety_flags_api_v1_hypermesh_safety_flags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/safety-flags/{flag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one flagged request (operators)
+         * @description operator:resolve only. Includes the flagged text.
+         */
+        get: operations["hypermesh__get_safety_flag_api_v1_hypermesh_safety_flags__flag_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/safety-flags/{flag_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the review of a flagged request (operators)
+         * @description operator:resolve only. Sets the outcome (no_action, actioned or false_positive). The record is deleted one year after this.
+         */
+        post: operations["hypermesh__close_safety_flag_api_v1_hypermesh_safety_flags__flag_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind */
+        post: operations["aiuditor__bind_api_v1_aiuditor_machine_bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew */
+        post: operations["aiuditor__renew_api_v1_aiuditor_machine_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Direct Renew */
+        post: operations["aiuditor__direct_renew_api_v1_aiuditor_machine_renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/introspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Introspect */
+        post: operations["aiuditor__introspect_api_v1_aiuditor_machine_introspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke
+         * @description Retire a host: revoke its signing key and every credential it holds.
+         *
+         *     Also disables this plane's host connections for the device, so signed
+         *     contracts on them stop authorizing contract credentials immediately.
+         *     Idempotent: a host that never bound a key still has its connections
+         *     disabled.
+         */
+        post: operations["aiuditor__revoke_api_v1_aiuditor_machine_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/contract-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contract Token */
+        post: operations["aiuditor__contract_token_api_v1_aiuditor_machine_contract_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/contract-introspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contract Introspect */
+        post: operations["aiuditor__contract_introspect_api_v1_aiuditor_machine_contract_introspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/machine/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Configuration */
+        post: operations["aiuditor__configuration_api_v1_aiuditor_machine_configuration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deployment role. Hypermesh checks writer before honoring a market grant. */
+        get: operations["aiuditor__get_meta_api_v1_aiuditor_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/hydrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tenant snapshot a witness may pull. No prompt bodies or tickets. */
+        get: operations["aiuditor__get_hydrate_api_v1_aiuditor_hydrate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/hydrate/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Witness pull from AIUDITOR_PARENT_URL. Does not fulfill. */
+        post: operations["aiuditor__pull_hydrate_api_v1_aiuditor_hydrate_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Connections */
+        get: operations["aiuditor__list_connections_api_v1_aiuditor_connections_get"];
+        put?: never;
+        /** Create Connection */
+        post: operations["aiuditor__create_connection_api_v1_aiuditor_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/allowed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hosts this tenant may lease
+         * @description Every purpose=lease host connection that is not disabled. Does not allocate, does not open a Hypermesh lease, and does not replace POST /catalog/{service_id}/allocate (that call still binds one host).
+         */
+        get: operations["aiuditor__list_allowed_api_v1_aiuditor_allowed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Connection */
+        get: operations["aiuditor__get_connection_api_v1_aiuditor_connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/connections/{connection_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind a purpose=lease host to a Hypermesh renter lease */
+        post: operations["aiuditor__assign_connection_api_v1_aiuditor_connections__connection_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/connections/{connection_id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mint a purpose=ir ticket for a purpose=auditor host */
+        post: operations["aiuditor__mint_connection_ticket_api_v1_aiuditor_connections__connection_id__ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/connections/{connection_id}/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** AIuditor-owned HTTPS hop on a provider connection */
+        post: operations["aiuditor__classify_connection_api_v1_aiuditor_connections__connection_id__classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator inbox */
+        get: operations["aiuditor__list_approvals_api_v1_aiuditor_approvals_get"];
+        put?: never;
+        /**
+         * Hold an AI-use ask for a named human
+         * @description AIuditor inbox. Not /api/v1/auditor and not privilege_grant. No prompt body. Internal token (door) or AIuditor grant.
+         */
+        post: operations["aiuditor__create_approval_api_v1_aiuditor_approvals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/approvals/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Door lookup for a lease + who */
+        get: operations["aiuditor__latest_approval_api_v1_aiuditor_approvals_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Approval */
+        get: operations["aiuditor__get_approval_api_v1_aiuditor_approvals__approval_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/approvals/{approval_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allow-once, allow-session, or deny. LLM is never resolved_by. */
+        post: operations["aiuditor__resolve_approval_route_api_v1_aiuditor_approvals__approval_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/approvals/{approval_id}/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Door consumes an unused allow_once */
+        post: operations["aiuditor__consume_approval_api_v1_aiuditor_approvals__approval_id__consume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org policy */
+        get: operations["aiuditor__list_policies_api_v1_aiuditor_policies_get"];
+        put?: never;
+        /** Org allow/hold/deny. Default renter chat is unclassified. */
+        post: operations["aiuditor__create_policy_api_v1_aiuditor_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Policy */
+        delete: operations["aiuditor__delete_policy_api_v1_aiuditor_policies__policy_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tenant contracts */
+        get: operations["aiuditor__list_contracts_api_v1_aiuditor_contracts_get"];
+        put?: never;
+        /** Draft a spine §D contract. 1.x rail is Stripe. */
+        post: operations["aiuditor__create_contract_api_v1_aiuditor_contracts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator grant export. No prompt bodies. Not the grant SoT. */
+        get: operations["aiuditor__export_grants_api_v1_aiuditor_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contract */
+        get: operations["aiuditor__get_contract_api_v1_aiuditor_contracts__contract_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signed spine §D grant a sibling product may cite. Not a catalog row. */
+        get: operations["aiuditor__get_contract_grant_api_v1_aiuditor_contracts__contract_id__grant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Named human signs. LLM is never signed_by. */
+        post: operations["aiuditor__sign_contract_route_api_v1_aiuditor_contracts__contract_id__sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cite a Hypermesh lease. Does not mint a ticket. */
+        post: operations["aiuditor__bind_contract_route_api_v1_aiuditor_contracts__contract_id__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/fulfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auto-sign a spine §D contract for Checkout. Internal only. */
+        post: operations["aiuditor__fulfill_contract_route_api_v1_aiuditor_contracts_fulfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/paid/fulfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fulfill Paid Contract */
+        post: operations["aiuditor__fulfill_paid_contract_api_v1_aiuditor_contracts_paid_fulfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tenant service catalog */
+        get: operations["aiuditor__list_catalog_services_api_v1_aiuditor_catalog_get"];
+        put?: never;
+        /** Name a leasable backend. Not a Hypermesh class or catalog row. */
+        post: operations["aiuditor__create_catalog_service_api_v1_aiuditor_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/catalog/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog Service */
+        get: operations["aiuditor__get_catalog_service_api_v1_aiuditor_catalog__service_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/catalog/{service_id}/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick a live connection, sign a Contract, and offer the host ticket. */
+        post: operations["aiuditor__allocate_catalog_service_api_v1_aiuditor_catalog__service_id__allocate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/envelopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Class envelopes for a tenant. Filter by class_id. */
+        get: operations["aiuditor__list_envelopes_api_v1_aiuditor_envelopes_get"];
+        put?: never;
+        /** Record a lab class envelope. Not a Hypermesh scorecard stamp. */
+        post: operations["aiuditor__record_envelope_api_v1_aiuditor_envelopes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/envelopes/initial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Envelope */
+        post: operations["aiuditor__record_envelope_api_v1_aiuditor_envelopes_initial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/envelopes/{envelope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Envelope */
+        get: operations["aiuditor__get_envelope_api_v1_aiuditor_envelopes__envelope_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/suite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Core cert suite membership. Compact-cert jobs read this list. */
+        get: operations["aiuditor__list_suite_members_api_v1_aiuditor_suite_get"];
+        put?: never;
+        /** Add a catalog/pack id to the compact host cert suite. */
+        post: operations["aiuditor__record_suite_member_api_v1_aiuditor_suite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/suite/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Suite Member */
+        get: operations["aiuditor__get_suite_member_api_v1_aiuditor_suite__member_id__get"];
+        /** Replace a reviewed class-suite model with compare-and-set */
+        put: operations["aiuditor__replace_class_suite_member_api_v1_aiuditor_suite__member_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/suite/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seed pack-v1 with the reviewed class-scoped 8B catalog entries. */
+        post: operations["aiuditor__seed_suite_api_v1_aiuditor_suite_seed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uploaded-model admissions. Filter by status or intended_class. */
+        get: operations["aiuditor__list_admissions_api_v1_aiuditor_admissions_get"];
+        put?: never;
+        /** Submit an uploaded model. Stays pending until a named verdict. */
+        post: operations["aiuditor__create_admission_api_v1_aiuditor_admissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/admissions/{admission_id}/quarantine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry an unassigned upload quarantine using its persisted artifact pins */
+        post: operations["aiuditor__retry_admission_quarantine_api_v1_aiuditor_admissions__admission_id__quarantine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/admissions/{admission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admission */
+        get: operations["aiuditor__get_admission_api_v1_aiuditor_admissions__admission_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/admissions/{admission_id}/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record lab soak + egress observation for an upload admission
+         * @description Dedicated signed job/device/artifact-bound lab evidence. Never certifies or promotes.
+         */
+        post: operations["aiuditor__report_admission_sandbox_api_v1_aiuditor_admissions__admission_id__sandbox_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/admissions/{admission_id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allow or deny an upload. LLM is never resolved_by. */
+        post: operations["aiuditor__verdict_admission_api_v1_aiuditor_admissions__admission_id__verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/crawl/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one metadata discovery and fit filter
+         * @description Control-plane intake. Fetches Hugging Face / allowlisted GGUF publisher metadata only (no weight download). Drops artifacts that cannot fit the class after OS reserve + KV headroom. Stores candidates for reviewed qualification; discovery does not schedule downloads or benchmarks.
+         */
+        post: operations["aiuditor__run_crawl_api_v1_aiuditor_crawl_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/crawl/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List crawl metadata candidates. Filter by class_id or status. */
+        get: operations["aiuditor__list_crawl_candidates_api_v1_aiuditor_crawl_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tenant violations. Dispute reads cert + audit, not a court. */
+        get: operations["aiuditor__list_tenant_violations_api_v1_aiuditor_violations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Violations on a contract. Dispute reads cert + audit, not a court. */
+        get: operations["aiuditor__list_violations_api_v1_aiuditor_contracts__contract_id__violations_get"];
+        put?: never;
+        /** File a term, cert-fail, policy-deny, or abuse violation. */
+        post: operations["aiuditor__file_violation_route_api_v1_aiuditor_contracts__contract_id__violations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/contracts/{contract_id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate term, cert-fail, deny budget, and host unpaid. */
+        post: operations["aiuditor__evaluate_contract_route_api_v1_aiuditor_contracts__contract_id__evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/private-model-admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Holds */
+        get: operations["aiuditor__list_holds_api_v1_aiuditor_private_model_admissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/private-model-admissions/{admission_id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verdict */
+        post: operations["aiuditor__verdict_api_v1_aiuditor_private_model_admissions__admission_id__verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aiuditor/private-model-admissions/{admission_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["aiuditor__revoke_api_v1_aiuditor_private_model_admissions__admission_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oracles/v0/attest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Observe a public attestation or relay subject
+         * @description Returns a structured observation (status + sha256 digest) from a mockable upstream. Product API key or purpose=service exchange JWT. Does not run SIWE / ERC-1271 / ENS (browser-first). Does not write Gun. Observed bytes and secrets are never returned.
+         */
+        post: operations["oracles__attest_public_api_v1_oracles_v0_attest_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1877,1388 +5448,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AIAskRequestDto */
-        AIAskRequestDto: {
-            /** Question */
-            question: string;
-            /** Model Name */
-            model_name?: string | null;
-            /** Session Id */
-            session_id?: string | null;
-        };
-        /** AIHistoriesDto */
-        AIHistoriesDto: {
-            /** Id */
-            id: string;
-            /** Histories */
-            histories: components["schemas"]["AIHistoryDto"][];
-        };
-        /** AIHistoryDto */
-        AIHistoryDto: {
-            /** Uid */
-            uid: string;
-            /** Query */
-            query: string;
-            /** Response */
-            response: string;
-            /** Timestamp */
-            timestamp: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** AIModelInfoDto */
-        AIModelInfoDto: {
-            /** Name */
-            name: string;
-            /** Digest */
-            digest: string;
-            /** Size */
-            size: string;
-            /** Created */
-            created: string;
-        };
-        /** AISessionByUserIdDto */
-        AISessionByUserIdDto: {
-            /** Id */
-            id: string;
-            /** Session Id */
-            session_id: string;
-            /** Created At */
-            created_at: string;
-            /** History Id */
-            history_id: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** User Id */
-            user_id: string;
-            /** Sessions */
-            sessions: components["schemas"]["AIHistoriesDto"][];
-        };
-        /** AppConfigurationDto */
-        AppConfigurationDto: {
-            /** Is Multi Tenant Enabled */
-            is_multi_tenant_enabled: boolean;
-            /** Multi Tenancy Strategy */
-            multi_tenancy_strategy: string;
-            /** Host Main Domain */
-            host_main_domain: string;
-            /**
-             * Is User Logged In
-             * @default false
-             */
-            is_user_logged_in: boolean | null;
-            user_preferences?: components["schemas"]["UserPreferenceDto"] | null;
-            current_tenant?: components["schemas"]["TenantDto"] | null;
-            /** Environment */
-            environment: string;
-            /** Enabled Sso Providers */
-            enabled_sso_providers?: string[] | null;
-            branding?: components["schemas"]["BrandingDto"] | null;
-        };
-        /** AuditLogDto */
-        AuditLogDto: {
-            /** Entity */
-            entity: string;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "create" | "update" | "delete" | "read" | "login" | "logout" | "error" | "download";
-            /**
-             * Changes
-             * @default {}
-             */
-            changes: {
-                [key: string]: unknown;
-            };
-            /** User Id */
-            user_id?: string | null;
-            /**
-             * Timestamp
-             * @default 2026-03-31T19:38:43.792086
-             */
-            timestamp: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** AuditLogListDto */
-        AuditLogListDto: {
-            /** Total */
-            total: number;
-            /** Logs */
-            logs: components["schemas"]["AuditLogDto"][];
-            /** Has Next */
-            has_next: boolean;
-            /** Has Previous */
-            has_previous: boolean;
-            /** Limit */
-            limit: number;
-            /** Skip */
-            skip: number;
-        };
-        /**
-         * AuthenticatorTransport
-         * @description How an authenticator communicates to the client/browser.
-         *
-         *     Members:
-         *         `USB`: USB wired connection
-         *         `NFC`: Near Field Communication
-         *         `BLE`: Bluetooth Low Energy
-         *         `INTERNAL`: Direct connection (read: a platform authenticator)
-         *         `CABLE`: Cloud Assisted Bluetooth Low Energy
-         *         `HYBRID`: A combination of (often separate) data-transport and proximity mechanisms
-         *
-         *     https://www.w3.org/TR/webauthn-2/#enum-transport
-         * @enum {string}
-         */
-        AuthenticatorTransport: "usb" | "nfc" | "ble" | "smart-card" | "internal" | "cable" | "hybrid";
-        /** AvailableStorageProviderDto */
-        AvailableStorageProviderDto: {
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "s3" | "azure_blob";
-            /** Is Enabled */
-            is_enabled: boolean;
-            /** Region */
-            region: string;
-            /** Aws Access Key */
-            aws_access_key?: string | null;
-            /** Aws Secret Key */
-            aws_secret_key?: string | null;
-            /** Aws Bucket Name */
-            aws_bucket_name?: string | null;
-            /** Azure Connection String */
-            azure_connection_string?: string | null;
-            /** Azure Container Name */
-            azure_container_name?: string | null;
-            /** Updated By User Id */
-            updated_by_user_id?: string | null;
-            /** Id */
-            id: string;
-            /** Created At */
-            created_at: string;
-            /** Updated At */
-            updated_at: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** Body_update_profile_picture_api_v1_users__user_id__update_profile_picture_put */
-        Body_update_profile_picture_api_v1_users__user_id__update_profile_picture_put: {
-            /** File */
-            file: string;
-        };
-        /** Body_upload_logo_api_v1_brandings_logo_put */
-        Body_upload_logo_api_v1_brandings_logo_put: {
-            /** File */
-            file: string;
-        };
-        /** BrandingDto */
-        BrandingDto: {
-            /** Id */
-            id: string;
-            /** Logo Type */
-            logo_type?: ("image/jpeg" | "image/png") | null;
-            contact_info?: components["schemas"]["ContactInfo"] | null;
-            theme_config?: components["schemas"]["ThemeConfig"];
-            /** Tenant Id */
-            tenant_id: string;
-            /** Created At */
-            created_at: string;
-            /** Updated At */
-            updated_at: string;
-            /**
-             * App Name
-             * @default SaaS Org
-             */
-            app_name: string;
-            /** Favicon Url */
-            favicon_url?: string | null;
-            /** Logo Url */
-            logo_url?: string | null;
-        };
-        /** ChangeEmailConfirmRequestDto */
-        ChangeEmailConfirmRequestDto: {
-            /** Token */
-            token: string;
-        };
-        /** ChangeEmailRequestDto */
-        ChangeEmailRequestDto: {
-            /**
-             * New Email
-             * Format: email
-             */
-            new_email: string;
-        };
-        /** ChangeEmailResponseDto */
-        ChangeEmailResponseDto: {
-            /** Message */
-            message: string;
-        };
-        /** ContactInfo */
-        ContactInfo: {
-            /** Support Email */
-            support_email?: string | null;
+        /** Start */
+        verification__Start: {
             /** Phone */
-            phone?: string | null;
-            /** Address */
-            address?: string | null;
+            phone: string;
         };
-        /** CreateNotificationBannerSettingDto */
-        CreateNotificationBannerSettingDto: {
-            /** Is Enabled */
-            is_enabled: boolean;
-            /** Message */
-            message?: string | null;
-        };
-        /** CreatePlanDto */
-        CreatePlanDto: {
-            /**
-             * Currency
-             * @description Must be a supported currency: https://docs.stripe.com/currencies
-             * @default eur
-             */
-            currency: string;
-            /**
-             * Interval
-             * @enum {string}
-             */
-            interval: "month" | "year";
-            /**
-             * Product Id
-             * @description The product whose pricing the created plan will represent. This must be the ID of an existing product.
-             */
-            product_id: string;
-            /** Amount */
-            amount: number;
-        };
-        /** CreatePricingDto */
-        CreatePricingDto: {
-            /**
-             * Currency
-             * @description Currency code, e.g., 'usd'
-             * @default eur
-             */
-            currency: string;
-            /**
-             * Unit Amount
-             * @description A positive integer in cents (or 0 for a free price) representing how much to charge. One of unit_amount, unit_amount_decimal, or custom_unit_amount is required, unless billing_scheme=tiered.
-             */
-            unit_amount: number;
-            /**
-             * Product
-             * @description The ID of the product this price is associated with
-             */
-            product: string;
-            /**
-             * Active
-             * @description Whether the price is active or not
-             * @default true
-             */
-            active: boolean;
-            recurring: components["schemas"]["RecurringDto"];
-        };
-        /** CreateProductDto */
-        CreateProductDto: {
-            /** Name */
-            name: string;
-            /** Description */
-            description: string;
-            /** Tax Code */
-            tax_code?: string | null;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-        };
-        /** CreateRoleDto */
-        CreateRoleDto: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** CreateRoleResponseDto */
-        CreateRoleResponseDto: {
-            /** Id */
-            id: string;
-        };
-        /** CreateSSOSettingsDto */
-        CreateSSOSettingsDto: {
-            /** Enabled */
-            enabled: boolean;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "google" | "github" | "discord" | "microsoft" | "linkedin" | "x" | "notion" | "gitlab" | "bitbucket" | "facebook";
-            /** Client Id */
-            client_id: string;
-            /** Client Secret */
-            client_secret?: string | null;
-            /**
-             * Scopes
-             * @default []
-             */
-            scopes: string[] | null;
-            /**
-             * Redirect Uris
-             * @default []
-             */
-            redirect_uris: string[] | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** CreateStripeSettingDto */
-        CreateStripeSettingDto: {
-            /**
-             * Default Currency
-             * @default eur
-             */
-            default_currency: string;
-            /** Stripe Webhook Secret */
-            stripe_webhook_secret: string;
-            /**
-             * Mode
-             * @default recurring
-             * @enum {string}
-             */
-            mode: "one_time" | "recurring" | "both";
-            /**
-             * Trial Period Days
-             * @default 14
-             */
-            trial_period_days: number;
-            /** Stripe Secret Key */
-            stripe_secret_key: string;
-            /** Tenant Id */
-            tenant_id: string;
-        };
-        /** CreateTenantDto */
-        CreateTenantDto: {
-            /** Name */
-            name: string;
-            /** Subdomain */
-            subdomain: string;
-            /**
-             * Admin Email
-             * Format: email
-             */
-            admin_email: string;
-            /** Admin Password */
-            admin_password?: string | null;
-            /** First Name */
-            first_name: string;
-            /** Last Name */
-            last_name: string;
-            gender: components["schemas"]["Gender"];
-        };
-        /** CreateTenantResponseDto */
-        CreateTenantResponseDto: {
-            /** Id */
-            id: string;
-        };
-        /** CreateUserDto */
-        CreateUserDto: {
-            /** First Name */
-            first_name: string;
-            /** Last Name */
-            last_name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            gender: components["schemas"]["Gender"];
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Role Id */
-            role_id?: string | null;
-            /** Sso Provider Id */
-            sso_provider_id?: string | null;
-            /** Password */
-            password?: string | null;
-            /** Sub Domain */
-            sub_domain?: string | null;
-            /** Keycloak Sub */
-            keycloak_sub?: string | null;
-        };
-        /** CreateUserResponseDto */
-        CreateUserResponseDto: {
-            /** Id */
-            id: string;
-        };
-        /** DashboardMetricsDto */
-        DashboardMetricsDto: {
-            /**
-             * Filter
-             * @enum {string}
-             */
-            filter: "today" | "this_week" | "last_3_months" | "all";
-            /** Joined Users */
-            joined_users: number;
-            /** Total Users */
-            total_users: number;
-            /** Timeseries */
-            timeseries: components["schemas"]["TimeSeriesDto"][];
-        };
-        /** DownloadAuditRequestDto */
-        DownloadAuditRequestDto: {
-            /** Action */
-            action?: ("create" | "update" | "delete" | "read" | "login" | "logout" | "error" | "download") | null;
-            /** Total Records */
-            total_records: number;
-        };
-        /** DownloadResponseDto */
-        DownloadResponseDto: {
-            /** Message */
-            message: string;
-        };
-        /**
-         * Feature
-         * @enum {string}
-         */
-        Feature: "chat" | "report" | "analytics" | "organization" | "teams" | "stripe";
-        /** FeatureDto */
-        FeatureDto: {
-            name: components["schemas"]["Feature"];
-            /** Enabled */
-            enabled: boolean;
-        };
-        /**
-         * Gender
-         * @enum {string}
-         */
-        Gender: "male" | "female" | "other" | "prefer_not_to_say";
         /** HTTPValidationError */
-        HTTPValidationError: {
+        verification__HTTPValidationError: {
             /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** HealthCheckResponseDto */
-        HealthCheckResponseDto: {
-            /**
-             * Status
-             * @example Ok
-             */
-            status: string;
-        };
-        /** IdentityDto */
-        IdentityDto: {
-            /**
-             * App Name
-             * @default SaaS Org
-             */
-            app_name: string;
-        };
-        /** InvoiceDto */
-        InvoiceDto: {
-            /** Id */
-            id: string;
-            /** Account Country */
-            account_country: string;
-            /** Account Name */
-            account_name: string;
-            /**
-             * Amount Due
-             * @default 0
-             */
-            amount_due: number;
-            /**
-             * Amount Paid
-             * @default 0
-             */
-            amount_paid: number;
-            /**
-             * Amount Remaining
-             * @default 0
-             */
-            amount_remaining: number;
-            /**
-             * Amount Overpaid
-             * @default 0
-             */
-            amount_overpaid: number;
-            /**
-             * Attempt Count
-             * @default 0
-             */
-            attempt_count: number;
-            /**
-             * Attempted
-             * @default false
-             */
-            attempted: boolean;
-            /**
-             * Auto Advance
-             * @default false
-             */
-            auto_advance: boolean;
-            /** Billing Reason */
-            billing_reason: string;
-            /** Collection Method */
-            collection_method: string;
-            /** Created */
-            created: number;
-            /** Currency */
-            currency: string;
-            /** Customer */
-            customer: string;
-            /** Customer Name */
-            customer_name: string;
-            /** Status */
-            status: string;
-            /** Total */
-            total: number;
-            /** Receipt Number */
-            receipt_number?: string | null;
-        };
-        /** InvoiceListDto */
-        InvoiceListDto: {
-            /** Invoices */
-            invoices: components["schemas"]["InvoiceDto"][];
-            /**
-             * Has More
-             * @default false
-             */
-            has_more: boolean;
-        };
-        /** MeResponseDto */
-        MeResponseDto: {
-            /** Id */
-            id: string;
-            /** First Name */
-            first_name: string;
-            /** Last Name */
-            last_name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            gender: components["schemas"]["Gender"];
-            /** Role Id */
-            role_id?: string | null;
-            /** Is Active */
-            is_active: boolean;
-            /** Activated At */
-            activated_at?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-            /** Created At */
-            created_at: string;
-            /** Updated At */
-            updated_at: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Sso Provider Id */
-            sso_provider_id?: string | null;
-            /** Keycloak Sub */
-            keycloak_sub?: string | null;
-            role?: components["schemas"]["RoleDto"] | null;
-            subscription?: components["schemas"]["SubscriptionPlanDto"] | null;
-        };
-        /** NewSessionResponseDto */
-        NewSessionResponseDto: {
-            /** Session Id */
-            session_id: string;
-        };
-        /** NotificationBannerSettingDto */
-        NotificationBannerSettingDto: {
-            /** Is Enabled */
-            is_enabled: boolean;
-            /** Message */
-            message?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Created At */
-            created_at?: string | null;
-            /** Updated At */
-            updated_at?: string | null;
-        };
-        /**
-         * Permission
-         * @enum {string}
-         */
-        Permission: "full:access" | "user:read_and_write_only" | "user:delete_only" | "user:self_read_and_write_only" | "role:assign_or_remove_only" | "user:view_only" | "role:view_only" | "role:read_and_write_only" | "role:delete_only" | "role:permission_read_and_write_only" | "host:manage_tenants" | "manage:storage_settings" | "manage:tenant_settings" | "manage:billing" | "manage:payments_settings" | "manage:products_and_pricing" | "audit_logs:view_only" | "audit_logs:download" | "operator:console" | "operator:support" | "operator:program" | "operator:resolve" | "org:manage" | "org:own";
-        /** PermissionDto */
-        PermissionDto: {
-            /** Name */
-            name: string;
-        } & {
-            [key: string]: unknown;
-        };
-        /** PlanDto */
-        PlanDto: {
-            /** Id */
-            id: string;
-            /** Active */
-            active: boolean;
-            /** Amount */
-            amount: number;
-            /** Amount Decimal */
-            amount_decimal: string;
-            /** Billing Scheme */
-            billing_scheme: string;
-            /**
-             * Currency
-             * @default eur
-             */
-            currency: string;
-            /** Interval */
-            interval: string;
-            /** Interval Count */
-            interval_count: number;
-            /** Product */
-            product: string;
-            /** Trial Period Days */
-            trial_period_days?: number | null;
-            /** Usage Type */
-            usage_type: string;
-        };
-        /** PlanListDto */
-        PlanListDto: {
-            /** Plans */
-            plans: components["schemas"]["PlanDto"][];
-            /** Has More */
-            has_more: boolean;
-        };
-        /** PricingDto */
-        PricingDto: {
-            /** Id */
-            id: string;
-            /** Currency */
-            currency: string;
-            /** Unit Amount */
-            unit_amount: number;
-            /** Product */
-            product: string;
-            /** Active */
-            active: boolean;
-            recurring: components["schemas"]["RecurringDto"];
-            /** Tax Behavior */
-            tax_behavior: string;
-            /** Type */
-            type: string;
-            /** Unit Amount Decimal */
-            unit_amount_decimal: string;
-        };
-        /** PricingListDto */
-        PricingListDto: {
-            /** Pricings */
-            pricings: components["schemas"]["PricingDto"][];
-            /** Has More */
-            has_more: boolean;
-        };
-        /** ProductDto */
-        ProductDto: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string;
-            /** Tax Code */
-            tax_code?: string | null;
-            /** Active */
-            active: boolean;
-        };
-        /** ProductListDto */
-        ProductListDto: {
-            /** Products */
-            products: components["schemas"]["ProductDto"][];
-            /** Has More */
-            has_more: boolean;
-        };
-        /** ReadSSOSettingsDto */
-        ReadSSOSettingsDto: {
-            /** Enabled */
-            enabled: boolean;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "google" | "github" | "discord" | "microsoft" | "linkedin" | "x" | "notion" | "gitlab" | "bitbucket" | "facebook";
-            /** Client Id */
-            client_id: string;
-            /** Client Secret */
-            client_secret?: string | null;
-            /**
-             * Scopes
-             * @default []
-             */
-            scopes: string[] | null;
-            /**
-             * Redirect Uris
-             * @default []
-             */
-            redirect_uris: string[] | null;
-            /** Id */
-            id: string;
-        };
-        /** RecurringDto */
-        RecurringDto: {
-            /**
-             * Interval
-             * @description Billing interval, e.g., 'month'
-             * @default month
-             * @enum {string}
-             */
-            interval: "day" | "week" | "month" | "year";
-            /**
-             * Interval Count
-             * @description Number of intervals between each billing cycle
-             * @default 1
-             */
-            interval_count: number;
-            /**
-             * Usage Type
-             * @description Configures how the quantity per period should be determined. Can be either metered or licensed. licensed automatically bills the quantity set when adding it to a subscription. metered aggregates the total usage based on usage records. Defaults to licensed.
-             * @default licensed
-             * @enum {string}
-             */
-            usage_type: "licensed" | "metered";
-        };
-        /** RegisteredPasskeyCredentialsDto */
-        RegisteredPasskeyCredentialsDto: {
-            /** Credential Id */
-            credential_id: string;
-            /** Public Key */
-            public_key: string;
-            /** Sigin Count */
-            sigin_count: number;
-            /**
-             * Transports
-             * @default []
-             */
-            transports: components["schemas"]["AuthenticatorTransport"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Last Used At */
-            last_used_at?: string | null;
-        };
-        /** RoleDto */
-        RoleDto: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string | null;
-            /**
-             * Permissions
-             * @default []
-             */
-            permissions: components["schemas"]["Permission"][];
-            /** Created At */
-            created_at: string;
-            /** Updated At */
-            updated_at: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
-        /** RoleListDto */
-        RoleListDto: {
-            /** Roles */
-            roles: components["schemas"]["RoleDto"][];
-            /** Skip */
-            skip: number;
-            /** Limit */
-            limit: number;
-            /** Total */
-            total: number;
-            /** Has Previous */
-            has_previous: boolean;
-            /** Has Next */
-            has_next: boolean;
-        };
-        /** SSOSettingsListDto */
-        SSOSettingsListDto: {
-            /** Items */
-            items: components["schemas"]["ReadSSOSettingsDto"][];
-        };
-        /** SSOSettingsResponseDto */
-        SSOSettingsResponseDto: {
-            /** Message */
-            message: string;
-        };
-        /** StorageSettingsDto */
-        StorageSettingsDto: {
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "s3" | "azure_blob";
-            /** Is Enabled */
-            is_enabled: boolean;
-            /** Region */
-            region: string;
-            /** Aws Access Key */
-            aws_access_key?: string | null;
-            /** Aws Secret Key */
-            aws_secret_key?: string | null;
-            /** Aws Bucket Name */
-            aws_bucket_name?: string | null;
-            /** Azure Connection String */
-            azure_connection_string?: string | null;
-            /** Azure Container Name */
-            azure_container_name?: string | null;
-            /** Updated By User Id */
-            updated_by_user_id?: string | null;
-        };
-        /** StripeSettingDto */
-        StripeSettingDto: {
-            /** Id */
-            id: string;
-            /** Tenant Id */
-            tenant_id: string;
-            /** Default Currency */
-            default_currency: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "one_time" | "recurring" | "both";
-            /** Trial Period Days */
-            trial_period_days: number;
-        };
-        /** SubdomainAvailabilityDto */
-        SubdomainAvailabilityDto: {
-            /** Is Available */
-            is_available: boolean;
-        };
-        /** SubscriptionPlanDto */
-        SubscriptionPlanDto: {
-            /** Id */
-            id: string;
-            /**
-             * Plan Level
-             * @description e.g., {'basic': 0, 'pro': 1, 'enterprise': 2}
-             */
-            plan_level: {
-                [key: string]: number;
-            };
-            /**
-             * Is Trial
-             * @description Indicates if the subscription is a trial
-             */
-            is_trial: boolean;
-            /**
-             * Tenant Id
-             * @description The tenant who owns the subscription
-             */
-            tenant_id: string | null;
-            /**
-             * Actor
-             * @description who it is applied to, If end_user, then user_id must be set
-             */
-            actor: string;
-            /**
-             * User Id
-             * @description The end user who has this subscription, if applicable
-             */
-            user_id: string | null;
-            /**
-             * Plan Id
-             * @description Corresponding Stripe Price ID
-             */
-            plan_id: string;
-        };
-        /** TenantDto */
-        TenantDto: {
-            /** Id */
-            id?: string | null;
-            /** Name */
-            name: string;
-            /** Subdomain */
-            subdomain?: string | null;
-            /**
-             * Is Active
-             * @default false
-             */
-            is_active: boolean;
-            /** Custom Domain */
-            custom_domain?: string | null;
-            /**
-             * Custom Domain Status
-             * @default failed
-             * @enum {string}
-             */
-            custom_domain_status: "active" | "failed" | "activation-progress";
-            /**
-             * Features
-             * @default []
-             */
-            features: components["schemas"]["FeatureDto"][];
-            /** Subscription Id */
-            subscription_id?: string | null;
-            /** Created At */
-            created_at?: string | null;
-            /** Updated At */
-            updated_at?: string | null;
-        };
-        /** TenantListDto */
-        TenantListDto: {
-            /** Tenants */
-            tenants: components["schemas"]["TenantDto"][];
-            /** Skip */
-            skip: number;
-            /** Limit */
-            limit: number;
-            /** Total */
-            total: number;
-            /** Has Previous */
-            has_previous: boolean;
-            /** Has Next */
-            has_next: boolean;
-        };
-        /** ThemeColors */
-        ThemeColors: {
-            /**
-             * Background
-             * @description --background
-             * @default oklch(1 0 0)
-             */
-            background: string;
-            /**
-             * Foreground
-             * @description --foreground
-             * @default oklch(0.145 0 0)
-             */
-            foreground: string;
-            /**
-             * Card
-             * @description --card
-             * @default oklch(1 0 0)
-             */
-            card: string;
-            /**
-             * Card Foreground
-             * @description --card-foreground
-             * @default oklch(0.145 0 0)
-             */
-            card_foreground: string;
-            /**
-             * Popover
-             * @description --popover
-             * @default oklch(1 0 0)
-             */
-            popover: string;
-            /**
-             * Popover Foreground
-             * @description --popover-foreground
-             * @default oklch(0.145 0 0)
-             */
-            popover_foreground: string;
-            /**
-             * Primary
-             * @description --primary
-             * @default oklch(0.205 0 0)
-             */
-            primary: string;
-            /**
-             * Primary Foreground
-             * @description --primary-foreground
-             * @default oklch(0.985 0 0)
-             */
-            primary_foreground: string;
-            /**
-             * Secondary
-             * @description --secondary
-             * @default oklch(0.97 0 0)
-             */
-            secondary: string;
-            /**
-             * Secondary Foreground
-             * @description --secondary-foreground
-             * @default oklch(0.205 0 0)
-             */
-            secondary_foreground: string;
-            /**
-             * Muted
-             * @description --muted
-             * @default oklch(0.97 0 0)
-             */
-            muted: string;
-            /**
-             * Muted Foreground
-             * @description --muted-foreground
-             * @default oklch(0.556 0 0)
-             */
-            muted_foreground: string;
-            /**
-             * Accent
-             * @description --accent
-             * @default oklch(0.97 0 0)
-             */
-            accent: string;
-            /**
-             * Accent Foreground
-             * @description --accent-foreground
-             * @default oklch(0.205 0 0)
-             */
-            accent_foreground: string;
-            /**
-             * Destructive
-             * @description --destructive
-             * @default oklch(0.577 0.245 27.325)
-             */
-            destructive: string;
-            /**
-             * Destructive Foreground
-             * @description --destructive-foreground
-             * @default oklch(0.985 0 0)
-             */
-            destructive_foreground: string;
-            /**
-             * Border
-             * @description --border
-             * @default oklch(0.922 0 0)
-             */
-            border: string;
-            /**
-             * Input
-             * @description --input
-             * @default oklch(0.922 0 0)
-             */
-            input: string;
-            /**
-             * Ring
-             * @description --ring
-             * @default oklch(0.708 0 0)
-             */
-            ring: string;
-            /**
-             * Chart 1
-             * @description --chart-1
-             * @default oklch(0.646 0.222 41.116)
-             */
-            chart_1: string;
-            /**
-             * Chart 2
-             * @description --chart-2
-             * @default oklch(0.6 0.118 184.704)
-             */
-            chart_2: string;
-            /**
-             * Chart 3
-             * @description --chart-3
-             * @default oklch(0.398 0.07 227.392)
-             */
-            chart_3: string;
-            /**
-             * Chart 4
-             * @description --chart-4
-             * @default oklch(0.828 0.189 84.429)
-             */
-            chart_4: string;
-            /**
-             * Chart 5
-             * @description --chart-5
-             * @default oklch(0.769 0.188 70.08)
-             */
-            chart_5: string;
-            /**
-             * Sidebar
-             * @description --sidebar
-             * @default oklch(0.985 0 0)
-             */
-            sidebar: string;
-            /**
-             * Sidebar Foreground
-             * @description --sidebar-foreground
-             * @default oklch(0.145 0 0)
-             */
-            sidebar_foreground: string;
-            /**
-             * Sidebar Primary
-             * @description --sidebar-primary
-             * @default oklch(0.205 0 0)
-             */
-            sidebar_primary: string;
-            /**
-             * Sidebar Primary Foreground
-             * @description --sidebar-primary-foreground
-             * @default oklch(0.985 0 0)
-             */
-            sidebar_primary_foreground: string;
-            /**
-             * Sidebar Accent
-             * @description --sidebar-accent
-             * @default oklch(0.97 0 0)
-             */
-            sidebar_accent: string;
-            /**
-             * Sidebar Accent Foreground
-             * @description --sidebar-accent-foreground
-             * @default oklch(0.205 0 0)
-             */
-            sidebar_accent_foreground: string;
-            /**
-             * Sidebar Border
-             * @description --sidebar-border
-             * @default oklch(0.922 0 0)
-             */
-            sidebar_border: string;
-            /**
-             * Sidebar Ring
-             * @description --sidebar-ring
-             * @default oklch(0.708 0 0)
-             */
-            sidebar_ring: string;
-        };
-        /** ThemeConfig */
-        ThemeConfig: {
-            /**
-             * Radius
-             * @description --radius
-             * @default 0.625rem
-             */
-            radius: string;
-            light?: components["schemas"]["ThemeColors"];
-            dark?: components["schemas"]["ThemeColors"];
-        };
-        /** TimeSeriesDto */
-        TimeSeriesDto: {
-            /** Time Or Date */
-            time_or_date: string;
-            /** Count */
-            count: number;
-        };
-        /** UpdateBrandingDto */
-        UpdateBrandingDto: {
-            identity?: components["schemas"]["IdentityDto"] | null;
-            contact_info?: components["schemas"]["ContactInfo"] | null;
-            theme_config?: components["schemas"]["ThemeConfig"] | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Logo Url */
-            logo_url?: string | null;
-            /** Logo Type */
-            logo_type?: ("image/jpeg" | "image/png") | null;
-        };
-        /** UpdatePlanDto */
-        UpdatePlanDto: {
-            /** Trial Period Days */
-            trial_period_days: number;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** UpdatePricingDto */
-        UpdatePricingDto: {
-            /** Active */
-            active: boolean;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            } | null;
-            /** Tax Behavior */
-            tax_behavior?: ("exclusive" | "inclusive" | "unspecified") | null;
-        };
-        /** UpdateRoleDto */
-        UpdateRoleDto: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Permissions */
-            permissions?: components["schemas"]["Permission"][];
-        };
-        /** UpdateSSOSettingsDto */
-        UpdateSSOSettingsDto: {
-            /** Enabled */
-            enabled?: boolean | null;
-            /** Provider */
-            provider?: ("google" | "github" | "discord" | "microsoft" | "linkedin" | "x" | "notion" | "gitlab" | "bitbucket" | "facebook") | null;
-            /** Client Id */
-            client_id?: string | null;
-            /** Client Secret */
-            client_secret?: string | null;
-            /** Scopes */
-            scopes?: string[] | null;
-        };
-        /** UpdateTenantDto */
-        UpdateTenantDto: {
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Custom Domain */
-            custom_domain?: string | null;
-            /** Subscription Id */
-            subscription_id?: string | null;
-            /** Custom Domain Status */
-            custom_domain_status?: ("active" | "failed" | "activation-progress") | null;
-        };
-        /** UpdateTenantResponseDto */
-        UpdateTenantResponseDto: {
-            /** Message */
-            message: string;
-        };
-        /** UpdateUserDto */
-        UpdateUserDto: {
-            /** First Name */
-            first_name?: string | null;
-            /** Last Name */
-            last_name?: string | null;
-            /** Email */
-            email?: string | null;
-            gender?: components["schemas"]["Gender"] | null;
-            /** Image Url */
-            image_url?: string | null;
-            /** Role Id */
-            role_id?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Activated At */
-            activated_at?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Sso Provider Id */
-            sso_provider_id?: string | null;
-            /** Keycloak Sub */
-            keycloak_sub?: string | null;
-        };
-        /**
-         * UsdcLeasePaymentCreate
-         * @description POST /payments/usdc/lease-payments
-         *
-         *     Opens a pending USDC payment for one lease. The price clears 1:1 from
-         *     USD cents into USDC atoms. No card is involved.
-         */
-        UsdcLeasePaymentCreate: {
-            /** Amount Cents */
-            amount_cents: number;
-            /**
-             * Listing Id
-             * @description Marketplace listing this payment buys. The server writes it to billing extra_metadata.listing_id, which marketplace purchase checks. A listing_id key in metadata is ignored.
-             */
-            listing_id?: string | null;
-            /**
-             * Metadata
-             * @description Optional string map copied onto billing extra_metadata. Platform keys tenant_id and payment_rail win. lease_id and listing_id from a browser client are ignored. Do not send secrets.
-             */
-            metadata?: {
-                [key: string]: string;
-            } | null;
-        };
-        /**
-         * UsdcLeasePaymentResponse
-         * @description A USDC lease payment. ``amount_atoms`` has 6 decimals.
-         */
-        UsdcLeasePaymentResponse: {
-            /**
-             * Billing Record Id
-             * Format: uuid
-             */
-            billing_record_id: string;
-            /** Status */
-            status: string;
-            /** Amount Cents */
-            amount_cents: number;
-            /**
-             * Amount Atoms
-             * Format: int64
-             * @description USDC atoms (6 decimals). 64-bit: large payments exceed 32 bits.
-             */
-            amount_atoms: number;
-            /**
-             * Chain Id
-             * @description Base chain id from deployment config, when set.
-             */
-            chain_id?: number | null;
-            /**
-             * Test Credit Available
-             * @description True only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is true and the deployment is Base Sepolia with Stripe in test mode. The renter may then settle this payment from a test-network credit.
-             * @default false
-             */
-            test_credit_available: boolean;
-        };
-        /** UserDto */
-        UserDto: {
-            /** Id */
-            id: string;
-            /** First Name */
-            first_name: string;
-            /** Last Name */
-            last_name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            gender: components["schemas"]["Gender"];
-            /** Role Id */
-            role_id?: string | null;
-            /** Is Active */
-            is_active: boolean;
-            /** Activated At */
-            activated_at?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-            /** Created At */
-            created_at: string;
-            /** Updated At */
-            updated_at: string;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Sso Provider Id */
-            sso_provider_id?: string | null;
-            /** Keycloak Sub */
-            keycloak_sub?: string | null;
-        };
-        /** UserListDto */
-        UserListDto: {
-            /** Users */
-            users: components["schemas"]["UserDto"][];
-            /** Skip */
-            skip: number;
-            /** Limit */
-            limit: number;
-            /** Total */
-            total: number;
-            /** Has Previous */
-            has_previous: boolean;
-            /** Has Next */
-            has_next: boolean;
-        };
-        /** UserPreferenceDto */
-        UserPreferenceDto: {
-            /** User Id */
-            user_id: string;
-            /** Preferences */
-            preferences: {
-                [key: string]: unknown;
-            };
-        };
-        /** UserProfileImageUpdateDto */
-        UserProfileImageUpdateDto: {
-            /** Image Url */
-            image_url: string;
-        };
-        /** UserRoleUpdateRequestDto */
-        UserRoleUpdateRequestDto: {
-            /** Role Id */
-            role_id: string;
+            detail?: components["schemas"]["verification__ValidationError"][];
         };
         /** ValidationError */
-        ValidationError: {
+        verification__ValidationError: {
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -3270,23 +5471,94 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /** AuthMeResponse */
-        AuthMeResponse: {
-            /** Sub */
-            sub: string;
-            /** Email */
-            email?: string | null;
-            /** Preferred Username */
-            preferred_username?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Roles */
-            roles?: string[];
-            /** Scopes */
-            scopes?: string[];
+        /** Complete */
+        verification__Complete: {
+            /** Code */
+            code: string;
+        };
+        /** CarrierComplete */
+        verification__CarrierComplete: {
+            /** Token */
+            token: string;
+        };
+        /** AddressQuery */
+        verification__AddressQuery: {
+            /** Query */
+            query: string;
+            /** Country */
+            country: string;
+        };
+        /** Address */
+        verification__Address: {
+            /** Line1 */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /** Postal Code */
+            postal_code: string;
+            /** Country */
+            country: string;
+        };
+        /** Review */
+        verification__Review: {
+            /**
+             * Tenant
+             * Format: uuid
+             */
+            tenant: string;
+            /**
+             * Person
+             * Format: uuid
+             */
+            person: string;
+            /** Contact Revision */
+            contact_revision: number;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "allow" | "deny";
+        };
+        /** ScopedRequest */
+        auth__ScopedRequest: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+        };
+        /** HTTPValidationError */
+        auth__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["auth__ValidationError"][];
+        };
+        /** ValidationError */
+        auth__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** LoginStartRequest */
-        LoginStartRequest: {
+        auth__LoginStartRequest: {
             /**
              * Identity Provider Hint
              * @description Keycloak broker alias (e.g. google, github, microsoft) passed as kc_idp_hint.
@@ -3294,7 +5566,7 @@ export interface components {
             identity_provider_hint?: string | null;
         };
         /** LoginStartResponse */
-        LoginStartResponse: {
+        auth__LoginStartResponse: {
             /** Authorization Url */
             authorization_url: string;
             /**
@@ -3303,13 +5575,8 @@ export interface components {
              */
             state: string;
         };
-        /** RefreshTokenRequest */
-        RefreshTokenRequest: {
-            /** Refresh Token */
-            refresh_token: string;
-        };
         /** TokenBundleResponse */
-        TokenBundleResponse: {
+        auth__TokenBundleResponse: {
             /** Access Token */
             access_token: string;
             /** Refresh Token */
@@ -3322,126 +5589,202 @@ export interface components {
              */
             token_type: string;
         };
-        /** GroupCreateBody */
-        GroupCreateBody: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /**
-             * Role Id
-             * Format: uuid
-             */
-            role_id: string;
+        /** RefreshTokenRequest */
+        auth__RefreshTokenRequest: {
+            /** Refresh Token */
+            refresh_token: string;
         };
-        /** GroupResponse */
-        GroupResponse: {
+        /** SwitchTenantRequest */
+        auth__SwitchTenantRequest: {
             /**
-             * Id
+             * Tenant Id
              * Format: uuid
+             * @description Tenant to put on the access token after membership (or host manage) is verified.
              */
-            id: string;
+            tenant_id: string;
+        };
+        /**
+         * SmokeSessionResponse
+         * @description Short-lived tenant session for the test-plane smoke renter. Not a stored key.
+         */
+        auth__SmokeSessionResponse: {
+            /** Access Token */
+            access_token: string;
+            /** Expires In */
+            expires_in: number;
+            /**
+             * Token Type
+             * @default Bearer
+             */
+            token_type: string;
             /**
              * Tenant Id
              * Format: uuid
              */
             tenant_id: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string | null;
             /**
-             * Role Id
+             * User Id
              * Format: uuid
              */
-            role_id: string;
+            user_id: string;
         };
-        GroupListPage: {
-            items: components["schemas"]["GroupResponse"][];
-            total: number;
-            limit: number;
-            offset: number;
+        /** SiweNonceRequest */
+        auth__SiweNonceRequest: {
+            /**
+             * Address
+             * @description EIP-55 or hex wallet the identified person will sign.
+             */
+            address: string;
+            /** Chain Id */
+            chain_id?: number | null;
         };
-        /** OrganizationCreateBody */
-        OrganizationCreateBody: {
-            /** Legal Name */
-            legal_name: string;
+        /** SiweNonceResponse */
+        auth__SiweNonceResponse: {
+            /** Nonce */
+            nonce: string;
+            /** Issued At */
+            issued_at: string;
+            /** Domain */
+            domain: string;
+            /** Uri */
+            uri: string;
+            /** Statement */
+            statement: string;
+            /** Version */
+            version: string;
+            /** Chain Id */
+            chain_id: number;
+            /** Message */
+            message: string;
         };
-        /** OrganizationResponse */
-        OrganizationResponse: {
+        /** SiweBindRequest */
+        auth__SiweBindRequest: {
             /**
-             * Id
-             * Format: uuid
+             * Message
+             * @description EIP-4361 SIWE message. Signature is verified, not stored.
              */
-            id: string;
+            message: string;
             /**
-             * Tenant Id
-             * Format: uuid
+             * Signature
+             * @description personal_sign of message. Never persisted.
              */
-            tenant_id: string;
-            /** Legal Name */
-            legal_name: string;
+            signature: string;
         };
-        OrganizationListPage: {
-            items: components["schemas"]["OrganizationResponse"][];
-            total: number;
-            limit: number;
-            offset: number;
-        };
-        /**
-         * PoliticalViewCategory
-         * @description Coarse, opt-in self-description for policy context (handle as sensitive data).
-         * @enum {string}
-         */
-        PoliticalViewCategory: "unspecified" | "prefer_not_to_say" | "other";
-        /**
-         * SexualOrientationCategory
-         * @description Opt-in category; treat as special-category personal data under GDPR.
-         * @enum {string}
-         */
-        SexualOrientationCategory: "unspecified" | "prefer_not_to_say" | "other";
-        /**
-         * SociACLAttributes
-         * @description Optional SociACL dimensions attached to a policy. Highly sensitive — minimize collection.
-         */
-        SociACLAttributes: {
-            political_view?: components["schemas"]["PoliticalViewCategory"] | null;
-            sexual_orientation?: components["schemas"]["SexualOrientationCategory"] | null;
+        /** WalletBindingResponse */
+        auth__WalletBindingResponse: {
+            /** Keycloak Sub */
+            keycloak_sub: string;
+            /** Email */
+            email?: string | null;
+            /** Wallet Address */
+            wallet_address: string;
             /**
-             * Verification Level
-             * @description 0=none .. 4=strong identity assurance
-             */
-            verification_level?: number | null;
-            /**
-             * Notes
-             * @description Internal policy notes; avoid PII.
-             */
-            notes?: string | null;
-        };
-        /** UserCreateBody */
-        UserCreateBody: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** First Name */
-            first_name: string;
-            /** Last Name */
-            last_name: string;
-            /**
-             * Gender
-             * @default unspecified
-             */
-            gender: string;
-            /**
-             * Is Active
+             * Bound
              * @default true
              */
-            is_active: boolean;
+            bound: boolean;
+        };
+        /** EnrollmentGrantRequest */
+        auth__EnrollmentGrantRequest: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             * @description Existing marketplace tenant (8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d). The grant job INSERTs a users row as the service. Not POST /api/v1/users as the renter, and not POST /api/v1/tenants/.
+             * @default 8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d
+             */
+            tenant_id: string;
+            /**
+             * Held Roles
+             * @description Renter and host may be added for the identified person. Org admin is not added unless the Keycloak token already has it, and is not granted together with renter/host.
+             */
+            held_roles?: string[] | null;
+        };
+        /** EnrollmentGrantResponse */
+        auth__EnrollmentGrantResponse: {
+            /** Granted */
+            granted: string[];
+            /** Refused */
+            refused: string[];
+            /** Wallet Address */
+            wallet_address?: string | null;
+            /**
+             * Device Enrolled
+             * @default false
+             */
+            device_enrolled: boolean;
+            /** Renter */
+            renter?: {
+                [key: string]: unknown;
+            } | null;
+            /** Host */
+            host?: {
+                [key: string]: unknown;
+            } | null;
+            /** Org Admin */
+            org_admin?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** AuthMeResponse */
+        auth__AuthMeResponse: {
+            /** Sub */
+            sub: string;
+            /** Email */
+            email?: string | null;
+            /** Preferred Username */
+            preferred_username?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Roles */
+            roles?: string[];
+            /**
+             * Groups
+             * @description Keycloak / token groups. Same membership tree as spanopticon groups.
+             */
+            groups?: string[];
+            /** Scopes */
+            scopes?: string[];
+            /** Idp Provider */
+            idp_provider?: string | null;
+            /** Idp Org */
+            idp_org?: string | null;
+            /** Idp Orgs */
+            idp_orgs?: string[];
+            /** Idp Wids */
+            idp_wids?: string[];
+            /** Idp Account */
+            idp_account?: string | null;
+        };
+        /** NetworkRequest */
+        auth__NetworkRequest: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /**
+         * UserListPage
+         * @description Paginated active users for the current tenant.
+         */
+        user__UserListPage: {
+            /** Items */
+            items?: components["schemas"]["user__UserResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
+            total: number;
+            /**
+             * Limit
+             * @description Zero returns only the tenant count
+             */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** UserResponse */
-        UserResponse: {
+        user__UserResponse: {
             /**
              * Id
              * Format: uuid
@@ -3468,635 +5811,548 @@ export interface components {
             sociacl_attributes?: {
                 [key: string]: unknown;
             } | null;
-            /**
-             * Role Id
-             * Format: uuid
-             */
+            /** Role Id */
             role_id?: string | null;
         };
+        /** HTTPValidationError */
+        user__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["user__ValidationError"][];
+        };
+        /** ValidationError */
+        user__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** UserCreateBody */
+        user__UserCreateBody: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Gender
+             * @default unspecified
+             */
+            gender: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
         /** UserUpdateBody */
-        UserUpdateBody: {
+        user__UserUpdateBody: {
             /** First Name */
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
-            sociacl_attributes?: components["schemas"]["SociACLAttributes"] | null;
-        };
-        /** BudgetAllocateRequest */
-        BudgetAllocateRequest: {
-            /** Delta Lamports */
-            delta_lamports: number;
+            sociacl_attributes?: components["schemas"]["user__SociACLAttributes"] | null;
         };
         /**
-         * CryptoBudgetCreateRequest
-         * @description Create an in-app Solana-style budget envelope (pubkeys only; no private keys stored).
+         * SociACLAttributes
+         * @description Optional SociACL dimensions attached to a policy. Highly sensitive — minimize collection.
          */
-        CryptoBudgetCreateRequest: {
-            /** Ceiling Lamports */
-            ceiling_lamports: number;
-            /** Mint Pubkey */
-            mint_pubkey: string;
-            /** Label */
-            label?: string | null;
+        user__SociACLAttributes: {
+            political_view?: components["schemas"]["user__PoliticalViewCategory"] | null;
+            sexual_orientation?: components["schemas"]["user__SexualOrientationCategory"] | null;
+            /**
+             * Verification Level
+             * @description 0=none .. 4=strong identity assurance
+             */
+            verification_level?: number | null;
+            /**
+             * Notes
+             * @description Internal policy notes; avoid PII.
+             */
+            notes?: string | null;
         };
-        /** CryptoBudgetResponse */
-        CryptoBudgetResponse: {
+        /**
+         * PoliticalViewCategory
+         * @description Coarse, opt-in self-description for policy context (handle as sensitive data).
+         * @enum {string}
+         */
+        user__PoliticalViewCategory: "unspecified" | "prefer_not_to_say" | "other";
+        /**
+         * SexualOrientationCategory
+         * @description Opt-in category; treat as special-category personal data under GDPR.
+         * @enum {string}
+         */
+        user__SexualOrientationCategory: "unspecified" | "prefer_not_to_say" | "other";
+        /**
+         * GroupListPage
+         * @description Paginated groups for the current tenant.
+         */
+        user__GroupListPage: {
+            /** Items */
+            items?: components["schemas"]["user__GroupResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** GroupResponse */
+        user__GroupResponse: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Owner Pubkey */
-            owner_pubkey: string;
-            /** Mint Pubkey */
-            mint_pubkey: string;
-            /** Ceiling Lamports */
-            ceiling_lamports: number;
-            /** Allocated Lamports */
-            allocated_lamports: number;
-            /** Label */
-            label?: string | null;
-        };
-        /** EnforceRequest */
-        EnforceRequest: {
             /**
-             * Model
-             * @default rbac
-             * @enum {string}
-             */
-            model: "rbac" | "abac";
-            /** Sub */
-            sub: string;
-            /** Obj */
-            obj: string;
-            /** Act */
-            act: string;
-            /**
-             * Extra
-             * @description 4th request field for ABAC model (e.g. political_view category)
-             */
-            extra?: string | null;
-        };
-        /** EnforceResponse */
-        EnforceResponse: {
-            /** Allow */
-            allow: boolean;
-        };
-        /** PolicyRowResponse */
-        PolicyRowResponse: {
-            /** Id */
-            id: number;
-            /** Ptype */
-            ptype: string | null;
-            /** V0 */
-            v0: string | null;
-            /** V1 */
-            v1: string | null;
-            /** V2 */
-            v2: string | null;
-            /** V3 */
-            v3: string | null;
-            /** V4 */
-            v4: string | null;
-            /** V5 */
-            v5: string | null;
-        };
-        /**
-         * PolicyRuleCreate
-         * @description One Casbin policy row: ptype + values mapped to v0..v5.
-         */
-        PolicyRuleCreate: {
-            /** Ptype */
-            ptype: string;
-            /** Rule */
-            rule: string[];
-        };
-        /** PolicyRuleDelete */
-        PolicyRuleDelete: {
-            /** Ptype */
-            ptype: string;
-            /** Rule */
-            rule: string[];
-        };
-        /** RecoveryProofRequest */
-        RecoveryProofRequest: {
-            /**
-             * Proof Type
-             * @default split_key_stub
-             * @enum {string}
-             */
-            proof_type: "mfa" | "oidc" | "split_key_stub";
-            /** Payload */
-            payload?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** RecoverySessionCreate */
-        RecoverySessionCreate: {
-            /** Idempotency Key */
-            idempotency_key: string;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** RecoverySessionResponse */
-        RecoverySessionResponse: {
-            /**
-             * Session Id
+             * Tenant Id
              * Format: uuid
              */
-            session_id: string;
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
             /**
-             * State
-             * @enum {string}
-             */
-            state: "pending" | "awaiting_proof" | "completed" | "failed";
-            /** Expires At */
-            expires_at: string;
-        };
-        /**
-         * SociACLDistanceSource
-         * @enum {string}
-         */
-        SociACLDistanceSource: "client" | "ip_coarse" | "beacon";
-        /** SociACLEvaluateRequest */
-        SociACLEvaluateRequest: {
-            /** Token */
-            token: string;
-            context: components["schemas"]["SociACLRequestContext"];
-            /** @description MVP/tests: owner SociACL dimensions; production should load from user-service. */
-            owner_attributes?: components["schemas"]["SociACLAttributes"] | null;
-        };
-        /**
-         * SociACLPredicate
-         * @description JSON-serializable rules stored on share links; evaluated server-side.
-         */
-        SociACLPredicate: {
-            /** Min Verification Level */
-            min_verification_level?: number | null;
-            /** Min Vouch Count */
-            min_vouch_count?: number | null;
-            /** Max Distance Km */
-            max_distance_km?: number | null;
-            required_political_tolerance?: components["schemas"]["PoliticalViewCategory"] | null;
-            /** Member Of Group Id */
-            member_of_group_id?: string | null;
-            /**
-             * Cross Network Handle Allowlist
-             * @description If set, requester handle must match one entry (exact).
-             */
-            cross_network_handle_allowlist?: string[] | null;
-            /** Cross Network Handle Blocklist */
-            cross_network_handle_blocklist?: string[] | null;
-        };
-        /**
-         * SociACLRequestContext
-         * @description Requester-supplied context for evaluation (trust labels are advisory).
-         */
-        SociACLRequestContext: {
-            /** Sub */
-            sub?: string | null;
-            political_view?: components["schemas"]["PoliticalViewCategory"] | null;
-            /** Verification Level */
-            verification_level?: number | null;
-            /** Vouch Count */
-            vouch_count?: number | null;
-            /** Vouch Source */
-            vouch_source?: string | null;
-            /** Cross Network Handle */
-            cross_network_handle?: string | null;
-            /** Distance Km */
-            distance_km?: number | null;
-            distance_source?: components["schemas"]["SociACLDistanceSource"] | null;
-        };
-        /**
-         * SociACLResourceKind
-         * @enum {string}
-         */
-        SociACLResourceKind: "user" | "group" | "attribute_bundle";
-        /** SociACLShareLinkCreate */
-        SociACLShareLinkCreate: {
-            resource_kind: components["schemas"]["SociACLResourceKind"];
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Group Id */
-            group_id?: string | null;
-            /** Resource Descriptor */
-            resource_descriptor?: {
-                [key: string]: unknown;
-            };
-            predicate: components["schemas"]["SociACLPredicate"];
-            mode: components["schemas"]["SociACLShareMode"];
-            /**
-             * Expires At
-             * @description ISO8601; omit for no expiry
-             */
-            expires_at?: string | null;
-            /** Max Uses */
-            max_uses?: number | null;
-        };
-        /**
-         * SociACLDecision
-         * @description Server-side share evaluation result.
-         */
-        SociACLDecision: {
-            decision: components["schemas"]["SociACLDecisionKind"];
-            /** Reason Code */
-            reason_code: string;
-            /** Matched Predicates */
-            matched_predicates: string[];
-        };
-        /**
-         * SociACLDecisionKind
-         * @enum {string}
-         */
-        SociACLDecisionKind: "allow" | "deny" | "challenge" | "notify_owner";
-        /**
-         * SociACLShareLinkOwnerView
-         * @description Tenant-scoped share metadata. Never includes raw token or token_hash.
-         */
-        SociACLShareLinkOwnerView: {
-            /**
-             * Share Id
+             * Role Id
              * Format: uuid
              */
-            share_id: string;
-            /** Token Prefix */
-            token_prefix: string;
-            mode: components["schemas"]["SociACLShareMode"];
-            /** Active */
-            active: boolean;
-            resource_kind: components["schemas"]["SociACLResourceKind"];
-            /** Resource Descriptor */
-            resource_descriptor?: {
-                [key: string]: unknown;
-            };
-            predicate: components["schemas"]["SociACLPredicate"];
-            /** Expires At */
-            expires_at?: string | null;
-            /** Uses Remaining */
-            uses_remaining?: number | null;
+            role_id: string;
+        };
+        /** GroupCreateBody */
+        user__GroupCreateBody: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
             /**
-             * Owner User Id
+             * Role Id
              * Format: uuid
              */
-            owner_user_id?: string | null;
+            role_id: string;
+        };
+        /** OrganizationIdpLinkResponse */
+        user__OrganizationIdpLinkResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Provider */
+            provider: string;
+            /** External Key */
+            external_key: string;
+        };
+        /** OrganizationIdpLinkList */
+        user__OrganizationIdpLinkList: {
+            /** Items */
+            items: components["schemas"]["user__OrganizationIdpLinkResponse"][];
+        };
+        /** OrganizationIdpLinkCreateBody */
+        user__OrganizationIdpLinkCreateBody: {
+            /** Provider */
+            provider: string;
+            /** External Key */
+            external_key: string;
+        };
+        /**
+         * OrganizationListPage
+         * @description Paginated organizations for the current tenant.
+         */
+        user__OrganizationListPage: {
+            /** Items */
+            items?: components["schemas"]["user__OrganizationResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** OrganizationResponse */
+        user__OrganizationResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Legal Name */
+            legal_name: string;
+        };
+        /** OrganizationCreateBody */
+        user__OrganizationCreateBody: {
+            /** Legal Name */
+            legal_name: string;
+        };
+        /** UserRoleUpdateBody */
+        user__UserRoleUpdateBody: {
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+        };
+        /**
+         * GroupMemberListPage
+         * @description Paginated members of an existing group.
+         */
+        user__GroupMemberListPage: {
+            /** Items */
+            items?: components["schemas"]["user__GroupMemberResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** GroupMemberResponse */
+        user__GroupMemberResponse: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Role Id */
+            role_id?: string | null;
             /**
              * Group Id
              * Format: uuid
              */
-            group_id?: string | null;
-            /** Created By */
-            created_by?: string | null;
-            /** Created At */
-            created_at?: string | null;
+            group_id: string;
+            /** Group Name */
+            group_name: string;
         };
         /**
-         * SociACLShareLinkPublic
-         * @description Non-sensitive resolve payload for anonymous callers.
+         * PortalControlsResponse
+         * @description Slice-2 portal gates plus slice-4 IR door / receipt export grants.
          */
-        SociACLShareLinkPublic: {
+        user__PortalControlsResponse: {
+            /** Org Admin */
+            org_admin: boolean;
+            /** Groups */
+            groups: string[];
+            /** Can Invite Members */
+            can_invite_members: boolean;
+            /** Can Assign Group */
+            can_assign_group: boolean;
+            /** Can Mint Keys */
+            can_mint_keys: boolean;
+            /** Can Checkout */
+            can_checkout: boolean;
+            /** Can See Host Status */
+            can_see_host_status: boolean;
+            /** Can See Leases */
+            can_see_leases: boolean;
             /**
-             * Share Id
-             * Format: uuid
-             */
-            share_id: string;
-            mode: components["schemas"]["SociACLShareMode"];
-            /** Active */
-            active: boolean;
-            resource_kind: components["schemas"]["SociACLResourceKind"];
-            /** Expires At */
-            expires_at?: string | null;
-            /** Uses Remaining */
-            uses_remaining?: number | null;
-        };
-        /**
-         * SociACLShareMode
-         * @enum {string}
-         */
-        SociACLShareMode: "notify_only" | "negotiate" | "release_if_match";
-        /**
-         * SociaclShareCreatedResponse
-         * @description Returned once from POST /acl/sociacl/shares; includes raw token.
-         */
-        SociaclShareCreatedResponse: {
-            /**
-             * Share Id
-             * Format: uuid
-             */
-            share_id: string;
-            /** Token */
-            token: string;
-            public: components["schemas"]["SociACLShareLinkPublic"];
-        };
-        /** ListingCreateBody */
-        ListingCreateBody: {
-            /** Title */
-            title: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Listing Type */
-            listing_type: string;
-            /** Price Type */
-            price_type: string;
-            /** Price Amount */
-            price_amount?: number | null;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Is Public
+             * Can Use Ir Door
              * @default false
              */
-            is_public: boolean;
+            can_use_ir_door: boolean;
+            /**
+             * Can Export Ir Receipts
+             * @default false
+             */
+            can_export_ir_receipts: boolean;
         };
-        /** ListingResponse */
-        ListingResponse: {
+        /** Check */
+        user__Check: {
             /**
-             * Id
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+            /**
+             * Request Id
              * Format: uuid
              */
-            id: string;
+            request_id: string;
             /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /**
-             * Seller Id
-             * Format: uuid
-             */
-            seller_id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description: string;
-            /** Listing Type */
-            listing_type: string;
-            /** Price Type */
-            price_type: string;
-            /** Price Amount */
-            price_amount: number | null;
-            /** Metadata */
-            metadata: {
-                [key: string]: unknown;
-            };
-            /** Is Public */
-            is_public: boolean;
-        };
-        /** ListingUpdateBody */
-        ListingUpdateBody: {
-            /** Title */
-            title?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            } | null;
-            /** Is Public */
-            is_public?: boolean | null;
-        };
-        /** PurchaseResponse */
-        PurchaseResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /**
-             * Buyer Id
-             * Format: uuid
-             */
-            buyer_id: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /** Status */
-            status: string;
-            /** License Key */
-            license_key: string | null;
-        };
-        /** InferenceRequest */
-        InferenceRequest: {
-            /** Prompt */
-            prompt: string;
-            /** Model */
-            model: string;
-            /** Max Tokens */
-            max_tokens?: number | null;
-            /**
-             * Billing Mode
-             * @default none
+             * Action
              * @enum {string}
              */
-            billing_mode: "none" | "crypto" | "stripe";
-            /**
-             * Budget Id
-             * @description Crypto agent budget (payment-service); required when billing_mode is crypto.
-             */
-            budget_id?: string | null;
-            /**
-             * Stripe Customer Id
-             * @description Optional Stripe customer id for metered usage events.
-             */
-            stripe_customer_id?: string | null;
-        };
-        /** InferenceResponse */
-        InferenceResponse: {
-            /** Text */
-            text: string;
-            /** Model */
-            model: string;
-            /** Input Tokens */
-            input_tokens: number;
-            /** Output Tokens */
-            output_tokens: number;
-            /** Cost Usd */
-            cost_usd: string;
-            /**
-             * Inference Id
-             * Format: uuid
-             */
-            inference_id: string;
-        };
-        /** ApiKeyCreateRequest */
-        ApiKeyCreateRequest: {
-            /** Name */
-            name?: string | null;
-            /** Scopes */
-            scopes?: string[];
-            /**
-             * Purpose
-             * @description Ticket purpose stamped when this key creates a lease. renter, ir, or service.
-             * @default renter
-             */
-            purpose?: "renter" | "ir" | "service";
-        };
-        /**
-         * ApiKeyCreatedResponse
-         * @description Plaintext secret shown once.
-         */
-        ApiKeyCreatedResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /** Key Prefix */
-            key_prefix: string;
-            /** Name */
-            name: string | null;
-            /** Scopes */
-            scopes: string[];
-            /** Created At */
-            created_at: string;
-            /** Revoked At */
-            revoked_at?: string | null;
-            /**
-             * Secret Plaintext
-             * @description Full key prefix.secret — store securely; never shown again.
-             */
-            secret_plaintext: string;
-            /**
-             * Api Key
-             * @description Alias for prefix.secret
-             */
-            api_key: string;
-            /**
-             * Purpose
-             * @default renter
-             */
-            purpose?: "renter" | "ir" | "service";
-        };
-        /** ApiKeyResponse */
-        ApiKeyResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /** Key Prefix */
-            key_prefix: string;
-            /** Name */
-            name: string | null;
-            /** Scopes */
-            scopes: string[];
-            /** Created At */
-            created_at: string;
-            /** Revoked At */
-            revoked_at?: string | null;
-            /**
-             * Purpose
-             * @default renter
-             */
-            purpose?: "renter" | "ir" | "service";
-            /** Last Used At */
-            last_used_at?: string | null;
-            /** Lease this tenant-owned key maps to, or null. */
-            mapped_lease?: components["schemas"]["ApiKeyMappedLease"] | null;
-        };
-        /** ApiKeyMappedLease */
-        ApiKeyMappedLease: {
-            /** Lease Id */
-            lease_id: string;
-            /** Catalog Id */
-            catalog_id?: string | null;
-        };
-        /** ApiKeyRenameRequest */
-        ApiKeyRenameRequest: {
-            /** Name */
-            name?: string | null;
-        };
-        /** InternalValidateRequest */
-        InternalValidateRequest: {
-            /**
-             * Api Key
-             * @description key_prefix.secret
-             */
-            api_key: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-        };
-        /** InternalValidateResponse */
-        InternalValidateResponse: {
-            /** Valid */
-            valid: boolean;
-            /** Key Id */
-            key_id?: string | null;
+            action: "network.admin" | "tenant.admin" | "approval.resolve" | "organization.read" | "organization.admin" | "lease.purchase";
+            /** Network */
+            network?: string | null;
             /** Tenant Id */
             tenant_id?: string | null;
-            /** Scopes */
-            scopes?: string[];
-            purpose?: "renter" | "ir" | "service" | null;
+            /** Organization Id */
+            organization_id?: string | null;
         };
-        UserListPage: {
-            items: components["schemas"]["UserResponse"][];
-            total: number;
-            limit: number;
-            offset: number;
-        };
-        InferenceRecordResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: uuid */
+        /** MemberWrite */
+        user__MemberWrite: {
+            /**
+             * User Id
+             * Format: uuid
+             */
             user_id: string;
-            model: string;
-            input_tokens: number;
-            output_tokens: number;
-            cost_usd: string;
-            billing_mode: string;
-            budget_id?: string | null;
+            /**
+             * Role
+             * @default member
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Can Purchase Leases
+             * @default false
+             */
+            can_purchase_leases: boolean;
         };
-        InferenceHistoryPage: {
-            items: components["schemas"]["InferenceRecordResponse"][];
+        /** BillingQuery */
+        user__BillingQuery: {
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Organization Id */
+            organization_id?: string | null;
+        };
+        /** IdentityQuery */
+        user__IdentityQuery: {
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /** BanBody */
+        user__BanBody: {
+            /** Reason */
+            reason: string;
+            /** Subject Kind */
+            subject_kind: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Subject Label */
+            subject_label?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /** LiftBody */
+        user__LiftBody: {
+            /** Reason */
+            reason: string;
+            /** Email */
+            email?: string | null;
+        };
+        /** MailBody */
+        user__MailBody: {
+            /** Reason */
+            reason: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string;
+        };
+        /** PeerBody */
+        user__PeerBody: {
+            /** Display Name */
+            display_name: string;
+            /** Base Url */
+            base_url: string;
+            /** Peer Tenant Id */
+            peer_tenant_id: string;
+        };
+        /** ReasonBody */
+        user__ReasonBody: {
+            /** Reason */
+            reason: string;
+        };
+        /** MembershipBody */
+        user__MembershipBody: {
+            /** Reason */
+            reason: string;
+            /** Group Name */
+            group_name: string;
+            /** Op */
+            op: string;
+        };
+        /** RoleBody */
+        user__RoleBody: {
+            /** Reason */
+            reason: string;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+        };
+        /** ClosureRequestStatus */
+        user__ClosureRequestStatus: {
+            /** Subject */
+            subject: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "self_service" | "operator";
+            /**
+             * State
+             * @default pending
+             * @constant
+             */
+            state: "pending";
+        };
+        /** OperatorClosureConfirmation */
+        user__OperatorClosureConfirmation: {
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "CLOSE MY ACCOUNT";
+            /** Subject */
+            subject: string;
+        };
+        /** ClosureConfirmation */
+        user__ClosureConfirmation: {
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "CLOSE MY ACCOUNT";
+        };
+        /** HoldChange */
+        user__HoldChange: {
+            /** Subject */
+            subject: string;
+            /** Hold */
+            hold: boolean;
+            /** Reference */
+            reference: string;
+        };
+        /** IntentRequest */
+        payment__IntentRequest: {
+            /** Wallet */
+            wallet: string;
+            /** Amount */
+            amount: number;
+            /** Asset */
+            asset: string;
+            /** Network */
+            network: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Signer */
+            signer: string;
+            /** Signature Hex */
+            signature_hex: string;
+        };
+        /** HTTPValidationError */
+        payment__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["payment__ValidationError"][];
+        };
+        /** ValidationError */
+        payment__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /**
+         * BillingRecordListPage
+         * @description Paginated billing records for tenant.
+         */
+        payment__BillingRecordListPage: {
+            /** Items */
+            items?: components["schemas"]["payment__BillingRecordReadResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
             total: number;
+            /** Limit */
             limit: number;
-            offset: number;
-        };
-        TenantUsageSummaryResponse: {
-            total_cost_usd: string;
-            total_input_tokens: number;
-            total_output_tokens: number;
-        };
-        CryptoBudgetListPage: {
-            items: components["schemas"]["CryptoBudgetResponse"][];
-            total: number;
-            limit: number;
+            /** Offset */
             offset: number;
         };
         /**
          * BillingRecordReadResponse
          * @description GET /payments/billing-records and GET /payments/billing-records/{billing_record_id}
          */
-        BillingRecordReadResponse: {
+        payment__BillingRecordReadResponse: {
             /**
              * Id
              * Format: uuid
@@ -4113,25 +6369,5525 @@ export interface components {
             currency: string;
             /** Payment Type */
             payment_type: string;
+            /** Extra Metadata */
             extra_metadata?: {
                 [key: string]: unknown;
             };
+            /** Stripe Session Id */
             stripe_session_id?: string | null;
+            /** Stripe Subscription Id */
             stripe_subscription_id?: string | null;
+            /**
+             * Stripe Invoice Id
+             * @description Stripe invoice id when this row came from invoice.paid / invoice.payment_failed.
+             */
+            stripe_invoice_id?: string | null;
+            /**
+             * Net Usdc Atoms
+             * @description Existing payout / billing net_usdc_atoms. Not a new token field.
+             */
+            net_usdc_atoms?: number | null;
+            /**
+             * Host Pubkey
+             * @description Existing host USDC pubkey from billing or payout. Never unregistered.
+             */
+            host_pubkey?: string | null;
+            /**
+             * Usdc Conversion
+             * @description Stored billing usdc_conversion. unit_map is cents times atoms, not acquired USDC.
+             */
+            usdc_conversion?: string | null;
+            /** Created At */
+            created_at?: string | null;
+        };
+        /**
+         * UsdcLeasePaymentCreate
+         * @description POST /payments/usdc/lease-payments
+         *
+         *     Opens a pending USDC payment for one lease. The price clears 1:1 from
+         *     USD cents into USDC atoms. No card is involved.
+         */
+        payment__UsdcLeasePaymentCreate: {
+            /**
+             * Amount Cents
+             * @description Total USD cents: $0.50–$10,000.00 inclusive
+             */
+            amount_cents: number;
+            /**
+             * Listing Id
+             * @description Marketplace listing this payment buys. The server writes it to billing extra_metadata.listing_id, which marketplace purchase checks. A listing_id key in metadata is ignored.
+             */
+            listing_id?: string | null;
+            /**
+             * Metadata
+             * @description Optional string map copied onto billing extra_metadata. Platform keys tenant_id and payment_rail win. lease_id and listing_id from a browser client are ignored. Do not send secrets.
+             */
+            metadata?: {
+                [key: string]: string;
+            } | null;
+        };
+        /**
+         * UsdcLeasePaymentResponse
+         * @description A USDC lease payment. ``amount_atoms`` has 6 decimals.
+         */
+        payment__UsdcLeasePaymentResponse: {
+            /**
+             * Billing Record Id
+             * Format: uuid
+             */
+            billing_record_id: string;
+            /** Status */
+            status: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /**
+             * Amount Atoms
+             * Format: int64
+             * @description USDC atoms (6 decimals). 64-bit: large payments exceed 32 bits.
+             */
+            amount_atoms: number;
+            /**
+             * Chain Id
+             * @description Base chain id from deployment config, when set.
+             */
+            chain_id?: number | null;
+            /**
+             * Test Credit Available
+             * @description True only where PAYMENTS_USDC_TEST_CREDIT_ENABLED is set and the deployment is Base Sepolia with Stripe in test mode. The renter may then settle this payment from a test-network credit.
+             * @default false
+             */
+            test_credit_available: boolean;
+        };
+        /**
+         * UsageRecordCreate
+         * @description POST /payments/usage-records — internal usage event against a commitment.
+         *
+         *     This is not Stripe Billing meter setup. When ``event_name`` and a Stripe
+         *     customer id are present, payment-service also posts a Billing meter event.
+         *     Recurring charges still arrive as Stripe ``invoice.paid`` webhooks.
+         */
+        payment__UsageRecordCreate: {
+            /**
+             * Commitment Billing Record Id
+             * Format: uuid
+             */
+            commitment_billing_record_id: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Event Name
+             * @description Optional Stripe Billing meter event name. Omit to record internally only.
+             */
+            event_name?: string | null;
+            /**
+             * Identifier
+             * @description Optional idempotency key; same tenant+identifier returns the existing row.
+             */
+            identifier?: string | null;
+            /** Listing Id */
+            listing_id?: string | null;
+        };
+        /** UsageRecordResponse */
+        payment__UsageRecordResponse: {
+            /**
+             * Billing Record Id
+             * Format: uuid
+             */
+            billing_record_id: string;
+            /** Status */
+            status: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Commitment Billing Record Id
+             * Format: uuid
+             */
+            commitment_billing_record_id: string;
+            /** Identifier */
+            identifier?: string | null;
+            /**
+             * Stripe Meter Event Posted
+             * @default false
+             */
+            stripe_meter_event_posted: boolean;
+            /** Stripe Meter Event Name */
+            stripe_meter_event_name?: string | null;
+            /** Listing Id */
+            listing_id?: string | null;
+        };
+        /**
+         * CryptoBudgetListPage
+         * @description Paginated crypto budgets for tenant.
+         */
+        payment__CryptoBudgetListPage: {
+            /** Items */
+            items?: components["schemas"]["payment__CryptoBudgetResponse"][];
+            /**
+             * Total
+             * @description Total rows matching the query (before limit/offset)
+             */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** CryptoBudgetResponse */
+        payment__CryptoBudgetResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Owner Pubkey */
+            owner_pubkey: string;
+            /** Mint Pubkey */
+            mint_pubkey: string;
+            /** Ceiling Lamports */
+            ceiling_lamports: number;
+            /** Allocated Lamports */
+            allocated_lamports: number;
+            /** Label */
+            label?: string | null;
+        };
+        /**
+         * CryptoBudgetCreateRequest
+         * @description Create an in-app Solana-style budget envelope (pubkeys only; no private keys stored).
+         */
+        payment__CryptoBudgetCreateRequest: {
+            /** Ceiling Lamports */
+            ceiling_lamports: number;
+            /** Mint Pubkey */
+            mint_pubkey: string;
+            /** Label */
+            label?: string | null;
+        };
+        /** BudgetAllocateRequest */
+        payment__BudgetAllocateRequest: {
+            /** Delta Lamports */
+            delta_lamports: number;
+        };
+        /** UsdQuoteRequest */
+        payment__UsdQuoteRequest: {
+            /** Amount Cents */
+            amount_cents: number;
+            metadata: components["schemas"]["payment__LeaseQuoteMetadata"];
+        };
+        /** LeaseQuoteMetadata */
+        payment__LeaseQuoteMetadata: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "p1_hardware" | "p2_loaded_model";
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Contract Id */
+            contract_id?: string | null;
+        };
+        /** UsdQuote */
+        payment__UsdQuote: {
+            /**
+             * Billing Record Id
+             * Format: uuid
+             */
+            billing_record_id: string;
+            /**
+             * Currency
+             * @default usd
+             * @constant
+             */
+            currency: "usd";
+            /** Amount Cents */
+            amount_cents: number;
+        };
+        /** SimulationRequest */
+        payment__SimulationRequest: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "failure" | "payer_mismatch";
+        };
+        /** ChallengeRequest */
+        payment__ChallengeRequest: {
+            /** Address */
+            address: string;
+            /** Chain Id */
+            chain_id: number;
+        };
+        /** PayoutChallenge */
+        payment__PayoutChallenge: {
+            /** Nonce */
+            nonce: string;
+            /** Message */
+            message: string;
+            /** Address */
+            address: string;
+            /** Chain Id */
+            chain_id: number;
+        };
+        /** SubmitRequest */
+        payment__SubmitRequest: {
+            /** Nonce */
+            nonce: string;
+            /** Message */
+            message: string;
+            /** Signature */
+            signature: string;
+        };
+        /** RegisteredDestination */
+        payment__RegisteredDestination: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Address */
+            address: string;
+            /** Chain Id */
+            chain_id: number;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
+        /** GeographyRequest */
+        payment__GeographyRequest: {
+            /**
+             * Legal Type
+             * @enum {string}
+             */
+            legal_type: "individual" | "sole_proprietor" | "company";
+            /** Country */
+            country: string;
+            /** State */
+            state?: string | null;
+            /**
+             * Payout Method
+             * @enum {string}
+             */
+            payout_method: "usdc" | "fiat_bank";
+        };
+        /** OnboardingRequest */
+        payment__OnboardingRequest: {
+            /**
+             * Legal Type
+             * @enum {string}
+             */
+            legal_type: "individual" | "sole_proprietor" | "company";
+            /** Country */
+            country: string;
+            /** State */
+            state?: string | null;
+        };
+        /** OnboardingLink */
+        payment__OnboardingLink: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** PayoutAddress */
+        payment__PayoutAddress: {
+            /** Line1 */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /** Postal Code */
+            postal_code: string;
+            /** Country */
+            country: string;
+        };
+        /** ProviderStatus */
+        payment__ProviderStatus: {
+            payout_schedules?: components["schemas"]["payment__PayoutScheduleStatus"] | null;
+            bank_destination?: components["schemas"]["payment__BankDestinationStatus"] | null;
+            /**
+             * Kyc Status
+             * @enum {string}
+             */
+            kyc_status: "complete" | "incomplete" | "unknown";
+            /**
+             * Kyc Scope
+             * @constant
+             */
+            kyc_scope: "sandbox_current_requirements";
+            /**
+             * Kyc Policy
+             * @constant
+             */
+            kyc_policy: "stripe-recipient-current-requirements-v1";
+            /**
+             * Capability Status
+             * @enum {string}
+             */
+            capability_status: "active" | "pending" | "restricted" | "unsupported" | "unknown";
+            /** Identity Eligible */
+            identity_eligible: boolean;
+            /**
+             * Requirements Status
+             * @enum {string}
+             */
+            requirements_status: "currently_due" | "eventually_due" | "past_due" | "none" | "unknown";
+            /** Dashboard Available */
+            dashboard_available: boolean;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Live Transfers Enabled
+             * @constant
+             */
+            live_transfers_enabled: false;
+        };
+        /** PayoutScheduleStatus */
+        payment__PayoutScheduleStatus: {
+            /** Context Confirmed */
+            context_confirmed: boolean;
+            /** Platform Account Id */
+            platform_account_id: string | null;
+            /** Recipient Account Id */
+            recipient_account_id: string;
+            /**
+             * Platform Interval
+             * @enum {string}
+             */
+            platform_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown";
+            /**
+             * Recipient Interval
+             * @enum {string}
+             */
+            recipient_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown";
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
+        /** BankDestinationStatus */
+        payment__BankDestinationStatus: {
+            /** Checks Passed */
+            checks_passed: boolean;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "identity_not_confirmed" | "account_binding_unknown" | "payouts_not_enabled" | "payout_requirements_not_clear" | "bank_inventory_unknown" | "default_usd_bank_missing_or_ambiguous" | "bank_not_payout_capable" | "bank_requirements_not_clear" | "bank_checks_passed" | "superseded_observation";
+            /** Account Id */
+            account_id: string;
+            /** Bank Id */
+            bank_id: string | null;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "usd";
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
+        /** DashboardLink */
+        payment__DashboardLink: {
+            /** Url */
+            url: string;
+        };
+        /** ReconcileRequest */
+        payment__ReconcileRequest: {
+            /**
+             * Attempt Id
+             * Format: uuid
+             */
+            attempt_id: string;
+            /** Account Id */
+            account_id: string;
+        };
+        /** SignedReport */
+        payment__SignedReport: {
+            /** Key Id */
+            key_id: string;
+            report: components["schemas"]["payment__Report"];
+            /** Signature */
+            signature: string;
+        };
+        /** Report */
+        payment__Report: {
+            /** Challenge Nonce */
+            challenge_nonce: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /**
+             * Enrollment Attempt Id
+             * Format: uuid
+             */
+            enrollment_attempt_id: string;
+            /** Account Id */
+            account_id: string;
+            /** Bank Id */
+            bank_id: string;
+            /** Owner Sub */
+            owner_sub: string;
+            /**
+             * Source
+             * @constant
+             */
+            source: "stripe_express_authenticated_host_probe";
+            /** Livemode */
+            livemode: boolean;
+            /** Host Standard Payouts */
+            host_standard_payouts: boolean;
+            /** Host Instant Payouts */
+            host_instant_payouts: boolean;
+            /** Host Schedule Editing */
+            host_schedule_editing: boolean;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Artifact Url */
+            artifact_url: string;
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /** Probes */
+            probes: components["schemas"]["payment__Probe"][];
+        };
+        /** Probe */
+        payment__Probe: {
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "standard_payout" | "instant_payout" | "schedule_edit";
+            /** Http Status */
+            http_status: number;
+            /** Allowed */
+            allowed: boolean;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
+        /** FixtureAdoptionRequest */
+        payment__FixtureAdoptionRequest: {
+            /** Account Id */
+            account_id: string;
+        };
+        /** EmbeddedSessionRequest */
+        payment__EmbeddedSessionRequest: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "view" | "onboarding" | "maintenance";
+            /** Grant Id */
+            grant_id?: string | null;
+        };
+        /** EmbeddedSessionResponse */
+        payment__EmbeddedSessionResponse: {
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+            /** Client Secret */
+            client_secret: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * EnsureLegacyAccess
+         * @description Callers cannot choose the policy. The server restores express-probe/v1.
+         */
+        payment__EnsureLegacyAccess: Record<string, never>;
+        /** LegacyAccessEnsured */
+        payment__LegacyAccessEnsured: {
+            /**
+             * Ensured
+             * @constant
+             */
+            ensured: true;
+            /** Changed */
+            changed: boolean;
+            /**
+             * Policy
+             * @constant
+             */
+            policy: "express-probe/v1";
+            /**
+             * Enabled
+             * @constant
+             */
+            enabled: false;
+        };
+        /** NativeBankApprovalRequest */
+        payment__NativeBankApprovalRequest: {
+            /**
+             * Approval Id
+             * Format: uuid
+             */
+            approval_id: string;
+            /** Bank Id */
+            bank_id: string;
+        };
+        /** CorrectionRequest */
+        payment__CorrectionRequest: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Case Reference */
+            case_reference: string;
+        };
+        /** HTTPValidationError */
+        acl__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["acl__ValidationError"][];
+        };
+        /** ValidationError */
+        acl__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** ApiKeyResponse */
+        api_keys__ApiKeyResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Name */
+            name: string | null;
+            /** Scopes */
+            scopes: string[];
+            /** Created At */
+            created_at: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Purpose
+             * @default renter
+             * @enum {string}
+             */
+            purpose: "renter" | "ir" | "service";
+            /** Last Used At */
+            last_used_at?: string | null;
+            mapped_lease?: components["schemas"]["api_keys__ApiKeyMappedLease"] | null;
+        };
+        /**
+         * ApiKeyMappedLease
+         * @description Lease this tenant-owned key would hit with no model override.
+         */
+        api_keys__ApiKeyMappedLease: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /** Catalog Id */
+            catalog_id?: string | null;
+        };
+        /** ApiKeyCreateRequest */
+        api_keys__ApiKeyCreateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Scopes */
+            scopes?: string[];
+            /**
+             * Purpose
+             * @default renter
+             * @enum {string}
+             */
+            purpose: "renter" | "ir" | "service";
+        };
+        /**
+         * ApiKeyCreatedResponse
+         * @description Plaintext secret shown once.
+         */
+        api_keys__ApiKeyCreatedResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Name */
+            name: string | null;
+            /** Scopes */
+            scopes: string[];
+            /** Created At */
+            created_at: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Purpose
+             * @default renter
+             * @enum {string}
+             */
+            purpose: "renter" | "ir" | "service";
+            /** Last Used At */
+            last_used_at?: string | null;
+            mapped_lease?: components["schemas"]["api_keys__ApiKeyMappedLease"] | null;
+            /**
+             * Secret Plaintext
+             * @description Full key prefix.secret — store securely; never shown again.
+             */
+            secret_plaintext: string;
+            /**
+             * Api Key
+             * @description Alias for prefix.secret
+             */
+            api_key: string;
+        };
+        /** HTTPValidationError */
+        api_keys__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["api_keys__ValidationError"][];
+        };
+        /** ValidationError */
+        api_keys__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** ApiKeyRenameRequest */
+        api_keys__ApiKeyRenameRequest: {
+            /** Name */
+            name?: string | null;
+        };
+        /** HTTPValidationError */
+        hypermesh__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["hypermesh__ValidationError"][];
+        };
+        /** ValidationError */
+        hypermesh__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** HardwareClass */
+        hypermesh__HardwareClass: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Vendor */
+            vendor: string;
+            /** Sku */
+            sku: string;
+            /** Module */
+            module: string;
+            /** Memory Gb */
+            memory_gb: number;
+            /** Public Sku */
+            public_sku: boolean;
+            /** Path B Suite Id */
+            path_b_suite_id: string;
+            /** Hourly Rate Cents */
+            hourly_rate_cents: number;
+            /** Advertised Envelope */
+            advertised_envelope?: string | null;
+            /** Tokens Per Sec */
+            tokens_per_sec?: null;
+        };
+        /**
+         * PublicNode
+         * @description Marketing node row. No serial, org, keys, or device_id.
+         */
+        hypermesh__PublicNode: {
+            /** Public Label */
+            public_label: string;
+            /** Class Id */
+            class_id: string;
+            /** Certified */
+            certified: boolean;
+            /** Online */
+            online: boolean;
+            /** Selling */
+            selling: boolean;
+        };
+        /**
+         * CatalogStatus
+         * @description Read-only certification state derived from plane jobs, never persisted.
+         */
+        hypermesh__CatalogStatus: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Artifact Name */
+            artifact_name: string;
+            /** Class Id */
+            class_id: string;
+            /**
+             * File Hash
+             * @description GGUF content sha256. Volume-mount / artifact identity.
+             */
+            file_hash?: string | null;
+            /**
+             * Image Digest
+             * @description OCI container reference for lease_start. Distinct from file_hash.
+             */
+            image_digest?: string | null;
+            /** Quant */
+            quant?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Advertised Context */
+            advertised_context?: number | null;
+            /** Onboarding Source Ref */
+            onboarding_source_ref?: string | null;
+            /**
+             * Certified
+             * @default false
+             */
+            certified: boolean;
+            /** Tokens Per Sec */
+            tokens_per_sec?: number | null;
+            /** Per 1K Token Cents */
+            per_1k_token_cents: number;
+            /** Loaded Hour Min Cents */
+            loaded_hour_min_cents: number;
+            /** @default seed */
+            origin: components["schemas"]["hypermesh__CatalogOrigin"];
+            /**
+             * Admission Id
+             * @description AIuditor admission that promoted an upload row. Lab/seed stay null.
+             */
+            admission_id?: string | null;
+            /**
+             * Size Bytes
+             * @description Weight size in bytes from catalog or app intake. Not an infra config value. Null fails lab_pull closed.
+             */
+            size_bytes?: number | null;
+            /**
+             * Certification State
+             * @enum {string}
+             */
+            certification_state: "certified" | "soak_pending" | "candidate";
+        };
+        /**
+         * CatalogOrigin
+         * @description How a catalog row entered the plane. Door admission only gates upload.
+         * @enum {string}
+         */
+        hypermesh__CatalogOrigin: "seed" | "lab" | "upload";
+        /**
+         * ScorecardRecord
+         * @description One host report for one catalog row. Tok/s stay null until measured.
+         */
+        hypermesh__ScorecardRecord: {
+            /** Certification Fresh */
+            certification_fresh?: boolean | null;
+            /** Certification Job Id */
+            certification_job_id?: string | null;
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Serial */
+            serial: string;
+            /** Image Hash */
+            image_hash: string;
+            /** Runtime */
+            runtime: string;
+            /** Prompt Pack */
+            prompt_pack: string;
+            /** Image Digest */
+            image_digest?: string | null;
+            /** Host Version */
+            host_version?: string | null;
+            /** Source Repo */
+            source_repo?: string | null;
+            /** Source Commit */
+            source_commit?: string | null;
+            /** Source Path */
+            source_path?: string | null;
+            /** Content Sha256 */
+            content_sha256?: string | null;
+            /** Sample Ms */
+            sample_ms?: number | null;
+            /** Decode Tok S */
+            decode_tok_s?: number | null;
+            /**
+             * Sustained
+             * @default false
+             */
+            sustained: boolean;
+            /** Thermal C */
+            thermal_c?: number | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** FleetHealthReport */
+        hypermesh__FleetHealthReport: {
+            /** Devices */
+            devices: components["schemas"]["hypermesh__DeviceHealthView"][];
+            /** Alerts */
+            alerts: components["schemas"]["hypermesh__FleetAlert"][];
+        };
+        /**
+         * DeviceHealthView
+         * @description Ops read row. Health fields plus staleness. No secrets.
+         */
+        hypermesh__DeviceHealthView: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Stale */
+            stale: boolean;
+            /** Last Heartbeat At */
+            last_heartbeat_at?: string | null;
+            /** Received At */
+            received_at?: string | null;
+            /** Tunnel State */
+            tunnel_state?: string | null;
+            /** Last Sync At */
+            last_sync_at?: string | null;
+            /** Last Sync Error Class */
+            last_sync_error_class?: string | null;
+            /** Last Sync Http Status */
+            last_sync_http_status?: number | null;
+            /** Handshake Age S */
+            handshake_age_s?: number | null;
+            /** Wg Pid */
+            wg_pid?: number | null;
+            /** Wg Port */
+            wg_port?: number | null;
+            /** Lease Container Count */
+            lease_container_count?: number | null;
+            /** Build Commit */
+            build_commit?: string | null;
+            /** Disk Free Bytes */
+            disk_free_bytes?: number | null;
+            /** Model Cache Evictable Bytes */
+            model_cache_evictable_bytes?: number | null;
+            /**
+             * Held Pull Count
+             * @default 0
+             */
+            held_pull_count: number;
+            /** Held Pull Reason */
+            held_pull_reason?: string | null;
+        };
+        /**
+         * FleetAlert
+         * @description One open or resolved fleet alert. detail is a short non-secret note.
+         */
+        hypermesh__FleetAlert: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            kind: components["schemas"]["hypermesh__FleetAlertKind"];
+            state: components["schemas"]["hypermesh__FleetAlertState"];
+            /**
+             * First Seen
+             * Format: date-time
+             */
+            first_seen: string;
+            /**
+             * Last Seen
+             * Format: date-time
+             */
+            last_seen: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * FleetAlertKind
+         * @enum {string}
+         */
+        hypermesh__FleetAlertKind: "heartbeat_stale" | "handshake_stale" | "tunnel_sync_failing" | "build_drift";
+        /**
+         * FleetAlertState
+         * @enum {string}
+         */
+        hypermesh__FleetAlertState: "open" | "resolved";
+        /** Device */
+        hypermesh__Device: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Class Id */
+            class_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Serial */
+            serial: string;
+            /** Host Name */
+            host_name?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+            path_a: components["schemas"]["hypermesh__PathAAttest"];
+            /** @default uncertified */
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** @default n/a */
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /** @default none */
+            loaded_instance_state: components["schemas"]["hypermesh__LoadedInstanceState"];
+            /** Loaded Catalog Id */
+            loaded_catalog_id?: string | null;
+            /** Enroll Token Prefix */
+            enroll_token_prefix?: string | null;
+            /** Credential Prefix */
+            credential_prefix?: string | null;
+            /**
+             * Enrolled
+             * @default false
+             */
+            enrolled: boolean;
+            /** Last Heartbeat At */
+            last_heartbeat_at?: string | null;
+            /** Last Path B At */
+            last_path_b_at?: string | null;
+            /** Environment Changed At */
+            environment_changed_at?: string | null;
+            /** Observed Environment Hash */
+            observed_environment_hash?: string | null;
+            /** Certified Environment Hash */
+            certified_environment_hash?: string | null;
+            /** Last Image Hash */
+            last_image_hash?: string | null;
+            /** Last Loaded Model Hash */
+            last_loaded_model_hash?: string | null;
+            /** Last Uptime S */
+            last_uptime_s?: number | null;
+            /** Last Thermal C */
+            last_thermal_c?: number | null;
+            /** Usdc Pubkey */
+            usdc_pubkey?: string | null;
+            /** Wg Public Key */
+            wg_public_key?: string | null;
+            /** Site Id */
+            site_id?: string | null;
+            /** @default host */
+            role: components["schemas"]["hypermesh__PlaneRole"];
+            /** @default model */
+            host_type: components["schemas"]["hypermesh__HostType"] | null;
+            /**
+             * Leaser Selling Hold
+             * @default false
+             */
+            leaser_selling_hold: boolean;
+            /**
+             * Admin Selling Hold
+             * @default false
+             */
+            admin_selling_hold: boolean;
+            /**
+             * Schedule Hold
+             * @default false
+             */
+            schedule_hold: boolean;
+            /**
+             * Lab
+             * @default false
+             */
+            lab: boolean;
             /**
              * Created At
              * Format: date-time
              */
-            created_at?: string | null;
+            created_at: string;
         };
-        BillingRecordListPage: {
-            items: components["schemas"]["BillingRecordReadResponse"][];
-            total: number;
-            limit: number;
-            offset: number;
+        /**
+         * PathAAttest
+         * @description Platform-defined purchase, SKU, and image attest.
+         */
+        hypermesh__PathAAttest: {
+            /** Sku */
+            sku: string;
+            /** Vendor */
+            vendor: string;
+            /** Module */
+            module: string;
+            /** Image Hash */
+            image_hash?: string | null;
+            /**
+             * Intake Result
+             * @default accepted
+             */
+            intake_result: string;
+            /** Identity */
+            identity: string;
         };
-        PurchaseListingBody: {
+        /**
+         * PathBState
+         * @enum {string}
+         */
+        hypermesh__PathBState: "uncertified" | "green" | "suspended";
+        /**
+         * SellState
+         * @description Host-reported sell posture. Not Path B. Do not invent from path_b_state.
+         * @enum {string}
+         */
+        hypermesh__SellState: "selling" | "paused" | "draining" | "off" | "n/a";
+        /**
+         * LoadedInstanceState
+         * @enum {string}
+         */
+        hypermesh__LoadedInstanceState: "none" | "green" | "failed";
+        /**
+         * PlaneRole
+         * @description Pinned by spanopticon on token mint / device create. Binary on disk is not the role.
+         * @enum {string}
+         */
+        hypermesh__PlaneRole: "host" | "gateway" | "plane";
+        /**
+         * HostType
+         * @description What this box can be scheduled for.
+         *
+         *     model is the default on a new row. supervisor enrolls and heartbeats
+         *     and is not offered a weight. A missing or unknown type is not offered
+         *     and cannot start a model lease. host_type is not a certification result.
+         * @enum {string}
+         */
+        hypermesh__HostType: "model" | "supervisor";
+        /**
+         * HostStatus
+         * @description Portal box health. Status green/red is pass/fail, never the brand color.
+         */
+        hypermesh__HostStatus: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Class Id */
+            class_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Serial */
+            serial: string;
+            /** Host Name */
+            host_name?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** @default n/a */
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /**
+             * Schedule Hold
+             * @default false
+             */
+            schedule_hold: boolean;
+            /**
+             * Lab
+             * @default false
+             */
+            lab: boolean;
+            /** Site Id */
+            site_id?: string | null;
+            /** Enrolled */
+            enrolled: boolean;
+            /** Last Heartbeat At */
+            last_heartbeat_at?: string | null;
+            /** Last Path B At */
+            last_path_b_at?: string | null;
+            /** Environment Changed At */
+            environment_changed_at?: string | null;
+            /** Observed Environment Hash */
+            observed_environment_hash?: string | null;
+            /** Certified Environment Hash */
+            certified_environment_hash?: string | null;
+            /** Certification Fresh */
+            certification_fresh?: boolean | null;
+            /** Certification Expires At */
+            certification_expires_at?: string | null;
+            /**
+             * Stale
+             * @description True when last_heartbeat_at is older than the fleet heartbeat window. A missing heartbeat is not stale. Stale blocks new offers and new lease starts only.
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Health Received At
+             * @description When this device last sent a health object. Null when it never has.
+             */
+            health_received_at?: string | null;
+            /** @default none */
+            tunnel_status: components["schemas"]["hypermesh__PortalTunnelStatus"];
+            /**
+             * Tunnel Peer Set
+             * @default false
+             */
+            tunnel_peer_set: boolean;
+            /**
+             * Tunnel Ack Applied
+             * @default false
+             */
+            tunnel_ack_applied: boolean;
+            /**
+             * Certified Catalog Ids
+             * @description Catalog ids this device is certified to run. Empty when none.
+             */
+            certified_catalog_ids?: string[];
+        };
+        /**
+         * PortalTunnelStatus
+         * @description Latest tunnel for a host desk. Not the agent or gateway key view.
+         * @enum {string}
+         */
+        hypermesh__PortalTunnelStatus: "none" | "allocated" | "revoked";
+        /** DeviceCreate */
+        hypermesh__DeviceCreate: {
+            /** Class Id */
+            class_id: string;
+            /**
+             * Host Org Id
+             * @description Owning host organization. Omit to use the caller's own host organization from its membership.
+             */
+            host_org_id?: string | null;
+            /** Serial */
+            serial: string;
+            path_a: components["schemas"]["hypermesh__PathAAttest"];
+            /** Usdc Pubkey */
+            usdc_pubkey?: string | null;
+            /**
+             * Site Id
+             * @description Optional Brewnix site bind. Token site_id is the enqueue scope.
+             */
+            site_id?: string | null;
+            /**
+             * @description Operator pin. host | gateway | plane. Default host. Enroll cannot change it.
+             * @default host
+             */
+            role: components["schemas"]["hypermesh__PlaneRole"];
+            /**
+             * Lab
+             * @description Fyber lab box for class-envelope soaks. Campaigns target lab=true; renter enrolls stay lab=false.
+             * @default false
+             */
+            lab: boolean;
+        };
+        /**
+         * DeviceCreated
+         * @description POST /devices returns the one-time enroll token once. Never persist the raw value.
+         */
+        hypermesh__DeviceCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Class Id */
+            class_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Serial */
+            serial: string;
+            /** Host Name */
+            host_name?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+            path_a: components["schemas"]["hypermesh__PathAAttest"];
+            /** @default uncertified */
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** @default n/a */
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /** @default none */
+            loaded_instance_state: components["schemas"]["hypermesh__LoadedInstanceState"];
+            /** Loaded Catalog Id */
+            loaded_catalog_id?: string | null;
+            /** Enroll Token Prefix */
+            enroll_token_prefix?: string | null;
+            /** Credential Prefix */
+            credential_prefix?: string | null;
+            /**
+             * Enrolled
+             * @default false
+             */
+            enrolled: boolean;
+            /** Last Heartbeat At */
+            last_heartbeat_at?: string | null;
+            /** Last Path B At */
+            last_path_b_at?: string | null;
+            /** Environment Changed At */
+            environment_changed_at?: string | null;
+            /** Observed Environment Hash */
+            observed_environment_hash?: string | null;
+            /** Certified Environment Hash */
+            certified_environment_hash?: string | null;
+            /** Last Image Hash */
+            last_image_hash?: string | null;
+            /** Last Loaded Model Hash */
+            last_loaded_model_hash?: string | null;
+            /** Last Uptime S */
+            last_uptime_s?: number | null;
+            /** Last Thermal C */
+            last_thermal_c?: number | null;
+            /** Usdc Pubkey */
+            usdc_pubkey?: string | null;
+            /** Wg Public Key */
+            wg_public_key?: string | null;
+            /** Site Id */
+            site_id?: string | null;
+            /** @default host */
+            role: components["schemas"]["hypermesh__PlaneRole"];
+            /** @default model */
+            host_type: components["schemas"]["hypermesh__HostType"] | null;
+            /**
+             * Leaser Selling Hold
+             * @default false
+             */
+            leaser_selling_hold: boolean;
+            /**
+             * Admin Selling Hold
+             * @default false
+             */
+            admin_selling_hold: boolean;
+            /**
+             * Schedule Hold
+             * @default false
+             */
+            schedule_hold: boolean;
+            /**
+             * Lab
+             * @default false
+             */
+            lab: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Issued Enroll Token */
+            issued_enroll_token?: string | null;
+        };
+        /**
+         * CallerHostOrg
+         * @description The caller's own host organization for host write routes.
+         */
+        hypermesh__CallerHostOrg: {
+            /**
+             * Host Org Id
+             * @description Organization from the caller's host membership; null without one.
+             */
+            host_org_id?: string | null;
+            /**
+             * Fleet Wide
+             * @description Host support, purpose=service or internal: may act on every host.
+             * @default false
+             */
+            fleet_wide: boolean;
+        };
+        /** HostWorkload */
+        hypermesh__HostWorkload: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Host Name */
+            host_name: string;
+            /**
+             * Running
+             * @default 0
+             */
+            running: number;
+            /**
+             * Awaiting Start
+             * @default 0
+             */
+            awaiting_start: number;
+        };
+        /**
+         * DeviceSiteBind
+         * @description Operator bind. Device.site_id is the sole Brewnix job scope — not a second tree.
+         */
+        hypermesh__DeviceSiteBind: {
+            /**
+             * Site Id
+             * @description Bind this box to a site_id. Empty unbinds. Not a membership table.
+             */
+            site_id?: string | null;
+        };
+        /**
+         * PathBDeviceRuns
+         * @description Device-scoped Path B run list. Empty ``runs`` when no path_b job exists.
+         */
+        hypermesh__PathBDeviceRuns: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Class Id */
+            class_id: string;
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** Last Path B At */
+            last_path_b_at?: string | null;
+            /** Runs */
+            runs: components["schemas"]["hypermesh__PathBRun"][];
+        };
+        /**
+         * PathBRun
+         * @description Portal-safe Path B / AGX bench run.
+         *
+         *     Identity comes from an existing ``path_b`` job plus device ``path_b_state``.
+         *     There is no llama-bench / tegrastats store yet. Measured fields stay null
+         *     until a writer persists them. Raw ops dumps stay off this model.
+         */
+        hypermesh__PathBRun: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Suite Id */
+            suite_id?: string | null;
+            status: components["schemas"]["hypermesh__JobStatus"];
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Tokens Per Sec */
+            tokens_per_sec?: number | null;
+            /** Power W */
+            power_w?: number | null;
+            /** Thermal C */
+            thermal_c?: number | null;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        hypermesh__JobStatus: "pending" | "passed" | "failed";
+        /**
+         * EnrollTokenRequest
+         * @description Operator pin. Binary on disk is not the role.
+         *
+         *     Omit / null / missing ``role`` leaves the existing device pin. Only an
+         *     explicit ``role`` field changes it. Empty JSON ``{}`` is not a host reset.
+         */
+        hypermesh__EnrollTokenRequest: {
+            role?: components["schemas"]["hypermesh__PlaneRole"] | null;
+        };
+        /** EnrollTokenResponse */
+        hypermesh__EnrollTokenResponse: {
+            /** Enroll Token */
+            enroll_token: string;
+            /** @default host */
+            role: components["schemas"]["hypermesh__PlaneRole"];
+        };
+        /**
+         * ProtectionMode
+         * @enum {string}
+         */
+        hypermesh__ProtectionMode: "physical_memory" | "confidential_execution";
+        /**
+         * RenterHost
+         * @description Renter chooser row. Not HostStatus. No serial, site, org, or keys.
+         */
+        hypermesh__RenterHost: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Public Label */
+            public_label: string;
+            /** Class Id */
+            class_id: string;
+            /** Certified */
+            certified: boolean;
+            /** Online */
+            online: boolean;
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /**
+             * Qualified Protection Modes
+             * @description Independently approved modes; local reports never populate this list.
+             */
+            qualified_protection_modes?: components["schemas"]["hypermesh__ProtectionMode"][];
+            /**
+             * Certified Catalog Ids
+             * @description Catalog ids this host is certified to run. Empty when none.
+             */
+            certified_catalog_ids?: string[];
+        };
+        /**
+         * RenterCatalogEntry
+         * @description Signed-in catalog card. Public catalog display fields, without measured rates.
+         *
+         *     ``certified_hosts`` stays off GET /catalog so device ids are not public.
+         */
+        hypermesh__RenterCatalogEntry: {
+            /** Id */
+            id: string;
+            /** Artifact Name */
+            artifact_name: string;
+            /** Class Id */
+            class_id: string;
+            /** Certified */
+            certified: boolean;
+            /**
+             * Certification State
+             * @default candidate
+             * @enum {string}
+             */
+            certification_state: "certified" | "soak_pending" | "candidate";
+            /** Quant */
+            quant?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Advertised Context */
+            advertised_context?: number | null;
+            /** Per 1K Token Cents */
+            per_1k_token_cents: number;
+            /** Loaded Hour Min Cents */
+            loaded_hour_min_cents: number;
+            /** Image Digest */
+            image_digest?: string | null;
+            /** Certified Hosts */
+            certified_hosts?: components["schemas"]["hypermesh__CertifiedHostRef"][];
+        };
+        /**
+         * CertifiedHostRef
+         * @description Host chip on a renter catalog card. Device id and public label only.
+         */
+        hypermesh__CertifiedHostRef: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Public Label */
+            public_label: string;
+        };
+        /** Lease */
+        hypermesh__Lease: {
+            /**
+             * Self Use
+             * @description Organization self-use: no charge, earnings or paid reputation.
+             * @default false
+             */
+            self_use: boolean;
+            /**
+             * Protection Policy Version
+             * @default 1
+             */
+            protection_policy_version: number;
+            /** Protection Requirements */
+            protection_requirements?: components["schemas"]["hypermesh__ProtectionMode"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            kind: components["schemas"]["hypermesh__LeaseKind"];
+            status: components["schemas"]["hypermesh__LeaseStatus"];
+            /**
+             * Renter User Id
+             * Format: uuid
+             */
+            renter_user_id: string;
+            /** Renter Organization Id */
+            renter_organization_id?: string | null;
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /** Host Org Id */
+            host_org_id?: string | null;
+            /** Reserved Hours */
+            reserved_hours: number;
+            /** Billing Record Id */
             billing_record_id?: string | null;
+            /** Gross Cents */
+            gross_cents?: number | null;
+            /** Payment Amount Atoms */
+            payment_amount_atoms?: number | null;
+            /**
+             * Payment Test Credit Available
+             * @default false
+             */
+            payment_test_credit_available: boolean;
+            usage?: components["schemas"]["hypermesh__P2Usage"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at?: string | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /** @default renter */
+            purpose: components["schemas"]["hypermesh__TicketPurpose"];
+            /** Contract Id */
+            contract_id?: string | null;
+        };
+        /**
+         * LeaseKind
+         * @enum {string}
+         */
+        hypermesh__LeaseKind: "p1_hardware" | "p2_loaded_model";
+        /**
+         * LeaseStatus
+         * @enum {string}
+         */
+        hypermesh__LeaseStatus: "offered" | "paid" | "starting" | "active" | "ended" | "failed" | "refunded" | "suspended";
+        /** P2Usage */
+        hypermesh__P2Usage: {
+            /**
+             * Token Count
+             * @default 0
+             */
+            token_count: number;
+            /**
+             * Loaded Hours
+             * @default 0
+             */
+            loaded_hours: number;
+        };
+        /**
+         * TicketPurpose
+         * @description Who the signed lease ticket is for. Not a Keycloak role.
+         * @enum {string}
+         */
+        hypermesh__TicketPurpose: "renter" | "ir" | "service";
+        /** LeaseCreate */
+        hypermesh__LeaseCreate: {
+            /**
+             * Self Use
+             * @description Request free organization self-use; verified by the server, capped at one hour.
+             * @default false
+             */
+            self_use: boolean;
+            /** Request Id */
+            request_id?: string | null;
+            /** Contract Meters */
+            contract_meters?: string[];
+            /**
+             * Protection Policy Version
+             * @default 1
+             */
+            protection_policy_version: number;
+            kind: components["schemas"]["hypermesh__LeaseKind"];
+            /**
+             * Protection Requirements
+             * @description Optional required protections. All must be qualified; never downgrade. Protected placement is unavailable until verification is implemented.
+             */
+            protection_requirements?: components["schemas"]["hypermesh__ProtectionMode"][];
+            /**
+             * Renter User Id
+             * @description Optional. Tenant-session path sets renter from token sub and rejects a mismatch. Not a trusted body UUID.
+             */
+            renter_user_id?: string | null;
+            /** Class Id */
+            class_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /**
+             * Device Id
+             * @description Required when purpose is renter. Binds that host; no auto-pick.
+             */
+            device_id?: string | null;
+            /**
+             * Reserved Hours
+             * @default 1
+             */
+            reserved_hours: number;
+            purpose?: components["schemas"]["hypermesh__TicketPurpose"] | null;
+            /**
+             * Contract Id
+             * @description Signed AIuditor contract. Settling the lease payment auto-signs one when omitted.
+             */
+            contract_id?: string | null;
+        };
+        /** HostTicketPresenceList */
+        hypermesh__HostTicketPresenceList: {
+            /** Hosts */
+            hosts: components["schemas"]["hypermesh__HostTicketPresence"][];
+        };
+        /**
+         * HostTicketPresence
+         * @description A lease whose gateway ticket is already issued. No ticket blob and no host address.
+         */
+        hypermesh__HostTicketPresence: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Ticket Present
+             * @default true
+             */
+            ticket_present: boolean;
+        };
+        /**
+         * AuditorTicketCreate
+         * @description Mint a purpose=ir ticket for AIuditor. Not a renter lease payment.
+         */
+        hypermesh__hypermesh_service__domain__models__AuditorTicketCreate: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Reserved Hours
+             * @default 24
+             */
+            reserved_hours: number;
+        };
+        /**
+         * IssuedTicket
+         * @description Broker-held grant. The signed blob is the ticket; this is not a WG key.
+         */
+        hypermesh__IssuedTicket: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Assigned Gateway Id
+             * Format: uuid
+             */
+            assigned_gateway_id: string;
+            /** Client Address */
+            client_address: string;
+            /**
+             * Status
+             * @default active
+             * @constant
+             */
+            status: "active";
+            /**
+             * Exp
+             * Format: date-time
+             */
+            exp: string;
+            /** Ticket */
+            ticket: string;
+            /** @default renter */
+            purpose: components["schemas"]["hypermesh__TicketPurpose"];
+        };
+        /**
+         * LeaseRenew
+         * @description Add reserved hours and reissue the ticket window. Not a new checkout.
+         */
+        hypermesh__LeaseRenew: {
+            /**
+             * Reserved Hours
+             * @default 1
+             */
+            reserved_hours: number;
+        };
+        /** TokenReservation */
+        hypermesh__TokenReservation: {
+            /** Task */
+            task: string;
+            /** Step */
+            step: string;
+            /** Model */
+            model: string;
+            /** Recipe */
+            recipe: string;
+            /** Input Source */
+            input_source: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /** FinalUsage */
+        hypermesh__FinalUsage: {
+            /** Execution Id */
+            execution_id: string;
+            /** Model */
+            model: string;
+            /** Recipe */
+            recipe: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
+         * JobCreate
+         * @description Operator / portal enqueue. lease_stop and lease_start require lease_id.
+         */
+        hypermesh__JobCreate: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** @default path_b */
+            kind: components["schemas"]["hypermesh__JobKind"];
+            /**
+             * Suite Id
+             * @default thin-v1
+             */
+            suite_id: string;
+            /** Until */
+            until?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            /**
+             * Resume
+             * @description With kind sell_pause: resume selling. The plane sets until to its current time and the Host treats a pause that has ended as a resume. Do not send until with resume.
+             * @default false
+             */
+            resume: boolean;
+        };
+        /**
+         * JobKind
+         * @enum {string}
+         */
+        hypermesh__JobKind: "path_b" | "compact_cert" | "lab_pull" | "instance_check" | "lease_start" | "model_evict" | "lease_stop" | "sell_pause";
+        /** CertJob */
+        hypermesh__CertJob: {
+            /** Result Effects Completed At */
+            result_effects_completed_at?: string | null;
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Suite Id */
+            suite_id?: string | null;
+            kind: components["schemas"]["hypermesh__JobKind"];
+            /** @default pending */
+            status: components["schemas"]["hypermesh__JobStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Image Hash */
+            image_hash?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Image Digest */
+            image_digest?: string | null;
+            /** Source Ref */
+            source_ref?: string | null;
+            /** File Hash */
+            file_hash?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Ticket */
+            ticket?: string | null;
+            /** Until */
+            until?: string | null;
+            sell_state?: components["schemas"]["hypermesh__SellState"] | null;
+            /**
+             * Dispatch Skip Reason
+             * @description Why dispatch left this job pending. Set on a lab_pull the disk gate held, and on a cert job for the same catalog held with it. Cleared when the job is handed to the host. Not a secret.
+             */
+            dispatch_skip_reason?: string | null;
+        };
+        /**
+         * LabSoakCreate
+         * @description Control-plane lab soak queue. Picks one ready lab host for the class.
+         */
+        hypermesh__LabSoakCreate: {
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** Artifact Name */
+            artifact_name?: string | null;
+            /** File Hash */
+            file_hash?: string | null;
+            /** Quant */
+            quant?: string | null;
+            /**
+             * Runtime
+             * @default nvidia
+             */
+            runtime: string | null;
+            /**
+             * Source Ref
+             * @description Metadata pin for lab_pull (repo@rev/file). Not an OCI digest.
+             */
+            source_ref?: string | null;
+            /**
+             * Enqueue Pull
+             * @default true
+             */
+            enqueue_pull: boolean;
+            /**
+             * Size Bytes
+             * @description Weight size in bytes from app intake. Stored on the catalog row.
+             */
+            size_bytes?: number | null;
+            /**
+             * Admission Id
+             * @description Tester-upload quarantine soak. Crawl/lab packs leave null.
+             */
+            admission_id?: string | null;
+        };
+        /** LabSoakQueued */
+        hypermesh__LabSoakQueued: {
+            /** Lab Assignment */
+            lab_assignment?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /**
+             * Soak Job Id
+             * Format: uuid
+             */
+            soak_job_id: string;
+            /** Pull Job Id */
+            pull_job_id?: string | null;
+        };
+        /**
+         * CatalogPromote
+         * @description AIuditor admission allow → class-scoped catalog row. Still uncertified.
+         */
+        hypermesh__CatalogPromote: {
+            /** Catalog Id */
+            catalog_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Artifact Name */
+            artifact_name: string;
+            /** File Hash */
+            file_hash: string;
+            /**
+             * Format
+             * @default gguf
+             */
+            format: string | null;
+            /** Quant */
+            quant?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /**
+             * Admission Id
+             * Format: uuid
+             */
+            admission_id: string;
+            /**
+             * Per 1K Token Cents
+             * @default 15
+             */
+            per_1k_token_cents: number;
+            /**
+             * Loaded Hour Min Cents
+             * @default 400
+             */
+            loaded_hour_min_cents: number;
+        };
+        /**
+         * CatalogEntry
+         * @description P2 catalog row. `certified` is on this API.
+         */
+        hypermesh__CatalogEntry: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Artifact Name */
+            artifact_name: string;
+            /** Class Id */
+            class_id: string;
+            /**
+             * File Hash
+             * @description GGUF content sha256. Volume-mount / artifact identity.
+             */
+            file_hash?: string | null;
+            /**
+             * Image Digest
+             * @description OCI container reference for lease_start. Distinct from file_hash.
+             */
+            image_digest?: string | null;
+            /** Quant */
+            quant?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Advertised Context */
+            advertised_context?: number | null;
+            /** Onboarding Source Ref */
+            onboarding_source_ref?: string | null;
+            /**
+             * Certified
+             * @default false
+             */
+            certified: boolean;
+            /** Tokens Per Sec */
+            tokens_per_sec?: number | null;
+            /** Per 1K Token Cents */
+            per_1k_token_cents: number;
+            /** Loaded Hour Min Cents */
+            loaded_hour_min_cents: number;
+            /** @default seed */
+            origin: components["schemas"]["hypermesh__CatalogOrigin"];
+            /**
+             * Admission Id
+             * @description AIuditor admission that promoted an upload row. Lab/seed stay null.
+             */
+            admission_id?: string | null;
+            /**
+             * Size Bytes
+             * @description Weight size in bytes from catalog or app intake. Not an infra config value. Null fails lab_pull closed.
+             */
+            size_bytes?: number | null;
+        };
+        /**
+         * SiteJobCreate
+         * @description Locked bodies: sell_pause {device_id, until?}; lease_stop {device_id, lease_id}.
+         */
+        hypermesh__SiteJobCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lease_stop" | "sell_pause";
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Site Id */
+            site_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * SiteJobView
+         * @description Poll shape. ``passed`` is null while pending. Host-reported sell_state only.
+         */
+        hypermesh__SiteJobView: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            kind: components["schemas"]["hypermesh__JobKind"];
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Lease Id */
+            lease_id?: string | null;
+            status: components["schemas"]["hypermesh__JobStatus"];
+            /** Until */
+            until?: string | null;
+            sell_state?: components["schemas"]["hypermesh__SellState"] | null;
+            /**
+             * Passed
+             * @description Null while pending. Never true with sell_state n/a on sell_pause.
+             */
+            passed?: boolean | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SiteHostPosture
+         * @description Last Host-reported sell posture for a site-scoped box.
+         *
+         *     Live source is heartbeat (and ``sell_pause`` result, which writes the same
+         *     device field). ``lease_stop`` does not carry ``sell_state``. Not
+         *     ``path_b_state``. Not ``fyber.receipt/v0``.
+         */
+        hypermesh__SiteHostPosture: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Site Id */
+            site_id: string;
+            /** @description Host-reported. selling | paused | draining | off | n/a. */
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /** Last Heartbeat At */
+            last_heartbeat_at?: string | null;
+        };
+        /** AgentEnrollRequest */
+        hypermesh__AgentEnrollRequest: {
+            /** Host Name */
+            host_name?: string | null;
+            /** Wg Public Key */
+            wg_public_key?: string | null;
+            /** Enroll Token */
+            enroll_token: string;
+            /** Image Hash */
+            image_hash?: string | null;
+            /** @description model or supervisor. Omitted leaves the stored type (model on a new row). */
+            host_type?: components["schemas"]["hypermesh__HostType"] | null;
+            /** @description Optional echo of the mint pin. Ignored when omitted. If sent, must match the enroll-token pin or 422. */
+            role?: components["schemas"]["hypermesh__PlaneRole"] | null;
+        };
+        /** AgentEnrollResponse */
+        hypermesh__AgentEnrollResponse: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Credential Prefix */
+            credential_prefix: string;
+            /** Device Secret */
+            device_secret: string;
+            /** @default host */
+            role: components["schemas"]["hypermesh__PlaneRole"];
+        };
+        /** ScorecardReport */
+        hypermesh__ScorecardReport: {
+            /** Certification Job Id */
+            certification_job_id?: string | null;
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** Image Hash */
+            image_hash?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Prompt Pack */
+            prompt_pack?: string | null;
+            /** Image Digest */
+            image_digest?: string | null;
+            /** Sample Ms */
+            sample_ms?: number | null;
+            /** Decode Tok S */
+            decode_tok_s?: number | null;
+            /**
+             * Sustained
+             * @default false
+             */
+            sustained: boolean;
+            /** Thermal C */
+            thermal_c?: number | null;
+        };
+        /** AgentHeartbeatRequest */
+        hypermesh__AgentHeartbeatRequest: {
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /** Host Name */
+            host_name?: string | null;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Image Hash */
+            image_hash?: string | null;
+            /** Loaded Model Hash */
+            loaded_model_hash?: string | null;
+            /** Uptime S */
+            uptime_s?: number | null;
+            /** Thermal C */
+            thermal_c?: number | null;
+            sell_state?: components["schemas"]["hypermesh__SellState"] | null;
+            health?: components["schemas"]["hypermesh__AgentHealth"] | null;
+        };
+        /**
+         * AgentHealth
+         * @description Optional heartbeat health. All fields optional. No secrets.
+         *
+         *     Field names are a fixed additive contract. Unknown names are ignored.
+         */
+        hypermesh__AgentHealth: {
+            /** Tunnel State */
+            tunnel_state?: string | null;
+            /** Last Sync At */
+            last_sync_at?: string | null;
+            /** Last Sync Error Class */
+            last_sync_error_class?: string | null;
+            /** Last Sync Http Status */
+            last_sync_http_status?: number | null;
+            /** Handshake Age S */
+            handshake_age_s?: number | null;
+            /** Wg Pid */
+            wg_pid?: number | null;
+            /** Wg Port */
+            wg_port?: number | null;
+            /** Lease Container Count */
+            lease_container_count?: number | null;
+            /** Build Commit */
+            build_commit?: string | null;
+            /** Model Cache Hashes */
+            model_cache_hashes?: string[] | null;
+            /** Model Cache Available Bytes */
+            model_cache_available_bytes?: number | null;
+            /**
+             * Disk Free Bytes
+             * @description Free bytes available to non-root users on the model path's filesystem. Omitted when it cannot be resolved.
+             */
+            disk_free_bytes?: number | null;
+            /**
+             * Model Cache Evictable Bytes
+             * @description Bytes the host can free by evicting least-recently-used models before a pull. Send this only when the host performs that eviction before its download preflight. Measure it on the same filesystem as disk_free_bytes, and never count the loaded or leased model (LRU rule decided 2026-09-26). The host-side change is hypermesh-host's LRU pull request. Omit the field when the host does not evict.
+             */
+            model_cache_evictable_bytes?: number | null;
+            host_type?: components["schemas"]["hypermesh__HostType"] | null;
+        };
+        /** AgentHeartbeatResponse */
+        hypermesh__AgentHeartbeatResponse: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** @default n/a */
+            sell_state: components["schemas"]["hypermesh__SellState"];
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+        };
+        /** AgentJob */
+        hypermesh__AgentJob: {
+            /** Certification Context Tokens */
+            certification_context_tokens?: number | null;
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /** Model Configuration */
+            model_configuration?: {
+                [key: string]: unknown;
+            } | null;
+            /** Model Configuration Sha256 */
+            model_configuration_sha256?: string | null;
+            /** File Hash */
+            file_hash?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Backend */
+            backend?: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            kind: components["schemas"]["hypermesh__JobKind"];
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Lease Id */
+            lease_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Image Digest */
+            image_digest?: string | null;
+            /** Source Ref */
+            source_ref?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Suite Id */
+            suite_id?: string | null;
+            /** Ticket */
+            ticket?: string | null;
+            /** Until */
+            until?: string | null;
+        };
+        /** JobResultBody */
+        hypermesh__JobResultBody: {
+            /** Environment Hash */
+            environment_hash?: string | null;
+            /** Passed */
+            passed: boolean;
+            /** Image Hash */
+            image_hash?: string | null;
+            sell_state?: components["schemas"]["hypermesh__SellState"] | null;
+            /** Until */
+            until?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /**
+             * Egress Ok
+             * @description Host egress observation for lab quarantine soaks. Explicit True required for admission sandbox pass; omitted fails closed.
+             */
+            egress_ok?: boolean | null;
+            /** Egress Reason */
+            egress_reason?: string | null;
+        };
+        /** AgentTunnelResponse */
+        hypermesh__AgentTunnelResponse: {
+            /**
+             * Tunnel Id
+             * Format: uuid
+             */
+            tunnel_id: string;
+            /** Lease Id */
+            lease_id: string | null;
+            status: components["schemas"]["hypermesh__TunnelStatus"];
+            /** Endpoint */
+            endpoint: string;
+            /** Server Public Key */
+            server_public_key: string;
+            /** Peer Public Key */
+            peer_public_key?: string | null;
+            /** Allowed Ips */
+            allowed_ips: string;
+            /** Client Address */
+            client_address: string;
+        };
+        /**
+         * TunnelStatus
+         * @enum {string}
+         */
+        hypermesh__TunnelStatus: "allocated" | "revoked";
+        /**
+         * TunnelSyncError
+         * @description Allocated sync with no host public key.
+         *
+         *     Same fields as spanopticon_models.http_common.ApiErrorBody: human
+         *     ``detail`` and a stable machine-readable ``code``. The plane does not
+         *     mint or return a host private key.
+         */
+        hypermesh__TunnelSyncError: {
+            /** Detail */
+            detail: string;
+            /**
+             * Code
+             * @constant
+             */
+            code: "peer_public_key_not_registered";
+        };
+        /**
+         * TunnelPeerPropose
+         * @description Host-generated WireGuard public key. The private key never leaves the box.
+         */
+        hypermesh__TunnelPeerPropose: {
+            /** Peer Public Key */
+            peer_public_key: string;
+        };
+        /** TunnelAckBody */
+        hypermesh__TunnelAckBody: {
+            /** Applied */
+            applied: boolean;
+        };
+        /** AgentUpdateResponse */
+        hypermesh__AgentUpdateResponse: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "test" | "prod";
+            /** Version */
+            version: string;
+            /** Commit */
+            commit: string;
+            /** Release Id */
+            release_id: string;
+            /** Build */
+            build: number;
+            /** Artifacts */
+            artifacts: components["schemas"]["hypermesh__AgentUpdateArtifact"][];
+        };
+        /** AgentUpdateArtifact */
+        hypermesh__AgentUpdateArtifact: {
+            /** Name */
+            name: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+            /** Url */
+            url: string;
+        };
+        /** ChatCompletionRequest */
+        hypermesh__ChatCompletionRequest: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /** Model */
+            model?: string | null;
+            /** Messages */
+            messages?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** SiteMachineTokenPublic */
+        hypermesh__SiteMachineTokenPublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Site Id */
+            site_id: string;
+            /** Credential Prefix */
+            credential_prefix?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+        };
+        /**
+         * SiteMachineTokenCreate
+         * @description Operator mint. site_id is the sole later scope (fyber.auditor v0).
+         */
+        hypermesh__SiteMachineTokenCreate: {
+            /** Site Id */
+            site_id: string;
+            /** Name */
+            name?: string | null;
+            /** Expires In Seconds */
+            expires_in_seconds?: number | null;
+        };
+        /** SiteMachineTokenIssued */
+        hypermesh__SiteMachineTokenIssued: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Site Id */
+            site_id: string;
+            /** Credential Prefix */
+            credential_prefix?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Token
+             * @description Authorization: Bearer <spanopticon-machine-site-token>. Shown once. Store securely. Never a host, gateway, or renter key.
+             */
+            token: string;
+        };
+        /**
+         * SiteMachinePrincipal
+         * @description Verified site machine token. site_id is the sole scope.
+         */
+        hypermesh__SiteMachinePrincipal: {
+            /** Site Id */
+            site_id: string;
+            /**
+             * Token Id
+             * Format: uuid
+             */
+            token_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Credential Prefix */
+            credential_prefix?: string | null;
+        };
+        /** SiteView */
+        hypermesh__SiteView: {
+            /** Site Id */
+            site_id: string;
+            /** Owner Org */
+            owner_org?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Bound Device Orgs
+             * @description Distinct organizations of the active devices bound to this site.
+             */
+            bound_device_orgs?: string[];
+        };
+        /** SiteOwnerAssign */
+        hypermesh__SiteOwnerAssign: {
+            /**
+             * Owner Org
+             * Format: uuid
+             */
+            owner_org: string;
+        };
+        /**
+         * GatewayTunnelResponse
+         * @description Gateway view for the Fyber gateway. Host GET shape is unchanged and separate.
+         */
+        hypermesh__GatewayTunnelResponse: {
+            /**
+             * Tunnel Id
+             * Format: uuid
+             */
+            tunnel_id: string;
+            /** Lease Id */
+            lease_id: string | null;
+            status: components["schemas"]["hypermesh__TunnelStatus"];
+            /** Endpoint */
+            endpoint: string;
+            /** Server Private Key */
+            server_private_key?: string | null;
+            /** Server Public Key */
+            server_public_key: string;
+            /** Peer Public Key */
+            peer_public_key?: string | null;
+            /** Allowed Ips */
+            allowed_ips: string;
+            /** Client Address */
+            client_address: string;
+            /** Assigned Gateway Id */
+            assigned_gateway_id?: string | null;
+        };
+        /**
+         * RouterKeyPropose
+         * @description Gateway-proposed keys. Spanopticon records them; it remains the assigner.
+         */
+        hypermesh__RouterKeyPropose: {
+            /**
+             * Tunnel Id
+             * Format: uuid
+             */
+            tunnel_id: string;
+            /** Server Public Key */
+            server_public_key: string;
+            /** Server Private Key */
+            server_private_key?: string | null;
+        };
+        /** RouterMetricsBody */
+        hypermesh__RouterMetricsBody: {
+            /** Id */
+            id?: string | null;
+            /** Tunnel Id */
+            tunnel_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            /**
+             * Bytes In
+             * @default 0
+             */
+            bytes_in: number;
+            /**
+             * Bytes Out
+             * @default 0
+             */
+            bytes_out: number;
+            /**
+             * Handshake Count
+             * @default 0
+             */
+            handshake_count: number;
+        };
+        /** GatewayMetric */
+        hypermesh__GatewayMetric: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Gateway Id
+             * Format: uuid
+             */
+            gateway_id: string;
+            /** Tunnel Id */
+            tunnel_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            /**
+             * Bytes In
+             * @default 0
+             */
+            bytes_in: number;
+            /**
+             * Bytes Out
+             * @default 0
+             */
+            bytes_out: number;
+            /**
+             * Handshake Count
+             * @default 0
+             */
+            handshake_count: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /**
+         * GatewayTicketPull
+         * @description Sibling of GET /gateway/tunnels. hm_gw_ HTTPS pull; no WebSocket, no Service Bus.
+         */
+        hypermesh__GatewayTicketPull: {
+            /** Tickets */
+            tickets: components["schemas"]["hypermesh__GatewayTicketRow"][];
+            /** Revoked Lease Ids */
+            revoked_lease_ids: string[];
+            /** Key Fingerprints */
+            key_fingerprints?: string[];
+            /** Ir Key Fingerprints */
+            ir_key_fingerprints?: string[];
+            /** Revoked Key Fingerprints */
+            revoked_key_fingerprints?: string[];
+        };
+        /** GatewayTicketRow */
+        hypermesh__GatewayTicketRow: {
+            /** Renter Organization Id */
+            renter_organization_id?: string | null;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Assigned Gateway Id
+             * Format: uuid
+             */
+            assigned_gateway_id: string;
+            /** Client Address */
+            client_address: string;
+            /**
+             * Status
+             * @default active
+             * @constant
+             */
+            status: "active";
+            /**
+             * Exp
+             * Format: date-time
+             */
+            exp: string;
+            /** Ticket */
+            ticket: string;
+            /** @default uncertified */
+            path_b_state: components["schemas"]["hypermesh__PathBState"];
+            /** @default renter */
+            purpose: components["schemas"]["hypermesh__TicketPurpose"];
+            /** Catalog Id */
+            catalog_id?: string | null;
+            catalog_origin?: components["schemas"]["hypermesh__CatalogOrigin"] | null;
+            /**
+             * Catalog Admitted
+             * @default false
+             */
+            catalog_admitted: boolean;
+            /** Activated At */
+            activated_at?: string | null;
+        };
+        /** PricingTransparency */
+        hypermesh__PricingTransparency: {
+            ruleset: components["schemas"]["hypermesh__PublicRuleset"];
+            /** Pools */
+            pools: components["schemas"]["hypermesh__PublicPoolFlags"][];
+        };
+        /** PublicRuleset */
+        hypermesh__PublicRuleset: {
+            /** Version */
+            version: string;
+            /**
+             * Active
+             * @constant
+             */
+            active: true;
+            /** Public Summary */
+            public_summary: string[];
+        };
+        /** PublicPoolFlags */
+        hypermesh__PublicPoolFlags: {
+            /** Pool Id */
+            pool_id: string;
+            /** Ruleset Version */
+            ruleset_version: string | null;
+            /** Round Start */
+            round_start: string | null;
+            /** At Floor */
+            at_floor: boolean | null;
+            /** At Cap */
+            at_cap: boolean | null;
+            /** Boost Active */
+            boost_active: boolean | null;
+            /** Degraded */
+            degraded: boolean | null;
+        };
+        /** RegistrationCreate */
+        hypermesh__RegistrationCreate: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Host Name */
+            host_name: string;
+            /** Class Id */
+            class_id: string;
+            hardware: components["schemas"]["hypermesh__HardwareReport"];
+            /**
+             * Pause Selling
+             * @default false
+             */
+            pause_selling: boolean;
+            /** Wg Public Key */
+            wg_public_key: string;
+            /** Device Secret Hash */
+            device_secret_hash: string;
+            /** Credential Prefix */
+            credential_prefix: string;
+        };
+        /**
+         * HardwareReport
+         * @description Installer evidence, never an assertion of platform certification.
+         */
+        hypermesh__HardwareReport: {
+            /** Profile */
+            profile: string;
+            /**
+             * Architecture
+             * @enum {string}
+             */
+            architecture: "arm64" | "amd64";
+            /** Cpu */
+            cpu: string;
+            /** Gpu */
+            gpu: string;
+            /** System Memory Bytes */
+            system_memory_bytes: number;
+            /** Model Memory Bytes */
+            model_memory_bytes: number;
+        };
+        /** RegistrationDecision */
+        hypermesh__RegistrationDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "deny";
+        };
+        /** Proof */
+        hypermesh__Proof: {
+            /** Authority Id */
+            authority_id: string;
+            /** Control Plane Id */
+            control_plane_id: string;
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Nonce */
+            nonce: string;
+            /** Public Key */
+            public_key: string;
+            /** Issued At */
+            issued_at: number;
+            /** Signature */
+            signature: string;
+            /**
+             * Next Public Key
+             * @default
+             */
+            next_public_key: string;
+        };
+        /** ContractProof */
+        hypermesh__ContractProof: {
+            /** Authority Id */
+            authority_id: string;
+            /** Control Plane Id */
+            control_plane_id: string;
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Nonce */
+            nonce: string;
+            /** Public Key */
+            public_key: string;
+            /** Issued At */
+            issued_at: number;
+            /** Signature */
+            signature: string;
+            /**
+             * Next Public Key
+             * @default
+             */
+            next_public_key: string;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+        };
+        /** HostManagementContext */
+        hypermesh__HostManagementContext: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Host Org Id
+             * Format: uuid
+             */
+            host_org_id: string;
+            /** Subject */
+            subject: string;
+        };
+        /** Closure */
+        hypermesh__Closure: {
+            /** Reason */
+            reason: string;
+        };
+        /** Placement */
+        hypermesh__Placement: {
+            /**
+             * Validation Id
+             * Format: uuid
+             */
+            validation_id: string;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+        };
+        /** GrantRequest */
+        hypermesh__GrantRequest: {
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+        };
+        /** ValidationCreate */
+        hypermesh__ValidationCreate: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Profile Id */
+            profile_id: string;
+        };
+        /** RevisionView */
+        hypermesh__RevisionView: {
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Name */
+            name: string;
+            /** License */
+            license: string;
+            /** Files */
+            files: components["schemas"]["hypermesh__UploadFile"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "uploading" | "sealed" | "aborted" | "expired" | "revoked" | "deleting" | "deleted";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sealed At */
+            sealed_at: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /** Delete Requested At */
+            delete_requested_at?: string | null;
+            /** Retain Until */
+            retain_until?: string | null;
+            /**
+             * Retention Hold
+             * @default false
+             */
+            retention_hold: boolean;
+            /**
+             * Scan Status
+             * @default pending
+             * @enum {string}
+             */
+            scan_status: "pending" | "clean" | "blocked" | "error" | "limited";
+            /** Inspection */
+            inspection?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** UploadFile */
+        hypermesh__UploadFile: {
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** RevisionCreate */
+        hypermesh__RevisionCreate: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Name */
+            name: string;
+            /** License */
+            license: string;
+            /** Files */
+            files: components["schemas"]["hypermesh__UploadFile"][];
+        };
+        /** UploadGrants */
+        hypermesh__UploadGrants: {
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Files */
+            files: components["schemas"]["hypermesh__FileGrant"][];
+        };
+        /** FileGrant */
+        hypermesh__FileGrant: {
+            /** Name */
+            name: string;
+            /** Upload Url */
+            upload_url: string;
+            /** Upload Token */
+            upload_token?: string | null;
+            /**
+             * Block Bytes
+             * @default 8388608
+             */
+            block_bytes: number;
+        };
+        /** OnboardingCheck */
+        hypermesh__OnboardingCheck: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+        };
+        /** OnboardingHeartbeat */
+        hypermesh__OnboardingHeartbeat: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /** Uptime S */
+            uptime_s: number;
+        };
+        /** PlanRequest */
+        hypermesh__PlanRequest: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Environment Hash */
+            environment_hash: string;
+            /** Hardware Fingerprint */
+            hardware_fingerprint: string;
+        };
+        /** ResultRequest */
+        hypermesh__hypermesh_service__native_certification__ResultRequest: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            evidence: components["schemas"]["hypermesh__hypermesh_service__native_certification__Evidence"];
+        };
+        /** Evidence */
+        hypermesh__hypermesh_service__native_certification__Evidence: {
+            /** Environment Hash */
+            environment_hash: string;
+            /** Hardware Fingerprint */
+            hardware_fingerprint: string;
+            /** File Hash */
+            file_hash: string;
+            /** Runtime Sha256 */
+            runtime_sha256: string;
+            /** Collector Commit */
+            collector_commit: string;
+            /**
+             * Os
+             * @constant
+             */
+            os: "darwin";
+            /**
+             * Arch
+             * @constant
+             */
+            arch: "arm64";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /** Samples */
+            samples: components["schemas"]["hypermesh__hypermesh_service__native_certification__Sample"][];
+            /**
+             * Cleanup Complete
+             * @constant
+             */
+            cleanup_complete: true;
+            /**
+             * Physical Acceptance
+             * @constant
+             */
+            physical_acceptance: false;
+        };
+        /** Sample */
+        hypermesh__hypermesh_service__native_certification__Sample: {
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Average Ns */
+            average_ns: number;
+            /**
+             * Prompt Tokens
+             * @constant
+             */
+            prompt_tokens: 0;
+            /** Depth Tokens */
+            depth_tokens: number;
+            /**
+             * Generated Tokens
+             * @constant
+             */
+            generated_tokens: 32;
+            /**
+             * Gpu Layers
+             * @constant
+             */
+            gpu_layers: 99;
+            /**
+             * Device
+             * @constant
+             */
+            device: "MTL0";
+            /**
+             * Backend
+             * @constant
+             */
+            backend: "metal";
+        };
+        /** RunRequest */
+        hypermesh__RunRequest: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+        };
+        /** ResultRequest */
+        hypermesh__hypermesh_service__onboarding_certification__ResultRequest: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            evidence: components["schemas"]["hypermesh__hypermesh_service__onboarding_certification__Evidence"];
+        };
+        /** Evidence */
+        hypermesh__hypermesh_service__onboarding_certification__Evidence: {
+            /** Host Image Hash */
+            host_image_hash: string;
+            /** File Hash */
+            file_hash: string;
+            /** Image Digest */
+            image_digest: string;
+            /** Sample Ms */
+            sample_ms: number;
+            /** Tokens Per Second */
+            tokens_per_second: number;
+            /** Thermal C */
+            thermal_c?: number | null;
+            /** Context Tokens */
+            context_tokens: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Generated Tokens */
+            generated_tokens: number;
+            /** Context Elapsed Ms */
+            context_elapsed_ms: number;
+            /** Cleanup Complete */
+            cleanup_complete: boolean;
+            /** Tunnel Verified */
+            tunnel_verified: boolean;
+        };
+        /** OwnerApproval */
+        hypermesh__OwnerApproval: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+        };
+        /** BoundRun */
+        hypermesh__BoundRun: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+        };
+        /** Create */
+        hypermesh__Create: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Host Name */
+            host_name: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /**
+             * Suite Id
+             * @default pack-v1
+             * @enum {string}
+             */
+            suite_id: "pack-v1" | "thin-v1";
+        };
+        /** Report */
+        hypermesh__Report: {
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Nonce */
+            nonce: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            /** Samples */
+            samples: components["schemas"]["hypermesh__hypermesh_service__lab_qualification__Sample"][];
+            /**
+             * Failure Code
+             * @default
+             * @enum {string}
+             */
+            failure_code: "" | "preflight" | "acquisition" | "workload" | "tunnel" | "interrupted";
+            software: components["schemas"]["hypermesh__Software"];
+        };
+        /** Sample */
+        hypermesh__hypermesh_service__lab_qualification__Sample: {
+            /** Host Image Hash */
+            host_image_hash: string;
+            /** File Hash */
+            file_hash: string;
+            /** Image Digest */
+            image_digest: string;
+            /** Sample Ms */
+            sample_ms: number;
+            /** Tokens Per Second */
+            tokens_per_second: number;
+            /** Thermal C */
+            thermal_c?: number | null;
+            /** Context Tokens */
+            context_tokens: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Generated Tokens */
+            generated_tokens: number;
+            /** Context Elapsed Ms */
+            context_elapsed_ms: number;
+            /** Cleanup Complete */
+            cleanup_complete: boolean;
+            /** Tunnel Verified */
+            tunnel_verified: boolean;
+            /** Measurement Id */
+            measurement_id: string;
+        };
+        /** Software */
+        hypermesh__Software: {
+            /** Kernel */
+            kernel: string;
+            /** Os Version */
+            os_version: string;
+            /** Installer Commit */
+            installer_commit: string;
+        };
+        /** Review */
+        hypermesh__Review: {
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            /** Evidence Sha256 */
+            evidence_sha256: string;
+        };
+        /** Retry */
+        hypermesh__Retry: {
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+        };
+        /**
+         * HostCertOverride
+         * @description Durable hold + optional lease_stop preempt + existing path_b cert job + restore.
+         */
+        hypermesh__HostCertOverride: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            status: components["schemas"]["hypermesh__HostCertOverrideStatus"];
+            /**
+             * Preempt
+             * @default true
+             */
+            preempt: boolean;
+            /** Preempted Lease Id */
+            preempted_lease_id?: string | null;
+            /** Lease Stop Job Id */
+            lease_stop_job_id?: string | null;
+            /** Cert Job Id */
+            cert_job_id?: string | null;
+            /**
+             * Held At
+             * Format: date-time
+             */
+            held_at: string;
+            /** Restored At */
+            restored_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Fail Closed
+             * @default false
+             */
+            fail_closed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * HostCertOverrideStatus
+         * @description Plane window for host certification / AGX bench validation. Not Path B as a product noun.
+         * @enum {string}
+         */
+        hypermesh__HostCertOverrideStatus: "holding" | "preempting" | "certifying" | "ready" | "failed" | "restored";
+        /**
+         * HostCertOverrideCreate
+         * @description Start a certification window. preempt default true. Not POST /jobs lease_stop.
+         */
+        hypermesh__HostCertOverrideCreate: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Preempt
+             * @default true
+             */
+            preempt: boolean;
+        };
+        /** ClearHoldRequest */
+        hypermesh__ClearHoldRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** LabDesignation */
+        hypermesh__LabDesignation: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Expected Lab */
+            expected_lab: boolean;
+            /** Lab */
+            lab: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** AuditorTicketCreate */
+        hypermesh__hypermesh_service__auditor__AuditorTicketCreate: {
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "fyber.auditor.ticket/v0";
+            /** Site Id */
+            site_id: string;
+            /**
+             * Trace Id
+             * Format: uuid
+             */
+            trace_id: string;
+            /** Receipt Id */
+            receipt_id: string | null;
+            /**
+             * Held Call Id
+             * Format: uuid
+             */
+            held_call_id: string;
+            /** Reason Code */
+            reason_code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "low" | "medium" | "high" | "critical";
+            /** Text Redacted */
+            text_redacted: string;
+            display: components["schemas"]["hypermesh__AuditorDisplay"];
+        };
+        /** AuditorDisplay */
+        hypermesh__AuditorDisplay: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "firewall.block_ip" | "firewall.unblock_ip";
+            subject: components["schemas"]["hypermesh__AuditorSubject"];
+            /** Ttl S */
+            ttl_s?: number | null;
+        };
+        /**
+         * AuditorSubject
+         * @description Site SubjectKind + value. No payload bodies.
+         */
+        hypermesh__AuditorSubject: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * AuditorTicketPublic
+         * @description Wire shape. No tenant_id — token site_id is the sole scope.
+         */
+        hypermesh__AuditorTicketPublic: {
+            /**
+             * Schema
+             * @default fyber.auditor.ticket/v0
+             * @constant
+             */
+            schema: "fyber.auditor.ticket/v0";
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+            /** Site Id */
+            site_id: string;
+            /**
+             * Trace Id
+             * Format: uuid
+             */
+            trace_id: string;
+            /** Receipt Id */
+            receipt_id: string | null;
+            /**
+             * Held Call Id
+             * Format: uuid
+             */
+            held_call_id: string;
+            /** Reason Code */
+            reason_code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "low" | "medium" | "high" | "critical";
+            /** Text Redacted */
+            text_redacted: string;
+            display: components["schemas"]["hypermesh__AuditorDisplay"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "acked";
+            /** Resolution */
+            resolution: ("approved" | "denied" | "timed_out" | "amended") | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Patch */
+            patch: {
+                [key: string]: unknown;
+            } | null;
+            /** Notes Redacted */
+            notes_redacted: string | null;
+            /** Site Acked Receipt Id */
+            site_acked_receipt_id: string | null;
+        };
+        /** AuditorResolve */
+        hypermesh__AuditorResolve: {
+            /**
+             * Resolution
+             * @enum {string}
+             */
+            resolution: "approved" | "denied" | "timed_out" | "amended";
+            /** Resolved By */
+            resolved_by: string;
+            /** Patch */
+            patch?: {
+                [key: string]: unknown;
+            } | null;
+            /** Notes Redacted */
+            notes_redacted?: string | null;
+        };
+        /** AuditorAck */
+        hypermesh__AuditorAck: {
+            /**
+             * Receipt Id
+             * Format: uuid
+             */
+            receipt_id: string;
+        };
+        /**
+         * PrivilegeGrantPublic
+         * @description Wire shape. Token site_id is the sole site scope.
+         */
+        hypermesh__PrivilegeGrantPublic: {
+            /**
+             * Schema
+             * @default fyber.privilege_grant/v0
+             * @constant
+             */
+            schema: "fyber.privilege_grant/v0";
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+            /** Site Id */
+            site_id: string;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /**
+             * Trace Id
+             * Format: uuid
+             */
+            trace_id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            requested_by: components["schemas"]["hypermesh__RequestedBy"];
+            /** Reason Redacted */
+            reason_redacted: string;
+            /** Asks */
+            asks: (components["schemas"]["hypermesh__ToolAllowlistAdd"] | components["schemas"]["hypermesh__RateLimitRaise"] | components["schemas"]["hypermesh__BudgetTokens"] | components["schemas"]["hypermesh__ModelTierAsk"] | components["schemas"]["hypermesh__PromptRoute"])[];
+            /** Rails Profile Requested */
+            rails_profile_requested: ("strict" | "ir_elevated" | "break_glass") | null;
+            /** Ttl S Requested */
+            ttl_s_requested: number;
+            /**
+             * Blast Radius
+             * @constant
+             */
+            blast_radius: "site";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "denied" | "timed_out" | "revoked" | "expired";
+            resolution: components["schemas"]["hypermesh__GrantResolution"] | null;
+            /** Active Until */
+            active_until: string | null;
+            /** Parent Grant Id */
+            parent_grant_id: string | null;
+            /** Ticket Id */
+            ticket_id: string | null;
+            integrity: components["schemas"]["hypermesh__GrantIntegrity"] | null;
+        };
+        /** RequestedBy */
+        hypermesh__RequestedBy: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "automation" | "human";
+            /** Id */
+            id: string;
+        };
+        /** ToolAllowlistAdd */
+        hypermesh__ToolAllowlistAdd: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool_allowlist_add";
+            /** Tools */
+            tools: string[];
+        };
+        /** RateLimitRaise */
+        hypermesh__RateLimitRaise: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rate_limit_raise";
+            /**
+             * Metric
+             * @constant
+             */
+            metric: "blocks_per_hour";
+            /** Limit */
+            limit: number;
+        };
+        /** BudgetTokens */
+        hypermesh__BudgetTokens: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "budget_tokens";
+            /** Max Tokens */
+            max_tokens: number;
+        };
+        /** ModelTierAsk */
+        hypermesh__ModelTierAsk: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "model_tier";
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "local_small" | "local_large" | "plane_ir" | "host_leased";
+        };
+        /** PromptRoute */
+        hypermesh__PromptRoute: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "prompt_route";
+            /** Template Ids */
+            template_ids: string[];
+        };
+        /** GrantResolution */
+        hypermesh__GrantResolution: {
+            /** Resolved By */
+            resolved_by: string;
+            /**
+             * Resolved At
+             * Format: date-time
+             */
+            resolved_at: string;
+            /** Ttl S */
+            ttl_s?: number | null;
+            /** Rails Profile */
+            rails_profile?: ("strict" | "ir_elevated" | "break_glass") | null;
+            /** Notes Redacted */
+            notes_redacted?: string | null;
+        };
+        /** GrantIntegrity */
+        hypermesh__GrantIntegrity: {
+            /** Body Hash */
+            body_hash: string;
+        };
+        /** PrivilegeGrantCreate */
+        hypermesh__PrivilegeGrantCreate: {
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "fyber.privilege_grant/v0";
+            /** Site Id */
+            site_id: string;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /**
+             * Trace Id
+             * Format: uuid
+             */
+            trace_id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            requested_by: components["schemas"]["hypermesh__RequestedBy"];
+            /** Reason Redacted */
+            reason_redacted: string;
+            /** Asks */
+            asks: (components["schemas"]["hypermesh__ToolAllowlistAdd"] | components["schemas"]["hypermesh__RateLimitRaise"] | components["schemas"]["hypermesh__BudgetTokens"] | components["schemas"]["hypermesh__ModelTierAsk"] | components["schemas"]["hypermesh__PromptRoute"])[];
+            /** Rails Profile Requested */
+            rails_profile_requested: ("strict" | "ir_elevated" | "break_glass") | null;
+            /** Ttl S Requested */
+            ttl_s_requested: number;
+            /**
+             * Blast Radius
+             * @constant
+             */
+            blast_radius: "site";
+            /** Parent Grant Id */
+            parent_grant_id?: string | null;
+            /** Ticket Id */
+            ticket_id?: string | null;
+        };
+        /** PrivilegeGrantResolve */
+        hypermesh__PrivilegeGrantResolve: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "approved" | "denied" | "timed_out";
+            /** Resolved By */
+            resolved_by: string;
+            /** Ttl S */
+            ttl_s?: number | null;
+            /** Rails Profile */
+            rails_profile?: ("strict" | "ir_elevated" | "break_glass") | null;
+            /** Asks */
+            asks?: (components["schemas"]["hypermesh__ToolAllowlistAdd"] | components["schemas"]["hypermesh__RateLimitRaise"] | components["schemas"]["hypermesh__BudgetTokens"] | components["schemas"]["hypermesh__ModelTierAsk"] | components["schemas"]["hypermesh__PromptRoute"])[] | null;
+            /** Notes Redacted */
+            notes_redacted?: string | null;
+            /** Ticket Id */
+            ticket_id?: string | null;
+        };
+        /** PrivilegeGrantRevoke */
+        hypermesh__PrivilegeGrantRevoke: {
+            /** Resolved By */
+            resolved_by: string;
+            /** Notes Redacted */
+            notes_redacted?: string | null;
+        };
+        /**
+         * SafetyFlagIn
+         * @description Gateway body. The gateway chooses the id, so a retry is idempotent.
+         */
+        hypermesh__SafetyFlagIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Door
+             * @enum {string}
+             */
+            door: "chat" | "ir";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "csam" | "self_harm" | "malware_intrusion" | "violent_extremism";
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "allow" | "block";
+            /** Rule Id */
+            rule_id: string;
+            /** Classifier Version */
+            classifier_version: string;
+            /** Flagged Text */
+            flagged_text: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** SafetyFlagAccepted */
+        hypermesh__SafetyFlagAccepted: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @default recorded
+             * @constant
+             */
+            status: "recorded";
+        };
+        /** SafetyFlagList */
+        hypermesh__SafetyFlagList: {
+            /** Flags */
+            flags: components["schemas"]["hypermesh__SafetyFlagSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
+         * SafetyFlagSummary
+         * @description List row. No flagged text.
+         */
+        hypermesh__SafetyFlagSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Gateway Id
+             * Format: uuid
+             */
+            gateway_id: string;
+            /** Subject */
+            subject: string;
+            /** Door */
+            door: string;
+            /** Category */
+            category: string;
+            /** Action */
+            action: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Classifier Version */
+            classifier_version: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Review Closed At */
+            review_closed_at?: string | null;
+            /** Reviewed By */
+            reviewed_by?: string | null;
+            /** Review Outcome */
+            review_outcome?: string | null;
+            /**
+             * Text Withheld
+             * @default false
+             */
+            text_withheld: boolean;
+            /**
+             * Delete After
+             * Format: date-time
+             */
+            delete_after: string;
+        };
+        /** SafetyFlagView */
+        hypermesh__SafetyFlagView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /**
+             * Gateway Id
+             * Format: uuid
+             */
+            gateway_id: string;
+            /** Subject */
+            subject: string;
+            /** Door */
+            door: string;
+            /** Category */
+            category: string;
+            /** Action */
+            action: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Classifier Version */
+            classifier_version: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Review Closed At */
+            review_closed_at?: string | null;
+            /** Reviewed By */
+            reviewed_by?: string | null;
+            /** Review Outcome */
+            review_outcome?: string | null;
+            /**
+             * Text Withheld
+             * @default false
+             */
+            text_withheld: boolean;
+            /**
+             * Delete After
+             * Format: date-time
+             */
+            delete_after: string;
+            /** Flagged Text */
+            flagged_text: string;
+        };
+        /** SafetyFlagClose */
+        hypermesh__SafetyFlagClose: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_action" | "actioned" | "false_positive";
+        };
+        /** Proof */
+        aiuditor__Proof: {
+            /** Authority Id */
+            authority_id: string;
+            /** Control Plane Id */
+            control_plane_id: string;
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Nonce */
+            nonce: string;
+            /** Public Key */
+            public_key: string;
+            /** Issued At */
+            issued_at: number;
+            /** Signature */
+            signature: string;
+            /**
+             * Next Public Key
+             * @default
+             */
+            next_public_key: string;
+        };
+        /** HTTPValidationError */
+        aiuditor__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["aiuditor__ValidationError"][];
+        };
+        /** ValidationError */
+        aiuditor__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** Lookup */
+        aiuditor__Lookup: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Digest */
+            digest: string;
+        };
+        /** Revoke */
+        aiuditor__Revoke: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Request Id */
+            request_id?: string | null;
+        };
+        /** ContractProof */
+        aiuditor__ContractProof: {
+            /** Authority Id */
+            authority_id: string;
+            /** Control Plane Id */
+            control_plane_id: string;
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Nonce */
+            nonce: string;
+            /** Public Key */
+            public_key: string;
+            /** Issued At */
+            issued_at: number;
+            /** Signature */
+            signature: string;
+            /**
+             * Next Public Key
+             * @default
+             */
+            next_public_key: string;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+        };
+        /** ContractLookup */
+        aiuditor__ContractLookup: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Digest */
+            digest: string;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+        };
+        /**
+         * AiuditorMeta
+         * @description Deployment role a sibling or Hypermesh can check before honoring a grant.
+         */
+        aiuditor__AiuditorMeta: {
+            /** Role */
+            role: string;
+            /** Writer */
+            writer: string;
+            /**
+             * Parent
+             * @default false
+             */
+            parent: boolean;
+        };
+        /**
+         * HydrateSnapshot
+         * @description Witness pull from a parent AIuditor. Not a handoff package. No tickets.
+         */
+        aiuditor__HydrateSnapshot: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Role */
+            role: string;
+            /** Writer */
+            writer: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Connections */
+            connections: {
+                [key: string]: unknown;
+            }[];
+            /** Policies */
+            policies: {
+                [key: string]: unknown;
+            }[];
+            /** Contracts */
+            contracts: {
+                [key: string]: unknown;
+            }[];
+            /** Violations */
+            violations: {
+                [key: string]: unknown;
+            }[];
+            /** Approvals */
+            approvals: {
+                [key: string]: unknown;
+            }[];
+            /** Catalog */
+            catalog: {
+                [key: string]: unknown;
+            }[];
+            /** Envelopes */
+            envelopes?: {
+                [key: string]: unknown;
+            }[];
+            /** Suite Members */
+            suite_members?: {
+                [key: string]: unknown;
+            }[];
+            /** Admissions */
+            admissions?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * Connection
+         * @description Tenant-scoped connection row. credential_ref is a hash, never the secret.
+         */
+        aiuditor__Connection: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Control Plane Id
+             * @default local
+             */
+            control_plane_id: string;
+            kind: components["schemas"]["aiuditor__ConnectionKind"];
+            purpose: components["schemas"]["aiuditor__ConnectionPurpose"];
+            /** Device Id */
+            device_id?: string | null;
+            /** Endpoint */
+            endpoint?: string | null;
+            /** Credential Ref */
+            credential_ref?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            status: components["schemas"]["aiuditor__ConnectionStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ConnectionKind
+         * @enum {string}
+         */
+        aiuditor__ConnectionKind: "host" | "provider";
+        /**
+         * ConnectionPurpose
+         * @enum {string}
+         */
+        aiuditor__ConnectionPurpose: "lease" | "auditor";
+        /**
+         * ConnectionStatus
+         * @enum {string}
+         */
+        aiuditor__ConnectionStatus: "pending" | "ready" | "disabled";
+        /**
+         * ConnectionCreate
+         * @description POST body. credential is write-only and never persisted or returned.
+         */
+        aiuditor__ConnectionCreate: {
+            kind: components["schemas"]["aiuditor__ConnectionKind"];
+            purpose: components["schemas"]["aiuditor__ConnectionPurpose"];
+            /** Device Id */
+            device_id?: string | null;
+            /** Endpoint */
+            endpoint?: string | null;
+            /** Credential */
+            credential?: string | null;
+            /** Control Plane Id */
+            control_plane_id?: string | null;
+        };
+        /**
+         * AllowedSet
+         * @description Every lease host this tenant may use. allocate still picks one.
+         */
+        aiuditor__AllowedSet: {
+            /** Hosts */
+            hosts: components["schemas"]["aiuditor__AllowedHost"][];
+        };
+        /**
+         * AllowedHost
+         * @description One host AIuditor grants for a lease. Not an allocation.
+         */
+        aiuditor__AllowedHost: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            status: components["schemas"]["aiuditor__ConnectionStatus"];
+            /** Lease Id */
+            lease_id?: string | null;
+        };
+        /**
+         * ConnectionAssign
+         * @description Bind a purpose=lease host row to an existing Hypermesh renter lease.
+         */
+        aiuditor__ConnectionAssign: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+        };
+        /**
+         * ConnectionTicket
+         * @description Mint a purpose=ir ticket for a purpose=auditor host row.
+         */
+        aiuditor__ConnectionTicket: {
+            /**
+             * Reserved Hours
+             * @default 24
+             */
+            reserved_hours: number;
+        };
+        /**
+         * AuditorGrant
+         * @description Door pull key. The HMAC ticket blob stays on Hypermesh / hm_gw_.
+         */
+        aiuditor__AuditorGrant: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Exp */
+            exp?: string | null;
+        };
+        /**
+         * ConnectionClassify
+         * @description AIuditor-owned provider hop. Prompt is not persisted or evented.
+         */
+        aiuditor__ConnectionClassify: {
+            /** Messages */
+            messages?: {
+                [key: string]: unknown;
+            }[];
+            /** Model */
+            model?: string | null;
+        };
+        /**
+         * Approval
+         * @description Operator inbox row. Distinct from fyber.auditor and privilege_grant.
+         */
+        aiuditor__Approval: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Lease Id */
+            lease_id?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Who */
+            who: string;
+            why: components["schemas"]["aiuditor__ApprovalWhy"];
+            /** Prompt Class */
+            prompt_class?: string | null;
+            status: components["schemas"]["aiuditor__ApprovalStatus"];
+            decision?: components["schemas"]["aiuditor__ApprovalDecision"] | null;
+            /** Resolved By */
+            resolved_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Consumed At */
+            consumed_at?: string | null;
+        };
+        /**
+         * ApprovalWhy
+         * @enum {string}
+         */
+        aiuditor__ApprovalWhy: "completion" | "tool" | "lease";
+        /**
+         * ApprovalStatus
+         * @enum {string}
+         */
+        aiuditor__ApprovalStatus: "held" | "allowed" | "denied" | "timed_out";
+        /**
+         * ApprovalDecision
+         * @enum {string}
+         */
+        aiuditor__ApprovalDecision: "allow_once" | "allow_session" | "deny";
+        /**
+         * ApprovalCreate
+         * @description Held AI-use ask. No prompt body.
+         */
+        aiuditor__ApprovalCreate: {
+            /** Lease Id */
+            lease_id?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /**
+             * Purpose
+             * @default renter
+             */
+            purpose: string;
+            /** Who */
+            who: string;
+            /** @default completion */
+            why: components["schemas"]["aiuditor__ApprovalWhy"];
+            /** Prompt Class */
+            prompt_class?: string | null;
+            /**
+             * Ttl Seconds
+             * @default 900
+             */
+            ttl_seconds: number;
+        };
+        /**
+         * ApprovalResolve
+         * @description Named human resolve. LLM is never resolved_by.
+         */
+        aiuditor__ApprovalResolve: {
+            decision: components["schemas"]["aiuditor__ApprovalDecision"];
+        };
+        /**
+         * ApprovalPolicy
+         * @description Most specific match wins. Distinct from fyber.auditor.
+         */
+        aiuditor__ApprovalPolicy: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Purpose */
+            purpose: string;
+            /** Prompt Class */
+            prompt_class?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            disposition: components["schemas"]["aiuditor__PolicyDisposition"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PolicyDisposition
+         * @enum {string}
+         */
+        aiuditor__PolicyDisposition: "allow" | "hold" | "deny";
+        /**
+         * ApprovalPolicyCreate
+         * @description Org allow/hold/deny. No prompt body. Default renter chat is unclassified.
+         */
+        aiuditor__ApprovalPolicyCreate: {
+            /** Purpose */
+            purpose: string;
+            /** Prompt Class */
+            prompt_class?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            disposition: components["schemas"]["aiuditor__PolicyDisposition"];
+        };
+        /**
+         * Contract
+         * @description Portable grant object. Not a handoff package. Not fyber.auditor.
+         */
+        aiuditor__Contract: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Parties */
+            parties: components["schemas"]["aiuditor__ContractParty"][];
+            /** Meters */
+            meters: string[];
+            /** Rail */
+            rail: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Dispute Tip */
+            dispute_tip?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+            status: components["schemas"]["aiuditor__ContractStatus"];
+            /** Signed By */
+            signed_by?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Signed At */
+            signed_at?: string | null;
+        };
+        /**
+         * ContractParty
+         * @description Who binds. Not a prompt body.
+         */
+        aiuditor__ContractParty: {
+            /** Role */
+            role: string;
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * ContractStatus
+         * @enum {string}
+         */
+        aiuditor__ContractStatus: "draft" | "signed" | "suspended";
+        /**
+         * ContractCreate
+         * @description Spine §D fields only. 1.x rail is Stripe. No prompt body.
+         */
+        aiuditor__ContractCreate: {
+            /** Parties */
+            parties: components["schemas"]["aiuditor__ContractParty"][];
+            /** Meters */
+            meters: string[];
+            /**
+             * Rail
+             * @default stripe
+             */
+            rail: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Dispute Tip */
+            dispute_tip?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+        };
+        /**
+         * GrantExport
+         * @description Operator artifact. Derived copy, not the grant SoT. No prompt bodies.
+         */
+        aiuditor__GrantExport: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Contracts */
+            contracts: {
+                [key: string]: unknown;
+            }[];
+            /** Violations */
+            violations: {
+                [key: string]: unknown;
+            }[];
+            /** Approvals */
+            approvals: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * ContractGrant
+         * @description Signed grant a sibling product may cite. Not a TURN/oracle/payment row.
+         */
+        aiuditor__ContractGrant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            status: components["schemas"]["aiuditor__ContractStatus"];
+            /** Rail */
+            rail: string;
+            /** Meters */
+            meters: string[];
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Writer */
+            writer: string;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Lease Id */
+            lease_id?: string | null;
+        };
+        /**
+         * ContractBind
+         * @description Cite a Hypermesh lease. Does not mint a ticket.
+         */
+        aiuditor__ContractBind: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+        };
+        /**
+         * ContractFulfill
+         * @description Auto-sign on Checkout. Internal only. Not a named-human sign path.
+         */
+        aiuditor__ContractFulfill: {
+            /**
+             * Lease Id
+             * Format: uuid
+             */
+            lease_id: string;
+            /** Contract Id */
+            contract_id?: string | null;
+            /**
+             * Reserved Hours
+             * @default 1
+             */
+            reserved_hours: number;
+            /** Renter Subject */
+            renter_subject: string;
+            /** Host Subject */
+            host_subject: string;
+            /** Meters */
+            meters?: string[];
+            /** Dispute Tip */
+            dispute_tip?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+        };
+        /**
+         * CatalogService
+         * @description Tenant-scoped leasable service. Classes stay on Hypermesh.
+         */
+        aiuditor__CatalogService: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Title */
+            title: string;
+            backend: components["schemas"]["aiuditor__ServiceBackend"];
+            /** Class Id */
+            class_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Meters */
+            meters: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ServiceBackend
+         * @description AIuditor catalog backend. Not a Hypermesh class or catalog row.
+         * @enum {string}
+         */
+        aiuditor__ServiceBackend: "hypermesh_class" | "hypermesh_catalog" | "provider";
+        /**
+         * ServiceCreate
+         * @description Name a leasable backend. TURN / oracles / payments stay siblings.
+         */
+        aiuditor__ServiceCreate: {
+            /** Title */
+            title: string;
+            backend: components["schemas"]["aiuditor__ServiceBackend"];
+            /** Class Id */
+            class_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Meters */
+            meters?: string[];
+        };
+        /**
+         * ServiceAllocate
+         * @description Pick a live connection and mint a Contract. HMAC stays on Hypermesh.
+         */
+        aiuditor__ServiceAllocate: {
+            /** Renter */
+            renter: string;
+            /**
+             * Reserved Hours
+             * @default 1
+             */
+            reserved_hours: number;
+        };
+        /**
+         * ServiceAllocation
+         * @description Catalog grant. The provider hop has no ticket; a host grant mints one.
+         */
+        aiuditor__ServiceAllocation: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            contract: components["schemas"]["aiuditor__Contract"];
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            backend: components["schemas"]["aiuditor__ServiceBackend"];
+            /** Lease Id */
+            lease_id?: string | null;
+            /**
+             * Purpose
+             * @default lease
+             */
+            purpose: string;
+            /** Exp */
+            exp?: string | null;
+            /** Billing Record Id */
+            billing_record_id?: string | null;
+            /** Payment Amount Atoms */
+            payment_amount_atoms?: number | null;
+            /**
+             * Payment Test Credit Available
+             * @default false
+             */
+            payment_test_credit_available: boolean;
+        };
+        /**
+         * ClassEnvelope
+         * @description One row per artifact per class_id. Not a Hypermesh scorecard.
+         */
+        aiuditor__ClassEnvelope: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** File Hash */
+            file_hash: string;
+            /** Quant */
+            quant?: string | null;
+            /** Runtime */
+            runtime: string;
+            /** Context */
+            context?: number | null;
+            /** Fit */
+            fit: boolean;
+            /** Decode Tok S */
+            decode_tok_s?: number | null;
+            /** Thermal C */
+            thermal_c?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lab Job Id */
+            lab_job_id?: string | null;
+            /** Lab Device Id */
+            lab_device_id?: string | null;
+            /** Lab Origin */
+            lab_origin?: string | null;
+            /** Binding Sha256 */
+            binding_sha256?: string | null;
+            /** Report Sha256 */
+            report_sha256?: string | null;
+            /** Measured At */
+            measured_at?: string | null;
+            /** Measurement Verified */
+            readonly measurement_verified: boolean;
+            /** Revision */
+            readonly revision: string;
+        };
+        /** LabEnvelopeReport */
+        aiuditor__LabEnvelopeReport: {
+            /**
+             * Protocol Version
+             * @default 1
+             * @constant
+             */
+            protocol_version: 1;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "path_b" | "qualification";
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Binding Sha256 */
+            binding_sha256: string;
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            envelope: components["schemas"]["aiuditor__Measurement"];
+            /**
+             * Mode
+             * @default create
+             * @enum {string}
+             */
+            mode: "create" | "replace";
+            /** Expected Revision */
+            expected_revision?: string | null;
+        };
+        /** Measurement */
+        aiuditor__Measurement: {
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** File Hash */
+            file_hash: string;
+            /** Quant */
+            quant?: string | null;
+            /** Runtime */
+            runtime: string;
+            /** Context */
+            context?: number | null;
+            /**
+             * Fit
+             * @default true
+             */
+            fit: boolean;
+            /** Decode Tok S */
+            decode_tok_s?: number | null;
+            /** Thermal C */
+            thermal_c?: number | null;
+        };
+        /**
+         * SuiteMember
+         * @description Core cert suite membership. Compact-cert jobs read this list.
+         */
+        aiuditor__SuiteMember: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** Pack Id */
+            pack_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SuiteMemberCreate
+         * @description Catalog/pack id that forms the compact host cert for a class.
+         */
+        aiuditor__SuiteMemberCreate: {
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /**
+             * Pack Id
+             * @default pack-v1
+             */
+            pack_id: string;
+        };
+        /**
+         * SuiteMemberReplace
+         * @description Compare-and-set program configuration; never measurement authority.
+         */
+        aiuditor__SuiteMemberReplace: {
+            /** Class Id */
+            class_id: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /**
+             * Pack Id
+             * @default pack-v1
+             */
+            pack_id: string;
+            /** Expected Catalog Id */
+            expected_catalog_id: string;
+            /** Expected Pack Id */
+            expected_pack_id: string;
+        };
+        /**
+         * Admission
+         * @description Uploaded-model admission row. Deny is a policy record, not a lease.
+         */
+        aiuditor__Admission: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** File Hash */
+            file_hash: string;
+            /** Format */
+            format: string;
+            /** Quant */
+            quant?: string | null;
+            /** License */
+            license: string;
+            /** Intended Class */
+            intended_class: string;
+            /** Credential Ref */
+            credential_ref?: string | null;
+            status: components["schemas"]["aiuditor__AdmissionStatus"];
+            verdict?: components["schemas"]["aiuditor__AdmissionVerdict"] | null;
+            /** Reason */
+            reason?: string | null;
+            /** Resolved By */
+            resolved_by?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Sandbox Soak Ok */
+            sandbox_soak_ok?: boolean | null;
+            /** Sandbox Egress Ok */
+            sandbox_egress_ok?: boolean | null;
+            /** Sandbox Egress Reason */
+            sandbox_egress_reason?: string | null;
+            /** Lab Assignment */
+            lab_assignment?: {
+                [key: string]: unknown;
+            } | null;
+            /** Sandbox Report Sha256 */
+            sandbox_report_sha256?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+        };
+        /**
+         * AdmissionStatus
+         * @enum {string}
+         */
+        aiuditor__AdmissionStatus: "pending" | "quarantined" | "sandboxing" | "hold" | "allowed" | "denied";
+        /**
+         * AdmissionVerdict
+         * @enum {string}
+         */
+        aiuditor__AdmissionVerdict: "allow" | "deny";
+        /**
+         * AdmissionCreate
+         * @description Uploaded-model submit. Credential is write-only; only the hash is stored.
+         *
+         *     Static gate / quarantine / sandbox run on submit. Fail closed — never
+         *     auto-allow. A named human (or approval inbox) still issues the verdict.
+         */
+        aiuditor__aiuditor_service__domain__models__AdmissionCreate: {
+            /** File Hash */
+            file_hash: string;
+            /** Format */
+            format: string;
+            /** Quant */
+            quant?: string | null;
+            /** License */
+            license: string;
+            /** Intended Class */
+            intended_class: string;
+            /** Credential */
+            credential?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /**
+             * Source Ref
+             * @description Trusted fetch pin for lab quarantine pull (repo@rev/file).
+             */
+            source_ref?: string | null;
+            /**
+             * Extra Files
+             * @description Any unexpected files beside the weights. Non-empty → deny.
+             */
+            extra_files?: string[] | null;
+            /**
+             * Hold For Human
+             * @description First tester uploads go to the approval inbox. LLM never resolves.
+             * @default true
+             */
+            hold_for_human: boolean;
+        };
+        /**
+         * AdmissionQuarantineRetry
+         * @description Retry scheduling only; persisted artifact metadata cannot be replaced.
+         */
+        aiuditor__AdmissionQuarantineRetry: {
+            /** Source Ref */
+            source_ref?: string | null;
+        };
+        /**
+         * AdmissionResolve
+         * @description Allow or deny an uploaded artifact. LLM is never the resolver.
+         */
+        aiuditor__AdmissionResolve: {
+            verdict: components["schemas"]["aiuditor__AdmissionVerdict"];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** CrawlRunResult */
+        aiuditor__CrawlRunResult: {
+            /** Crawled */
+            crawled: number;
+            /** Stored */
+            stored: number;
+            /** Dropped No Fit */
+            dropped_no_fit: number;
+            /** Queued */
+            queued: number;
+            /** Skipped Fresh */
+            skipped_fresh: number;
+            /** Errors */
+            errors?: string[];
+        };
+        /**
+         * CrawlCandidate
+         * @description HF / GGUF publisher metadata pin. Weights are never stored here.
+         */
+        aiuditor__CrawlCandidate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Repo */
+            repo: string;
+            /** Revision */
+            revision: string;
+            /** File Name */
+            file_name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** License */
+            license?: string | null;
+            /** Quant */
+            quant?: string | null;
+            /** File Hash */
+            file_hash?: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Catalog Id */
+            catalog_id: string;
+            /** Class Id */
+            class_id: string;
+            status: components["schemas"]["aiuditor__CrawlCandidateStatus"];
+            /** Soak Job Id */
+            soak_job_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CrawlCandidateStatus
+         * @enum {string}
+         */
+        aiuditor__CrawlCandidateStatus: "fit" | "dropped" | "queued" | "skipped";
+        /** ContractViolation */
+        aiuditor__ContractViolation: {
+            /** Enforcement Completed At */
+            enforcement_completed_at?: string | null;
+            /**
+             * Enforcement Attempts
+             * @default 0
+             */
+            enforcement_attempts: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Lease Id */
+            lease_id?: string | null;
+            kind: components["schemas"]["aiuditor__ViolationKind"];
+            action: components["schemas"]["aiuditor__ViolationAction"];
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ViolationKind
+         * @enum {string}
+         */
+        aiuditor__ViolationKind: "term" | "cert_fail" | "policy_deny" | "abuse";
+        /**
+         * ViolationAction
+         * @enum {string}
+         */
+        aiuditor__ViolationAction: "suspend" | "stop" | "refund";
+        /**
+         * ContractViolationCreate
+         * @description File a violation. Dispute reads cert + audit, not an on-chain court.
+         */
+        aiuditor__ContractViolationCreate: {
+            kind: components["schemas"]["aiuditor__ViolationKind"];
+            action?: components["schemas"]["aiuditor__ViolationAction"] | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** Verdict */
+        aiuditor__Verdict: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "allow" | "deny";
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * AttestRequest
+         * @description POST /api/v1/oracles/v0/attest body.
+         */
+        oracles__AttestRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "public_attestation" | "public_relay";
+            /** Subject */
+            subject: string;
+            /** Clienthint */
+            clientHint?: string | null;
+        };
+        /**
+         * AttestResponse
+         * @description Structured observation. digest is sha256 of upstream bytes — never the bytes.
+         */
+        oracles__AttestResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "public_attestation" | "public_relay";
+            /** Subject */
+            subject: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "observed" | "not_found" | "unreachable" | "error";
+            /**
+             * Observedat
+             * Format: date-time
+             */
+            observedAt: string;
+            /** Digest */
+            digest?: string | null;
+            /** Upstream */
+            upstream: string;
+        };
+        /** HTTPValidationError */
+        oracles__HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["oracles__ValidationError"][];
+        };
+        /** ValidationError */
+        oracles__ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -4142,7 +11898,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    health_check_api_v1_health__get: {
+    verification__status_api_v1_verification_onboarding_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4153,93 +11909,6 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthCheckResponseDto"];
-                };
-            };
-        };
-    };
-    list_tenants_api_v1_tenants__get: {
-        parameters: {
-            query?: {
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TenantListDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tenant_api_v1_tenants__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateTenantDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreateTenantResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tenant_api_v1_tenants__id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4247,307 +11916,9 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    search_by_name_api_v1_tenants_search_by_name__name__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TenantDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_by_subdomain_api_v1_tenants_search_by_subdomain__subdomain__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                subdomain: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TenantDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_subdomain_availability_api_v1_tenants_check_subdomain__subdomain__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                subdomain: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SubdomainAvailabilityDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tenant_dns_record_api_v1_tenants__tenant_id__update_dns_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateTenantDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpdateTenantResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_dns_status_api_v1_tenants__tenant_id__check_dns_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpdateTenantResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tenant_api_v1_tenants__tenant_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateTenantDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tenant_features_api_v1_tenants__tenant_id__features_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FeatureDto"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tenant_feature_api_v1_tenants__tenant_id__update_feature_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpdateTenantResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    activate_trial_plan_api_v1_tenants__tenant_id__activate_trial_plan_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UpdateTenantResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_features_api_v1_features__get: {
+    verification__assess_api_v1_verification_onboarding_assess_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4562,85 +11933,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Feature"][];
+                    "application/json": unknown;
                 };
             };
         };
     };
-    update_branding_api_v1_brandings__post: {
+    verification__start_api_v1_verification_challenges_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateBrandingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    partial_update_branding_api_v1_brandings__branding_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                branding_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateBrandingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_logo_api_v1_brandings_logo_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_logo_api_v1_brandings_logo_put"];
+                "application/json": components["schemas"]["verification__Start"];
             };
         };
         responses: {
@@ -4659,59 +11968,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    get_app_configuration_api_v1_app_configuration__get: {
+    verification__complete_api_v1_verification_challenges__challenge_id__complete_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                challenge_id: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppConfigurationDto"];
-                };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["verification__Complete"];
             };
         };
-    };
-    read_users_me_api_v1_account_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeResponseDto"];
-                };
-            };
-        };
-    };
-    logout_api_v1_account_logout_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -4722,18 +11997,29 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
+                };
+            };
         };
     };
-    change_email_api_v1_account_change_email_request_patch: {
+    verification__carrier_start_api_v1_verification_phone_carrier_challenges_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ChangeEmailRequestDto"];
+                "application/json": components["schemas"]["verification__Start"];
             };
         };
         responses: {
@@ -4752,889 +12038,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    change_email_confirmation_api_v1_account_change_email_confirmation_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeEmailConfirmRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChangeEmailResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resend_activation_email_api_v1_account_resend_activation_email_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            410: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    get_registered_passkeys_api_v1_security_passkeys_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisteredPasskeyCredentialsDto"][];
-                };
-            };
-        };
-    };
-    delete_registered_passkey_api_v1_security_passkeys__credential_id__delete: {
+    verification__carrier_complete_api_v1_verification_phone_carrier_challenges__challenge_id__complete_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                credential_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_dashboard_metrics_api_v1_dashboard__get: {
-        parameters: {
-            query?: {
-                filter?: "today" | "this_week" | "last_3_months" | "all";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DashboardMetricsDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_users_api_v1_users__get: {
-        parameters: {
-            query?: {
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserListDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_user_api_v1_users__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreateUserResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_user_api_v1_users__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_user_api_v1_users__user_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
+                challenge_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserUpdateBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_profile_image_api_v1_users_profile__image_key__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                image_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserProfileImageUpdateDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_profile_picture_api_v1_users__user_id__update_profile_picture_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_update_profile_picture_api_v1_users__user_id__update_profile_picture_put"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserProfileImageUpdateDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_user_api_v1_users__user_id__assign_role_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserRoleUpdateRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_user_role_api_v1_users__user_id__remove_role_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserRoleUpdateRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_roles_api_v1_roles__get: {
-        parameters: {
-            query?: {
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleListDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_role_api_v1_roles__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateRoleDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreateRoleResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_role_by_name_api_v1_roles_search_by_name_get: {
-        parameters: {
-            query: {
-                name: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleDto"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_role_api_v1_roles__role_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_role_api_v1_roles__role_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateRoleDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_role_api_v1_roles__role_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_permissions_api_v1_permissions__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionDto"][];
-                };
-            };
-        };
-    };
-    get_storage_settings_api_v1_storage__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AvailableStorageProviderDto"][];
-                };
-            };
-        };
-    };
-    get_available_providers_api_v1_storage_available_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    }[];
-                };
-            };
-        };
-    };
-    configure_storage_api_v1_storage_configure_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StorageSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reset_storage_api_v1_storage__storage_id__reset_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                storage_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_models_api_v1_ai_models_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AIModelInfoDto"][];
-                };
-            };
-        };
-    };
-    get_history_api_v1_ai_history_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AISessionByUserIdDto"][];
-                };
-            };
-        };
-    };
-    create_new_session_api_v1_ai_new_session_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewSessionResponseDto"];
-                };
-            };
-        };
-    };
-    get_single_session_api_v1_ai_sessions__session_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AIHistoriesDto"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_session_api_v1_ai_sessions__session_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_preferred_model_api_v1_ai_set_model_preference__model_name__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                model_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ask_ai_api_v1_ai_ask_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AIAskRequestDto"];
+                "application/json": components["schemas"]["verification__CarrierComplete"];
             };
         };
         responses: {
@@ -5653,44 +12073,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    list_products_api_v1_products__get: {
-        parameters: {
-            query?: {
-                /** @description Filter active products, defaults to True */
-                active?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductListDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_product_api_v1_products__post: {
+    verification__autocomplete_api_v1_verification_addresses_autocomplete_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5699,12 +12087,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateProductDto"];
+                "application/json": components["schemas"]["verification__AddressQuery"];
             };
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5718,55 +12106,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    get_product_by_id_api_v1_products__product_id__get: {
+    verification__clean_address_api_v1_verification_addresses_clean_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                product_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["verification__Address"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_product_api_v1_products__product_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                product_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5780,79 +12139,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    update_product_api_v1_products__product_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                product_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProductDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_pricing_list_api_v1_prices__get: {
+    verification__payout_location_api_v1_verification_addresses_payout_location_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["verification__Address"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PricingListDto"];
-                };
-            };
-        };
-    };
-    create_pricing_api_v1_prices__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePricingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5866,79 +12172,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    update_pricing_api_v1_prices__price_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                price_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePricingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_plans_api_v1_billing_plans_get: {
+    verification__review_api_v1_verification_reviews_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["verification__Review"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanListDto"];
-                };
-            };
-        };
-    };
-    create_plan_api_v1_billing_plans_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePlanDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5952,55 +12205,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["verification__HTTPValidationError"];
                 };
             };
         };
     };
-    get_plan_api_v1_billing_plans__plan_id__get: {
+    auth__scoped_session_auth_scoped_session_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                plan_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__ScopedRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_plan_api_v1_billing_plans__plan_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6014,458 +12238,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
                 };
             };
         };
     };
-    update_plan_api_v1_billing_plans__plan_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                plan_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePlanDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_stripe_settings_api_v1_configurations_stripe_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StripeSettingDto"];
-                };
-            };
-        };
-    };
-    configure_stripe_setting_api_v1_configurations_stripe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateStripeSettingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stripe_webhook_api_v1_configurations_stripe_webhooks_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    list_invoices_api_v1_invoices__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoiceListDto"];
-                };
-            };
-        };
-    };
-    get_notification_banner_api_v1_notifications_banner_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationBannerSettingDto"];
-                };
-            };
-        };
-    };
-    create_notification_banner_api_v1_notifications_banner_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateNotificationBannerSettingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_notification_banner_api_v1_notifications_banner__id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateNotificationBannerSettingDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_audit_logs_api_v1_audit_logs__get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                skip?: number;
-                action?: ("create" | "update" | "delete" | "read" | "login" | "logout" | "error" | "download") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditLogListDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    download_audit_logs_api_v1_audit_logs_download_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DownloadAuditRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DownloadResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_api_v1_ssos__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SSOSettingsListDto"];
-                };
-            };
-        };
-    };
-    create_sso_settings_api_v1_ssos__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSSOSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SSOSettingsResponseDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_available_sso_providers_api_v1_ssos_available_providers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown[];
-                };
-            };
-        };
-    };
-    get_sso_settings_by_id_api_v1_ssos__sso_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sso_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadSSOSettingsDto"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_sso_settings_api_v1_ssos__sso_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sso_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": boolean;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_sso_settings_api_v1_ssos__sso_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sso_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateSSOSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    auth_login_auth_login_post: {
+    auth__auth_login_auth_login_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6474,7 +12252,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["LoginStartRequest"];
+                "application/json": components["schemas"]["auth__LoginStartRequest"];
             };
         };
         responses: {
@@ -6484,7 +12262,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginStartResponse"];
+                    "application/json": components["schemas"]["auth__LoginStartResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6493,12 +12271,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
                 };
             };
         };
     };
-    auth_callback_auth_callback_get: {
+    auth__auth_callback_auth_callback_get: {
         parameters: {
             query: {
                 code: string;
@@ -6516,7 +12294,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenBundleResponse"];
+                    "application/json": components["schemas"]["auth__TokenBundleResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6525,12 +12303,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
                 };
             };
         };
     };
-    auth_refresh_auth_refresh_post: {
+    auth__auth_refresh_auth_refresh_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6539,7 +12317,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RefreshTokenRequest"];
+                "application/json": components["schemas"]["auth__RefreshTokenRequest"];
             };
         };
         responses: {
@@ -6549,7 +12327,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenBundleResponse"];
+                    "application/json": components["schemas"]["auth__TokenBundleResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6558,12 +12336,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
                 };
             };
         };
     };
-    auth_me_auth_me_get: {
+    auth__auth_switch_tenant_auth_switch_tenant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__SwitchTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__TokenBundleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__auth_smoke_session_auth_hypermesh_smoke_session_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6578,12 +12389,173 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthMeResponse"];
+                    "application/json": components["schemas"]["auth__SmokeSessionResponse"];
                 };
             };
         };
     };
-    auth_tenant_probe_auth_tenant_get: {
+    auth__auth_siwe_nonce_auth_siwe_nonce_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__SiweNonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__SiweNonceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__auth_siwe_bind_auth_siwe_bind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__SiweBindRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__WalletBindingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__auth_siwe_me_auth_siwe_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__WalletBindingResponse"];
+                };
+            };
+        };
+    };
+    auth__enrollment_marketplace_auth_enrollment_marketplace_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    auth__auth_enrollment_grant_auth_enrollment_grant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__EnrollmentGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__EnrollmentGrantResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__auth_me_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__AuthMeResponse"];
+                };
+            };
+        };
+    };
+    auth__auth_tenant_probe_auth_tenant_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6605,12 +12577,134 @@ export interface operations {
             };
         };
     };
-    list_users_api_v1_users_get: {
+    auth__host_setup_me_auth_host_setup_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__AuthMeResponse"];
+                };
+            };
+        };
+    };
+    auth__host_setup_grant_auth_host_setup_enrollment_grant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__EnrollmentGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__EnrollmentGrantResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__host_setup_session_auth_host_setup_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__SwitchTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__TokenBundleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth__network_session_auth_network_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth__NetworkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_users_api_v1_users_get: {
         parameters: {
             query?: {
+                /** @description Page size; zero returns only the total */
                 limit?: number;
+                /** @description Offset for pagination */
                 offset?: number;
-                q?: string;
+                /** @description Case-insensitive search on email, first name, or last name */
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -6624,12 +12718,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserListPage"];
+                    "application/json": components["schemas"]["user__UserListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    create_user_api_v1_users_post: {
+    user__create_user_api_v1_users_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6638,7 +12741,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserCreateBody"];
+                "application/json": components["schemas"]["user__UserCreateBody"];
             };
         };
         responses: {
@@ -6648,7 +12751,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponse"];
+                    "application/json": components["schemas"]["user__UserResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6657,17 +12760,84 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    list_groups_api_v1_groups_get: {
+    user__delete_user_api_v1_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__update_user_api_v1_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__UserUpdateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_groups_api_v1_groups_get: {
         parameters: {
             query?: {
+                /** @description Page size */
                 limit?: number;
+                /** @description Offset for pagination */
                 offset?: number;
-                q?: string;
+                /** @description Case-insensitive search on name or description */
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -6681,12 +12851,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupListPage"];
+                    "application/json": components["schemas"]["user__GroupListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    get_group_api_v1_groups__group_id__get: {
+    user__create_group_api_v1_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__GroupCreateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__GroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__get_group_api_v1_groups__group_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6703,38 +12915,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupResponse"];
-                };
-            };
-            /** @description Group not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    create_group_api_v1_groups_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GroupCreateBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GroupResponse"];
+                    "application/json": components["schemas"]["user__GroupResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6743,18 +12924,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    list_organizations_api_v1_organizations_get: {
+    user__match_organization_for_sign_in_api_v1_organizations_idp_match_get: {
         parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-                q?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -6767,12 +12944,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrganizationListPage"];
+                    "application/json": components["schemas"]["user__OrganizationIdpLinkResponse"];
                 };
             };
         };
     };
-    get_organization_api_v1_organizations__organization_id__get: {
+    user__list_organization_idp_links_api_v1_organizations__organization_id__idp_links_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6789,28 +12966,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrganizationResponse"];
+                    "application/json": components["schemas"]["user__OrganizationIdpLinkList"];
                 };
             };
-            /** @description Organization not found */
-            404: {
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
             };
         };
     };
-    create_organization_api_v1_organizations_post: {
+    user__link_organization_idp_api_v1_organizations__organization_id__idp_links_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                organization_id: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OrganizationCreateBody"];
+                "application/json": components["schemas"]["user__OrganizationIdpLinkCreateBody"];
             };
         };
         responses: {
@@ -6820,7 +13001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrganizationResponse"];
+                    "application/json": components["schemas"]["user__OrganizationIdpLinkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6829,12 +13010,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    add_user_to_group_api_v1_users__user_id__groups__group_id__post: {
+    user__unlink_organization_idp_api_v1_organizations__organization_id__idp_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_organizations_api_v1_organizations_get: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Offset for pagination */
+                offset?: number;
+                /** @description Case-insensitive search on legal name */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__OrganizationListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__create_organization_api_v1_organizations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__OrganizationCreateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__OrganizationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__get_organization_api_v1_organizations__organization_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__OrganizationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__assign_user_role_api_v1_users__user_id__assign_role_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__UserRoleUpdateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__remove_user_role_api_v1_users__user_id__remove_role_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__UserRoleUpdateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__add_user_to_group_api_v1_users__user_id__groups__group_id__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6861,12 +13242,429 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    stripe_webhook_api_v1_payments_stripe_webhook_post: {
+    user__remove_user_from_group_api_v1_users__user_id__groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_group_members_api_v1_groups__group_id__members_get: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Offset for pagination */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__GroupMemberListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_user_groups_api_v1_users__user_id__groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__GroupListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__get_portal_controls_api_v1_me_portal_controls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__PortalControlsResponse"];
+                };
+            };
+        };
+    };
+    user__own_profile_api_v1_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__UserResponse"];
+                };
+            };
+        };
+    };
+    user__check_authority_api_v1_authority_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__Check"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__put_member_api_v1_organizations__organization_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__MemberWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__remove_member_api_v1_organizations__organization_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__members_api_v1_organizations__organization_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__create_member_api_v1_organizations__organization_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__MemberWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__billing_context_api_v1_authority_billing_context_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__BillingQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__identity_context_api_v1_authority_identity_context_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__IdentityQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__network_authority_api_v1_networks__network_id__authority_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__establish_login_tenant_api_v1_authority_login_tenant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    user__contexts_api_v1_authority_contexts_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6886,7 +13684,118 @@ export interface operations {
             };
         };
     };
-    create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post: {
+    user__operator_session_api_v1_operator_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    user__operator_plugins_api_v1_operator_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    user__operator_plugin_api_v1_operator_plugins__plugin_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_bans_api_v1_operator_bans_get: {
+        parameters: {
+            query?: {
+                subject_kind?: string | null;
+                subject_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__create_ban_api_v1_operator_bans_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6895,7 +13804,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UsdcLeasePaymentCreate"];
+                "application/json": components["schemas"]["user__BanBody"];
             };
         };
         responses: {
@@ -6905,7 +13814,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsdcLeasePaymentResponse"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -6914,12 +13825,716 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
                 };
             };
         };
     };
-    settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post: {
+    user__lift_ban_api_v1_operator_bans__ban_id__lift_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ban_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__LiftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__password_reset_api_v1_operator_mail_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__MailBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_audit_api_v1_operator_audit_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__list_peers_api_v1_operator_peers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    user__save_peer_api_v1_operator_peers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__PeerBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__catalog_health_api_v1_operator_networks_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    user__soft_delete_user_api_v1_operator_users__user_id__soft_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__ReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__clear_model_preference_api_v1_operator_users__user_id__model_preference_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__ReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__directory_users_api_v1_operator_directory_users_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__directory_orgs_api_v1_operator_directory_organizations_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__edit_membership_api_v1_operator_users__user_id__membership_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__MembershipBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__edit_role_api_v1_operator_users__user_id__role_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__RoleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__record_suspend_api_v1_operator_suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    user__operator_closure_status_api_v1_operator_account_closure_requests_get: {
+        parameters: {
+            query: {
+                subject: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__ClosureRequestStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__request_operator_closure_api_v1_operator_account_closure_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__OperatorClosureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__ClosureRequestStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__close_self_api_v1_me_account_closure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__ClosureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__closure_status_api_v1_operator_account_closures_get: {
+        parameters: {
+            query: {
+                subject: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__close_account_api_v1_operator_account_closures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__OperatorClosureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user__change_hold_api_v1_operator_account_closures_hold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user__HoldChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__settle_api_v1_payments_settlements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__IntentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__tax_quote_api_v1_payments_usdc_lease_payments__billing_record_id__tax_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Country */
+                    country: string;
+                    /**
+                     * State
+                     * @default
+                     */
+                    state?: string;
+                    /** Postal Code */
+                    postal_code: string;
+                    /** City */
+                    city: string;
+                    /** Line1 */
+                    line1: string;
+                    /**
+                     * Line2
+                     * @default
+                     */
+                    line2?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__tax_payable_api_v1_payments_usdc_lease_payments__billing_record_id__tax_payable_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6936,436 +14551,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsdcLeasePaymentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_crypto_budget_api_v1_budgets_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CryptoBudgetCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CryptoBudgetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    allocate_budget_api_v1_budgets__budget_id__allocate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                budget_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BudgetAllocateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CryptoBudgetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_crypto_budget_api_v1_budgets__budget_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                budget_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CryptoBudgetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_policies_api_v1_acl_policies_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyRowResponse"][];
-                };
-            };
-        };
-    };
-    create_policy_api_v1_acl_policies_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRuleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyRowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_policy_api_v1_acl_policies_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRuleDelete"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    enforce_check_api_v1_acl_enforce_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnforceRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnforceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    protected_ping_api_v1_acl_protected_ping_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    sociacl_create_share_api_v1_acl_sociacl_shares_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SociACLShareLinkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SociaclShareCreatedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sociacl_resolve_share_api_v1_acl_sociacl_shares_by_token__token__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SociACLShareLinkPublic"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sociacl_evaluate_api_v1_acl_sociacl_evaluate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SociACLEvaluateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SociACLDecision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sociacl_list_shares_api_v1_acl_sociacl_shares_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SociACLShareLinkOwnerView"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sociacl_recovery_create_api_v1_acl_sociacl_recovery_sessions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecoverySessionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecoverySessionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sociacl_recovery_proof_api_v1_acl_sociacl_recovery_sessions__session_id__proof_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecoveryProofRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
                     "application/json": unknown;
                 };
             };
@@ -7375,15 +14560,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
                 };
             };
         };
     };
-    list_listings_api_v1_marketplace_listings_get: {
+    payment__list_billing_records_api_v1_payments_billing_records_get: {
         parameters: {
             query?: {
-                public_only?: boolean;
+                /** @description Page size */
+                limit?: number;
+                /** @description Offset */
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -7397,7 +14585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListingResponse"][];
+                    "application/json": components["schemas"]["payment__BillingRecordListPage"];
                 };
             };
             /** @description Validation Error */
@@ -7406,12 +14594,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
                 };
             };
         };
     };
-    create_listing_api_v1_marketplace_listings_post: {
+    payment__get_billing_record_api_v1_payments_billing_records__billing_record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__BillingRecordReadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__create_usdc_lease_payment_route_api_v1_payments_usdc_lease_payments_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7420,7 +14639,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ListingCreateBody"];
+                "application/json": components["schemas"]["payment__UsdcLeasePaymentCreate"];
             };
         };
         responses: {
@@ -7430,7 +14649,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListingResponse"];
+                    "application/json": components["schemas"]["payment__UsdcLeasePaymentResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7439,17 +14658,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
                 };
             };
         };
     };
-    get_listing_api_v1_marketplace_listings__listing_id__get: {
+    payment__stablecoin_checkout_config_api_v1_payments_stripe_stablecoin_checkout_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__wallet_onramp_status_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_onramp_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                listing_id: string;
+                billing_record_id: string;
             };
             cookie?: never;
         };
@@ -7461,7 +14700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListingResponse"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -7470,17 +14709,1380 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
                 };
             };
         };
     };
-    delete_listing_api_v1_marketplace_listings__listing_id__delete: {
+    payment__create_wallet_onramp_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_onramp_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                listing_id: string;
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__onramp_webhook_api_v1_payments_stripe_onramp_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__open_stablecoin_checkout_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__settle_usdc_test_credit_api_v1_payments_usdc_lease_payments__billing_record_id__test_credit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__UsdcLeasePaymentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__stripe_webhook_api_v1_payments_stripe_webhook__tenant_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__stripe_webhook_api_v1_payments_stripe_webhook_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__create_usage_record_api_v1_payments_usage_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__UsageRecordCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__UsageRecordResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__list_crypto_budgets_api_v1_budgets_get: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Offset */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__CryptoBudgetListPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__create_crypto_budget_api_v1_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__CryptoBudgetCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__CryptoBudgetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__allocate_budget_api_v1_budgets__budget_id__allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__BudgetAllocateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__CryptoBudgetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__get_crypto_budget_api_v1_budgets__budget_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__CryptoBudgetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__create_quote_api_v1_payments_usd_lease_payments_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__UsdQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__UsdQuote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__deposit_status_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__create_deposit_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__simulate_deposit_route_api_v1_payments_usdc_lease_payments__billing_record_id__stripe_deposit_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__SimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__challenge_api_v1_payments_host_payout_address_challenge_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__ChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__PayoutChallenge"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__submit_api_v1_payments_host_payout_address_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__SubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__RegisteredDestination"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__geographic_eligibility_api_v1_payments_connect_geographic_eligibility_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__GeographyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__onboarding_link_api_v1_payments_connect_onboarding_link_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__OnboardingLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__payout_location_api_v1_payments_connect_payout_location_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__PayoutAddress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__onboarding_profile_api_v1_payments_connect_onboarding_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__refresh_link_api_v1_payments_connect_onboarding_link_refresh_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__OnboardingLink"];
+                };
+            };
+        };
+    };
+    payment__provider_status_api_v1_payments_connect_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__ProviderStatus"];
+                };
+            };
+        };
+    };
+    payment__native_provider_readiness_api_v1_payments_connect_native_readiness_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__dashboard_link_api_v1_payments_connect_dashboard_link_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__DashboardLink"];
+                };
+            };
+        };
+    };
+    payment__connect_event_api_v1_payments_connect_events_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Stripe-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__reconcile_account_api_v1_payments_connect_reconcile_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__ReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__control_challenge_api_v1_payments_connect_control_proof_challenge_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__submit_controls_api_v1_payments_connect_control_proof_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__SignedReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__adopt_fixture_api_v1_payments_connect_sandbox_adoption_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__FixtureAdoptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__embedded_session_api_v1_payments_connect_account_session_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__EmbeddedSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__EmbeddedSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__embedded_status_api_v1_payments_connect_access_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__end_embedded_session_api_v1_payments_connect_access_session_end_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+                /** @description Optional tenant-session bearer used only for host audit */
+                Authorization?: string;
+                /** @description Optional tenant id matching the audit bearer */
+                "X-Tenant-ID"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__ensure_legacy_access_api_v1_payments_connect_access_policy_ensure_legacy_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["payment__EnsureLegacyAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__LegacyAccessEnsured"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__activate_native_access_api_v1_payments_connect_access_policy_activate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__native_bank_preview_api_v1_payments_connect_access_bank_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    payment__approve_native_bank_api_v1_payments_connect_access_bank_approval_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the browser tenant session */
+                "X-Tenant-ID": string;
+                /** @description Original browser OIDC credential; never log or persist */
+                "X-Auth-Session-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__NativeBankApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__payouts_api_v1_payments_payouts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__reconcile_api_v1_payments_connect_transfers__billing_record_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment__late_refund_api_v1_payments_billing_records__billing_record_id__late_refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payment__CorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payment__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acl__apply_signed_operation_api_v1_acl_sociacl_keyring__kind__operations_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Tenant-ID": string;
+            };
+            path: {
+                kind: "recovery" | "wraps";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {unknown} */
+                    action: "put" | "commit" | "delete";
+                    signature: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["acl__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acl__read_signed_row_api_v1_acl_sociacl_keyring__kind__rows__target__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "recovery" | "wraps";
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["acl__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_keys__list_api_keys_api_v1_api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api_keys__ApiKeyResponse"][];
+                };
+            };
+        };
+    };
+    api_keys__create_api_key_api_v1_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api_keys__ApiKeyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api_keys__ApiKeyCreatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api_keys__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_keys__revoke_api_key_api_v1_api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
             };
             cookie?: never;
         };
@@ -7499,23 +16101,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["api_keys__HTTPValidationError"];
                 };
             };
         };
     };
-    update_listing_api_v1_marketplace_listings__listing_id__patch: {
+    api_keys__rename_api_key_api_v1_api_keys__key_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                listing_id: string;
+                key_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ListingUpdateBody"];
+                "application/json": components["schemas"]["api_keys__ApiKeyRenameRequest"];
             };
         };
         responses: {
@@ -7525,7 +16127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListingResponse"];
+                    "application/json": components["schemas"]["api_keys__ApiKeyResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7534,56 +16136,495 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["api_keys__HTTPValidationError"];
                 };
             };
         };
     };
-    purchase_listing_api_v1_marketplace_listings__listing_id__purchase_post: {
+    hypermesh__checkout_principal_api_v1_hypermesh_checkout_principal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    hypermesh__set_selling_hold_api_v1_hypermesh_devices__device_id__selling_holds__authority___held__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                listing_id: string;
+                device_id: string;
+                authority: "leaser" | "admin";
+                held: boolean;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__hypermesh_ready_api_v1_hypermesh_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    hypermesh__list_classes_api_v1_hypermesh_classes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HardwareClass"][];
+                };
+            };
+        };
+    };
+    hypermesh__list_public_nodes_route_api_v1_hypermesh_nodes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PublicNode"][];
+                };
+            };
+        };
+    };
+    hypermesh__list_catalog_api_v1_hypermesh_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__CatalogStatus"][];
+                };
+            };
+        };
+    };
+    hypermesh__list_scorecards_api_v1_hypermesh_scorecards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__ScorecardRecord"][];
+                };
+            };
+        };
+    };
+    hypermesh__list_payouts_api_v1_hypermesh_payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    hypermesh__list_fleet_health_api_v1_hypermesh_ops_fleet_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__FleetHealthReport"];
+                };
+            };
+        };
+    };
+    hypermesh__list_devices_api_v1_hypermesh_devices_get: {
+        parameters: {
+            query?: {
+                view?: string | null;
+                lab?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Device"][] | components["schemas"]["hypermesh__HostStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_device_api_v1_hypermesh_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__DeviceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_caller_host_org_api_v1_hypermesh_host_org_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__CallerHostOrg"];
+                };
+            };
+        };
+    };
+    hypermesh__host_org_devices_api_v1_hypermesh_host_org_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostStatus"][];
+                };
+            };
+        };
+    };
+    hypermesh__host_workloads_api_v1_hypermesh_host_org_workloads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostWorkload"][];
+                };
+            };
+        };
+    };
+    hypermesh__list_enrollment_classes_api_v1_hypermesh_host_org_classes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HardwareClass"][];
+                };
+            };
+        };
+    };
+    hypermesh__get_device_api_v1_hypermesh_devices__device_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Device"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__bind_device_site_api_v1_hypermesh_devices__device_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__DeviceSiteBind"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Device"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_device_path_b_runs_api_v1_hypermesh_devices__id__path_b_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PathBDeviceRuns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_path_b_run_api_v1_hypermesh_path_b_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PathBRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__issue_enroll_token_api_v1_hypermesh_devices__device_id__enroll_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PurchaseListingBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PurchaseResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    inference_api_v1_ai_inference_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InferenceRequest"];
+                "application/json": components["schemas"]["hypermesh__EnrollTokenRequest"] | null;
             };
         };
         responses: {
@@ -7593,7 +16634,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InferenceResponse"];
+                    "application/json": components["schemas"]["hypermesh__EnrollTokenResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7602,23 +16643,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };
     };
-    complete_api_v1_ai_complete_post: {
+    hypermesh__deenroll_device_route_api_v1_hypermesh_devices__device_id__deenroll_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                device_id: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InferenceRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -7626,7 +16665,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InferenceResponse"];
+                    "application/json": components["schemas"]["hypermesh__Device"];
                 };
             };
             /** @description Validation Error */
@@ -7635,12 +16674,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };
     };
-    list_api_keys_api_v1_api_keys_get: {
+    hypermesh__list_renter_hosts_api_v1_hypermesh_renter_hosts_get: {
+        parameters: {
+            query?: {
+                catalog_id?: string | null;
+                protection_requirements?: components["schemas"]["hypermesh__ProtectionMode"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RenterHost"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_renter_catalog_route_api_v1_hypermesh_renter_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7655,12 +16726,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyResponse"][];
+                    "application/json": components["schemas"]["hypermesh__RenterCatalogEntry"][];
                 };
             };
         };
     };
-    create_api_key_api_v1_api_keys_post: {
+    hypermesh__list_leases_api_v1_hypermesh_leases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Lease"][];
+                };
+            };
+        };
+    };
+    hypermesh__create_lease_api_v1_hypermesh_leases_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7669,7 +16760,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ApiKeyCreateRequest"];
+                "application/json": components["schemas"]["hypermesh__LeaseCreate"];
             };
         };
         responses: {
@@ -7679,7 +16770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyCreatedResponse"];
+                    "application/json": components["schemas"]["hypermesh__Lease"];
                 };
             };
             /** @description Validation Error */
@@ -7688,23 +16779,173 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };
     };
-    rename_api_key_api_v1_api_keys__key_id__patch: {
+    hypermesh__list_renter_host_tickets_api_v1_hypermesh_renter_host_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostTicketPresenceList"];
+                };
+            };
+        };
+    };
+    hypermesh__create_auditor_ticket_api_v1_hypermesh_auditor_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__hypermesh_service__domain__models__AuditorTicketCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__IssuedTicket"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_lease_api_v1_hypermesh_leases__lease_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                key_id: string;
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Lease"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__lease_receipt_provenance_api_v1_hypermesh_leases__lease_id__receipt_provenance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_lease_audit_api_v1_hypermesh_leases__lease_id__audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__renew_lease_window_api_v1_hypermesh_leases__lease_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ApiKeyRenameRequest"];
+                "application/json": components["schemas"]["hypermesh__LeaseRenew"];
             };
         };
         responses: {
@@ -7714,7 +16955,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiKeyResponse"];
+                    "application/json": components["schemas"]["hypermesh__Lease"];
                 };
             };
             /** @description Validation Error */
@@ -7723,17 +16964,824 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };
     };
-    revoke_api_key_api_v1_api_keys__key_id__delete: {
+    hypermesh__complete_lease_api_v1_hypermesh_leases__lease_id__complete_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                key_id: string;
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Lease"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__close_lease_api_v1_hypermesh_leases__lease_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Lease"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__reserve_attempt_api_v1_hypermesh_leases__lease_id__token_attempts__attempt_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__TokenReservation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__reconcile_attempt_api_v1_hypermesh_leases__lease_id__token_attempts__attempt_id__receipt_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__FinalUsage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__record_p2_usage_api_v1_hypermesh_leases__lease_id__usage_post: {
+        parameters: {
+            query?: {
+                tokens?: number;
+                loaded_hours?: number;
+            };
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__Lease"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__schedule_job_api_v1_hypermesh_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__JobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__CertJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__queue_lab_soak_api_v1_hypermesh_lab_soaks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__LabSoakCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__LabSoakQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__promote_catalog_api_v1_hypermesh_catalog_promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__CatalogPromote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__CatalogEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__enqueue_site_agent_job_api_v1_hypermesh_site_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__SiteJobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteJobView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_site_agent_job_api_v1_hypermesh_site_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteJobView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_site_host_posture_api_v1_hypermesh_site_devices__device_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteHostPosture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_enroll_api_v1_hypermesh_agent_enroll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__AgentEnrollRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentEnrollResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_scorecard_api_v1_hypermesh_agent_scorecard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__ScorecardReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__ScorecardRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_heartbeat_api_v1_hypermesh_agent_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__AgentHeartbeatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentHeartbeatResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_pull_job_api_v1_hypermesh_agent_jobs_get: {
+        parameters: {
+            query: {
+                device_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentJob"];
+                };
+            };
+            /** @description No pending job */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_job_result_api_v1_hypermesh_agent_jobs__job_id__result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__JobResultBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__CertJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_get_tunnel_api_v1_hypermesh_agent_tunnel_get: {
+        parameters: {
+            query?: {
+                device_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentTunnelResponse"];
+                };
+            };
+            /** @description No tunnel for this device */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allocated tunnel has no host public key (device.wg_public_key and tunnel.peer_public_key are empty). POST /api/v1/hypermesh/agent/tunnel/peer first. Revoked tunnels are unchanged. No private key is minted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__TunnelSyncError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_propose_tunnel_peer_api_v1_hypermesh_agent_tunnel_peer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__TunnelPeerPropose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentTunnelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_tunnel_ack_api_v1_hypermesh_agent_tunnel_ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__TunnelAckBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentTunnelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__agent_updates_api_v1_hypermesh_agent_updates__channel__get: {
+        parameters: {
+            query: {
+                device_id: string;
+            };
+            header?: never;
+            path: {
+                channel: "test" | "prod";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AgentUpdateResponse"];
+                };
+            };
+            /** @description Nothing published on this channel */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+            /** @description Per-device rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Update storage is unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hypermesh__renter_chat_completions_api_v1_hypermesh_renter_chat_completions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__ChatCompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_site_machine_tokens_api_v1_hypermesh_site_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteMachineTokenPublic"][];
+                };
+            };
+        };
+    };
+    hypermesh__mint_site_machine_token_api_v1_hypermesh_site_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__SiteMachineTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteMachineTokenIssued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__verify_site_machine_token_me_api_v1_hypermesh_site_tokens_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteMachinePrincipal"];
+                };
+            };
+        };
+    };
+    hypermesh__revoke_site_machine_token_api_v1_hypermesh_site_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
             };
             cookie?: never;
         };
@@ -7752,23 +17800,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };
     };
-    internal_validate_api_v1_internal_validate_post: {
+    hypermesh__get_site_api_v1_hypermesh_sites__site_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-Internal-Token"?: string | null;
+            header?: never;
+            path: {
+                site_id: string;
             };
-            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SiteView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__assign_site_owner_api_v1_hypermesh_sites__site_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InternalValidateRequest"];
+                "application/json": components["schemas"]["hypermesh__SiteOwnerAssign"];
             };
         };
         responses: {
@@ -7778,7 +17857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InternalValidateResponse"];
+                    "application/json": components["schemas"]["hypermesh__SiteView"];
                 };
             };
             /** @description Validation Error */
@@ -7787,7 +17866,4419 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_identity_api_v1_hypermesh_gateway_identity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    hypermesh__gateway_list_tunnels_api_v1_hypermesh_gateway_tunnels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__GatewayTunnelResponse"][];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_get_tunnel_api_v1_hypermesh_gateway_tunnels__tunnel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tunnel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__GatewayTunnelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_propose_keys_api_v1_hypermesh_gateway_tunnels_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RouterKeyPropose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__GatewayTunnelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_post_metrics_api_v1_hypermesh_gateway_metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RouterMetricsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__GatewayMetric"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_list_tickets_api_v1_hypermesh_gateway_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__GatewayTicketPull"];
+                };
+            };
+        };
+    };
+    hypermesh__host_release_index_api_v1_hypermesh_public_host_releases__channel__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "test" | "prod";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__host_release_artifact_api_v1_hypermesh_public_host_releases__channel___release_id___name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "test" | "prod";
+                release_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__host_installation_api_v1_hypermesh_public_host_installation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    hypermesh__pricing_transparency_api_v1_hypermesh_pricing_transparency_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PricingTransparency"];
+                };
+            };
+            /** @description Pricing rules or pool state unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hypermesh__create_registration_api_v1_hypermesh_host_registrations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RegistrationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__read_registration_api_v1_hypermesh_host_registrations__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__decide_registration_api_v1_hypermesh_host_registrations__request_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RegistrationDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__complete_registration_api_v1_hypermesh_host_registrations__request_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__bind_identity_api_v1_hypermesh_agent_identity_bind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Proof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__machine_token_api_v1_hypermesh_agent_identity_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Proof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__configuration_api_v1_hypermesh_agent_identity_configuration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    hypermesh__authorities_api_v1_hypermesh_agent_identity_authorities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    hypermesh__contract_token_api_v1_hypermesh_agent_identity_contract_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__ContractProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__context_api_v1_hypermesh_host_management_context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostManagementContext"];
+                };
+            };
+        };
+    };
+    hypermesh__revoke_api_v1_hypermesh_private_models__revision_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Closure"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__delete_api_v1_hypermesh_private_models__revision_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Closure"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__placement_hosts_api_v1_hypermesh_private_models__revision_id__placement_hosts_get: {
+        parameters: {
+            query: {
+                validation_id: string;
+            };
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__attach_api_v1_hypermesh_private_models__revision_id__placements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Placement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__grant_api_v1_hypermesh_agent_jobs__job_id__model_grant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__GrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__available_profiles_api_v1_hypermesh_private_models_runtime_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    hypermesh__list_validations_api_v1_hypermesh_private_models__revision_id__validations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_api_v1_hypermesh_private_models__revision_id__validations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__ValidationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_revisions_api_v1_hypermesh_private_models_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RevisionView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_revision_api_v1_hypermesh_private_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RevisionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RevisionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_revision_api_v1_hypermesh_private_models__revision_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RevisionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__upload_grants_api_v1_hypermesh_private_models__revision_id__upload_grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__UploadGrants"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__complete_revision_api_v1_hypermesh_private_models__revision_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RevisionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__abort_revision_api_v1_hypermesh_private_models__revision_id__abort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__RevisionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__check_onboarding_api_v1_hypermesh_agent_onboarding_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__OnboardingCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__heartbeat_onboarding_api_v1_hypermesh_agent_onboarding_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__OnboardingHeartbeat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__prepare_onboarding_tunnel_api_v1_hypermesh_agent_onboarding_tunnel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__OnboardingCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__plan_api_v1_hypermesh_agent_onboarding_native_certification_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__result_api_v1_hypermesh_agent_onboarding_native_certification_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__hypermesh_service__native_certification__ResultRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__plan_api_v1_hypermesh_agent_onboarding_certification_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__result_api_v1_hypermesh_agent_onboarding_certification_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__hypermesh_service__onboarding_certification__ResultRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__approve_api_v1_hypermesh_host_onboarding_approve_activation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__OwnerApproval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__approve_resume_api_v1_hypermesh_host_onboarding_approve_resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__OwnerApproval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__activation_api_v1_hypermesh_agent_onboarding_certification_activation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__BoundRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__resume_activation_api_v1_hypermesh_agent_onboarding_certification_resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__BoundRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__review_queue_api_v1_hypermesh_host_qualification_runs_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_api_v1_hypermesh_host_qualification_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Create"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__next_step_api_v1_hypermesh_agent_onboarding_qualification_next_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__host_plan_api_v1_hypermesh_agent_onboarding_qualification_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__result_api_v1_hypermesh_agent_onboarding_qualification_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Report"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__inspect_api_v1_hypermesh_host_qualification_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__publish_api_v1_hypermesh_host_qualification_runs__run_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Review"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__reject_api_v1_hypermesh_host_qualification_runs__run_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Review"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__retry_api_v1_hypermesh_host_qualification_runs__run_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__Retry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__hosts_api_v1_hypermesh_host_qualification_hosts_get: {
+        parameters: {
+            query?: {
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_members_api_v1_hypermesh_self_use_members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    hypermesh__grant_member_api_v1_hypermesh_self_use_members__member_subject__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__revoke_member_api_v1_hypermesh_self_use_members__member_subject__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_overrides_api_v1_hypermesh_host_certification_overrides_get: {
+        parameters: {
+            query?: {
+                device_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostCertOverride"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_host_cert_override_api_v1_hypermesh_host_certification_overrides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__HostCertOverrideCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostCertOverride"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_override_api_v1_hypermesh_host_certification_overrides__override_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                override_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostCertOverride"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__restore_override_api_v1_hypermesh_host_certification_overrides__override_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                override_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HostCertOverride"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_device_hold_api_v1_hypermesh_host_certification_devices__device_id__hold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__clear_host_hold_api_v1_hypermesh_host_certification_devices__device_id__clear_hold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__ClearHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__designate_lab_api_v1_hypermesh_host_certification_devices__device_id__lab_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__LabDesignation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__create_ticket_api_v1_auditor_v0_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__hypermesh_service__auditor__AuditorTicketCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AuditorTicketPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_ticket_api_v1_auditor_v0_tickets__ticket_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AuditorTicketPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__resolve_ticket_api_v1_auditor_v0_tickets__ticket_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__AuditorResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AuditorTicketPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__ack_ticket_api_v1_auditor_v0_tickets__ticket_id__ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__AuditorAck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__AuditorTicketPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_grants_api_v1_grants_v0_grants_get: {
+        parameters: {
+            query: {
+                status: "proposed" | "approved";
+                incident_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PrivilegeGrantPublic"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__propose_grant_api_v1_grants_v0_grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__PrivilegeGrantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PrivilegeGrantPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_grant_api_v1_grants_v0_grants__grant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PrivilegeGrantPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__resolve_grant_api_v1_grants_v0_grants__grant_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__PrivilegeGrantResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PrivilegeGrantPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__revoke_grant_api_v1_grants_v0_grants__grant_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__PrivilegeGrantRevoke"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__PrivilegeGrantPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__gateway_record_safety_flag_api_v1_hypermesh_gateway_safety_flags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__SafetyFlagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SafetyFlagAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__list_safety_flags_api_v1_hypermesh_safety_flags_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "closed" | "all";
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SafetyFlagList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_safety_flag_api_v1_hypermesh_safety_flags__flag_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SafetyFlagView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__close_safety_flag_api_v1_hypermesh_safety_flags__flag_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hypermesh__SafetyFlagClose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__SafetyFlagSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__bind_api_v1_aiuditor_machine_bind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Proof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__renew_api_v1_aiuditor_machine_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Proof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__direct_renew_api_v1_aiuditor_machine_renew_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Proof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__introspect_api_v1_aiuditor_machine_introspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Lookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__revoke_api_v1_aiuditor_machine_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Revoke"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__contract_token_api_v1_aiuditor_machine_contract_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__contract_introspect_api_v1_aiuditor_machine_contract_introspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractLookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__configuration_api_v1_aiuditor_machine_configuration_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    aiuditor__get_meta_api_v1_aiuditor_meta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__AiuditorMeta"];
+                };
+            };
+        };
+    };
+    aiuditor__get_hydrate_api_v1_aiuditor_hydrate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HydrateSnapshot"];
+                };
+            };
+        };
+    };
+    aiuditor__pull_hydrate_api_v1_aiuditor_hydrate_pull_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HydrateSnapshot"];
+                };
+            };
+        };
+    };
+    aiuditor__list_connections_api_v1_aiuditor_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Connection"][];
+                };
+            };
+        };
+    };
+    aiuditor__create_connection_api_v1_aiuditor_connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ConnectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Connection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_allowed_api_v1_aiuditor_allowed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__AllowedSet"];
+                };
+            };
+        };
+    };
+    aiuditor__get_connection_api_v1_aiuditor_connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Connection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__assign_connection_api_v1_aiuditor_connections__connection_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ConnectionAssign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Connection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__mint_connection_ticket_api_v1_aiuditor_connections__connection_id__ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ConnectionTicket"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__AuditorGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__classify_connection_api_v1_aiuditor_connections__connection_id__classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ConnectionClassify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_approvals_api_v1_aiuditor_approvals_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                lease_id?: string | null;
+                who?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__create_approval_api_v1_aiuditor_approvals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ApprovalCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__latest_approval_api_v1_aiuditor_approvals_latest_get: {
+        parameters: {
+            query: {
+                lease_id: string;
+                who: string;
+                prompt_class?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_approval_api_v1_aiuditor_approvals__approval_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__resolve_approval_route_api_v1_aiuditor_approvals__approval_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ApprovalResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__consume_approval_api_v1_aiuditor_approvals__approval_id__consume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Approval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_policies_api_v1_aiuditor_policies_get: {
+        parameters: {
+            query?: {
+                purpose?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ApprovalPolicy"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__create_policy_api_v1_aiuditor_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ApprovalPolicyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ApprovalPolicy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__delete_policy_api_v1_aiuditor_policies__policy_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_contracts_api_v1_aiuditor_contracts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"][];
+                };
+            };
+        };
+    };
+    aiuditor__create_contract_api_v1_aiuditor_contracts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__export_grants_api_v1_aiuditor_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__GrantExport"];
+                };
+            };
+        };
+    };
+    aiuditor__get_contract_api_v1_aiuditor_contracts__contract_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_contract_grant_api_v1_aiuditor_contracts__contract_id__grant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ContractGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__sign_contract_route_api_v1_aiuditor_contracts__contract_id__sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__bind_contract_route_api_v1_aiuditor_contracts__contract_id__bind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractBind"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__fulfill_contract_route_api_v1_aiuditor_contracts_fulfill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractFulfill"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__fulfill_paid_contract_api_v1_aiuditor_contracts_paid_fulfill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractFulfill"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Contract"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_catalog_services_api_v1_aiuditor_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__CatalogService"][];
+                };
+            };
+        };
+    };
+    aiuditor__create_catalog_service_api_v1_aiuditor_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__CatalogService"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_catalog_service_api_v1_aiuditor_catalog__service_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__CatalogService"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__allocate_catalog_service_api_v1_aiuditor_catalog__service_id__allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ServiceAllocate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ServiceAllocation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_envelopes_api_v1_aiuditor_envelopes_get: {
+        parameters: {
+            query?: {
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ClassEnvelope"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__record_envelope_api_v1_aiuditor_envelopes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__LabEnvelopeReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ClassEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__record_envelope_api_v1_aiuditor_envelopes_initial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__LabEnvelopeReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ClassEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_envelope_api_v1_aiuditor_envelopes__envelope_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                envelope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ClassEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_suite_members_api_v1_aiuditor_suite_get: {
+        parameters: {
+            query?: {
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__SuiteMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__record_suite_member_api_v1_aiuditor_suite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__SuiteMemberCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__SuiteMember"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_suite_member_api_v1_aiuditor_suite__member_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__SuiteMember"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__replace_class_suite_member_api_v1_aiuditor_suite__member_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__SuiteMemberReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__SuiteMember"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__seed_suite_api_v1_aiuditor_suite_seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__SuiteMember"][];
+                };
+            };
+        };
+    };
+    aiuditor__list_admissions_api_v1_aiuditor_admissions_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                intended_class?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__create_admission_api_v1_aiuditor_admissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__aiuditor_service__domain__models__AdmissionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__retry_admission_quarantine_api_v1_aiuditor_admissions__admission_id__quarantine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__AdmissionQuarantineRetry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__get_admission_api_v1_aiuditor_admissions__admission_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__report_admission_sandbox_api_v1_aiuditor_admissions__admission_id__sandbox_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__verdict_admission_api_v1_aiuditor_admissions__admission_id__verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__AdmissionResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__Admission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__run_crawl_api_v1_aiuditor_crawl_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__CrawlRunResult"];
+                };
+            };
+        };
+    };
+    aiuditor__list_crawl_candidates_api_v1_aiuditor_crawl_candidates_get: {
+        parameters: {
+            query?: {
+                class_id?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__CrawlCandidate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_tenant_violations_api_v1_aiuditor_violations_get: {
+        parameters: {
+            query?: {
+                contract_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ContractViolation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_violations_api_v1_aiuditor_contracts__contract_id__violations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ContractViolation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__file_violation_route_api_v1_aiuditor_contracts__contract_id__violations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__ContractViolationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ContractViolation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__evaluate_contract_route_api_v1_aiuditor_contracts__contract_id__evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__ContractViolation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__list_holds_api_v1_aiuditor_private_model_admissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    aiuditor__verdict_api_v1_aiuditor_private_model_admissions__admission_id__verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aiuditor__Verdict"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aiuditor__revoke_api_v1_aiuditor_private_model_admissions__admission_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["aiuditor__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oracles__attest_public_api_v1_oracles_v0_attest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["oracles__AttestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["oracles__AttestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["oracles__HTTPValidationError"];
                 };
             };
         };

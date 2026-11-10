@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/lib/tenant-context";
-import { useAccountMe } from "@/hooks/use-account-me";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useCreateHypermeshLease, type HypermeshLease } from "@/hooks/use-hypermesh";
 import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
@@ -31,7 +30,6 @@ export function PrivateModelsPage() {
     if (currentTenant.current !== startedTenant) throw new DOMException("Tenant changed", "AbortError");
     return result;
   };
-  const { data: me } = useAccountMe();
   const { data: controls } = usePortalControls();
   const enabled = !!tenantId && canStartRenterCheckout(controls) && checkoutMayStart(getEdgeAuthSnapshot());
   const query = useQueryClient();
@@ -161,7 +159,7 @@ export function PrivateModelsPage() {
   }, [tenantId, selected]);
   const candidates = (hosts.data ?? []).filter((host) => choice && host.class_id === choice.target.class_id && host.online && host.sell_state === "selling");
   const lease = () => run(async () => {
-    if (!row || !choice || !me || !device) return;
+    if (!row || !choice || !enabled || !device) return;
     // The offer is remembered per revision, runtime and host so a reload or a
     // failed attach reuses it instead of leaving another unpaid offer behind.
     const offerKey = `hm-model-offer:${JSON.stringify([tenantId, row.revision_id, choice.validation_id, device])}`;
@@ -183,7 +181,7 @@ export function PrivateModelsPage() {
     const requestKey = offerKey + ":request";
     const requestId = sessionStorage.getItem(requestKey) ?? crypto.randomUUID();
     sessionStorage.setItem(requestKey, requestId);
-    next ??= await createLease.mutateAsync({ request_id: requestId, kind: "p1_hardware", renter_user_id: me.id,
+    next ??= await createLease.mutateAsync({ request_id: requestId, kind: "p1_hardware",
       class_id: choice.target.class_id, device_id: device, purpose: "renter" });
     sessionStorage.setItem(offerKey, JSON.stringify(next));
     if (currentTenant.current !== tenantId) throw new DOMException("Tenant changed", "AbortError");
@@ -237,7 +235,7 @@ export function PrivateModelsPage() {
         </select></label>
         {choice && <><label>Selected host<select aria-label="Selected host" value={device} disabled={busy || attached} onChange={(event) => { const value = event.target.value; void run(async () => { if (value !== device) await dropOffer(); setDevice(value); }); }}><option value="">Choose a host</option>{candidates.map((host) => <option key={host.device_id} value={host.device_id}>{host.public_label ?? host.device_id}</option>)}</select></label>
           {!candidates.length && <p>No compatible online hosts are available.</p>}
-          <button className="hm-btn" disabled={busy || !device || attached || !me?.id} onClick={lease}>Attach model and open checkout</button>
+          <button className="hm-btn" disabled={busy || !device || attached || !enabled} onClick={lease}>Attach model and open checkout</button>
         </>}
       </section>}
       {offer && <button disabled={busy} onClick={() => run(dropOffer)}>Withdraw unpaid offer</button>}
