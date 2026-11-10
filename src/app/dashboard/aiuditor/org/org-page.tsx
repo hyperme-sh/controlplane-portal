@@ -1,5 +1,6 @@
 "use client";
 
+import { useTenant } from "@/lib/tenant-context";
 import { useState } from "react";
 
 import { isStandingOrgGroup } from "@/app/dashboard/aiuditor/org/standing-groups";
@@ -14,6 +15,7 @@ const LIST = { limit: 50, offset: 0 } as const;
 
 export function AiuditorOrgPage() {
   const { data: controls } = usePortalControls();
+  const { tenantId } = useTenant();
   const canInvite = Boolean(controls?.can_invite_members);
   const canAssign = Boolean(controls?.can_assign_group);
   const users = useUsersList(LIST);
@@ -115,14 +117,18 @@ export function AiuditorOrgPage() {
                     {user.first_name} {user.last_name}
                   </td>
                   <td>
-                    {canInvite && (
+                    {controls?.org_admin && canInvite && tenantId && (
                       <button
                         type="button"
                         className="hm-btn hm-btn-danger"
                         disabled={deleteUser.isPending}
-                        onClick={() => deleteUser.mutate(user.id)}
+                        onClick={() => {
+                          if (window.confirm(`Deactivate ${user.email} in tenant ${tenantId}?`)) {
+                            deleteUser.mutate(user.id);
+                          }
+                        }}
                       >
-                        Remove
+                        Deactivate tenant user
                       </button>
                     )}
                   </td>
@@ -230,14 +236,15 @@ function StandingGroupRow({
                     type="button"
                     className="hm-btn hm-btn-danger"
                     disabled={removeMember.isPending}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!window.confirm(`Remove ${row.email} from the ${name} group?`)) return;
                       removeMember.mutate({
                         user_id: row.user_id,
                         group_id: groupId,
-                      })
-                    }
+                      });
+                    }}
                   >
-                    Unassign
+                    Remove from group
                   </button>
                 </>
               )}
