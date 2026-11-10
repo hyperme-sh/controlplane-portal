@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAccountMe } from "@/hooks/use-account-me";
+import { AccountProfileDetails } from "@/components/account-profile-details";
 import {
   useAppConfiguration,
   useSetPreferredModel,
@@ -19,7 +19,6 @@ import {
 } from "@/lib/keycloak-account";
 import { useTenant } from "@/lib/tenant-context";
 import { publicSetting } from "@/lib/public-runtime-config";
-import { portalFetchStatus } from "@/lib/portal-fetch";
 
 function authModeLabel(_mode: string): string {
   return "OIDC (Keycloak)";
@@ -59,7 +58,6 @@ export function SettingsPage() {
   const { tenantId } = useTenant();
   const legacyPreferencesAvailable = publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") !== "true";
   const { mode } = useAuthTransport();
-  const account = useAccountMe();
   const config = useAppConfiguration();
   const tenants = useTenantsList();
   const setPreferredModel = useSetPreferredModel();
@@ -128,41 +126,7 @@ export function SettingsPage() {
           <CardTitle className="text-base">Account</CardTitle>
         </CardHeader>
         <CardContent>
-          {account.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : account.isError ? (
-            <p className="text-sm text-destructive">
-              {portalFetchStatus(account.error) === 404
-                ? "No tenant profile is available in this scope."
-                : "Account details could not be loaded."}
-            </p>
-          ) : !account.isFetched && !account.data ? (
-            <p className="text-sm text-muted-foreground">
-              Account details are unavailable for this auth session.
-            </p>
-          ) : account.data ? (
-            <dl className="space-y-2 text-sm">
-              <FieldRow label="Name" value={`${account.data.first_name} ${account.data.last_name}`.trim() || "—"} />
-              <FieldRow label="Email" value={account.data.email} />
-              <FieldRow
-                label="Role"
-                value={account.data.role?.name ?? account.data.role_id ?? "—"}
-              />
-              <FieldRow label="Account id" value={account.data.id} />
-              <FieldRow
-                label="Active"
-                value={account.data.is_active ? "Yes" : "No"}
-              />
-              <FieldRow
-                label="Keycloak subject"
-                value={account.data.keycloak_sub ?? "—"}
-              />
-            </dl>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No account payload returned.
-            </p>
-          )}
+          <AccountProfileDetails />
         </CardContent>
       </Card>
 

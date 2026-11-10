@@ -1,11 +1,13 @@
 "use client";
 import { AccountClosure } from "@/components/account-closure";
+import { AccountProfileDetails } from "@/components/account-profile-details";
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { keycloakAccountUrls, keycloakIssuerFromEnv } from "@/lib/keycloak-account";
+import { publicSetting } from "@/lib/public-runtime-config";
 
 export default function HypermeshAccountPage() {
   const { data: session, status } = useSession();
@@ -26,6 +28,11 @@ export default function HypermeshAccountPage() {
       {account && <div className="flex gap-4"><a href={account.account}>Edit profile</a><a href={account.mfa}>Password and sign-in security</a></div>}
       <button className="hm-btn" onClick={() => { window.location.assign("/signout"); }}>Sign out</button>
     </section>
+    {publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") === "true" && <section className="hm-panel space-y-3">
+      <h2>Tenant profile</h2>
+      <AccountProfileDetails />
+      <p className="hm-muted">Model preferences are unavailable in this console.</p>
+    </section>}
     <section className="hm-panel space-y-3">
       <h2>Your Hypermesh activities</h2>
       <p>You can rent compute and host machines with the same account.</p>
