@@ -459,6 +459,17 @@ describe("AIuditor portal chrome", () => {
     });
   });
 
+  it("distinguishes denied and unavailable directory lists from empty results", async () => {
+    server.use(
+      http.get(`${USER_BASE}/api/v1/users`, () => HttpResponse.json({}, { status: 403 })),
+      http.get(`${USER_BASE}/api/v1/groups`, () => HttpResponse.json({}, { status: 503 })),
+    );
+    renderInShell(<AiuditorOrgPage />);
+    expect(await screen.findByText("You don’t have permission to view members in this scope.")).toBeVisible();
+    expect(await screen.findByText("Couldn’t load groups. Try again later.")).toBeVisible();
+    expect(screen.queryByText("No standing groups in this tenant.")).toBeNull();
+  });
+
   it("invites and assigns standing groups on AIuditor org, not Ops", async () => {
     const user = userEvent.setup();
     stubPortalControls({

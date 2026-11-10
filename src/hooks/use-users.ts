@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { userServiceClient } from "@/lib/edge-openapi";
+import { PortalFetchError } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -37,8 +38,8 @@ export function useUsersList(params: UsersListParams) {
           },
         }
       );
+      if (!response.ok) throw new PortalFetchError("Could not load users", response.status);
       if (error) throw error;
-      if (!response.ok) throw new Error(`users: ${response.status}`);
       return data;
     },
   });

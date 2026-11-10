@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { userServiceClient } from "@/lib/edge-openapi";
+import { PortalFetchError } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
 import { useEdgeQueryEnabled } from "./use-query-enabled";
@@ -40,8 +41,8 @@ export function useGroupsList(params: GroupsListParams) {
           },
         }
       );
+      if (!response.ok) throw new PortalFetchError("Could not load groups", response.status);
       if (error) throw error;
-      if (!response.ok) throw new Error(`groups: ${response.status}`);
       return data;
     },
   });
