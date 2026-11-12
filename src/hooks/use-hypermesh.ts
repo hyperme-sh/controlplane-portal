@@ -467,7 +467,7 @@ export function useHypermeshPayouts(enabled: boolean) {
   });
 }
 
-export function useCreateHypermeshLease() {
+export function useCreateHypermeshLease(organizationId?: string | null) {
   const qc = useQueryClient();
   const { tenantId } = useTenant();
   return useMutation({
@@ -482,7 +482,9 @@ export function useCreateHypermeshLease() {
       purpose?: "renter" | "ir" | "service";
       protection_requirements?: ProtectionMode[];
     }) => {
-      if (!checkoutMayStart(getEdgeAuthSnapshot())) {
+      const auth = getEdgeAuthSnapshot();
+      if (!checkoutMayStart(auth) || (organizationId !== undefined &&
+          (!organizationId || auth.organizationId !== organizationId || auth.tenantId !== tenantId))) {
         throw new Error(CHECKOUT_NEEDS_TENANT_SESSION);
       }
       try {
@@ -502,7 +504,8 @@ export function useCreateHypermeshLease() {
       }
     },
     onSuccess: () => {
-      toast.success("Lease opened. Pay in USDC.");
+      toast.success("Lease opened.");
+      void qc.invalidateQueries({ queryKey: ["accounting"] });
       void qc.invalidateQueries({ queryKey: hypermeshLeasesQueryKey(tenantId) });
     },
     onError: (e: Error) => {

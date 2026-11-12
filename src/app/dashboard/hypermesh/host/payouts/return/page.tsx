@@ -1,4 +1,3 @@
-export const metadata = { title: "Return from payout setup" };
-
-import { PayoutSetup } from "../payout-setup";
-export default function Page() { return <PayoutSetup callback="return" />; }
+export const metadata = { title: "Hosted settlement" };
+import { HostedAccountingEntry } from "@/components/accounting-overview";
+export default function Page() { return <HostedAccountingEntry operation="settle" title="Hosted settlement" />; }

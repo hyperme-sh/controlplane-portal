@@ -1,0 +1,22 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { NeutralMarketplace } from "./neutral-accounting-actions";
+const mocks=vi.hoisted(()=>({owner:vi.fn(),entitlement:vi.fn()}));
+vi.mock("@/lib/accounting-client",()=>({accountingOwnerRequest:mocks.owner,accountingClient:{entitlement:mocks.entitlement}}));
+vi.mock("./accounting-overview",()=>({AccountingOverview:()=>null}));
+vi.mock("@/hooks/use-accounting",()=>({useAccountingCapabilities:()=>({scope:{enabled:true,tenantId:"tenant",organizationId:"org",subject:"actor"},data:{units:["access"],operations:["entitlement"]}})}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+it.each(["outage","refusal"])("refreshes committed purchase quotas when the access check reports %s",async condition=>{
+ const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
+ const invalidate=vi.spyOn(client,"invalidateQueries");
+ mocks.owner.mockImplementation(async(_scope,_base,path)=>path.endsWith("/purchase")?{status:"completed"}:{items:[{id:"00000000-0000-4000-8000-000000000001",title:"Unit listing",price_type:"one_time",accounting_quantity:{amount:1,unit:"access"}}]});
+ if(condition==="outage")mocks.entitlement.mockRejectedValue(new Error("Unavailable"));else mocks.entitlement.mockResolvedValue({allowed:false});
+ render(<QueryClientProvider client={client}><NeutralMarketplace /></QueryClientProvider>);
+ await userEvent.setup().click(await screen.findByRole("button",{name:"Purchase Unit listing"}));
+ expect(await screen.findByRole("status")).toHaveTextContent("Purchase complete. Content access could not be verified; quotas have been refreshed.");
+ expect(invalidate).toHaveBeenCalledWith({queryKey:["accounting"]});
+ expect(invalidate.mock.invocationCallOrder[0]).toBeLessThan(mocks.entitlement.mock.invocationCallOrder[0]);
+ expect(screen.queryByRole("alert")).not.toBeInTheDocument();client.clear();
+});

@@ -15,7 +15,7 @@ vi.mock("@/hooks/use-hypermesh", () => ({
   useHypermeshRenterHosts: () => ({ data: [{ device_id: "host", public_label: "Selected host", class_id: "agx", online: true, sell_state: "selling" }] }),
   useCreateHypermeshLease: () => ({ mutateAsync: async (body: { request_id: string; renter_user_id?: never }) => { expect(body).not.toHaveProperty("renter_user_id"); state.offerIds.push(body.request_id); state.events.push("offer"); if (state.loseOfferReply) { state.loseOfferReply = false; throw new Error("Lost offer response"); } return { id: "lease" }; } }),
 }));
-vi.mock("@/app/dashboard/hypermesh/components/renter-panels", () => ({ UsdcLeasePayment: () => <p>USDC checkout ready</p> }));
+vi.mock("@/app/dashboard/hypermesh/components/renter-panels", () => ({ LeaseAccountingEntry: () => <p>Lease accounting ready</p> }));
 vi.mock("@/lib/portal-fetch", () => ({ portalFetchStatus: (error: { status?: number }) => error?.status, hypermeshFetch: async (path: string, init?: RequestInit) => {
   if (init?.method === "POST") {
     if (path === "/api/v1/hypermesh/private-models") {
@@ -58,7 +58,7 @@ it("a human hold cannot expose checkout or a selectable host", async () => {
   await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByText(/Admission: hold/);
   expect(screen.queryByLabelText("Selected host")).not.toBeInTheDocument();
-  expect(screen.queryByText("USDC checkout ready")).not.toBeInTheDocument();
+  expect(screen.queryByText("Lease accounting ready")).not.toBeInTheDocument();
 });
 it("attaches the exact private scope before displaying normal payment", async () => {
   state.allowed = true; show(); await screen.findByRole("option", { name: /Private model/ });
@@ -66,9 +66,9 @@ it("attaches the exact private scope before displaying normal payment", async ()
   await screen.findByRole("option", { name: "reviewed" });
   await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
   await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
-  expect(screen.queryByText("USDC checkout ready")).not.toBeInTheDocument();
+  expect(screen.queryByText("Lease accounting ready")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("Lease accounting ready")).toBeInTheDocument());
   expect(state.events).toEqual(["offer", "attach"]);
   expect(screen.getByRole("link", { name: "Lease transfer and startup status" })).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases/lease");
 });
@@ -212,7 +212,7 @@ it("reuses the remembered lease offer instead of creating another after a reload
   await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
   await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("Lease accounting ready")).toBeInTheDocument());
   expect(state.events).toEqual(["attach"]);
 });
 
@@ -226,7 +226,7 @@ it("replaces a remembered offer that is no longer offered instead of reusing it"
   await act(async () => { fireEvent.change(screen.getByLabelText("Approved runtime"), { target: { value: "scope" } }); });
   await act(async () => { fireEvent.change(screen.getByLabelText("Selected host"), { target: { value: "host" } }); });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("Lease accounting ready")).toBeInTheDocument());
   expect(state.events).toEqual(["offer", "attach"]);
   expect(JSON.parse(sessionStorage.getItem(offerKey) ?? "{}").id).toBe("lease");
 });
@@ -255,7 +255,7 @@ it("revalidates the in-memory offer before retrying a placement whose reply was 
   await screen.findByRole("alert");
   state.leaseStatus = "ended";
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("Lease accounting ready")).toBeInTheDocument());
   expect(state.events.filter((event) => event === "offer")).toHaveLength(2);
 });
 
@@ -334,7 +334,7 @@ it("reuses the durable offer request id when the create response is lost", async
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await screen.findByText("Lost offer response");
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await screen.findByText("USDC checkout ready");
+  await screen.findByText("Lease accounting ready");
   expect(state.offerIds).toHaveLength(2);
   expect(state.offerIds[0]).toBe(state.offerIds[1]);
 });
@@ -377,7 +377,7 @@ it.each(["ended", "refunded", "failed"])("creates a fresh checkout request after
   await act(async () => { fireEvent.change(screen.getByLabelText("Private revision"), { target: { value: "revision" } }); });
   await screen.findByRole("option", { name: "Selected host" });
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
-  await screen.findByText("USDC checkout ready");
+  await screen.findByText("Lease accounting ready");
   expect(state.offerIds).toHaveLength(1);
   expect(state.offerIds[0]).not.toBe("old-request");
   expect(sessionStorage.getItem(offerKey + ":request")).toBe(state.offerIds[0]);

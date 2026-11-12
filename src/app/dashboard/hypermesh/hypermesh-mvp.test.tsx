@@ -1,3 +1,8 @@
+// These component tests isolate catalog/host rules; scope transport has separate contract tests.
+vi.mock("@/hooks/use-accounting", () => ({
+  useAccountingCapabilities: () => ({scope:{enabled:true},data:{units:["milliseconds"],operations:["reserve"]}}),
+  useAccountingBalances: () => ({capabilities:{scope:{enabled:false}}}),
+}));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -5,7 +10,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { LeaseAccountingEntry } from "@/app/dashboard/hypermesh/components/renter-panels";
 import type { ComponentProps } from "react";
 
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
@@ -125,86 +130,30 @@ describe("Hypermesh MVP shell and renter/host", () => {
     });
   });
 
-  it("offers Stripe checkout and surfaces provider refusal without confirming payment", async () => {
-    const user = userEvent.setup();
-    const billingId = "b1110000-0000-4000-8000-000000000004";
-    server.use(
-      http.get(
-        `${PAY_BASE}/api/v1/payments/stripe/stablecoin-checkout/config`,
-        () => HttpResponse.json({ enabled: true }),
-      ),
-      http.post(
-        `${PAY_BASE}/api/v1/payments/usdc/lease-payments/${billingId}/stripe-checkout`,
-        () =>
-          HttpResponse.json(
-            { detail: "Checkout is temporarily unavailable" },
-            { status: 503 },
-          ),
-      ),
-    );
-    renderInShell(
-      <UsdcLeasePayment
-        lease={
-          {
-            status: "offered",
-            billing_record_id: billingId,
-            payment_amount_atoms: 12000000,
-            payment_test_credit_available: false,
-          } as ComponentProps<typeof UsdcLeasePayment>["lease"]
-        }
-      />,
-    );
-    await user.click(
-      await screen.findByRole("button", {
-        name: /Pay with crypto through Stripe/i,
-      }),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Checkout is temporarily unavailable",
-    );
-    expect(screen.queryByText(/Paid 12.00/)).not.toBeInTheDocument();
+  it("keeps embedded provider actions out of lease accounting", () => {
+    renderInShell(<LeaseAccountingEntry lease={{status:"offered"} as ComponentProps<typeof LeaseAccountingEntry>["lease"]} />);
+    expect(screen.getByRole("heading",{name:"Lease accounting"})).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:/Pay with/i})).not.toBeInTheDocument();
   });
 
-  it("hides test credit for a Stripe-bound payment and refreshes authoritative confirmation", async () => {
-    const user = userEvent.setup();
-    const billingId = "b1110000-0000-4000-8000-000000000005";
-    let paid = false;
-    server.use(
-      http.get(`${PAY_BASE}/api/v1/payments/billing-records/${billingId}`, () =>
-        HttpResponse.json({
-          id: billingId,
-          status: paid ? "succeeded" : "pending",
-          amount: 1200,
-          currency: "usd",
-          payment_type: "one_time",
-          stripe_session_id: null,
-        extra_metadata: { payment_rail: "stripe_stablecoin" },
-        }),
-      ),
-    );
-    renderInShell(
-      <UsdcLeasePayment
-        lease={
-          {
-            status: "offered",
-            billing_record_id: billingId,
-            payment_amount_atoms: 12000000,
-            payment_test_credit_available: true,
-          } as ComponentProps<typeof UsdcLeasePayment>["lease"]
-        }
-      />,
-    );
-    const refresh = await screen.findByRole("button", {
-      name: /Refresh payment status/i,
-    });
-    await waitFor(() => expect(refresh).not.toBeDisabled());
-    expect(
-      screen.queryByRole("button", { name: /Pay with test USDC credit/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Paid 12.00/)).not.toBeInTheDocument();
-    paid = true;
-    await user.click(refresh);
-    expect(await screen.findByText(/Paid 12.00 USDC/)).toBeInTheDocument();
+  it("locks host selection until the reservation request completes", async () => {
+    stubPortalControls(RENTER_SESSION);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const posted = vi.fn(async () => { await pending; return HttpResponse.json({detail:"refused"},{status:409}); });
+    server.use(http.post(`${GW_BASE}/api/v1/hypermesh/leases`,posted));
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    const user=userEvent.setup();
+    await user.click(await screen.findByRole("radio",{name:"agx-large a6400000"}));
+    await user.click(screen.getByRole("button",{name:"Reserve lease"}));
+    try {
+      await waitFor(()=>expect(posted).toHaveBeenCalledTimes(1));
+      for(const radio of screen.getAllByRole("radio"))expect(radio).toBeDisabled();
+      await user.click(screen.getByRole("radio",{name:"agx-large c1a55000"}));
+      expect(screen.getByRole("button",{name:"Reserve lease"})).toBeDisabled();
+      expect(posted).toHaveBeenCalledTimes(1);
+    } finally { release(); }
+    await screen.findByRole("alert");
   });
 
   it.each([
@@ -234,13 +183,11 @@ describe("Hypermesh MVP shell and renter/host", () => {
     );
     nav.pathname = "/dashboard/hypermesh/renter/checkout/certified-demo";
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
-    expect(
-      await screen.findByText(/Stripe crypto payments accept a total of/),
-    ).toHaveTextContent("$0.50–$10,000.00 USD");
+    expect(screen.queryByText(/Stripe crypto payments accept a total of/)).not.toBeInTheDocument();
     await user.click(
       await screen.findByRole("radio", { name: "agx-large a6400000" }),
     );
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(detail);
     expect(
       screen.queryByRole("button", { name: /Pay with crypto through Stripe/i }),
@@ -342,12 +289,12 @@ describe("Hypermesh MVP shell and renter/host", () => {
         screen.getByText("Not certified yet — unavailable for lease.")
       ).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reserve lease/i })).not.toBeInTheDocument();
     expect(screen.queryByText("No hosts available.")).not.toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
-  it("opens a USDC lease with catalog entry and chosen host, then pays from the test credit", async () => {
+  it("reserves a lease with catalog entry and chosen host without embedded payment", async () => {
     const user = userEvent.setup();
     stubPortalControls(RENTER_SESSION);
     let posted: Record<string, unknown> | undefined;
@@ -432,9 +379,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(
       screen.queryByText("a6400000-0640-4000-8000-000000000001")
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Open USDC lease/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Reserve lease/i })).toBeDisabled();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     await waitFor(() => {
       expect(posted?.catalog_id).toBe("certified-demo");
     });
@@ -445,22 +392,13 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted).not.toHaveProperty("price_id");
     expect(posted).not.toHaveProperty("success_url");
     expect(posted).not.toHaveProperty("cancel_url");
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Pay for your lease/i })).toBeInTheDocument();
-    });
-    expect(screen.getByText("Amount: 12.00 USDC")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Pay with test USDC credit/i }));
-    await waitFor(() => {
-      expect(settledPath).toBe(
-        "/api/v1/payments/usdc/lease-payments/b1110000-0000-4000-8000-000000000002/test-credit"
-      );
-    });
-    await waitFor(() => {
-      expect(screen.getByText(/Paid 12.00 USDC/)).toBeInTheDocument();
-    });
+    expect(posted?.request_id).toEqual(expect.any(String));
+    await screen.findByText("Lease reserved. Organization usage refreshed.");
+    expect(screen.queryByRole("button", {name:/Pay with test USDC credit/i})).not.toBeInTheDocument();
+    expect(settledPath).toBe("");
   });
 
-  it("shows unavailable checkout when neither Stripe nor test credit is available", async () => {
+  it("reserves quota without requiring a payment provider", async () => {
     const user = userEvent.setup();
     stubPortalControls(RENTER_SESSION);
     server.use(
@@ -491,10 +429,10 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     await waitFor(() => {
       expect(
-        screen.getByText(/Payment checkout is not available right now/i)
+        screen.getByText("Lease reserved. Organization usage refreshed.")
       ).toBeInTheDocument();
     });
     expect(
@@ -550,7 +488,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     await waitFor(() => {
       expect(authHeader).toBe(
         "Bearer tenant-session:00000000-0000-0000-0000-000000000001"
@@ -580,7 +518,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
     // Membership queries now wait for a scoped session rather than exposing an auth error.
     expect(screen.queryByText(/tenant-session JWT/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reserve lease/i })).not.toBeInTheDocument();
     expect(posted).toBe(0);
   });
 
@@ -601,7 +539,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("radio", { name: "agx-large a6400000" })).toBeInTheDocument();
     });
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     await waitFor(() => {
       expect(screen.getByText("That host cannot take this lease.")).toBeInTheDocument();
     });
@@ -620,7 +558,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     await waitFor(() => {
       expect(screen.getByText("No hosts available.")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reserve lease/i })).not.toBeInTheDocument();
   });
 
   it("lists renter hosts without serial or device id", async () => {
@@ -691,7 +629,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Your Model$/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Open USDC lease/i }));
+    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
     await waitFor(() => {
       expect(posted?.kind).toBe("p1_hardware");
     });
@@ -966,7 +904,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByText("$12")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy billing record id/i })).toBeInTheDocument();
     expect(screen.getByText("12.00 USDC")).toBeInTheDocument();
-    expect(screen.getByText(/Pay with crypto through Stripe when available/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reserve lease hours from the selected organization quota/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /AIuditor lease audit/i })).toBeInTheDocument();
     });

@@ -2,14 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 
 import {
-  CheckoutSummary,
   HostChooser,
   UNCERTIFIED_LEASE_COPY,
-  UsdcLeasePayment,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
 import {
   canStartRenterCheckout,
@@ -22,7 +19,8 @@ import {
   useHypermeshRenterHosts,
   type ProtectionMode,
 } from "@/hooks/use-hypermesh";
-import { useStablecoinCheckoutConfig } from "@/hooks/use-payments";
+import { useAccountingCapabilities } from "@/hooks/use-accounting";
+import { AccountingOverview } from "@/components/accounting-overview";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
@@ -31,21 +29,15 @@ import {
 } from "@/lib/tenant-session";
 
 export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
-  const params = useSearchParams();
-  const failed = params.get("failed") === "1";
+  const caps = useAccountingCapabilities();
+  const [requestId, setRequestId] = useState<string | null>(null);
   const { data: controls } = usePortalControls();
   const { switching, switchError } = useTenantSession();
   const sessionReady = checkoutMayStart(getEdgeAuthSnapshot());
   const allowCheckout = canStartRenterCheckout(controls);
   const catalog = useHypermeshCatalog();
-  const createLease = useCreateHypermeshLease();
-  const chargeConfig = useStablecoinCheckoutConfig();
-  const limits = chargeConfig.data;
-  const money = (cents: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(cents / 100);
+  const createLease = useCreateHypermeshLease(caps.scope.organizationId);
+  const quotaReady = Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
@@ -59,6 +51,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
 
   useEffect(() => {
     setDeviceId(null);
+    setRequestId(null);
   }, [catalogId]);
 
   return (
@@ -75,24 +68,16 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
           <Link href="/dashboard/hypermesh/enroll">Get started</Link>
         </p>
       )}
-      {allowCheckout && <CheckoutSummary entry={entry} failed={failed} />}
-      {allowCheckout &&
-        limits?.currency === "usd" &&
-        typeof limits.minimumChargeCents === "number" &&
-        typeof limits.maximumChargeCents === "number" && (
-          <p className="hm-muted text-sm">
-            Stripe crypto payments accept a total of{" "}
-            {money(limits.minimumChargeCents)}–
-            {money(limits.maximumChargeCents)} USD per payment, including any
-            applicable tax. Additional paid hours require a new priced lease.
-          </p>
-        )}
+      <AccountingOverview />
+      {entry && <p>{entry.artifact_name} · Reserve one hour from organization quota.</p>}
+      {allowCheckout && !quotaReady && <p>Lease quota is unavailable for this organization.</p>}
       {allowCheckout && sessionReady && entry && certified && (
         <>
           <ProtectionOptions
             value={protection}
             disabled={createLease.isPending || Boolean(createLease.data)}
             onChange={(value) => {
+              setRequestId(null);
               setProtection(value);
               setDeviceId(null);
               createLease.reset();
@@ -102,9 +87,10 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
             <HostChooser
+              disabled={createLease.isPending}
               hosts={rows}
               selectedId={deviceId}
-              onSelect={setDeviceId}
+              onSelect={id => { if (createLease.isPending) return; setDeviceId(id); setRequestId(null); createLease.reset(); }}
               catalog={entry ? [entry] : []}
               selectedCatalogId={entry?.id ?? null}
             />
@@ -114,11 +100,14 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || !deviceId || !sessionReady
+                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !quotaReady
               }
               onClick={() => {
-                if (!entry.certified || !deviceId) return;
+                if (!entry.certified || !deviceId || !quotaReady) return;
+                const id = requestId ?? crypto.randomUUID();
+                setRequestId(id);
                 createLease.mutate({
+                  request_id: id,
                   kind: "p2_loaded_model",
                   catalog_id: entry.id,
                   device_id: deviceId,
@@ -129,11 +118,11 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
                 });
               }}
             >
-              Open USDC lease
+              Reserve lease
             </button>
           )}
           {createLease.data ? (
-            <UsdcLeasePayment lease={createLease.data} />
+            <p role="status">Lease reserved. Organization usage refreshed.</p>
           ) : null}
           {createLease.isError && (
             <p role="alert" className="hm-hold text-sm">

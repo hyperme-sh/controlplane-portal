@@ -18,6 +18,7 @@ import {
 export type EdgeTokenKind = "none" | "oidc" | "tenant_session" | "api_key";
 
 export type EdgeAuthSnapshot = {
+  organizationId?: string | null;
   mode: EdgeAuthMode;
   accessToken: string | null;
   apiKey: string | null;

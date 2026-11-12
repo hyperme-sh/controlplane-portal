@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountingOverview } from "@/components/accounting-overview";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,17 +37,17 @@ export function AiuditorContractsPage() {
       <header>
         <h1>Contracts</h1>
         <p className="hm-muted mt-1 text-sm">
-          Spine §D: parties, meters, rail, until, dispute tip. The rail is
-          USDC. Named human signs. Not a handoff package.
+          Parties, meters and the accounting backend are supplied by the contract owner.
         </p>
       </header>
+      <AccountingOverview />
       {selectedId && <section className="hm-panel" aria-label="Selected contract">
         <Link href="/dashboard/aiuditor/contracts">All contracts</Link>
         {selected ? <>
           <h2>Contract context</h2>
           <p>{selected.parties.map(party => `${party.role}: ${party.subject}`).join(" · ")}</p>
           <p>Status: {selected.status}</p><p>Until: {selected.until}</p>
-          <p>Rail: {selected.rail}</p><p>Meters: {selected.meters.join(", ")}</p>
+          <p>Accounting: {selected.accounting_backend ?? "Legacy contract"}</p><p>Meters: {selected.meters.join(", ")}</p>
           <Link href={`/dashboard/aiuditor/violations?contract=${encodeURIComponent(selected.id)}`}>Review violations for this contract</Link>
         </> : <p>Contract unavailable.</p>}
       </section>}
@@ -93,7 +94,6 @@ export function AiuditorContractsPage() {
                       { role: "host", subject: host.trim() },
                     ],
                     meters: ["wall_time", "capacity_block"],
-                    rail: "stripe",
                     until: new Date(until).toISOString(),
                   })
                 }
@@ -123,7 +123,7 @@ export function AiuditorContractsPage() {
                 <thead>
                   <tr>
                     <th>Parties</th>
-                    <th>Rail</th>
+                    <th>Accounting</th>
                     <th>Until</th>
                     <th>Status</th>
                     <th></th>
@@ -137,7 +137,7 @@ export function AiuditorContractsPage() {
                           .map((party) => `${party.role}:${party.subject}`)
                           .join(" · ")}
                       </td>
-                      <td>{row.rail}</td>
+                      <td>{row.accounting_backend ?? "Legacy contract"}</td>
                       <td>{row.until}</td>
                       <td>{row.status}</td>
                       <td>

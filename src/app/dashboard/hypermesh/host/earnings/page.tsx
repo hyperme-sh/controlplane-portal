@@ -1,7 +1,3 @@
-export const metadata = { title: "Host earnings" };
-
-import { HostEarningsPage } from "./earnings-page";
-
-export default function Page() {
-  return <HostEarningsPage />;
-}
+export const metadata = { title: "Host accounting" };
+import { HostedAccountingEntry } from "@/components/accounting-overview";
+export default function Page() { return <HostedAccountingEntry operation="settle" title="Host accounting" />; }
