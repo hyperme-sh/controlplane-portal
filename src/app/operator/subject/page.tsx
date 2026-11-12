@@ -1,7 +1,3 @@
-"use client";
+export const metadata = { title: "Operator subject" };
 
-import { OperatorRoute } from "@/app/operator/operator-route";
-
-export default function OperatorSubjectPage() {
-  return <OperatorRoute screen="subject" />;
-}
+export { default } from "./page-content";

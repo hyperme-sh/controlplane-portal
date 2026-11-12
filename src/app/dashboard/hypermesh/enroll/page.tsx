@@ -1,3 +1,5 @@
+export const metadata = { title: "Host enrollment" };
+
 import { Suspense } from "react";
 
 import { HypermeshEnrollPage } from "./enroll-page";

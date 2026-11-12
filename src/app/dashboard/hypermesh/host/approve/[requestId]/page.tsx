@@ -1,3 +1,5 @@
+export const metadata = { title: "Host registration approval" };
+
 import { HostRegistrationApproval } from "./registration-approval";
 
 export default async function Page({

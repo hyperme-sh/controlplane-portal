@@ -1,7 +1,3 @@
-"use client";
+export const metadata = { title: "Operator certification" };
 
-import { OperatorRoute } from "@/app/operator/operator-route";
-
-export default function BenchmarksPage() {
-  return <OperatorRoute screen="benchmarks" />;
-}
+export { default } from "./page-content";
