@@ -702,10 +702,42 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.purpose).toBe("renter");
   });
 
+  it("does not fetch payment details until an owned rental is selected", async () => {
+    stubPortalControls(RENTER_SESSION);
+    let reads = 0;
+    server.use(
+      http.get(`${PAY_BASE}/api/v1/payments/billing-records/:id`, () => { reads++; return HttpResponse.json({}, { status: 404 }); }),
+      http.get(`${GW_BASE}/api/v1/hypermesh/leases/:id/receipt-provenance`, () => { reads++; return HttpResponse.json({}, { status: 404 }); })
+    );
+    nav.pathname = "/dashboard/hypermesh/renter/receipts";
+    nav.search = new URLSearchParams();
+    renderInShell(<RenterReceiptsPage />);
+    await screen.findByRole("region", { name: "Payment history" });
+    expect(reads).toBe(0);
+    cleanup();
+    nav.search = new URLSearchParams({ lease: "same-tenant-other-user" });
+    renderInShell(<RenterReceiptsPage />);
+    await screen.findByText("Payment unavailable.");
+    expect(reads).toBe(0);
+  });
+
+  it("keeps a failed rental list separate from a successful empty list", async () => {
+    stubPortalControls(RENTER_SESSION);
+    let failed = true;
+    server.use(http.get(`${GW_BASE}/api/v1/hypermesh/leases`, () => failed ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json([])));
+    nav.pathname = "/dashboard/hypermesh/renter/leases";
+    renderInShell(<RenterLeasesPage />);
+    await screen.findByRole("button", { name: "Retry rentals" });
+    expect(screen.queryByText(/No leases/)).not.toBeInTheDocument();
+    failed = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry rentals" }));
+    await screen.findByText(/No leases/);
+  });
+
   it("shows a receipt for a paid lease", async () => {
     stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
-    nav.search = new URLSearchParams();
+    nav.search = new URLSearchParams({ lease: "1ea5e000-0000-4000-8000-000000000001" });
     renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
@@ -744,6 +776,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       }))
     );
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
+    nav.search = new URLSearchParams({ lease: "1ea5e000-0000-4000-8000-000000000001" });
     renderInShell(<RenterReceiptsPage />);
     await waitFor(() => expect(screen.getByText("EXAMPLE-tax-v1")).toBeInTheDocument());
     expect(screen.getByText("lease-fixed-hour/v1")).toBeInTheDocument();
@@ -771,7 +804,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       )
     );
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
-    nav.search = new URLSearchParams();
+    nav.search = new URLSearchParams({ lease: "1ea5e000-0000-4000-8000-000000000001" });
     renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
@@ -809,7 +842,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       )
     );
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
-    nav.search = new URLSearchParams();
+    nav.search = new URLSearchParams({ lease: "1ea5e000-0000-4000-8000-000000000001" });
     renderInShell(<RenterReceiptsPage />);
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Open active lease/i })).toBeInTheDocument();
@@ -846,7 +879,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
       )
     );
     nav.pathname = "/dashboard/hypermesh/renter/receipts";
-    nav.search = new URLSearchParams();
+    nav.search = new URLSearchParams({ lease: "1ea5e000-0000-4000-8000-000000000001" });
     renderInShell(<RenterReceiptsPage />);
     expect((await screen.findAllByRole("heading", { name: "Receipt" })).length).toBeGreaterThan(0);
     expect(screen.queryByText("12000000")).not.toBeInTheDocument();
