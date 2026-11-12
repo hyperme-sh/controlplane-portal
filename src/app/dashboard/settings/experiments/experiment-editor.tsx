@@ -16,12 +16,13 @@ export function ExperimentEditor() {
 
 function Editor({ tenant, token }: { tenant: string; token: string }) {
   const [audience, setAudience] = useState<Audience>("s3r.ch");
-  const [experiments, setExperiments] = useState<Experiment[]>([]);
+  const [experiments, setExperiments] = useState<Array<Experiment & { draftId: number }>>([]);
   const [sequence, setSequence] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const request = useRef<AbortController | null>(null);
+  const nextId = useRef(0);
   useEffect(() => () => { request.current?.abort(); }, []);
   function select(value: Audience) {
     request.current?.abort(); request.current = null; setAudience(value); setExperiments([]); setSequence(null);
@@ -34,9 +35,9 @@ function Editor({ tenant, token }: { tenant: string; token: string }) {
     const timeout = setTimeout(() => active.abort(), 30000);
     try {
       const result = await configurationRequest({ tenant, token }, audience, active.signal,
-        save ? { previous: sequence, experiments } : undefined);
+        save ? { previous: sequence, experiments: experiments.map(({ draftId, ...policy }) => { void draftId; return policy; }) } : undefined);
       if (active.signal.aborted || request.current !== active) return;
-      setExperiments(result?.experiments ?? []); setSequence(result?.sequence ?? null); setLoaded(true);
+      setExperiments((result?.experiments ?? []).map(row => ({ ...row, draftId: nextId.current++ }))); setSequence(result?.sequence ?? null); setLoaded(true);
       setMessage(save ? "Configuration saved." : result ? "Configuration loaded." : "No configuration yet. Add an experiment to begin.");
     } catch (error) {
       if (!active.signal.aborted && request.current === active) {
@@ -64,12 +65,12 @@ function Editor({ tenant, token }: { tenant: string; token: string }) {
     {message && <p role="status">{message}</p>}
     {loaded && <form className="space-y-5" onSubmit={e => { e.preventDefault(); void run(true); }}>
       <fieldset disabled={busy} className="space-y-5">
-      {experiments.map((row, index) => <fieldset key={index} className="space-y-3 rounded border p-4">
+      {experiments.map((row, index) => <fieldset key={row.draftId} className="space-y-3 rounded border p-4">
         <legend>Experiment {index+1}</legend>
         <label className="block">Name <input aria-label={`Name ${index+1}`} maxLength={64} value={row.key} onChange={e => change(index, { key: e.target.value })} /></label>
         <label className="block">Control variant <input aria-label={`Control ${index+1}`} maxLength={64} value={row.control} onChange={e => change(index, { control: e.target.value })} /></label>
         <label className="block">Variants (comma separated) <input aria-label={`Variants ${index+1}`} value={row.variants.join(",")} maxLength={519} onChange={e => change(index, { variants: e.target.value.split(",").map(v => v.trim()) })} /></label>
-        <label className="block">Weights (same order; sum to 1) <Weights key={row.key} value={row.weights} label={`Weights ${index+1}`} onChange={weights => change(index, { weights })} /></label>
+        <label className="block">Weights (same order; sum to 1) <Weights value={row.weights} label={`Weights ${index+1}`} onChange={weights => change(index, { weights })} /></label>
         <label className="block">Conversion names (comma separated) <input aria-label={`Conversions ${index+1}`} value={row.metrics.join(",")} maxLength={1039} onChange={e => change(index, { metrics: e.target.value.split(",").map(v => v.trim()) })} /></label>
         <label className="block"><input type="checkbox" checked={row.disabled} onChange={e => change(index, { disabled: e.target.checked })} /> Disabled (serve control)</label>
         {row.guardrails.map((guard, g) => <fieldset key={g} className="flex flex-wrap gap-3"><legend>Safety limit {g+1}</legend>
@@ -86,7 +87,7 @@ function Editor({ tenant, token }: { tenant: string; token: string }) {
         <Button type="button" onClick={() => setExperiments(rows => rows.filter((_, i) => i !== index))}>Remove experiment</Button>
       </fieldset>)}
       <Button type="button" disabled={experiments.length >= 8} onClick={() => setExperiments(rows => [...rows, {
-        key: "", control: "control", variants: ["control", "treatment"], weights: [0.5, 0.5], metrics: ["completed"], disabled: true,
+        draftId: nextId.current++, key: "", control: "control", variants: ["control", "treatment"], weights: [0.5, 0.5], metrics: ["completed"], disabled: true,
         guardrails: [{ metric: "error_rate", maximum: 0.05, minimum_samples: 100, window_seconds: 300 }],
       }])}>Add experiment</Button>
       <Button type="submit">Save configuration</Button>

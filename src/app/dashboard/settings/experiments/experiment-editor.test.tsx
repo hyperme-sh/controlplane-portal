@@ -60,3 +60,18 @@ it("keeps invalid drafts editable without reloading their sequence", async () =>
   fireEvent.click(screen.getByText("Save configuration")); await screen.findByText("Configuration saved.");
   expect(state.request.mock.calls[2][3]).toMatchObject({ previous: 4, experiments: [{ key: "welcome", weights: [0.4,0.6] }] });
 });
+
+it("preserves displayed weights when removing duplicate-name drafts", async () => {
+  state.request.mockResolvedValueOnce(null).mockResolvedValueOnce({ sequence: 1, experiments: [] });
+  render(<ExperimentEditor />); fireEvent.click(screen.getByText("Reload configuration"));
+  fireEvent.click(await screen.findByText("Add experiment")); fireEvent.click(screen.getByText("Add experiment"));
+  fireEvent.change(screen.getByLabelText("Name 1"), { target: { value: "welcome" } });
+  fireEvent.change(screen.getByLabelText("Name 2"), { target: { value: "welcome" } });
+  fireEvent.change(screen.getByLabelText("Weights 1"), { target: { value: "0.1,0.9" } });
+  fireEvent.change(screen.getByLabelText("Weights 2"), { target: { value: "0.3,0.7" } });
+  fireEvent.click(screen.getAllByText("Remove experiment")[0]);
+  expect(screen.getByLabelText("Weights 1")).toHaveValue("0.3,0.7");
+  fireEvent.click(screen.getByText("Save configuration")); await screen.findByText("Configuration saved.");
+  expect(state.request.mock.calls[1][3]).toMatchObject({ experiments: [{ key: "welcome", weights: [0.3,0.7] }] });
+  expect(state.request.mock.calls[1][3].experiments[0]).not.toHaveProperty("draftId");
+});
