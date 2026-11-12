@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { portalFetchStatus } from "@/lib/portal-fetch";
 
 import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
 import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
@@ -18,7 +19,7 @@ import {
 
 export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
   const lease = useHypermeshLease(leaseId);
-  const audit = useHypermeshLeaseAudit(leaseId);
+  const audit = useHypermeshLeaseAudit(leaseId, Boolean(lease.data) && !lease.isError);
   const renew = useRenewLease();
   const complete = useCompleteLease();
   const row = lease.data;
@@ -38,6 +39,8 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
       <section className="hm-panel">
         {lease.isLoading ? (
           <p className="hm-muted text-sm">Loading lease</p>
+        ) : lease.isError ? (
+          <p role="alert">{[403, 404].includes(portalFetchStatus(lease.error) ?? 0) ? "Rental unavailable." : <>Rental could not be loaded. <button onClick={() => void lease.refetch()}>Retry rental</button></>}</p>
         ) : !row ? (
           <p className="hm-muted text-sm">Lease not found.</p>
         ) : (
@@ -46,6 +49,7 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
               <CopyId value={row.id} label="lease id" />
             </p>
             <p>Status: {row.status}</p>
+            {active && row.catalog_id && <Link href={`/dashboard/hypermesh/renter/access?lease=${encodeURIComponent(row.id)}`}>Use this rental</Link>}
             <p className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</p>
             <p>
               Customer price: <PriceLabel cents={row.gross_cents} unit="total" />
@@ -91,13 +95,15 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
           </>
         )}
       </section>
-      <section className="hm-panel" aria-labelledby="hm-aiuditor-lease-audit">
+      {row && !lease.isError && <section className="hm-panel" aria-labelledby="hm-aiuditor-lease-audit">
         <h2 id="hm-aiuditor-lease-audit">AIuditor lease audit</h2>
         <p className="hm-muted mb-2 text-sm">
           Status changes only. No prompt bodies.
         </p>
         {audit.isLoading ? (
           <p className="hm-muted text-sm">Loading audit</p>
+        ) : audit.isError ? (
+          <p role="alert">Status history could not be loaded. <button onClick={() => void audit.refetch()}>Retry status history</button></p>
         ) : events.length === 0 ? (
           <p className="hm-muted text-sm">No audit events.</p>
         ) : (
@@ -133,7 +139,7 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
             </table>
           </>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

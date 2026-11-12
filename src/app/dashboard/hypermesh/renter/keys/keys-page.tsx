@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import {
   useApiKeysList,
@@ -27,6 +29,7 @@ function leaseLabel(key: RenterApiKey): string {
 }
 
 export function RenterKeysPage() {
+  const selectedLease = useSearchParams().get("lease");
   const { data: controls } = usePortalControls();
   const keys = useApiKeysList();
   const createKey = useCreateApiKey();
@@ -45,6 +48,7 @@ export function RenterKeysPage() {
     <div className="space-y-6">
       <header>
         <h1>Keys</h1>
+        {selectedLease && <Link href={`/dashboard/hypermesh/renter/access?lease=${encodeURIComponent(selectedLease)}`}>Return to rental instructions</Link>}
         <p className="hm-muted mt-1 text-sm">
           Purpose is renter or service. IR mint is not on this page. A key is
           tenant-owned and keeps working across leases.

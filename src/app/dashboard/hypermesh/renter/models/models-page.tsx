@@ -242,7 +242,7 @@ export function PrivateModelsPage() {
       {offer && attached && !choice && <p>Admission is no longer available. Withdraw the unpaid offer to choose another target.</p>}
       {attached && offer && choice && row?.state === "sealed" && <UsdcLeasePayment lease={offer} />}
       {error && <p role="alert">{error}</p>}
-      <Link href="/dashboard/hypermesh/renter/access">Lease transfer and startup status</Link>
+      {offer ? <Link href={`/dashboard/hypermesh/renter/leases/${encodeURIComponent(offer.id)}`}>Lease transfer and startup status</Link> : <Link href="/dashboard/hypermesh/renter/access">Rental connection instructions</Link>}
     </>}
   </div>;
 }
