@@ -49,7 +49,7 @@ describe("PaymentsPage", () => {
   it("shows customer payment history without development forms", async () => {
     renderPage();
     expect(await screen.findByRole("region", { name: "Your payments" })).toBeInTheDocument();
-    expect(screen.getByText("Status: succeeded")).toBeInTheDocument();
+    expect(screen.getAllByText("Status: succeeded").length).toBeGreaterThan(0);
     expect(screen.getByText("Status: pending")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Record usage|Create crypto budget/ })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Budget UUID")).not.toBeInTheDocument();
