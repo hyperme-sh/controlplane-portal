@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import {
   useAiuditorContracts,
@@ -20,6 +22,8 @@ export function AiuditorContractsPage() {
   const evaluate = useEvaluateContract();
   const exportGrants = useExportGrants();
   const rows = contracts.data ?? [];
+  const selectedId = useSearchParams().get("contract");
+  const selected = rows.find(row => row.id === selectedId);
   const [renter, setRenter] = useState("");
   const [host, setHost] = useState("");
   const [until, setUntil] = useState("");
@@ -36,6 +40,16 @@ export function AiuditorContractsPage() {
           USDC. Named human signs. Not a handoff package.
         </p>
       </header>
+      {selectedId && <section className="hm-panel" aria-label="Selected contract">
+        <Link href="/dashboard/aiuditor/contracts">All contracts</Link>
+        {selected ? <>
+          <h2>Contract context</h2>
+          <p>{selected.parties.map(party => `${party.role}: ${party.subject}`).join(" · ")}</p>
+          <p>Status: {selected.status}</p><p>Until: {selected.until}</p>
+          <p>Rail: {selected.rail}</p><p>Meters: {selected.meters.join(", ")}</p>
+          <Link href={`/dashboard/aiuditor/violations?contract=${encodeURIComponent(selected.id)}`}>Review violations for this contract</Link>
+        </> : <p>Contract unavailable.</p>}
+      </section>}
       {!allowed ? (
         <p className="hm-muted text-sm">Contracts need an AIuditor grant.</p>
       ) : (
@@ -127,6 +141,8 @@ export function AiuditorContractsPage() {
                       <td>{row.until}</td>
                       <td>{row.status}</td>
                       <td>
+                        <Link className="block" href={`/dashboard/aiuditor/contracts?contract=${encodeURIComponent(row.id)}`}>View contract context</Link>
+                        <Link className="block" href={`/dashboard/aiuditor/violations?contract=${encodeURIComponent(row.id)}`}>Review or file violation</Link>
                         {row.status === "draft" ? (
                           <button
                             type="button"
