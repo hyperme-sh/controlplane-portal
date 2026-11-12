@@ -1412,6 +1412,14 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
   });
 
+  it("returns from keys to the selected rental without adding credentials to navigation", async () => {
+    stubPortalControls(RENTER_SESSION);
+    nav.pathname = "/dashboard/hypermesh/renter/keys";
+    nav.search = new URLSearchParams({ lease: "selected-rental" });
+    renderInShell(<RenterKeysPage />);
+    expect(await screen.findByRole("link", { name: "Return to rental instructions" })).toHaveAttribute("href", "/dashboard/hypermesh/renter/access?lease=selected-rental");
+  });
+
   it("shows a renter how to call the router without sending a prompt", async () => {
     stubPortalControls(RENTER_SESSION);
     nav.pathname = "/dashboard/hypermesh/renter/access";
