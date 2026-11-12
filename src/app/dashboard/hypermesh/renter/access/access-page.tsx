@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useTenantSession } from "@/components/tenant-session-context";
 
 import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import {
-  DEFAULT_CHAT_MODEL,
   hypermeshChatOrigin,
   curlChat,
   editorSetup,
@@ -14,10 +15,26 @@ import {
 } from "@/lib/hypermesh-chat";
 
 export function RenterAccessPage() {
-  const { data: controls } = usePortalControls();
-  const leases = useHypermeshLeases(Boolean(controls?.can_see_leases));
-  const active = (leases.data ?? []).filter((row) => row.status === "active");
-  const model = active.find((row) => row.catalog_id)?.catalog_id ?? DEFAULT_CHAT_MODEL;
+  const controls = usePortalControls();
+  const session = useTenantSession();
+  const selectedId = useSearchParams().get("lease");
+  const allowed = Boolean(controls.data?.can_see_leases) && !controls.isError && !session.switching && !session.switchError && session.tokenKind === "tenant_session";
+  const leases = useHypermeshLeases(allowed);
+  const active = (leases.data ?? []).filter((row) => row.status === "active" && row.catalog_id);
+  const selected = selectedId ? (leases.data ?? []).find(row => row.id === selectedId) : active.length === 1 ? active[0] : undefined;
+  const model = selected?.status === "active" ? selected.catalog_id : null;
+  const keysUrl = "/dashboard/hypermesh/renter/keys" + (selected ? `?lease=${encodeURIComponent(selected.id)}` : "");
+  let unavailable = null;
+  if (session.switching) unavailable = <p role="status">Loading access…</p>;
+  else if (session.switchError || controls.isError) unavailable = <p role="alert">Rental access is unavailable. <button onClick={() => session.switchError ? session.refresh?.() : void controls.refetch()}>Retry access</button></p>;
+  else if (session.tokenKind !== "tenant_session") unavailable = <p>Select a scope to view rental instructions. <Link href="/dashboard">Return to overview</Link></p>;
+  else if (!controls.data) unavailable = <p role="status">Loading access…</p>;
+  else if (!allowed) unavailable = <p role="alert">You do not have access to rentals in this scope.</p>;
+  else if (leases.isError) unavailable = <p role="alert">Rentals could not be loaded. <button onClick={() => void leases.refetch()}>Retry rentals</button></p>;
+  else if (leases.data === undefined) unavailable = <p role="status">Loading leases…</p>;
+  else if (selectedId && !selected) unavailable = <p>Rental unavailable.</p>;
+  else if (selected && !model) unavailable = <p>This rental is not ready for connection instructions. <Link href={`/dashboard/hypermesh/renter/leases/${encodeURIComponent(selected.id)}`}>View rental status</Link></p>;
+  else if (!active.length) unavailable = <p>No active rentals. <Link href="/dashboard/hypermesh/renter/leases">View your rentals</Link></p>;
 
   return (
     <div className="space-y-6">
@@ -26,33 +43,24 @@ export function RenterAccessPage() {
         <p className="hm-muted mt-1 text-sm">
           Chat and the API use the router at {hypermeshChatOrigin()}. This
           page does not send a prompt. Mint a renter key on{" "}
-          <Link href="/dashboard/hypermesh/renter/keys">Keys</Link>.
+          <Link href={keysUrl}>Keys</Link>.
         </p>
       </header>
 
+      {unavailable ? unavailable : <>
       <section className="hm-panel" aria-labelledby="hm-access-lease">
-        <h2 id="hm-access-lease">Active lease</h2>
-        {leases.isLoading ? (
-          <p className="hm-muted text-sm">Loading leases</p>
-        ) : active.length === 0 ? (
-          <p className="hm-muted text-sm">
-            No active lease. Samples use {DEFAULT_CHAT_MODEL} until one is active.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {active.map((row) => (
-              <li key={row.id}>
-                <span className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</span>
-                {" · "}
-                <span className="hm-mono text-sm">{row.id}</span>
-                {" · "}
-                <CopyId value={row.id} label="lease id" />
-              </li>
-            ))}
-          </ul>
-        )}
+        <h2 id="hm-access-lease">Select rental</h2>
+        <ul className="space-y-2" aria-label="Active rentals">
+          {active.map(row => <li key={row.id}>
+            <Link aria-current={selected?.id === row.id ? "true" : undefined}
+              href={`/dashboard/hypermesh/renter/access?lease=${encodeURIComponent(row.id)}`}>
+              {row.catalog_id} · {row.id}
+            </Link> <CopyId value={row.id} label="lease id" />
+          </li>)}
+        </ul>
+        {!selected && <p>Choose a rental to see its connection instructions.</p>}
       </section>
-
+      {model && <>
       <section className="hm-panel" aria-labelledby="hm-access-ui">
         <h2 id="hm-access-ui">UI</h2>
         <p className="text-sm">
@@ -81,6 +89,8 @@ export function RenterAccessPage() {
         </p>
         <pre className="hm-mono whitespace-pre-wrap text-xs">{openaiChat(model)}</pre>
       </section>
+      </>}
+      </>}
     </div>
   );
 }

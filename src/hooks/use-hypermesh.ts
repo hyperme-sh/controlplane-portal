@@ -311,11 +311,13 @@ export function useHypermeshLeases(enabled: boolean) {
 }
 
 export function useHypermeshLease(leaseId: string | null) {
+  const { data: session } = useSession();
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
   return useQuery({
-    queryKey: [...hypermeshLeasesQueryKey(tenantId), leaseId] as const,
+    queryKey: [...hypermeshLeasesQueryKey(tenantId), leaseId, session?.accountSubject] as const,
     enabled: edgeOn && Boolean(leaseId),
+    refetchInterval: query => query.state.error || ["ended", "refunded", "failed"].includes(query.state.data?.status ?? "") ? false : 5000,
     queryFn: () =>
       hypermeshFetch<HypermeshLease>(
         `/api/v1/hypermesh/leases/${leaseId as string}`
