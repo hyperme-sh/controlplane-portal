@@ -5,15 +5,15 @@ import HypermeshAccountPage from "./page";
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 
-const state = vi.hoisted(() => ({ controls: undefined as undefined | { groups: string[], can_checkout: boolean }, error: false, loading: false, switching: false, switchError: null as string | null, refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ controls: undefined as undefined | { groups: string[], can_checkout: boolean }, error: false, loading: false, tokenKind: "tenant_session", switching: false, switchError: null as string | null, refetch: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/hypermesh/account" }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { email: "owner@example.com", name: "Owner" } } }), signOut: vi.fn() }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: state.controls, isError: state.error, isLoading: state.loading, refetch: state.refetch }) }));
-vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ switching: state.switching, switchError: state.switchError }) }));
+vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: state.tokenKind, switching: state.switching, switchError: state.switchError }) }));
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => { throw new Error("Must not load platform account"); } }));
 vi.mock("@/components/tenant-switcher", () => ({ TenantSwitcher: () => { throw new Error("Must not load platform tenants"); } }));
 afterEach(cleanup);
-beforeEach(() => { state.controls = undefined; state.error = false; state.loading = false; state.switching = false; state.switchError = null; state.refetch.mockClear(); });
+beforeEach(() => { state.controls = undefined; state.error = false; state.loading = false; state.tokenKind = "tenant_session"; state.switching = false; state.switchError = null; state.refetch.mockClear(); });
 
 describe("Hypermesh account and product shell", () => {
   it("keeps navigation in a persistent sidebar separate from page content", () => {
@@ -86,6 +86,14 @@ describe("Hypermesh account and product shell", () => {
     expect(screen.queryByRole("link", { name: /Join as|dashboard/ })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalledOnce();
+  });
+  it("offers scope and enrollment recovery when no tenant session is available", () => {
+    state.tokenKind = "none";
+    state.controls = undefined;
+    render(<HypermeshAccountPage />);
+    expect(screen.getByRole("link", { name: "review access and enrollment" })).toHaveAttribute("href", "/dashboard/hypermesh/enroll");
+    expect(screen.queryByText("Loading memberships…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Join as|dashboard/ })).not.toBeInTheDocument();
   });
   it("opens the account menu with the sign-in and the product account page", async () => {
     const user = userEvent.setup();
