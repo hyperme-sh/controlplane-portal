@@ -196,7 +196,7 @@ export type PayoutDue = {
   kind: string;
   status?: "pending" | "settled" | string;
   gross_cents: number;
-  net_cents: number;
+  net_cents?: number | null;
   take_bps?: number;
   stripe_cut_cents?: number;
   platform_take_cents?: number;
