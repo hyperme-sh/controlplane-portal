@@ -6,7 +6,10 @@ on the server with that resource's instrumentation key and regional HTTPS
 `IngestionEndpoint`. No connection string is sent to browsers. Set the public
 runtime `NEXT_PUBLIC_PORTAL_RELEASE_VERSION` (semantic version or full source
 revision) and/or `NEXT_PUBLIC_PORTAL_RELEASE_COLOR` (blue, green, canary, stable,
-test or control). These label the running build; they do not pin its TEST channel.
+test or control). Browser bundles also embed the build source revision (from
+`GITHUB_SHA`, `GIT_SHA`, or the build checkout), so a root-layout failure before
+hydration still identifies the failing bundle. Deployment tags already read by
+the browser survive replacement of the layout. These label the running build; they do not pin its TEST channel.
 
 Browser unhandled errors, unhandled promise rejections and React recovery
 boundaries submit fixed categories to `/api/diagnostics/crashes`. It accepts only

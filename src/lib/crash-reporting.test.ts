@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crashReport, parseBrowserCrash, releaseTag } from "./crash-contract";
 import { monitorDestination, monitorEnvelope, sendCrash, serverCrashReport } from "./crash-server";
-import { associateCrash, installBrowserCrashReporting, reportBrowserCrash } from "./crash-browser";
+import { associateCrash, browserReleaseTag, installBrowserCrashReporting, reportBrowserCrash } from "./crash-browser";
 
 const portal = { version: "1.2.3-test.4", color: "blue" };
 const upstream = { service: "payment" as const, version: "2.3.4", color: "canary" };
@@ -74,4 +74,26 @@ it("sends browser categories without inspecting error values and removes listene
   reportBrowserCrash("unhandled-rejection", "private raw rejection");
   expect(transport).toHaveBeenCalledTimes(2);
   expect(transport.mock.calls[1][1].body).not.toContain("private");
+});
+
+
+it("keeps the compiled release when the root error replaces all public configuration", () => {
+  const revision = "a".repeat(40);
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_BUILD_REVISION", revision);
+  document.getElementById("portal-public-config")?.remove();
+  expect(browserReleaseTag()).toEqual({ version: revision });
+  const transport = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", transport);
+  reportBrowserCrash("render-error", new Error("private"), upstream);
+  expect(JSON.parse(transport.mock.calls[0][1].body)).toMatchObject({ portal: { version: revision }, attribution: "complete" });
+});
+
+it("retains deployment tags after the public configuration element is removed", () => {
+  const element = document.createElement("script");
+  element.id = "portal-public-config";
+  element.textContent = JSON.stringify({ NEXT_PUBLIC_PORTAL_RELEASE_VERSION: "4.5.6", NEXT_PUBLIC_PORTAL_RELEASE_COLOR: "green" });
+  document.body.appendChild(element);
+  expect(browserReleaseTag()).toEqual({ version: "4.5.6", color: "green" });
+  element.remove();
+  expect(browserReleaseTag()).toEqual({ version: "4.5.6", color: "green" });
 });

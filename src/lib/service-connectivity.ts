@@ -36,8 +36,8 @@ export async function serviceFetch(service: ServiceName, input: RequestInfo | UR
     const upstream = { service, ...releaseTag(response.headers.get("X-Service-Version"), response.headers.get("X-Release-Color")) };
     if (typeof window !== "undefined") reportBrowserCrash("upstream-error", undefined, upstream);
     else {
-      const { sendCrash, serverCrashReport } = await import("./crash-server");
-      await sendCrash({ ...serverCrashReport(undefined, upstream), kind: "upstream-error" });
+      void import("./crash-server").then(({ sendCrash, serverCrashReport }) =>
+        sendCrash({ ...serverCrashReport(undefined, upstream), kind: "upstream-error" })).catch(() => {});
     }
   }
   return response;
