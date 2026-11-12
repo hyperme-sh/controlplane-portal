@@ -19,7 +19,7 @@ it("refuses missing original credentials before network access",async()=>{
  await expect(verificationRequest(undefined,"onboarding")).rejects.toThrow("Sign in");expect(fetch).not.toHaveBeenCalled();
 });
 it("reports unavailable without accepting provider evidence",async()=>{
- vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,status:503}));
+ vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,headers:new Headers(),status:503}));
  await expect(verificationRequest("original","onboarding")).rejects.toThrow("unavailable");
 });
 it.each([
