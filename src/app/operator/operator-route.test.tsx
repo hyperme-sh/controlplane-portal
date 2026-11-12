@@ -23,7 +23,7 @@ it("waits for configured network without offering invented tenants", () => {
 });
 it("does not expose simulated admin controls", () => {
  render(<OperatorRoute screen="subject" />);
- expect(screen.getByText(/not available yet/)).toBeInTheDocument();
+ expect(screen.getByRole("heading", { name: "Subject console retired" })).toBeInTheDocument();
  expect(screen.queryByRole("button",{name:"Ban"})).not.toBeInTheDocument();
 });
 it("does not grant operator access to an ordinary admin role", () => {
@@ -38,4 +38,30 @@ it("makes the host workflow discoverable from the admin overview",()=>{
 });
 it("opens live host certification rather than the prototype",()=>{
  render(<OperatorRoute screen="hosts"/>);expect(screen.getByText("Live host certification")).toBeInTheDocument();
+});
+
+it.each([
+ ["audit", "Operator audit viewer retired"], ["directory", "Operator directory retired"],
+ ["networks", "Network editor retired"], ["subject", "Subject console retired"], ["features", "Feature console retired"],
+] as const)("recovers an authorized %s bookmark with an intentional destination", (route, title) => {
+ render(<OperatorRoute screen={route} />);
+ expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+ expect(screen.getByRole("link", { name: "Available administration tasks" })).toHaveAttribute("href", "/operator");
+ expect(screen.queryByRole("button")).not.toBeInTheDocument();
+ expect(screen.queryByText("Live host certification")).not.toBeInTheDocument();
+});
+it.each(["audit", "directory", "networks", "subject", "features", "plugin"] as const)("checks access before resolving a %s bookmark", route => {
+ state.permissions = ["admin"];
+ render(<OperatorRoute screen={route} pluginId="hypermesh.hosts" />);
+ expect(screen.getByRole("alert")).toHaveTextContent("does not have network administration access");
+ expect(screen.queryByRole("link", { name: "Manage host certification" })).not.toBeInTheDocument();
+});
+it("recovers unknown feature URLs without reflecting supplied identifiers", () => {
+ render(<OperatorRoute screen="plugin" pluginId="private-resource-name" />);
+ expect(screen.getByRole("heading", { name: "Feature page unavailable" })).toBeInTheDocument();
+ expect(screen.queryByText(/private-resource-name/)).not.toBeInTheDocument();
+});
+it("connects a retired host feature bookmark to the supported host task", () => {
+ render(<OperatorRoute screen="plugin" pluginId="hypermesh.hosts" />);
+ expect(screen.getByRole("link", { name: "Manage host certification" })).toHaveAttribute("href", "/operator/hosts");
 });

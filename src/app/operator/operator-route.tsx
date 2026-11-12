@@ -8,24 +8,42 @@ import { type OperatorScreen } from "@/app/operator/operator-console";
 import { consoleAllowed, permissionsFromJwt, programAllowed, resolveAllowed } from "@/lib/operator/access";
 import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
+const retired = {
+  directory: { title: "Operator directory retired", detail: "Cross-organization directory actions were a local prototype. This portal does not provide that administration task." },
+  networks: { title: "Network editor retired", detail: "Network provisioning is deployment configuration. The former local network editor is not an administration service." },
+  subject: { title: "Subject console retired", detail: "Subject lookup and ban actions were a local prototype. No subject lookup or write is performed here." },
+  audit: { title: "Operator audit viewer retired", detail: "The former cross-service audit viewer was a local prototype. Use the activity view of the service you administer." },
+  features: { title: "Feature console retired", detail: "The former feature registry exposed local prototype actions. It does not enable or configure deployed services." },
+} as const;
+
 export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pluginId?: string }) {
   const { status } = useSession();
   const { switching, switchError, tokenKind, accessToken } = useTenantSession();
   const { tenantId, error, ready } = useMarketplaceSelection(true);
   const sessionToken = tokenKind === "tenant_session" ? accessToken : null;
   const claims = permissionsFromJwt(sessionToken);
-  if (error) return <p role="alert">{error}</p>;
+  if (status === "unauthenticated") return <main className="space-y-4 p-6"><h1>Network administration</h1><p>Sign in to continue.</p><Link href="/login">Sign in</Link></main>;
+  if (error || switchError) return <main className="space-y-4 p-6"><h1>Network administration</h1><p role="alert">Administration access could not be loaded.</p><Link href="/dashboard">Return to dashboard</Link></main>;
   if (status !== "authenticated" || switching || !tenantId || !ready) {
     return <p role="status">Connecting to network administration…</p>;
   }
-  if (switchError) return <p role="alert">{switchError}</p>;
   if (!sessionToken) return <p role="status">Checking administration access…</p>;
   if (!consoleAllowed(claims)) {
     return <main className="p-6"><h1>Network administration</h1>
       <p role="alert">This account does not have network administration access.</p>
       <Link href="/dashboard">Return to dashboard</Link></main>;
   }
-  // Other screens contain local-only prototype actions, not live administration.
+  if (screen in retired || screen === "plugin") {
+    const destination = screen in retired ? retired[screen as keyof typeof retired] : null;
+    return <main className="space-y-4 p-6">
+      <h1>{destination?.title ?? "Feature page unavailable"}</h1>
+      <p>{destination?.detail ?? "This feature address is not a supported administration task."}</p>
+      {screen === "plugin" && pluginId === "hypermesh.hosts" && programAllowed(claims) && <Link className="block" href="/operator/hosts">Manage host certification</Link>}
+      <Link className="block" href="/operator">Available administration tasks</Link>
+      <Link className="block" href="/dashboard">Return to dashboard</Link>
+    </main>;
+  }
+  // Only routes backed by live owner contracts are linked from the overview.
   if (screen === "hosts") {
     return <main className="space-y-4 p-6"><Link href="/operator">Network administration</Link>
       {programAllowed(claims) ? <HostCertification key={tenantId} canRun={resolveAllowed(claims)} /> :
@@ -39,7 +57,6 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
         <Link className="block underline" href="/operator/hosts">Manage host certification</Link>
         <Link className="block underline" href="/operator/benchmarks">Review reference benchmarks</Link>
       </section>}
-      {screen !== "home" && <p>This administration page is not available yet.</p>}
       <Link className="block" href="/dashboard">Return to dashboard</Link></main>;
   }
   return <main className="space-y-4 p-6">
