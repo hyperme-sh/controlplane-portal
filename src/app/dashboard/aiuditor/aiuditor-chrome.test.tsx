@@ -456,6 +456,58 @@ describe("AIuditor portal chrome", () => {
     });
   });
 
+  it("carries an owned contract selection through validation failure and back to context", async () => {
+    stubPortalControls({ org_admin: true });
+    const contracts = ["first", "second"].map(id => ({ id, parties: [{ role: "renter", subject: `${id}@example.invalid` }], meters: ["wall_time"], rail: "stripe", status: "signed", until: "2026-12-01T00:00:00Z" }));
+    let filed: string | undefined;
+    server.use(
+      http.get(`${GW_BASE}/api/v1/aiuditor/contracts`, () => HttpResponse.json(contracts)),
+      http.get(`${GW_BASE}/api/v1/aiuditor/violations`, () => HttpResponse.json([{ id: "violation", contract_id: "second", kind: "term", action: "stop", reason: "Review requested" }])),
+      http.post(`${GW_BASE}/api/v1/aiuditor/contracts/:id/violations`, ({ params }) => { filed = String(params.id); return HttpResponse.json({}, { status: 422 }); })
+    );
+    nav.pathname = "/dashboard/aiuditor/violations";
+    nav.search = new URLSearchParams({ contract: "second" });
+    renderInShell(<AiuditorViolationsPage />);
+    const choice = await screen.findByRole("combobox", { name: "Contract" });
+    expect(choice).toHaveValue("second");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Reason"), "Keep this explanation");
+    await user.click(screen.getByRole("button", { name: "File violation" }));
+    await screen.findByText(/The violation could not be filed/);
+    expect(filed).toBe("second");
+    expect(choice).toHaveValue("second");
+    expect(screen.getByLabelText("Reason")).toHaveValue("Keep this explanation");
+    expect(screen.getByRole("link", { name: "View selected contract context" })).toHaveAttribute("href", "/dashboard/aiuditor/contracts?contract=second");
+    expect(screen.getByRole("link", { name: "renter: second@example.invalid" })).toHaveAttribute("href", "/dashboard/aiuditor/contracts?contract=second");
+    cleanup();
+    nav.pathname = "/dashboard/aiuditor/contracts";
+    renderInShell(<AiuditorContractsPage />);
+    const context = await screen.findByRole("region", { name: "Selected contract" });
+    expect(context).toHaveTextContent("second@example.invalid");
+    expect(context).not.toHaveTextContent("first@example.invalid");
+    expect(screen.getByRole("link", { name: "Review violations for this contract" })).toHaveAttribute("href", "/dashboard/aiuditor/violations?contract=second");
+  });
+
+  it("refuses a foreign contract selection without lookup or fallback", async () => {
+    stubPortalControls({ org_admin: true });
+    let foreignReads = 0;
+    server.use(http.get(`${GW_BASE}/api/v1/aiuditor/contracts/foreign-contract`, () => { foreignReads++; return HttpResponse.json({ private_name: "Hidden contract" }); }));
+    nav.pathname = "/dashboard/aiuditor/violations";
+    nav.search = new URLSearchParams({ contract: "foreign-contract" });
+    renderInShell(<AiuditorViolationsPage />);
+    await screen.findByText("Contract unavailable. Choose an accessible contract.");
+    expect(screen.getByRole("button", { name: "File violation" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Evaluate" })).toBeDisabled();
+    expect(screen.queryByText("Hidden contract")).not.toBeInTheDocument();
+    expect(foreignReads).toBe(0);
+    cleanup();
+    nav.pathname = "/dashboard/aiuditor/contracts";
+    renderInShell(<AiuditorContractsPage />);
+    await screen.findByText("Contract unavailable.");
+    expect(screen.queryByRole("link", { name: "Review violations for this contract" })).not.toBeInTheDocument();
+    expect(foreignReads).toBe(0);
+  });
+
   it("lists and files violations without a chain court", async () => {
     const user = userEvent.setup();
     stubPortalControls({
@@ -474,7 +526,7 @@ describe("AIuditor portal chrome", () => {
     expect(screen.getByText(/not an on-chain court/i)).toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/hyperme\.sh/i)).not.toBeInTheDocument();
-    await user.type(
+    await user.selectOptions(
       screen.getByLabelText(/^Contract$/i),
       "ffffffff-ffff-4fff-8fff-ffffffffffff"
     );
