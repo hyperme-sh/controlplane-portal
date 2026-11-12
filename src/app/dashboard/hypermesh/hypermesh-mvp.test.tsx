@@ -1386,19 +1386,37 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(created?.serial).toBe("ORG-B-NEW");
   });
 
+  it("retries a failed host payout read without fetching renter history", async () => {
+    stubPortalControls(HOST_SESSION);
+    let failed = true;
+    let rentalReads = 0;
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () => failed ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json([])),
+      http.get(`${GW_BASE}/api/v1/hypermesh/leases`, () => { rentalReads++; return HttpResponse.json([]); })
+    );
+    nav.pathname = "/dashboard/hypermesh/host/earnings";
+    renderInShell(<HostEarningsPage />);
+    await screen.findByRole("button", { name: "Retry earnings" });
+    expect(screen.queryByText(/Pending net/)).not.toBeInTheDocument();
+    failed = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry earnings" }));
+    await screen.findByText("No earnings yet.");
+    expect(rentalReads).toBe(0);
+  });
+
   it("lists owed payouts and does not mark them sent", async () => {
     stubPortalControls(HOST_SESSION);
     nav.pathname = "/dashboard/hypermesh/host/earnings";
     renderInShell(<HostEarningsPage />);
     await waitFor(() => {
-      expect(screen.getByText(/Owed\. Not sent/i)).toBeInTheDocument();
+      expect(screen.getByText(/Pending payouts are owed, not sent/i)).toBeInTheDocument();
     });
-    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Status: pending")).toBeInTheDocument();
     expect(screen.getByText("1ea5e000-0000-4000-8000-000000000001")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
   });
 
-  it("keeps earnings visibility when the payouts endpoint is missing", async () => {
+  it("shows earnings as unavailable when the payouts endpoint is missing", async () => {
     stubPortalControls(HOST_SESSION);
     server.use(
       http.get(`${GW_BASE}/api/v1/hypermesh/payouts`, () => new HttpResponse(null, { status: 404 }))
@@ -1406,9 +1424,9 @@ describe("Hypermesh MVP shell and renter/host", () => {
     nav.pathname = "/dashboard/hypermesh/host/earnings";
     renderInShell(<HostEarningsPage />);
     await waitFor(() => {
-      expect(screen.getByText(/Payout list is not on this plane yet/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Retry earnings" })).toBeInTheDocument();
     });
-    expect(screen.getByText(/Pending net/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Pending net/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
   });
 

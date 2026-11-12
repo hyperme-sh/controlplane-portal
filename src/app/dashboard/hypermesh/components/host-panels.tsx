@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   sellLabel,
   useBrand,
@@ -9,15 +11,8 @@ import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
 import {
   useHypermeshCatalog,
   type HostStatus,
-  type HypermeshLease,
   type PayoutDue,
 } from "@/hooks/use-hypermesh";
-
-// TODO: read HYPERMESH_TAKE_BPS_P1 / HYPERMESH_TAKE_BPS_P2 from an API field.
-// money.ts does not carry the fee. This sentence is a provisional flat 8% and
-// will not follow a config change until that field exists.
-const TAKE_COPY =
-  "Hypermesh takes 8% on Your Model and Full Model. Figures are host net.";
 
 export function StatusChips({ hosts }: { hosts: HostStatus[] }) {
   const catalog = useHypermeshCatalog();
@@ -70,79 +65,41 @@ export function UptimeHeartbeat({ hosts }: { hosts: HostStatus[] }) {
   );
 }
 
-export function EarningsCard({
-  payouts,
-  payoutsMissing,
-  leases,
-}: {
-  payouts: PayoutDue[];
-  payoutsMissing: boolean;
-  leases: HypermeshLease[];
-}) {
-  const pendingApi = payouts.filter((row) => (row.status ?? "pending") === "pending");
-  const settledApi = payouts.filter((row) => row.status === "settled");
-  const pendingNet = sumNet(pendingApi);
-  const settledNet = sumNet(settledApi);
-
-  return (
-    <div>
-      <p className="hm-muted mb-2 text-sm">{TAKE_COPY}</p>
-      {payoutsMissing && (
-        <p className="hm-muted mb-2 text-xs">
-          Payout list is not on this plane yet. {leases.length} lease
-          {leases.length === 1 ? "" : "s"} visible. Pending and settled net bind
-          when the API returns net_cents.
-        </p>
-      )}
-      {!payoutsMissing && payouts.length > 0 && (
-        <div className="mb-2">
-          <p className="hm-muted mb-2 text-xs">Owed. Not sent.</p>
-          <table>
-            <thead>
-              <tr>
-                <th>Lease</th>
-                <th>Status</th>
-                <th>Net</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payouts.map((row) => (
-                <tr key={row.lease_id}>
-                  <td className="hm-mono text-xs">{row.lease_id}</td>
-                  <td>{row.status ?? "pending"}</td>
-                  <td>
-                    <PriceLabel cents={row.net_cents} unit="total" empty="—" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p>
-        Pending net:{" "}
-        <PriceLabel
-          cents={payouts.length ? pendingNet : null}
-          unit="total"
-          empty="—"
-        />
-      </p>
-      <p>
-        Settled net:{" "}
-        <PriceLabel
-          cents={payouts.length ? settledNet : null}
-          unit="total"
-          empty="—"
-        />
-      </p>
-    </div>
-  );
+export function EarningsCard({ payouts, selectedId }: { payouts: PayoutDue[]; selectedId?: string | null }) {
+  const selected = selectedId ? payouts.find(row => row.lease_id === selectedId) : undefined;
+  if (selectedId) return <div className="space-y-3">
+    <Link href="/dashboard/hypermesh/host/earnings">All earnings</Link>
+    {selected ? <>
+      <h2>Payout for rental <span className="break-all">{selected.lease_id}</span></h2>
+      <p>Status: {selected.status ?? "pending"}</p>
+      <p>Gross: <PriceLabel cents={selected.gross_cents} unit="total" empty="Unknown" /></p>
+      <p>Processing fee: <PriceLabel cents={selected.stripe_cut_cents} unit="total" empty="Unknown" /></p>
+      <p>Platform fee: <PriceLabel cents={selected.platform_take_cents} unit="total" empty="Unknown" /></p>
+      <p>Host net: <PriceLabel cents={selected.net_cents} unit="total" empty="Unknown" /></p>
+      {selected.take_bps != null && <p>Platform rate: {selected.take_bps / 100}%</p>}
+    </> : <p>Payout unavailable.</p>}
+  </div>;
+  if (!payouts.length) return <p>No earnings yet.</p>;
+  const pending = payouts.filter(row => (row.status ?? "pending") === "pending");
+  const settled = payouts.filter(row => row.status === "settled");
+  return <div className="space-y-4">
+    <p>Pending payouts are owed, not sent. Settled amounts follow the host payout status.</p>
+    <p>Pending net: <PriceLabel cents={sumNet(pending)} unit="total" empty="Incomplete — net amount unavailable" /></p>
+    <p>Settled net: <PriceLabel cents={sumNet(settled)} unit="total" empty="Incomplete — net amount unavailable" /></p>
+    <ul className="space-y-3">
+      {payouts.map(row => <li key={row.lease_id} className="min-w-0 break-words">
+        <Link className="break-all" href={`/dashboard/hypermesh/host/earnings?lease=${encodeURIComponent(row.lease_id)}`}>{row.lease_id}</Link>
+        <p>Status: {row.status ?? "pending"}</p>
+        <p>Host net: <PriceLabel cents={row.net_cents} unit="total" empty="Unknown" /></p>
+      </li>)}
+    </ul>
+  </div>;
 }
 
 function sumNet(rows: PayoutDue[]): number | null {
-  if (rows.length === 0) return null;
-  if (rows.every((row) => row.net_cents == null)) return null;
-  return rows.reduce((sum, row) => sum + (row.net_cents ?? 0), 0);
+  if (rows.some(row => row.net_cents == null || !Number.isSafeInteger(row.net_cents))) return null;
+  const total = rows.reduce((sum, row) => sum + (row.net_cents as number), 0);
+  return Number.isSafeInteger(total) ? total : null;
 }
 
 export function OwnerConsoleHint() {
