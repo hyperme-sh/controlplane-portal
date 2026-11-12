@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MachinesPage } from "./machines-page";
 
-const state = vi.hoisted(() => ({ tenant: "one", scope: "org-one", reads: 0, writes: 0, fail: false, secret: "one-time-secret" }));
+const state = vi.hoisted(() => ({ tenant: "one", scope: "org-one", reads: 0, writes: 0, fail: false, empty: false, secret: "one-time-secret" }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accountSubject: "owner" } }) }));
 vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => true }));
@@ -14,11 +14,12 @@ vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (_path: string, opt
   if (options?.method === "POST") { state.writes++; state.fail = true; return { id: "issued", token: state.secret }; }
   state.reads++;
   if (state.fail) throw new Error("503");
+  if (state.empty) return [];
   return [{ id: "existing", site_id: state.tenant, name: "Existing machine", credential_prefix: "prefix", revoked_at: "2026-01-01", token: "must-not-be-cached" }];
 } }));
 let client: QueryClient;
 beforeEach(() => {
-  state.tenant = "one"; state.scope = "org-one"; state.reads = 0; state.writes = 0; state.fail = false;
+  state.tenant = "one"; state.scope = "org-one"; state.reads = 0; state.writes = 0; state.fail = false; state.empty = false;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => { cleanup(); client.clear(); });
@@ -26,6 +27,7 @@ const frame = () => <QueryClientProvider client={client}><MachinesPage /></Query
 
 it("loads existing and revoked metadata on entry without creating a credential", async () => {
   render(frame());
+  expect(screen.getByText("Loading machine credentials…")).toBeInTheDocument();
   expect(await screen.findByText(/Existing machine/)).toHaveTextContent("revoked");
   expect(state.writes).toBe(0);
   expect(state.reads).toBe(1);
@@ -45,9 +47,21 @@ it("preserves issuance success when refreshing metadata fails and retries only t
   await userEvent.setup().click(retry);
   await screen.findByText(/Existing machine/);
   expect(state.writes).toBe(1);
-  state.tenant = "two"; state.scope = "org-two";
+  state.scope = "org-two";
+  view.rerender(frame());
+  expect(screen.queryByText(state.secret)).not.toBeInTheDocument();
+  await screen.findByText(/Existing machine/);
+  state.tenant = "two";
   view.rerender(frame());
   expect(screen.queryByText(state.secret)).not.toBeInTheDocument();
   await waitFor(() => expect(screen.getByText(/Existing machine/)).toHaveTextContent("two"));
   expect(state.writes).toBe(1);
+});
+
+it("shows an empty state only after a successful metadata read", async () => {
+  state.empty = true;
+  render(frame());
+  expect(screen.getByText("Loading machine credentials…")).toBeInTheDocument();
+  expect(await screen.findByText("No machine credentials in this scope.")).toBeInTheDocument();
+  expect(state.writes).toBe(0);
 });
