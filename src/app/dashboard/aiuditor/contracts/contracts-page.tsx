@@ -9,13 +9,11 @@ import {
   useSignContract,
 } from "@/hooks/use-aiuditor-contracts";
 import { useExportGrants } from "@/hooks/use-aiuditor-export";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorContractsPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(
-    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
-  );
+  const access = useAiuditorReadAccess();
+  const { allowed } = access;
   const contracts = useAiuditorContracts(allowed);
   const create = useCreateContract();
   const sign = useSignContract();
@@ -25,6 +23,9 @@ export function AiuditorContractsPage() {
   const [renter, setRenter] = useState("");
   const [host, setHost] = useState("");
   const [until, setUntil] = useState("");
+
+  const readState = aiuditorReadState(access, contracts, "Contracts");
+  if (readState) return <div className="space-y-6"><h1>Contracts</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">
