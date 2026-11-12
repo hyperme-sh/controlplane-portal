@@ -1,0 +1,53 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MachinesPage } from "./machines-page";
+
+const state = vi.hoisted(() => ({ tenant: "one", scope: "org-one", reads: 0, writes: 0, fail: false, secret: "one-time-secret" }));
+vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accountSubject: "owner" } }) }));
+vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => true }));
+vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ switching: false }) }));
+vi.mock("@/components/configured-scope-sync", () => ({ useSelectedKeyScope: () => state.scope }));
+vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: async (_path: string, options?: RequestInit) => {
+  if (options?.method === "POST") { state.writes++; state.fail = true; return { id: "issued", token: state.secret }; }
+  state.reads++;
+  if (state.fail) throw new Error("503");
+  return [{ id: "existing", site_id: state.tenant, name: "Existing machine", credential_prefix: "prefix", revoked_at: "2026-01-01", token: "must-not-be-cached" }];
+} }));
+let client: QueryClient;
+beforeEach(() => {
+  state.tenant = "one"; state.scope = "org-one"; state.reads = 0; state.writes = 0; state.fail = false;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+});
+afterEach(() => { cleanup(); client.clear(); });
+const frame = () => <QueryClientProvider client={client}><MachinesPage /></QueryClientProvider>;
+
+it("loads existing and revoked metadata on entry without creating a credential", async () => {
+  render(frame());
+  expect(await screen.findByText(/Existing machine/)).toHaveTextContent("revoked");
+  expect(state.writes).toBe(0);
+  expect(state.reads).toBe(1);
+  expect(JSON.stringify(client.getQueryCache().getAll().map(query => query.state.data))).not.toContain("must-not-be-cached");
+});
+
+it("preserves issuance success when refreshing metadata fails and retries only the list", async () => {
+  const view = render(frame());
+  await screen.findByText(/Existing machine/);
+  await userEvent.setup().type(screen.getByLabelText("Site id"), "new-site");
+  await userEvent.setup().click(screen.getByRole("button", { name: "Register machine" }));
+  expect(await screen.findByText(state.secret)).toBeInTheDocument();
+  expect(screen.getByText("Machine registered.")).toBeInTheDocument();
+  const retry = await screen.findByRole("button", { name: "Retry credential list" });
+  expect(state.writes).toBe(1);
+  state.fail = false;
+  await userEvent.setup().click(retry);
+  await screen.findByText(/Existing machine/);
+  expect(state.writes).toBe(1);
+  state.tenant = "two"; state.scope = "org-two";
+  view.rerender(frame());
+  expect(screen.queryByText(state.secret)).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText(/Existing machine/)).toHaveTextContent("two"));
+  expect(state.writes).toBe(1);
+});

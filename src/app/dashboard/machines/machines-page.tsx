@@ -1,6 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
+import { useTenant } from "@/lib/tenant-context";
+import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { useSelectedKeyScope } from "@/components/configured-scope-sync";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,17 +31,31 @@ type ListedToken = {
 };
 
 export function MachinesPage() {
+  const { tenantId } = useTenant();
+  const { data: session } = useSession();
+  const scope = useSelectedKeyScope();
+  const enabled = useEdgeQueryEnabled();
+  const { switching, switchError } = useTenantSession();
+  if (!enabled || switching || switchError) return <p role="status">Select an available scope to manage machine credentials.</p>;
+  const key = JSON.stringify([tenantId, session?.accountSubject, scope]);
+  return <ScopedMachinesPage key={key} scopeKey={key} />;
+}
+
+function ScopedMachinesPage({ scopeKey }: { scopeKey: string }) {
   const [siteId, setSiteId] = useState("");
   const [name, setName] = useState("");
   const [issued, setIssued] = useState<IssuedToken | null>(null);
-  const [rows, setRows] = useState<ListedToken[] | null>(null);
+  const list = useQuery({
+    queryKey: ["site-machine-credentials", scopeKey],
+    queryFn: async () => {
+      const rows = await hypermeshFetch<ListedToken[]>("/api/v1/hypermesh/site-tokens");
+      // Store metadata only, even if an upstream response adds secret fields.
+      return rows.map(({ id, site_id, name, credential_prefix, revoked_at }) =>
+        ({ id, site_id, name, credential_prefix, revoked_at }));
+    },
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  async function refresh() {
-    const list = await hypermeshFetch<ListedToken[]>("/api/v1/hypermesh/site-tokens");
-    setRows(list);
-  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -52,7 +72,7 @@ export function MachinesPage() {
       setIssued(created);
       setSiteId("");
       setName("");
-      await refresh();
+      void list.refetch();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Machine registration failed.");
     } finally {
@@ -106,14 +126,17 @@ export function MachinesPage() {
             <CardTitle className="text-base">Token</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
+            <p role="status">Machine registered.</p>
             <p>Copy this now. It is not shown again.</p>
             <p className="break-all font-mono">{issued.token}</p>
           </CardContent>
         </Card>
       )}
-      {rows && rows.length > 0 && (
+      {list.isError ? <p role="alert">Credential metadata could not be loaded. <button type="button" onClick={() => void list.refetch()}>Retry credential list</button></p>
+        : list.data === undefined ? <p role="status">Loading machine credentials…</p>
+        : list.data.length === 0 ? <p>No machine credentials in this scope.</p> : (
         <ul className="space-y-1 text-sm">
-          {rows.map((row) => (
+          {list.data.map((row) => (
             <li key={row.id}>
               {row.site_id}
               {row.name ? ` · ${row.name}` : ""}
