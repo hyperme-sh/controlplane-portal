@@ -91,6 +91,7 @@ it("keeps the compiled release when the root error replaces all public configura
 it("retains deployment tags after the public configuration element is removed", () => {
   const element = document.createElement("script");
   element.id = "portal-public-config";
+  element.type = "application/json";
   element.textContent = JSON.stringify({ NEXT_PUBLIC_PORTAL_RELEASE_VERSION: "4.5.6", NEXT_PUBLIC_PORTAL_RELEASE_COLOR: "green" });
   document.body.appendChild(element);
   expect(browserReleaseTag()).toEqual({ version: "4.5.6", color: "green" });
