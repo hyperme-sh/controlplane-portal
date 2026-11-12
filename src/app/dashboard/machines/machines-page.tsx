@@ -36,17 +36,17 @@ export function MachinesPage() {
   const scope = useSelectedKeyScope();
   const enabled = useEdgeQueryEnabled();
   const { switching, switchError } = useTenantSession();
-  if (!enabled || switching || switchError) return <p role="status">Select an available scope to manage machine credentials.</p>;
   const key = JSON.stringify([tenantId, session?.accountSubject, scope]);
-  return <ScopedMachinesPage key={key} scopeKey={key} />;
+  return <ScopedMachinesPage key={key} scopeKey={key} enabled={enabled && !switching && !switchError} />;
 }
 
-function ScopedMachinesPage({ scopeKey }: { scopeKey: string }) {
+function ScopedMachinesPage({ scopeKey, enabled }: { scopeKey: string; enabled: boolean }) {
   const [siteId, setSiteId] = useState("");
   const [name, setName] = useState("");
   const [issued, setIssued] = useState<IssuedToken | null>(null);
   const list = useQuery({
     queryKey: ["site-machine-credentials", scopeKey],
+    enabled,
     queryFn: async () => {
       const rows = await hypermeshFetch<ListedToken[]>("/api/v1/hypermesh/site-tokens");
       // Store metadata only, even if an upstream response adds secret fields.
@@ -59,6 +59,7 @@ function ScopedMachinesPage({ scopeKey }: { scopeKey: string }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!enabled || saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -79,6 +80,8 @@ function ScopedMachinesPage({ scopeKey }: { scopeKey: string }) {
       setSaving(false);
     }
   }
+
+  if (!enabled) return <p role="status">Select an available scope to manage machine credentials.</p>;
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
