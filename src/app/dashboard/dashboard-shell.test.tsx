@@ -75,7 +75,7 @@ describe("console shell", () => {
     render(<DashboardShell><LegacyScreen /></DashboardShell>);
     expect(screen.getByRole("heading", { name: "Feature unavailable" })).toBeInTheDocument();
     expect(legacyScreen).not.toHaveBeenCalled();
-    for (const label of ["ACL", "AI", "Marketplace", "Roles", "Register"]) {
+    for (const label of ["ACL", "Roles", "Register"]) {
       expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });

@@ -17,7 +17,9 @@ export type AiuditorContract = {
   tenant_id: string;
   parties: AiuditorContractParty[];
   meters: string[];
-  rail: string;
+  rail?: string | null;
+  accounting_backend?: "internal" | "none" | "http";
+  accounting_ref?: string | null;
   until: string;
   dispute_tip: string | null;
   connection_id: string | null;
@@ -49,7 +51,8 @@ export function useCreateContract() {
     mutationFn: (body: {
       parties: AiuditorContractParty[];
       meters: string[];
-      rail?: string;
+      accounting_backend?: "internal" | "none" | "http";
+      accounting_ref?: string;
       until: string;
       dispute_tip?: string;
     }) =>

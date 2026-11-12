@@ -257,3 +257,26 @@ session or application cancels requests and clears the previous policy. Response
 and configuration are not persisted in browser storage. Signing, delivery and the
 trusted metrics worker remain tracked by controlplane-core #49; saving does not
 activate a variant or change a release channel.
+
+### Organization accounting
+
+The quota view uses the currently selected organization and a fresh User billing
+context on every server read. Configure `PORTAL_ACCOUNTING_ENABLED=true`,
+`PORTAL_ACCOUNTING_URL` (HTTPS owner accounting origin), and
+`PORTAL_ACCOUNTING_TOKEN` (server credential). The token stays on the server.
+`NEXT_PUBLIC_USER_SERVICE_URL` must identify the HTTPS User authority. Missing or
+invalid configuration refuses reads; actor balances are never substituted for
+organization quotas. Amounts remain exact signed-64-bit decimal strings in the
+Portal response, with milliseconds displayed as hours plus any remainder.
+
+The optional `PORTAL_HOSTED_ACCOUNTING_MODULE_URL` is a deployment-owned HTTPS
+link. It appears only when the selected backend advertises checkout. The Portal
+does not accept a module URL from the accounting response or embed a payment
+provider. An advertised capability does not authorize a mutation: the serving
+owner validates the scoped credential and current membership on every action.
+
+Organization consumers require billing #35, payment #76, AI #33, marketplace
+#32 and Plane #114. Marketplace access-unit HTTP support additionally requires
+events #46 and payment #79. Historical actor allocations keep their original
+owner binding. Browser registration is tracked in Infra #922; no local browser
+run establishes that registration.

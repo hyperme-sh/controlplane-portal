@@ -1,3 +1,8 @@
+// These component tests isolate catalog/host rules; scope transport has separate contract tests.
+vi.mock("@/hooks/use-accounting", () => ({
+  useAccountingCapabilities: () => ({scope:{enabled:true},data:{units:["milliseconds"],operations:["reserve"]}}),
+  useAccountingBalances: () => ({capabilities:{scope:{enabled:false}}}),
+}));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -132,12 +137,12 @@ describe("certified host and model map", () => {
     renderInShell(<RenterCheckoutPage catalogId="protected-demo" />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("radio", { name: "qualified test host" }));
-    const start = screen.getByRole("button", { name: "Open USDC lease" });
+    const start = screen.getByRole("button", { name: "Reserve lease" });
     expect(start).toBeEnabled();
     await user.click(screen.getByRole("checkbox", { name: "Physical RAM protection" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open USDC lease" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reserve lease" })).toBeDisabled());
     await user.click(await screen.findByRole("radio", { name: "qualified test host" }));
-    await user.click(screen.getByRole("button", { name: "Open USDC lease" }));
+    await user.click(screen.getByRole("button", { name: "Reserve lease" }));
     await waitFor(() => expect(posted?.protection_requirements).toEqual(["physical_memory"]));
     expect(posted?.device_id).toBe(HOST_A);
     expect(posted).not.toHaveProperty("renter_user_id");
@@ -324,7 +329,7 @@ describe("certified host and model map", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
     expect(screen.getByText("Not yet certified")).toBeInTheDocument();
-    const start = screen.getByRole("button", { name: /Open USDC lease/i });
+    const start = screen.getByRole("button", { name: /Reserve lease/i });
     expect(start).toBeEnabled();
     await user.click(start);
     await waitFor(() => {
@@ -341,7 +346,7 @@ describe("certified host and model map", () => {
         screen.getByText("Not certified yet — unavailable for lease.")
       ).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reserve lease/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Not yet certified")).not.toBeInTheDocument();
   });
 

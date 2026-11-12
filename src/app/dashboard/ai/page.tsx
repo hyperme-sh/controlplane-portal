@@ -1,7 +1,3 @@
-export const metadata = { title: "AI tools" };
-
-import { AiPage } from "@/app/dashboard/ai/ai-page";
-
-export default function Page() {
-  return <AiPage />;
-}
+export const metadata = { title: "Inference" };
+import { NeutralInference } from "@/components/neutral-accounting-actions";
+export default function Page() { return <NeutralInference />; }

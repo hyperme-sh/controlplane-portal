@@ -6,10 +6,9 @@ import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protecti
 
 import {
   HostChooser,
-  PAY_MOTION_COPY,
-  UsdcLeasePayment,
 } from "@/app/dashboard/hypermesh/components/renter-panels";
-import { PriceLabel } from "@/app/dashboard/hypermesh/components/price-label";
+import { useAccountingCapabilities } from "@/hooks/use-accounting";
+import { AccountingOverview } from "@/components/accounting-overview";
 import {
   canStartRenterCheckout,
   checkoutHoldCopy,
@@ -37,7 +36,10 @@ export function RenterHardwarePage() {
   const classes = useHypermeshClasses();
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
   const hosts = useHypermeshRenterHosts(null, allowCheckout && sessionReady, protection);
-  const createLease = useCreateHypermeshLease();
+  const caps=useAccountingCapabilities();
+  const createLease = useCreateHypermeshLease(caps.scope.organizationId);
+  const [requestId,setRequestId]=useState<string|null>(null);
+  const quotaReady=Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const choices = (classes.data ?? []).filter((row) => row.public_sku !== false);
   const [classId, setClassId] = useState("");
   const selected = choices.find((row) => row.id === classId) ?? choices[0] ?? null;
@@ -52,6 +54,7 @@ export function RenterHardwarePage() {
 
   useEffect(() => {
     setDeviceId(null);
+    setRequestId(null);
   }, [selected?.id]);
 
   return (
@@ -62,6 +65,7 @@ export function RenterHardwarePage() {
           Rent a box hour. You load your own weights. Not Full Model checkout.
         </p>
       </header>
+      <AccountingOverview />
       <p><Link href="/dashboard/hypermesh/renter/models">Upload and manage private models</Link></p>
       {allowCheckout && switching && (
         <p className="hm-muted text-sm">Waiting for tenant session</p>
@@ -87,7 +91,8 @@ export function RenterHardwarePage() {
                   id="hm-renter-class"
                   name="class_id"
                   value={selected.id}
-                  onChange={(event) => setClassId(event.target.value)}
+                  disabled={createLease.isPending}
+                  onChange={(event) => { setClassId(event.target.value); setRequestId(null); createLease.reset(); }}
                 >
                   {choices.map((row) => (
                     <option key={row.id} value={row.id}>
@@ -96,10 +101,7 @@ export function RenterHardwarePage() {
                   ))}
                 </select>
               </label>
-              <p className="mt-3">
-                <PriceLabel cents={selected.hourly_rate_cents} unit="hour" />
-              </p>
-              <p className="hm-muted mt-2 text-sm">{PAY_MOTION_COPY}</p>
+              <p>Reserve one hour from organization quota.</p>
             </>
           )}
         </section>
@@ -107,6 +109,7 @@ export function RenterHardwarePage() {
       {allowCheckout && sessionReady && selected && (
         <>
           <ProtectionOptions value={protection} disabled={createLease.isPending || Boolean(createLease.data)} onChange={(value) => {
+            setRequestId(null);
             setProtection(value);
             setDeviceId(null);
             createLease.reset();
@@ -117,7 +120,7 @@ export function RenterHardwarePage() {
             <HostChooser
               hosts={rows}
               selectedId={deviceId}
-              onSelect={setDeviceId}
+              onSelect={id => { setDeviceId(id); setRequestId(null); createLease.reset(); }}
             />
           )}
           {rows.length > 0 && (
@@ -125,11 +128,13 @@ export function RenterHardwarePage() {
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || !deviceId || !sessionReady
+                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !quotaReady
               }
               onClick={() => {
-                if (!deviceId || !selected) return;
+                if (!deviceId || !selected || !quotaReady) return;
+                const id=requestId??crypto.randomUUID();setRequestId(id);
                 createLease.mutate({
+                  request_id:id,
                   kind: "p1_hardware",
                   class_id: selected.id,
                   device_id: deviceId,
@@ -138,11 +143,11 @@ export function RenterHardwarePage() {
                 });
               }}
             >
-              Open USDC lease
+              Reserve lease
             </button>
           )}
           {createLease.data ? (
-            <UsdcLeasePayment lease={createLease.data} />
+            <p role="status">Lease reserved. Organization usage refreshed.</p>
           ) : null}
           {createLease.isError &&
             createLease.error.message === HOST_LEASE_REJECT_COPY && (

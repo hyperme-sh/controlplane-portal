@@ -7,7 +7,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useCreateHypermeshLease, type HypermeshLease } from "@/hooks/use-hypermesh";
 import { canStartRenterCheckout } from "@/app/dashboard/hypermesh/role";
-import { UsdcLeasePayment } from "@/app/dashboard/hypermesh/components/renter-panels";
+import { LeaseAccountingEntry } from "@/app/dashboard/hypermesh/components/renter-panels";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { checkoutMayStart } from "@/lib/tenant-session";
 import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
@@ -197,7 +197,7 @@ export function PrivateModelsPage() {
       }
       throw failure;
     }
-    setAttached(true); setStatus("Private model attached. Pay using the existing USDC checkout.");
+    setAttached(true); setStatus("Private model attached. View the lease accounting status.");
   });
   return <div className="space-y-6">
     <header><h1>Private models</h1><p>Upload a GGUF model, validate its runtime, and choose a compatible host. Models above 50 GB are v1+.</p></header>
@@ -240,7 +240,7 @@ export function PrivateModelsPage() {
       </section>}
       {offer && <button disabled={busy} onClick={() => run(dropOffer)}>Withdraw unpaid offer</button>}
       {offer && attached && !choice && <p>Admission is no longer available. Withdraw the unpaid offer to choose another target.</p>}
-      {attached && offer && choice && row?.state === "sealed" && <UsdcLeasePayment lease={offer} />}
+      {attached && offer && choice && row?.state === "sealed" && <LeaseAccountingEntry lease={offer} />}
       {error && <p role="alert">{error}</p>}
       {offer ? <Link href={`/dashboard/hypermesh/renter/leases/${encodeURIComponent(offer.id)}`}>Lease transfer and startup status</Link> : <Link href="/dashboard/hypermesh/renter/access">Rental connection instructions</Link>}
     </>}

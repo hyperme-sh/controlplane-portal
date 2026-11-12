@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HostedAccountingEntry } from "@/components/accounting-overview";
 import { useReceiptProvenance } from "@/hooks/use-hypermesh";
 import { CatalogCertificationBadge, HostCertificationBadge } from "./certification-badge";
 
@@ -29,9 +30,6 @@ import {
 } from "@/hooks/use-hypermesh";
 import {
   useBillingRecord,
-  useSettleUsdcTestCredit,
-  useStablecoinCheckoutEnabled,
-  useOpenStablecoinCheckout,
 } from "@/hooks/use-payments";
 
 const RENTER_FAIL = new Set(["failed", "refunded"]);
@@ -40,7 +38,7 @@ const ACTIVE = new Set(["active", "starting", "paid"]);
 export const UNCERTIFIED_LEASE_COPY = "Not certified yet — unavailable for lease.";
 
 export const PAY_MOTION_COPY =
-  "Pay with crypto through Stripe when available. Your lease starts after payment is confirmed.";
+  "Reserve lease hours from the selected organization quota.";
 
 export const USDC_DEPOSIT_NOT_OPEN_COPY =
   "USDC deposit payment is not open on this plane yet. The lease stays offered until it is paid.";
@@ -498,102 +496,13 @@ export function LeaseBillingFields({ lease }: { lease: HypermeshLease }) {
           {formatUsdcFromAtoms(lease.payment_amount_atoms) ?? "—"}
         </span>
       </p>
-      {lease.status === "offered" ? <UsdcLeasePayment lease={lease} /> : null}
+      {lease.status === "offered" ? <LeaseAccountingEntry lease={lease} /> : null}
     </>
   );
 }
 
-/** Pay an offered lease in USDC. Test networks settle from a test credit. */
-export function UsdcLeasePayment({
-  lease,
-}: {
-  lease: HypermeshLease | null | undefined;
-}) {
-  const settle = useSettleUsdcTestCredit();
-  const checkoutEnabled = useStablecoinCheckoutEnabled();
-  const checkout = useOpenStablecoinCheckout();
-  const billing = useBillingRecord(lease?.billing_record_id ?? null, true);
-  const stripeBound = Boolean(billing.data?.stripe_session_id) ||
-    billing.data?.extra_metadata?.payment_rail === "stripe_stablecoin";
-  const confirmed = billing.data?.status === "succeeded";
-  const terminal = ["failed", "refunded", "refund_required"].includes(
-    billing.data?.status ?? "",
-  );
-  if (!lease?.billing_record_id || lease.status !== "offered") return null;
-  const amount = formatUsdcFromAtoms(lease.payment_amount_atoms);
-  if (settle.isSuccess || confirmed) {
-    return (
-      <div className="hm-panel" data-testid="usdc-lease-payment">
-        <p>
-          Paid{amount ? ` ${amount}` : ""}.{" "}
-          <Link href={`/dashboard/hypermesh/renter/leases/${lease.id}`}>
-            Open lease
-          </Link>
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="hm-panel" data-testid="usdc-lease-payment">
-      <h2>Pay for your lease</h2>
-      <p>Amount: {amount ?? "—"}</p>
-      {terminal ? (
-        <p className="hm-muted text-sm">
-          Payment is {billing.data?.status?.replaceAll("_", " ")}. Open a new
-          lease or contact support.
-        </p>
-      ) : null}
-      {!terminal && checkoutEnabled.data === true ? (
-        <button
-          type="button"
-          className="hm-btn"
-          disabled={checkout.isPending || settle.isPending}
-          onClick={() =>
-            checkout.mutate(lease.billing_record_id as string, {
-              onSuccess: ({ checkoutUrl }) =>
-                window.location.assign(checkoutUrl),
-            })
-          }
-        >
-          {checkout.isPending
-            ? "Opening payment…"
-            : "Pay with crypto through Stripe"}
-        </button>
-      ) : null}
-      {checkout.isError ? (
-        <p role="alert" className="hm-fail text-sm">
-          {checkout.error.message}
-        </p>
-      ) : null}
-      {!terminal &&
-      !billing.isLoading &&
-      !billing.isError &&
-      lease.payment_test_credit_available &&
-      !stripeBound &&
-      !checkout.isSuccess ? (
-        <button
-          type="button"
-          className="hm-btn"
-          disabled={settle.isPending || checkout.isPending}
-          onClick={() => settle.mutate(lease.billing_record_id as string)}
-        >
-          Pay with test USDC credit
-        </button>
-      ) : !terminal && checkoutEnabled.data !== true ? (
-        <p className="hm-muted text-sm">
-          Payment checkout is not available right now.
-        </p>
-      ) : null}
-      <button
-        type="button"
-        className="hm-btn"
-        disabled={billing.isFetching}
-        onClick={() => void billing.refetch()}
-      >
-        Refresh payment status
-      </button>
-    </div>
-  );
+export function LeaseAccountingEntry({lease}: {lease: HypermeshLease | null | undefined}) {
+  return lease ? <HostedAccountingEntry title="Lease accounting" /> : null;
 }
 
 export function ReceiptCard({

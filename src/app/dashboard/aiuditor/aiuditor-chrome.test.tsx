@@ -301,7 +301,7 @@ describe("AIuditor portal chrome", () => {
       expect(screen.getByRole("button", { name: /^Sign$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { name: /^Contracts$/i })).toBeInTheDocument();
-    expect(screen.getByText("stripe")).toBeInTheDocument();
+    expect(screen.getByText("Legacy contract")).toBeInTheDocument();
     expect(screen.queryByText(/fyber\.auditor/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Sign$/i }));
   });
@@ -365,7 +365,7 @@ describe("AIuditor portal chrome", () => {
     expect(screen.queryByRole("button", { name: /Open USDC lease/i })).not.toBeInTheDocument();
   });
 
-  it("pays a host allocation's USDC lease from the services page", async () => {
+  it("keeps hosted settlement out of the neutral allocation page", async () => {
     const user = userEvent.setup();
     stubPortalControls({
       org_admin: true,
@@ -417,13 +417,9 @@ describe("AIuditor portal chrome", () => {
     });
     await user.type(screen.getByLabelText(/^Renter$/i), "acme-renter");
     await user.click(screen.getAllByRole("button", { name: /^Allocate$/i })[0]);
-    const pay = await screen.findByRole("button", { name: /Pay with test USDC credit/i });
-    expect(screen.getByText(/USDC payment of 12\.00 USDC/i)).toBeInTheDocument();
-    await user.click(pay);
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(/Paid 12\.00 USDC/i);
-    });
-    expect(settled).toBe("cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd");
+    await screen.findByRole("heading", {name:"Allocation accounting"});
+    expect(screen.queryByRole("button", {name:/Pay with test USDC credit/i})).not.toBeInTheDocument();
+    expect(settled).toBeNull();
   });
 
   it("lists host and provider connections without credentials", async () => {

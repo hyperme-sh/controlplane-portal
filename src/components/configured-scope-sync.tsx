@@ -170,9 +170,10 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     window.addEventListener("portal:refresh-tenant", reject);
     return () => window.removeEventListener("portal:refresh-tenant", reject);
   }, [token, tenantId]);
+  const selectedOrganizationId = selection?.kind === "organization" ? selection.organization_id : null;
   useLayoutEffect(() => {
-    setGatewayAuthSnapshot({ mode: "oidc", accessToken: tenantId ? token : source, apiKey: null, tenantId, tokenKind: tenantId ? token ? "tenant_session" : "none" : source ? "oidc" : "none" });
-  }, [source, tenantId, token]);
+    setGatewayAuthSnapshot({ mode: "oidc", accessToken: tenantId ? token : source, apiKey: null, tenantId, organizationId: token ? selectedOrganizationId : null, tokenKind: tenantId ? token ? "tenant_session" : "none" : source ? "oidc" : "none" });
+  }, [source, tenantId, token, selectedOrganizationId]);
   // Only actual authority changes remount pages. Credential renewal must retain
   // one-time enrollment results and unsaved forms in component state.
   const cacheScope = JSON.stringify([account, tenantId, currentChoice?.value ?? null]);
