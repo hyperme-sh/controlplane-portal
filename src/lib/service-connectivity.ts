@@ -1,3 +1,5 @@
+import { associateCrash, reportBrowserCrash } from "./crash-browser";
+import { releaseTag } from "./crash-contract";
 export const serviceNames = ["gateway", "user", "acl", "marketplace", "payment", "ai", "api-keys", "router"] as const;
 export type ServiceName = typeof serviceNames[number];
 type Outcome = "missing-address" | "no-response" | "responded";
@@ -26,8 +28,17 @@ export async function serviceFetch(service: ServiceName, input: RequestInfo | UR
   } catch (error) {
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
     if (!signal?.aborted) reportConnectivity(service, "no-response");
+    if (!signal?.aborted) associateCrash(error, { service });
     throw error;
   }
   reportConnectivity(service, "responded", response.status);
+  if (response.status >= 500) {
+    const upstream = { service, ...releaseTag(response.headers.get("X-Service-Version"), response.headers.get("X-Release-Color")) };
+    if (typeof window !== "undefined") reportBrowserCrash("upstream-error", undefined, upstream);
+    else {
+      const { sendCrash, serverCrashReport } = await import("./crash-server");
+      await sendCrash({ ...serverCrashReport(undefined, upstream), kind: "upstream-error" });
+    }
+  }
   return response;
 }
