@@ -42,13 +42,14 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
         ) : lease.isError ? (
           <p role="alert">{[403, 404].includes(portalFetchStatus(lease.error) ?? 0) ? "Rental unavailable." : <>Rental could not be loaded. <button onClick={() => void lease.refetch()}>Retry rental</button></>}</p>
         ) : !row ? (
-          <p className="hm-muted text-sm">Lease not found.</p>
+          <p className="hm-muted text-sm">Rental unavailable.</p>
         ) : (
           <>
             <p>
               <CopyId value={row.id} label="lease id" />
             </p>
             <p>Status: {row.status}</p>
+            {row.status !== "offered" && row.gross_cents != null && <Link href={`/dashboard/hypermesh/renter/receipts?lease=${encodeURIComponent(row.id)}`}>View payment</Link>}
             {active && row.catalog_id && <Link href={`/dashboard/hypermesh/renter/access?lease=${encodeURIComponent(row.id)}`}>Use this rental</Link>}
             <p className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</p>
             <p>
