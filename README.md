@@ -257,3 +257,14 @@ session or application cancels requests and clears the previous policy. Response
 and configuration are not persisted in browser storage. Signing, delivery and the
 trusted metrics worker remain tracked by controlplane-core #49; saving does not
 activate a variant or change a release channel.
+
+## Visor bots
+
+`/dashboard/hypermesh/bots` provides owner-scoped enrollment, online/platform/
+capability status, one-hour session assignment, remote queue control, task
+cancellation and credential revocation. It uses the existing authenticated
+Hypermesh request helper and requires a current tenant session. A bot credential
+is shown once after enrollment and kept only in component memory; changing the
+owner session discards it. Local desktop consent remains separate. The service
+contract is provided by hypermesh-plane #112; bot agent forwarding is handled by
+controlplane-edge #59. No browser opens a local Visor socket.
