@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,8 @@ export function SettingsPage() {
           control-plane edge already exposes. Tenant switching stays in the header.
         </p>
       </div>
+
+      <p><Link className="underline" href="/dashboard/settings/experiments">Manage network experiments</Link></p>
 
       <Card>
         <CardHeader className="pb-3">
