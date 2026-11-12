@@ -203,7 +203,7 @@ describe("role gating", () => {
     const nav = build(ctx("/dashboard/hypermesh", { controls: RENTER }));
     expect(labels(nav, "hypermesh", "rent")).toContain("Catalog");
     expect(labels(nav, "hypermesh", "host")).toEqual([]);
-    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Host compute"]);
+    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Bots", "Host compute"]);
     expect(section(nav, "monitoring")).toBeUndefined();
     expect(labels(nav, "billing")).toEqual(["Hypermesh receipts"]);
   });
@@ -212,28 +212,28 @@ describe("role gating", () => {
     const nav = build(ctx("/dashboard/hypermesh", { controls: HOST }));
     expect(labels(nav, "hypermesh", "host")).toEqual(["Home", "Enroll", "Earnings", "Node", "Audit", "Performance"]);
     expect(labels(nav, "hypermesh", "rent")).toEqual([]);
-    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Rent compute"]);
+    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Bots", "Rent compute"]);
     expect(labels(nav, "monitoring")).toEqual(["Host status", "Benchmark runs"]);
   });
 
   it("stacks renter and host when both are granted", () => {
     const nav = build(ctx("/dashboard/hypermesh", { controls: BOTH }));
     expect(section(nav, "hypermesh")?.groups.map((g) => g.label ?? g.id)).toEqual(["hypermesh", "Rent", "Host"]);
-    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview"]);
+    expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Bots"]);
   });
 
   it("keeps both entry points without operational pages while controls are loading or failing", () => {
     for (const state of [{ controls: undefined }, { controls: undefined, controlsError: true }]) {
       const nav = build(ctx("/dashboard/hypermesh", state));
-      expect(labels(nav, "hypermesh")).toEqual(["Overview", "Rent compute", "Host compute"]);
-      const join = section(nav, "hypermesh")?.groups[0].items.slice(1).map((i) => i.href);
+      expect(labels(nav, "hypermesh")).toEqual(["Overview", "Bots", "Rent compute", "Host compute"]);
+      const join = section(nav, "hypermesh")?.groups[0].items.slice(2).map((i) => i.href);
       expect(join).toEqual(["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"]);
     }
   });
 
   it("gives admins neither renter nor host pages but shows AIuditor", () => {
     const nav = build(ctx("/dashboard/hypermesh", { controls: ADMIN }));
-    expect(labels(nav, "hypermesh")).toEqual(["Overview", "Rent compute", "Host compute"]);
+    expect(labels(nav, "hypermesh")).toEqual(["Overview", "Bots", "Rent compute", "Host compute"]);
     expect(section(nav, "aiuditor")).toBeDefined();
   });
 
