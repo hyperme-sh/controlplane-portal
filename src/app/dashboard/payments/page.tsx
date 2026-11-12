@@ -1,4 +1,4 @@
-export const metadata = { title: "Payments and budgets" };
+export const metadata = { title: "Payments" };
 
 import { Suspense } from "react";
 

@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
+import { PortalFetchError } from "@/lib/portal-fetch";
 
 import { getEdgeAuthSnapshot, paymentServiceClient } from "@/lib/edge-openapi";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
@@ -21,19 +23,19 @@ export const billingRecordQueryKey = (
   billingRecordId: string,
 ) => ["payment", "billing-record", tenantId, billingRecordId] as const;
 
-export function useBillingRecords(limit = 50, offset = 0) {
+export function useBillingRecords(limit = 50, offset = 0, allowed = true) {
+  const { data: session } = useSession();
   const { tenantId } = useTenant();
   const enabled = useEdgeQueryEnabled();
   return useQuery({
-    queryKey: billingRecordsQueryKey(tenantId, limit, offset),
-    enabled,
+    queryKey: [...billingRecordsQueryKey(tenantId, limit, offset), session?.accountSubject],
+    enabled: enabled && allowed,
     queryFn: async () => {
-      const { data, error, response } = await paymentServiceClient().GET(
+      const { data, response } = await paymentServiceClient().GET(
         "/api/v1/payments/billing-records",
         { params: { query: { limit, offset } } },
       );
-      if (error) throw error;
-      if (!response.ok) throw new Error(`billing records: ${response.status}`);
+      if (!response.ok) throw new PortalFetchError("Payment history could not be loaded", response.status);
       if (!data) throw new Error("Missing billing records response");
       return { ...data, items: data.items ?? [] };
     },
@@ -44,21 +46,21 @@ export function useBillingRecord(
   billingRecordId: string | null,
   pollPending = false,
 ) {
+  const { data: session } = useSession();
   const { tenantId } = useTenant();
   const enabled = useEdgeQueryEnabled() && Boolean(billingRecordId);
   return useQuery({
-    queryKey: billingRecordQueryKey(tenantId, billingRecordId ?? ""),
+    queryKey: [...billingRecordQueryKey(tenantId, billingRecordId ?? ""), session?.accountSubject],
     enabled,
     refetchInterval: pollPending
-      ? (query) => (query.state.data?.status === "pending" ? 5000 : false)
+      ? (query) => (!query.state.error && query.state.data?.status === "pending" ? 5000 : false)
       : false,
     queryFn: async () => {
-      const { data, error, response } = await paymentServiceClient().GET(
+      const { data, response } = await paymentServiceClient().GET(
         "/api/v1/payments/billing-records/{billing_record_id}",
         { params: { path: { billing_record_id: billingRecordId! } } },
       );
-      if (error) throw error;
-      if (!response.ok) throw new Error(`billing record: ${response.status}`);
+      if (!response.ok) throw new PortalFetchError("Payment could not be loaded", response.status);
       return data;
     },
   });
