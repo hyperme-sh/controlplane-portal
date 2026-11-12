@@ -1,6 +1,7 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { CrashReporting } from "@/components/crash-reporting";
 import { Toaster } from "sonner";
 
 import { AccountClosureLogout } from "@/components/account-closure-logout";
@@ -14,6 +15,7 @@ import { TenantProvider } from "@/lib/tenant-context";
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider refetchInterval={60} refetchOnWindowFocus>
+      <CrashReporting />
       <AuthTransportProvider>
         <QueryProvider>
           <ThemeProvider>

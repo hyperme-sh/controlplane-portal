@@ -17,7 +17,7 @@ it("discards a delayed secret after tenant switch", async () => {
  await expect(result).rejects.toThrow("session changed");
 });
 it("does not surface private provider errors", async () => {
- vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({ error: "secret-provider-error" }) }));
+ vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, headers: new Headers(), status: 503, json: async () => ({ error: "secret-provider-error" }) }));
  await expect(connectAccessRequest(connectScope("tenant", "private-original"), "access-status")).rejects.toThrow("Payout access is unavailable");
 });
 

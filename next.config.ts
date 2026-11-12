@@ -1,8 +1,19 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 import { PERMANENT_PORTAL_REDIRECTS } from "./src/lib/site-redirects";
 
+function buildRevision() {
+  let value = process.env.GITHUB_SHA || process.env.GIT_SHA || "";
+  if (!value) {
+    try { value = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
+    catch { /* Archives must provide GIT_SHA; absent metadata stays incomplete. */ }
+  }
+  return /^[a-f0-9]{40}$/.test(value) ? value : "";
+}
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_PORTAL_BUILD_REVISION: buildRevision() },
   output: "standalone",
   async headers() {
     return [
