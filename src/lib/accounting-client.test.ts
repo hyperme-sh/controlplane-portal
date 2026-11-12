@@ -19,3 +19,17 @@ it("forwards the scoped credential to the owner and refuses redirects",async()=>
   expect(new Headers(init.headers).get("Authorization")).toBe("Bearer scoped-token");
   expect(new Headers(init.headers).get("X-Tenant-ID")).toBe(tenant);
 });
+it.each(["quota","owner"])("recovers a rejected current credential in the %s transport",async kind=>{
+ setGatewayAuthSnapshot(auth);vi.stubGlobal("fetch",vi.fn(async()=>new Response(null,{status:401})));
+ const refresh=vi.fn();window.addEventListener("portal:refresh-tenant",refresh);
+ try {
+  await expect(kind==="quota"?accountingClient.capabilities(tenant,org):accountingOwnerRequest({tenantId:tenant,organizationId:org},"https://owner.test","/action")).rejects.toThrow();
+  expect(refresh).toHaveBeenCalledTimes(1);expect(refresh.mock.calls[0][0].detail).toEqual({tenantId:tenant,accessToken:auth.accessToken});
+ }finally{window.removeEventListener("portal:refresh-tenant",refresh);}
+});
+it.each([{accessToken:"renewed"},{tenantId:"other"},{organizationId:"other"}])("does not renew a newer selection when an old request fails: %j",async change=>{
+ setGatewayAuthSnapshot(auth);vi.stubGlobal("fetch",vi.fn(async()=>{setGatewayAuthSnapshot({...auth,...change});return new Response(null,{status:401});}));
+ const refresh=vi.fn();window.addEventListener("portal:refresh-tenant",refresh);
+ try{await expect(accountingClient.capabilities(tenant,org)).rejects.toThrow();expect(refresh).not.toHaveBeenCalled();}
+ finally{window.removeEventListener("portal:refresh-tenant",refresh);}
+});

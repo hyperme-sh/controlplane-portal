@@ -4,6 +4,7 @@ import { buildEdgeHeaders } from "./edge-headers";
 import { getMarketplaceServiceBaseUrl } from "./service-urls";
 import { accountingRequestSchema, decodeAccounting, type AccountingRequest, type AccountingBalance, type AccountingCapabilities } from "./accounting-contract";
 import { getEdgeAuthSnapshot } from "./edge-openapi";
+import { rejectedPresentedCredential } from "./credential-rejection";
 import { PortalFetchError } from "./portal-fetch";
 
 export async function accountingRead(input: AccountingRequest, signal?: AbortSignal) {
@@ -13,6 +14,7 @@ export async function accountingRead(input: AccountingRequest, signal?: AbortSig
     throw new PortalFetchError("Select an authorized organization", 401);
   const response = await fetch("/api/accounting", { method: "POST", credentials: "same-origin", cache: "no-store", signal,
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + auth.accessToken }, body: JSON.stringify(body) });
+  recoverCredential(response.status, auth);
   if (!response.ok) throw new PortalFetchError("Accounting could not be loaded", response.status);
   return decodeAccounting(body.operation, await response.json(), {tenant_id: body.tenant_id, subject_id: "org:" + body.organization_id}, body);
 }
@@ -42,6 +44,17 @@ export async function accountingOwnerRequest(scope: OwnerScope, base: string, pa
   const headers = new Headers(buildEdgeHeaders(auth)); headers.set("Content-Type","application/json");
   const response = await fetch(base + path,{method,headers,signal,cache:"no-store",redirect:"error",
     body:body === undefined ? undefined : JSON.stringify(body)});
+  recoverCredential(response.status, auth);
   if (!response.ok) throw new PortalFetchError("The service refused this action or is unavailable",response.status);
   return parseAccountingJson(await response.text());
+}
+
+function recoverCredential(status:number, presented:ReturnType<typeof getEdgeAuthSnapshot>) {
+  const current=getEdgeAuthSnapshot();
+  if (typeof window !== "undefined" && current.tokenKind === "tenant_session" &&
+      current.organizationId === presented.organizationId && rejectedPresentedCredential({status,
+        authorization:"Bearer "+presented.accessToken,tenantId:presented.tenantId,
+        accessToken:current.accessToken,currentTenantId:current.tenantId})) {
+    window.dispatchEvent(new CustomEvent("portal:refresh-tenant",{detail:{accessToken:current.accessToken,tenantId:current.tenantId}}));
+  }
 }
