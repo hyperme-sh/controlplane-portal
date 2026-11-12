@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useTenant } from "@/lib/tenant-context";
 import { Button } from "@/components/ui/button";
-import { configurationRequest, ConfigurationError, type Audience, type Experiment } from "@/lib/experiment-configuration";
+import { configurationRequest, ConfigurationError, DraftValidationError, type Audience, type Experiment } from "@/lib/experiment-configuration";
 
 export function ExperimentEditor() {
   const { tenantId } = useTenant();
@@ -40,7 +40,7 @@ function Editor({ tenant, token }: { tenant: string; token: string }) {
       setMessage(save ? "Configuration saved." : result ? "Configuration loaded." : "No configuration yet. Add an experiment to begin.");
     } catch (error) {
       if (!active.signal.aborted && request.current === active) {
-        setLoaded(false);
+        if (!(error instanceof DraftValidationError)) setLoaded(false);
         setMessage(error instanceof ConfigurationError ? error.message : "Configuration could not be loaded or saved.");
       }
     } finally {

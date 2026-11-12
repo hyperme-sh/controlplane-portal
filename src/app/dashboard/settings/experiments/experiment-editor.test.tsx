@@ -1,7 +1,7 @@
 import { cleanup, act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ExperimentEditor } from "./experiment-editor";
-import { ConfigurationError } from "@/lib/experiment-configuration";
+import { ConfigurationError, DraftValidationError } from "@/lib/experiment-configuration";
 const state = vi.hoisted(() => ({ tenant: "00000000-0000-4000-8000-000000000001", token: "signed-session", request: vi.fn() }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenant }) }));
 vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: "tenant_session", accessToken: state.token }) }));
@@ -43,4 +43,20 @@ it("clears private configuration when the tenant changes", async () => {
   const { rerender } = render(<ExperimentEditor />); fireEvent.click(screen.getByText("Reload configuration"));
   await screen.findByText("Save configuration"); state.tenant = "00000000-0000-4000-8000-000000000002";
   rerender(<ExperimentEditor />); await waitFor(() => expect(screen.queryByText("Save configuration")).not.toBeInTheDocument());
+});
+
+it("keeps invalid drafts editable without reloading their sequence", async () => {
+  state.request.mockResolvedValueOnce({ sequence: 4, experiments: [] })
+    .mockRejectedValueOnce(new DraftValidationError("Check weights before saving."))
+    .mockResolvedValueOnce({ sequence: 5, experiments: [] });
+  render(<ExperimentEditor />); fireEvent.click(screen.getByText("Reload configuration"));
+  fireEvent.click(await screen.findByText("Add experiment"));
+  fireEvent.change(screen.getByLabelText("Name 1"), { target: { value: "welcome" } });
+  fireEvent.change(screen.getByLabelText("Weights 1"), { target: { value: "0.5,0.6" } });
+  fireEvent.click(screen.getByText("Save configuration")); await screen.findByText("Check weights before saving.");
+  expect(screen.getByLabelText("Name 1")).toHaveValue("welcome");
+  expect(screen.getByLabelText("Weights 1")).toHaveValue("0.5,0.6");
+  fireEvent.change(screen.getByLabelText("Weights 1"), { target: { value: "0.4,0.6" } });
+  fireEvent.click(screen.getByText("Save configuration")); await screen.findByText("Configuration saved.");
+  expect(state.request.mock.calls[2][3]).toMatchObject({ previous: 4, experiments: [{ key: "welcome", weights: [0.4,0.6] }] });
 });

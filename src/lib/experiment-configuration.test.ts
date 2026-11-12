@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { configurationRequest, configurationSchema, type Configuration } from "./experiment-configuration";
+import { configurationRequest, configurationSchema, DraftValidationError, type Configuration } from "./experiment-configuration";
 const tenant = "00000000-0000-4000-8000-000000000001";
 const auth = { tenant, token: "private-session" };
 const config: Configuration = { tenant, audience: "s3r.ch", sequence: 1, experiments: [] };
@@ -53,4 +53,19 @@ describe("experiment configuration transport", () => {
       [{ ...row, guardrails: [{ ...row.guardrails[0], maximum: 2 }] }]])
       expect(configurationSchema.safeParse({ ...config, experiments }).success).toBe(false);
   });
+});
+
+it.each([404, 401, 403, 500])("cancels unused streaming response bodies for status %i", async status => {
+  const cancel = vi.fn();
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(new ReadableStream({ cancel }), { status })));
+  const result = configurationRequest(auth, "s3r.ch", new AbortController().signal);
+  if (status === 404) expect(await result).toBeNull();
+  else await expect(result).rejects.toThrow();
+  expect(cancel).toHaveBeenCalledTimes(1);
+});
+it("marks pre-transport validation errors as safely editable", async () => {
+  const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+  await expect(configurationRequest(auth, "s3r.ch", new AbortController().signal,
+    { previous: Number.MAX_SAFE_INTEGER, experiments: [] })).rejects.toBeInstanceOf(DraftValidationError);
+  expect(fetch).not.toHaveBeenCalled();
 });

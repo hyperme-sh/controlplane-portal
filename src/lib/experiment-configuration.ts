@@ -25,6 +25,7 @@ export type Configuration = z.infer<typeof configurationSchema>;
 export type Experiment = z.infer<typeof experimentSchema>;
 export type ExperimentAuth = { tenant: string; token: string };
 export class ConfigurationError extends Error {}
+export class DraftValidationError extends ConfigurationError {}
 const problem = (status: number) => status === 401 || status === 403 ? "Current network owner access is required."
   : status === 412 || status === 409 ? "Configuration changed. Reload before saving again."
   : "Experiment configuration is unavailable. Please try again.";
@@ -38,17 +39,20 @@ export async function configurationRequest(auth: ExperimentAuth, audience: Audie
   if (update) {
     const parsed = configurationSchema.safeParse({ tenant: auth.tenant, audience,
       sequence: update.previous === null ? 1 : update.previous + 1, experiments: update.experiments });
-    if (!parsed.success) throw new ConfigurationError("Check names, variants, weights and guardrail limits before saving.");
+    if (!parsed.success) throw new DraftValidationError("Check names, variants, weights and guardrail limits before saving.");
     body = JSON.stringify(parsed.data);
-    if (new TextEncoder().encode(body).length > 32768) throw new ConfigurationError("Configuration is too large.");
+    if (new TextEncoder().encode(body).length > 32768) throw new DraftValidationError("Configuration is too large.");
     headers[update.previous === null ? "If-None-Match" : "If-Match"] = update.previous === null ? "*" : `"${update.previous}"`;
     headers["Content-Type"] = "application/json";
   }
   const result = await fetch(`${publicApiUrl()}/api/v1/storage/tenant/experiments/${audience}`, {
     method: update ? "PUT" : "GET", headers, body, signal, credentials: "omit", cache: "no-store", redirect: "error",
   });
-  if (!update && result.status === 404) return null;
-  if (result.status !== (update?.previous === null ? 201 : 200)) throw new ConfigurationError(problem(result.status));
+  if ((!update && result.status === 404) || result.status !== (update?.previous === null ? 201 : 200)) {
+    await result.body?.cancel();
+    if (!update && result.status === 404) return null;
+    throw new ConfigurationError(problem(result.status));
+  }
   if (!result.body) throw new ConfigurationError(problem(503));
   const reader = result.body.getReader();
   const chunks: Uint8Array[] = [];
