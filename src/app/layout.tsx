@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
   const brand = serverPublicConfig().NEXT_PUBLIC_PORTAL_BRAND || "Hypermesh";
-  return { title: brand, description: `Customer portal for ${brand}` };
+  return { title: { default: brand, template: `%s | ${brand}` }, description: `Customer portal for ${brand}` };
 }
 
 export default function RootLayout({

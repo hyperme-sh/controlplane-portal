@@ -1,3 +1,5 @@
+export const metadata = { title: "Marketplace" };
+
 import { Suspense } from "react";
 
 import { MarketplacePage } from "@/app/dashboard/marketplace/marketplace-page";

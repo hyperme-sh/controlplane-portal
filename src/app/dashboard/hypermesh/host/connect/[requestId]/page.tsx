@@ -1,3 +1,5 @@
+export const metadata = { title: "Host connection approval" };
+
 import { notFound } from "next/navigation";
 import { HostSetupConnect } from "./host-setup-connect";
 

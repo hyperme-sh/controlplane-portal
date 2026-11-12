@@ -1,3 +1,5 @@
+export const metadata = { title: "Payments and budgets" };
+
 import { Suspense } from "react";
 
 import { PaymentsPage } from "@/app/dashboard/payments/payments-page";

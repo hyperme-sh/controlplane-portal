@@ -1,3 +1,5 @@
+export const metadata = { title: "Signed out" };
+
 import Link from "next/link";
 import { publicSetting } from "@/lib/public-runtime-config";
 
