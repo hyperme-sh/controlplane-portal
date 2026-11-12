@@ -18,11 +18,13 @@ export function NeutralMarketplace() {
     queryFn:async()=>listingSchema.parse(await accountingOwnerRequest(caps.scope,getMarketplaceServiceBaseUrl(),"/api/v1/marketplace/listings"))});
   const purchase = useMutation({mutationFn:async(id:string)=>{
     await accountingOwnerRequest(caps.scope,getMarketplaceServiceBaseUrl(),`/api/v1/marketplace/listings/${encodeURIComponent(id)}/purchase`,"POST",{});
-    const entitlement=await accountingClient.entitlement(caps.scope,id);
-    if (!entitlement.allowed) throw new Error("Access refused");
-    return entitlement;
-  },
-    onSuccess:()=>{void queryClient.invalidateQueries({queryKey:["accounting"]});}});
+    // The purchase has committed even if the separate access read is unavailable.
+    await queryClient.invalidateQueries({queryKey:["accounting"]});
+    try {
+      const entitlement=await accountingClient.entitlement(caps.scope,id);
+      return {accessVerified:entitlement.allowed};
+    } catch { return {accessVerified:false}; }
+  }});
   return <section className="space-y-4"><h1>Marketplace</h1><AccountingOverview />
     {listings.isError && <p role="alert">Listings are unavailable.</p>}
     <ul>{listings.data?.items.map(item=><li key={item.id} className="space-y-2 border p-4"><h2>{item.title}</h2>
@@ -31,7 +33,7 @@ export function NeutralMarketplace() {
         (item.price_type!=="free" && (!item.accounting_quantity || !caps.data.units.includes(item.accounting_quantity.unit)))}
         onClick={()=>purchase.mutate(item.id)}>Purchase {item.title}</button></li>)}</ul>
     {purchase.isError && <p role="alert">Purchase was refused or is unavailable.</p>}
-    {purchase.isSuccess && <p role="status">Purchase complete. Content access authorized.</p>}
+    {purchase.isSuccess && <p role="status">{purchase.data.accessVerified ? "Purchase complete. Content access authorized." : "Purchase complete. Content access could not be verified; quotas have been refreshed."}</p>}
   </section>;
 }
 

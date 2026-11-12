@@ -87,9 +87,10 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
             <HostChooser
+              disabled={createLease.isPending}
               hosts={rows}
               selectedId={deviceId}
-              onSelect={id => { setDeviceId(id); setRequestId(null); createLease.reset(); }}
+              onSelect={id => { if (createLease.isPending) return; setDeviceId(id); setRequestId(null); createLease.reset(); }}
               catalog={entry ? [entry] : []}
               selectedCatalogId={entry?.id ?? null}
             />

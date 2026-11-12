@@ -118,9 +118,10 @@ export function RenterHardwarePage() {
             <p className="hm-muted text-sm">Loading hosts</p>
           ) : (
             <HostChooser
+              disabled={createLease.isPending}
               hosts={rows}
               selectedId={deviceId}
-              onSelect={id => { setDeviceId(id); setRequestId(null); createLease.reset(); }}
+              onSelect={id => { if (createLease.isPending) return; setDeviceId(id); setRequestId(null); createLease.reset(); }}
             />
           )}
           {rows.length > 0 && (

@@ -136,6 +136,26 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByRole("button",{name:/Pay with/i})).not.toBeInTheDocument();
   });
 
+  it("locks host selection until the reservation request completes", async () => {
+    stubPortalControls(RENTER_SESSION);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const posted = vi.fn(async () => { await pending; return HttpResponse.json({detail:"refused"},{status:409}); });
+    server.use(http.post(`${GW_BASE}/api/v1/hypermesh/leases`,posted));
+    renderInShell(<RenterCheckoutPage catalogId="certified-demo" />);
+    const user=userEvent.setup();
+    await user.click(await screen.findByRole("radio",{name:"agx-large a6400000"}));
+    await user.click(screen.getByRole("button",{name:"Reserve lease"}));
+    try {
+      await waitFor(()=>expect(posted).toHaveBeenCalledTimes(1));
+      for(const radio of screen.getAllByRole("radio"))expect(radio).toBeDisabled();
+      await user.click(screen.getByRole("radio",{name:"agx-large c1a55000"}));
+      expect(screen.getByRole("button",{name:"Reserve lease"})).toBeDisabled();
+      expect(posted).toHaveBeenCalledTimes(1);
+    } finally { release(); }
+    await screen.findByRole("alert");
+  });
+
   it.each([
     "Lease total is below the $0.50 minimum; allowed range is $0.50–$10,000.00 USD",
     "Lease total exceeds the $10,000.00 maximum; allowed range is $0.50–$10,000.00 USD",

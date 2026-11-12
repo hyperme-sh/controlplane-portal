@@ -190,6 +190,7 @@ export function HostsTable({
 }
 
 export function HostChooser({
+  disabled = false,
   hosts,
   selectedId,
   onSelect,
@@ -197,6 +198,7 @@ export function HostChooser({
   selectedCatalogId = null,
   onSelectCatalog,
 }: {
+  disabled?: boolean;
   hosts: RenterHost[];
   selectedId: string | null;
   onSelect: (deviceId: string) => void;
@@ -205,7 +207,7 @@ export function HostChooser({
     return <p className="hm-muted text-sm">{EMPTY_RENTER_HOSTS_COPY}</p>;
   }
   return (
-    <fieldset className="hm-host-chooser">
+    <fieldset className="hm-host-chooser" disabled={disabled}>
       <legend>Hosts</legend>
       <table>
         <thead>
