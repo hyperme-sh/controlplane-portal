@@ -89,6 +89,7 @@ it("retains an issuance result arriving during same-scope credential renewal", a
   state.switching = true;
   view.rerender(frame());
   await act(async () => { finish(); });
+  expect(state.reads).toBe(1);
   expect(screen.queryByText(state.secret)).not.toBeInTheDocument();
   state.switching = false;
   view.rerender(frame());

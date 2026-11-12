@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
@@ -41,6 +41,7 @@ export function MachinesPage() {
 }
 
 function ScopedMachinesPage({ scopeKey, enabled }: { scopeKey: string; enabled: boolean }) {
+  const queryClient = useQueryClient();
   const [siteId, setSiteId] = useState("");
   const [name, setName] = useState("");
   const [issued, setIssued] = useState<IssuedToken | null>(null);
@@ -73,7 +74,7 @@ function ScopedMachinesPage({ scopeKey, enabled }: { scopeKey: string; enabled: 
       setIssued(created);
       setSiteId("");
       setName("");
-      void list.refetch();
+      void queryClient.invalidateQueries({ queryKey: ["site-machine-credentials", scopeKey] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Machine registration failed.");
     } finally {
