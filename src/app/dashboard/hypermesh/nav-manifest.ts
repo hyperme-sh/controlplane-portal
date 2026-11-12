@@ -43,7 +43,8 @@ export const hypermeshNavManifest: ProductNavManifest = {
   basePath: BASE,
   isolatePlatformData: true,
   accountHref: `${BASE}/account`,
-  items: [{ id: "overview", label: "Overview", href: BASE, match: "exact" }],
+  items: [{ id: "overview", label: "Overview", href: BASE, match: "exact" },
+    { id: "bots", label: "Bots", href: `${BASE}/bots` }],
   groups: [
     {
       id: "rent",
