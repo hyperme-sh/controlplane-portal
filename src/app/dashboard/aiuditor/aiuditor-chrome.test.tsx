@@ -103,6 +103,67 @@ describe("AIuditor portal chrome", () => {
     nav.search = new URLSearchParams();
   });
 
+  const lists = [
+    ["Inbox", AiuditorInboxPage, "/api/v1/aiuditor/approvals", "No held asks."],
+    ["Policy", AiuditorPolicyPage, "/api/v1/aiuditor/policies", "No rules. Renter chat is not classified by policy."],
+    ["Connections", AiuditorConnectionsPage, "/api/v1/aiuditor/connections", "No connections."],
+    ["Contracts", AiuditorContractsPage, "/api/v1/aiuditor/contracts", "No contracts."],
+    ["Violations", AiuditorViolationsPage, "/api/v1/aiuditor/violations", "No violations."],
+  ] as const;
+
+  it.each(lists)("shows a successful empty %s list", async (_label, Page, path, empty) => {
+    stubPortalControls({ org_admin: true });
+    server.use(http.get(`${GW_BASE}${path}`, () => HttpResponse.json([])));
+    renderInShell(<Page />);
+    expect(await screen.findByText(empty)).toBeInTheDocument();
+  });
+
+  it.each(lists.flatMap(row => [403, 503].map(status => [...row, status] as const)))(
+    "keeps failed %s reads distinct from empty results (%s)",
+    async (_label, Page, path, empty, status) => {
+      stubPortalControls({ org_admin: true });
+      let reads = 0;
+      let writes = 0;
+      server.use(http.all(`${GW_BASE}${path}`, ({ request }) => {
+        if (request.method !== "GET") { writes++; return HttpResponse.json({}); }
+        reads++;
+        return reads === 1 ? HttpResponse.json({ detail: "Unavailable" }, { status }) : HttpResponse.json([]);
+      }));
+      renderInShell(<Page />);
+      expect(await screen.findByRole("button", { name: "Retry list" })).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(status === 403 ? "denied" : "could not be loaded");
+      expect(screen.queryByText(empty)).not.toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole("button", { name: "Retry list" }));
+      expect(await screen.findByText(empty)).toBeInTheDocument();
+      expect(reads).toBe(2);
+      expect(writes).toBe(0);
+    }
+  );
+
+  it.each([403, 503])("preserves export-history failure status %s", async status => {
+    vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", "http://127.0.0.1:8011");
+    stubPortalControls({ can_export_ir_receipts: true });
+    server.use(http.get("http://127.0.0.1:8011/v1/ir/receipts", () => HttpResponse.json({}, { status })));
+    renderInShell(<AiuditorReceiptsPage />);
+    expect(await screen.findByRole("button", { name: "Retry list" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(status === 403 ? "denied" : "could not be loaded");
+    expect(screen.queryByRole("button", { name: "Export JSON" })).not.toBeInTheDocument();
+  });
+
+  it("waits for access and never presents an unresolved permission read as denial", async () => {
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    server.use(http.get(`${USER_BASE}/api/v1/me/portal-controls`, async () => {
+      await pending;
+      return HttpResponse.json({ org_admin: false, groups: [] });
+    }));
+    renderInShell(<AiuditorInboxPage />);
+    expect(await screen.findByText("Loading access…")).toBeInTheDocument();
+    expect(screen.queryByText("No held asks.")).not.toBeInTheDocument();
+    finish();
+    expect(await screen.findByText("You do not have access to this AIuditor list.")).toBeInTheDocument();
+  });
+
   it("keeps IR door off the Hypermesh desk and on AIuditor chrome", async () => {
     stubPortalControls({
       org_admin: true,

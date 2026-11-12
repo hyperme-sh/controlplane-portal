@@ -8,13 +8,11 @@ import {
   useCreateConnection,
   useMintConnectionTicket,
 } from "@/hooks/use-aiuditor-connections";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorConnectionsPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(
-    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
-  );
+  const access = useAiuditorReadAccess();
+  const { allowed } = access;
   const connections = useAiuditorConnections(allowed);
   const create = useCreateConnection();
   const assign = useAssignConnection();
@@ -25,6 +23,9 @@ export function AiuditorConnectionsPage() {
   const [pin, setPin] = useState("");
   const [credential, setCredential] = useState("");
   const [leaseId, setLeaseId] = useState("");
+
+  const readState = aiuditorReadState(access, connections, "Connections");
+  if (readState) return <div className="space-y-6"><h1>Connections</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">

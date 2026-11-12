@@ -7,13 +7,11 @@ import {
   useAiuditorViolations,
   useFileViolation,
 } from "@/hooks/use-aiuditor-violations";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorViolationsPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(
-    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
-  );
+  const access = useAiuditorReadAccess();
+  const { allowed } = access;
   const violations = useAiuditorViolations(allowed);
   const file = useFileViolation();
   const evaluate = useEvaluateContract();
@@ -24,6 +22,9 @@ export function AiuditorViolationsPage() {
   );
   const [action, setAction] = useState<"suspend" | "stop" | "refund">("stop");
   const [reason, setReason] = useState("");
+
+  const readState = aiuditorReadState(access, violations, "Violations");
+  if (readState) return <div className="space-y-6"><h1>Violations</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">

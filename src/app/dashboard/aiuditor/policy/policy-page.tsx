@@ -7,13 +7,11 @@ import {
   useCreatePolicy,
   useDeletePolicy,
 } from "@/hooks/use-aiuditor-policies";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorPolicyPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(
-    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
-  );
+  const access = useAiuditorReadAccess();
+  const { allowed } = access;
   const policies = useAiuditorPolicies(allowed);
   const create = useCreatePolicy();
   const remove = useDeletePolicy();
@@ -21,6 +19,9 @@ export function AiuditorPolicyPage() {
   const [purpose, setPurpose] = useState("renter");
   const [disposition, setDisposition] = useState<"allow" | "hold" | "deny">("hold");
   const [promptClass, setPromptClass] = useState("");
+
+  const readState = aiuditorReadState(access, policies, "Policy");
+  if (readState) return <div className="space-y-6"><h1>Policy</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">
