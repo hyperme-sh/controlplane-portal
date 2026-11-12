@@ -21,7 +21,7 @@ export function RenterAccessPage() {
   const allowed = Boolean(controls.data?.can_see_leases) && !controls.isError && !session.switching && !session.switchError && session.tokenKind === "tenant_session";
   const leases = useHypermeshLeases(allowed);
   const active = (leases.data ?? []).filter((row) => row.status === "active" && row.catalog_id);
-  const selected = selectedId ? (leases.data ?? []).find(row => row.id === selectedId) : active.length === 1 ? active[0] : undefined;
+  const selected = !allowed || leases.isError ? undefined : selectedId ? (leases.data ?? []).find(row => row.id === selectedId) : active.length === 1 ? active[0] : undefined;
   const model = selected?.status === "active" ? selected.catalog_id : null;
   const keysUrl = "/dashboard/hypermesh/renter/keys" + (selected ? `?lease=${encodeURIComponent(selected.id)}` : "");
   let unavailable = null;
