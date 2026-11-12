@@ -2,13 +2,16 @@
 
 import { downloadJson } from "@/app/dashboard/aiuditor/export-json";
 import { useIrReceipts } from "@/hooks/use-ir-receipts";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorReceiptsPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(controls?.can_export_ir_receipts);
+  const access = useAiuditorReadAccess(true);
+  const { allowed } = access;
   const receipts = useIrReceipts(allowed);
   const rows = receipts.data ?? [];
+
+  const readState = aiuditorReadState(access, receipts, "IR records");
+  if (readState) return <div className="space-y-6"><h1>IR records</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">

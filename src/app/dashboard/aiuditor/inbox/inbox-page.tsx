@@ -4,16 +4,17 @@ import {
   useAiuditorApprovals,
   useResolveApproval,
 } from "@/hooks/use-aiuditor-approvals";
-import { usePortalControls } from "@/hooks/use-portal-controls";
+import { useAiuditorReadAccess, aiuditorReadState } from "../read-state";
 
 export function AiuditorInboxPage() {
-  const { data: controls } = usePortalControls();
-  const allowed = Boolean(
-    controls?.org_admin || controls?.can_use_ir_door || controls?.can_export_ir_receipts
-  );
+  const access = useAiuditorReadAccess();
+  const { allowed } = access;
   const inbox = useAiuditorApprovals(allowed);
   const resolve = useResolveApproval();
   const rows = inbox.data ?? [];
+
+  const readState = aiuditorReadState(access, inbox, "Inbox");
+  if (readState) return <div className="space-y-6"><h1>Inbox</h1>{readState}</div>;
 
   return (
     <div className="space-y-6">

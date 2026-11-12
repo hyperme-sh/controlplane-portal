@@ -170,7 +170,7 @@ try {
           await exchange;
         }
         if (channel === 'missing-router') {
-          await page.getByRole('alert').filter({ hasText: 'IR receipts are unavailable' }).waitFor();
+          await page.getByRole('alert').filter({ hasText: 'IR records could not be loaded' }).waitFor();
           assert.equal(await page.getByRole('button', { name: 'Export JSON' }).count(), 0);
         } else {
           await page.getByText('Isolated exporter', { exact: true }).waitFor();
