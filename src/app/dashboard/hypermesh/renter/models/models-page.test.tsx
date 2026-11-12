@@ -70,6 +70,7 @@ it("attaches the exact private scope before displaying normal payment", async ()
   fireEvent.click(screen.getByRole("button", { name: "Attach model and open checkout" }));
   await waitFor(() => expect(screen.getByText("USDC checkout ready")).toBeInTheDocument());
   expect(state.events).toEqual(["offer", "attach"]);
+  expect(screen.getByRole("link", { name: "Lease transfer and startup status" })).toHaveAttribute("href", "/dashboard/hypermesh/renter/leases/lease");
 });
 
 it("renders supported runtime profiles using the server architecture contract", async () => {
