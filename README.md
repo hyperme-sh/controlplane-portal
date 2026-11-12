@@ -241,3 +241,19 @@ it does not manufacture a membership or pick a newly available organization.
 The full browser suite runs in Infra’s central `portal-browser` nightly job.
 PR and main workflows run unit and contract checks, build the portal, and retain
 the scoped standalone-archive and container smoke checks.
+
+## Tenant experiment configuration
+
+Settings links to `/dashboard/settings/experiments`. A selected signed network
+session can load policy for s3r.ch, hyperme.sh or the portal through the existing
+Edge storage route. Core checks current tenant owner authority on every request;
+UI visibility is not authorization. Missing or unavailable service support remains
+an error, never a local configuration fallback.
+
+The editor validates variant weights, unique names, conversion names and bounded
+safety limits. New experiments start disabled. Explicit saves use the loaded
+sequence as a conditional update; conflicts require a reload. Changing tenant,
+session or application cancels requests and clears the previous policy. Responses
+and configuration are not persisted in browser storage. Signing, delivery and the
+trusted metrics worker remain tracked by controlplane-core #49; saving does not
+activate a variant or change a release channel.
