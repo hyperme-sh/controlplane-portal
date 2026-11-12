@@ -12,7 +12,7 @@ import { publicSetting } from "@/lib/public-runtime-config";
 export default function HypermeshAccountPage() {
   const { data: session, status } = useSession();
   const { data: controls, isError, isLoading, refetch } = usePortalControls();
-  const { switchError, switching } = useTenantSession();
+  const { switchError, switching, tokenKind } = useTenantSession();
   const account = keycloakAccountUrls(keycloakIssuerFromEnv());
   if (status === "loading") return <p role="status">Loading your account…</p>;
   if (!session) return <Link href="/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Faccount">Sign in to Hypermesh</Link>;
@@ -36,14 +36,15 @@ export default function HypermeshAccountPage() {
     <section className="hm-panel space-y-3">
       <h2>Your Hypermesh activities</h2>
       <p>You can rent compute and host machines with the same account.</p>
-      {switching || isLoading ? <p role="status">Loading memberships…</p> : null}
-      {switchError && <p role="alert">We couldn’t connect your marketplace session. Return to Get started to reconnect.</p>}
-      {isError && <p role="alert">We couldn’t load your memberships. <button onClick={() => void refetch()}>Try again</button></p>}
-      <div className="flex gap-4">
-        <Link href={renter ? "/dashboard/hypermesh/renter" : "/dashboard/hypermesh/enroll?as=renter"}>{renter ? "Renter dashboard" : "Join as a renter"}</Link>
-        <Link href={host ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>{host ? "Host dashboard" : "Join as a host"}</Link>
-      </div>
-      <Link href="/dashboard/hypermesh/enroll">Get started</Link>
+      {switchError ? <p role="alert">We couldn’t connect your marketplace session. <Link href="/dashboard/hypermesh/enroll">Reconnect your session</Link></p>
+        : switching || isLoading ? <p role="status">Loading memberships…</p>
+        : tokenKind !== "tenant_session" ? <p>Select a scope to view your memberships, or <Link href="/dashboard/hypermesh/enroll">review access and enrollment</Link>.</p>
+        : isError ? <p role="alert">We couldn’t load your memberships. <button onClick={() => void refetch()}>Try again</button></p>
+        : !controls ? <p role="status">Loading memberships…</p>
+        : <div className="flex gap-4">
+          <Link href={renter ? "/dashboard/hypermesh/renter" : "/dashboard/hypermesh/enroll?as=renter"}>{renter ? "Renter dashboard" : "Join as a renter"}</Link>
+          <Link href={host ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>{host ? "Host dashboard" : "Join as a host"}</Link>
+        </div>}
     </section>
     <AccountClosure />
   </div>;

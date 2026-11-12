@@ -237,3 +237,7 @@ fixtures or change their declared authority.
 Discovery follows every organization page before offering an explicit selection.
 After enrollment, the session refresh callback rediscovers current contexts/orgs;
 it does not manufacture a membership or pick a newly available organization.
+
+The full browser suite runs in Infra’s central `portal-browser` nightly job.
+PR and main workflows run unit and contract checks, build the portal, and retain
+the scoped standalone-archive and container smoke checks.
