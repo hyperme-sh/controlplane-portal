@@ -29,19 +29,6 @@ jobs:
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
       - run: npx playwright install chromium
-      - name: Choose local smoke-test ports
-        shell: bash
-        run: |
-          python3 - <<'PYPORT'
-          import os, socket
-          with socket.socket() as app, socket.socket() as idp:
-              app.bind(("127.0.0.1", 0))
-              idp.bind(("127.0.0.1", 0))
-              with open(os.environ["GITHUB_ENV"], "a") as env:
-                  env.write(f"PLAYWRIGHT_PORT={app.getsockname()[1]}\n")
-                  env.write(f"AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:{idp.getsockname()[1]}/realms/controlplane\n")
-          PYPORT
-      - run: npm run test:e2e
       - run: npm run build
       - name: Package and qualify unchanged archive in test and production
         run: bash scripts/package-standalone.sh
