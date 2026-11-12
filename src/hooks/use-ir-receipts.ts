@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalFetchError } from "@/lib/portal-fetch";
 import { serviceFetch } from "@/lib/service-connectivity";
 import { useQuery } from "@tanstack/react-query";
 
@@ -39,7 +40,7 @@ async function fetchIrReceipts(): Promise<IrReceipt[]> {
     headers,
   });
   if (!res.ok) {
-    throw new Error(`IR receipts: ${res.status}`);
+    throw new PortalFetchError("Export history request failed", res.status);
   }
   const body = (await res.json()) as { receipts?: IrReceipt[] };
   return body.receipts ?? [];

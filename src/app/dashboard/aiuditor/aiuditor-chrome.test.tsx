@@ -140,6 +140,16 @@ describe("AIuditor portal chrome", () => {
     }
   );
 
+  it.each([403, 503])("preserves export-history failure status %s", async status => {
+    vi.stubEnv("NEXT_PUBLIC_HYPERMESH_GATEWAY_URL", "http://127.0.0.1:8011");
+    stubPortalControls({ can_export_ir_receipts: true });
+    server.use(http.get("http://127.0.0.1:8011/v1/ir/receipts", () => HttpResponse.json({}, { status })));
+    renderInShell(<AiuditorReceiptsPage />);
+    expect(await screen.findByRole("button", { name: "Retry list" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(status === 403 ? "denied" : "could not be loaded");
+    expect(screen.queryByRole("button", { name: "Export JSON" })).not.toBeInTheDocument();
+  });
+
   it("waits for access and never presents an unresolved permission read as denial", async () => {
     let finish!: () => void;
     const pending = new Promise<void>(resolve => { finish = resolve; });
