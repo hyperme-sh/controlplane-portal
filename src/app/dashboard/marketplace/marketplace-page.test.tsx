@@ -174,12 +174,12 @@ describe("MarketplacePage", () => {
       screen.queryByRole("button", { name: /Pay \(Stripe\)/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: /Complete with billing ID/i })
+      screen.getAllByRole("link", { name: "View payments" })
     ).toHaveLength(2);
     // USDC is one payment, not a subscription: only the usage listing offers it.
     expect(screen.getAllByRole("button", { name: /Pay in USDC/i })).toHaveLength(1);
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
-    expect(screen.getByText(/No new subscriptions/i)).toBeInTheDocument();
+    expect(screen.getByText(/New subscriptions are unavailable/i)).toBeInTheDocument();
   });
 
   it("Pay in USDC opens a payment bound to the listing, settles test credit and completes", async () => {
@@ -292,8 +292,8 @@ describe("MarketplacePage", () => {
     const mainnetRow = screen.getByText("Mainnet plugin").closest("tr") as HTMLElement;
     await userEvent.click(within(mainnetRow).getByRole("button", { name: /Pay in USDC/i }));
     await waitFor(() => {
-      expect(screen.getByText(new RegExp(`USDC payment ${billingId} is open`))).toBeInTheDocument();
+      expect(screen.getByText(/Payment is incomplete/)).toBeInTheDocument();
     });
-    expect(screen.getByDisplayValue(billingId)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open payment status" })).toHaveAttribute("href", `/dashboard/payments?payment=${billingId}`);
   });
 });

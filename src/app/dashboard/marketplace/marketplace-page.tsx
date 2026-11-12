@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   flexRender,
@@ -53,7 +55,7 @@ export function MarketplacePage() {
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [licenseKey, setLicenseKey] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [paidBillingInput, setPaidBillingInput] = useState("");
+  const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const mine = section === "mine";
   const listingType = typeFilter === "all" ? undefined : typeFilter;
@@ -79,9 +81,9 @@ export function MarketplacePage() {
       amountCents: listing.price_amount,
     });
     if (!payment.test_credit_available) {
-      setPaidBillingInput(payment.billing_record_id);
+      setPaymentId(payment.billing_record_id);
       setUsdcNotice(
-        `USDC payment ${payment.billing_record_id} is open. USDC deposit is not open yet; complete the purchase once it has succeeded.`
+        "Payment is incomplete. Open payment status to follow this purchase."
       );
       return;
     }
@@ -185,29 +187,10 @@ export function MarketplacePage() {
                   ) : null}
                   {r.price_type === "subscription" ? (
                     <span className="text-xs text-muted-foreground self-center">
-                      No new subscriptions. An existing subscription billing ID still completes.
+                      New subscriptions are unavailable. Review existing purchases in Payments.
                     </span>
                   ) : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={purchase.isPending}
-                    onClick={() => {
-                      const bid = paidBillingInput.trim();
-                      if (!bid) return;
-                      void purchase.mutateAsync({
-                        listingId: r.id,
-                        billingRecordId: bid,
-                      }).then((res) => {
-                        if (res?.license_key) {
-                          setLicenseKey(res.license_key);
-                          setLicenseOpen(true);
-                        }
-                      });
-                    }}
-                  >
-                    Complete with billing ID
-                  </Button>
+                  <Link href="/dashboard/payments">View payments</Link>
                 </>
               )}
             </div>
@@ -215,7 +198,7 @@ export function MarketplacePage() {
         },
       },
     ],
-    [purchase, paidBillingInput, openUsdc, settleUsdc, payListingInUsdc]
+    [purchase, openUsdc, settleUsdc, payListingInUsdc]
   );
 
   const table = useReactTable({
@@ -230,13 +213,9 @@ export function MarketplacePage() {
         <div>
           <h1 className="text-xl font-semibold">Marketplace</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Browse listings, create as a seller, and purchase. Paid listings
-            are paid in USDC; there is no card checkout. Pay in USDC opens a
-            payment bound to the listing, or complete with an existing billing
-            record id. Subscription and usage listings use the same billing-record
-            purchase path as one-time. After a usage purchase, metered usage is
-            recorded on payment-service (internal billing row; optional Stripe
-            meter event).
+            Browse listings, create as a seller, and purchase. Paid listings use
+            a payment bound to the selected listing. Review purchase status and
+            payment details in Payments.
           </p>
         </div>
         <Button type="button" onClick={() => setCreateOpen(true)}>
@@ -284,14 +263,7 @@ export function MarketplacePage() {
             <SelectItem value="hardware">Hardware</SelectItem>
           </SelectContent>
         </Select>
-        {section === "browse" ? (
-          <Input
-            className="max-w-sm"
-            placeholder="Optional: paste a billing record UUID (manual complete)"
-            value={paidBillingInput}
-            onChange={(e) => setPaidBillingInput(e.target.value)}
-          />
-        ) : null}
+        {paymentId && <Link href={`/dashboard/payments?payment=${encodeURIComponent(paymentId)}`}>Open payment status</Link>}
         {usdcNotice ? (
           <p className="text-sm text-muted-foreground" role="status">
             {usdcNotice}
@@ -483,8 +455,7 @@ export function MarketplacePage() {
             ) : null}
             {priceType === "usage" ? (
               <p className="text-xs text-muted-foreground">
-                After purchase, record usage against the commitment billing
-                record (internal row; optional Stripe meter event).
+                Usage is recorded by the service providing this purchase.
               </p>
             ) : null}
             <div className="flex items-center gap-2">
