@@ -13,7 +13,7 @@ vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => 
 vi.mock("@/hooks/use-account-me", () => ({ useAccountMe: () => { throw new Error("Must not load platform account"); } }));
 vi.mock("@/components/tenant-switcher", () => ({ TenantSwitcher: () => { throw new Error("Must not load platform tenants"); } }));
 afterEach(cleanup);
-beforeEach(() => { state.controls = { groups: [], can_checkout: false }; state.error = false; state.loading = false; state.switching = false; state.switchError = null; state.refetch.mockClear(); });
+beforeEach(() => { state.controls = undefined; state.error = false; state.loading = false; state.switching = false; state.switchError = null; state.refetch.mockClear(); });
 
 describe("Hypermesh account and product shell", () => {
   it("keeps navigation in a persistent sidebar separate from page content", () => {
@@ -26,6 +26,7 @@ describe("Hypermesh account and product shell", () => {
     expect(screen.getByRole("main")).toContainElement(screen.getByRole("heading", { name: "Current page" }));
   });
   it("shows the sign-in account without platform registration or tenant management", () => {
+    state.controls = { groups: [], can_checkout: false };
     render(<DashboardShell><HypermeshAccountPage /></DashboardShell>);
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
     expect(screen.getByText(/no separate registration form/)).toBeInTheDocument();
