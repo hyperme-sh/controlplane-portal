@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { LeasePaymentPanel } from "@/app/dashboard/hypermesh/renter/checkout/lease-payment";
 import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 
 import {
@@ -39,6 +40,7 @@ export function RenterHardwarePage() {
   const caps=useAccountingCapabilities();
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const [requestId,setRequestId]=useState<string|null>(null);
+  const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
   const quotaReady=Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const choices = (classes.data ?? []).filter((row) => row.public_sku !== false);
   const [classId, setClassId] = useState("");
@@ -101,7 +103,7 @@ export function RenterHardwarePage() {
                   ))}
                 </select>
               </label>
-              <p>Reserve one hour from organization quota.</p>
+              <p>{hostedReady ? "Review the owner’s USD quote before paying." : "Reserve one hour from organization quota."}</p>
             </>
           )}
         </section>
@@ -129,10 +131,10 @@ export function RenterHardwarePage() {
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !quotaReady
+                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !(quotaReady || hostedReady)
               }
               onClick={() => {
-                if (!deviceId || !selected || !quotaReady) return;
+                if (!deviceId || !selected || !(quotaReady || hostedReady)) return;
                 const id=requestId??crypto.randomUUID();setRequestId(id);
                 createLease.mutate({
                   request_id:id,
@@ -144,11 +146,11 @@ export function RenterHardwarePage() {
                 });
               }}
             >
-              Reserve lease
+              {hostedReady ? "Review USD lease" : "Reserve lease"}
             </button>
           )}
           {createLease.data ? (
-            <p role="status">Lease reserved. Organization usage refreshed.</p>
+            <>{hostedReady ? <LeasePaymentPanel leaseId={createLease.data.id} /> : <p role="status">Lease reserved. Organization usage refreshed.</p>}</>
           ) : null}
           {createLease.isError &&
             createLease.error.message === HOST_LEASE_REJECT_COPY && (

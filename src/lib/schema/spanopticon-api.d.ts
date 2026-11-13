@@ -5444,6 +5444,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hypermesh/leases/{lease_id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lease Payment
+         * @description Read the current owner's payment projection without creating Checkout.
+         */
+        get: operations["hypermesh__get_lease_payment_api_v1_hypermesh_leases__lease_id__payment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hypermesh/leases/{lease_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Lease Checkout
+         * @description Resume the stored lease using its existing billing idempotency key.
+         */
+        post: operations["hypermesh__resume_lease_checkout_api_v1_hypermesh_leases__lease_id__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11889,6 +11929,98 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** LeaseCheckout */
+        hypermesh__LeaseCheckout: {
+            /** Accounting Expires At */
+            accounting_expires_at?: number | null;
+            /** Accounting Quantity */
+            accounting_quantity?: {
+                [key: string]: unknown;
+            } | null;
+            /** Accounting Reconciliation */
+            accounting_reconciliation?: {
+                [key: string]: unknown;
+            } | null;
+            /** Accounting Ref */
+            accounting_ref?: string | null;
+            /** Activated At */
+            activated_at?: string | null;
+            /** Billing Record Id */
+            billing_record_id?: string | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Checkout Expires At */
+            checkout_expires_at?: string | null;
+            /** Checkout Url */
+            checkout_url?: string | null;
+            /** Class Id */
+            class_id: string;
+            /** Contract Id */
+            contract_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Device Id */
+            device_id?: string | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Funding State */
+            readonly funding_state: string;
+            /** Gross Cents */
+            gross_cents?: number | null;
+            /** Host Org Id */
+            host_org_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["hypermesh__LeaseKind"];
+            /** Payment Amount Atoms */
+            payment_amount_atoms?: number | null;
+            /** Payment Currency */
+            payment_currency?: string | null;
+            /** Payment Status */
+            payment_status?: string | null;
+            /**
+             * Payment Test Credit Available
+             * @default false
+             */
+            payment_test_credit_available: boolean;
+            /**
+             * Protection Policy Version
+             * @default 1
+             */
+            protection_policy_version: number;
+            /** Protection Requirements */
+            protection_requirements?: components["schemas"]["hypermesh__ProtectionMode"][];
+            /** @default renter */
+            purpose: components["schemas"]["hypermesh__TicketPurpose"];
+            /** Renter Organization Id */
+            renter_organization_id?: string | null;
+            /**
+             * Renter User Id
+             * Format: uuid
+             */
+            renter_user_id: string;
+            /** Reserved Hours */
+            reserved_hours: number;
+            /**
+             * Self Use
+             * @description Organization self-use: no charge, earnings or paid reputation.
+             * @default false
+             */
+            self_use: boolean;
+            status: components["schemas"]["hypermesh__LeaseStatus"];
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            usage?: components["schemas"]["hypermesh__P2Usage"];
+        };
     };
     responses: never;
     parameters: never;
@@ -16770,7 +16902,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["hypermesh__Lease"];
+                    "application/json": components["schemas"]["hypermesh__LeaseCheckout"];
                 };
             };
             /** @description Validation Error */
@@ -22279,6 +22411,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["oracles__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__get_lease_payment_api_v1_hypermesh_leases__lease_id__payment_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__LeaseCheckout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hypermesh__resume_lease_checkout_api_v1_hypermesh_leases__lease_id__checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__LeaseCheckout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hypermesh__HTTPValidationError"];
                 };
             };
         };

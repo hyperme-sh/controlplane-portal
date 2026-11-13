@@ -13,10 +13,8 @@ describe("permanent portal redirects", () => {
     expect(permanentRedirectFor("/dashboard/hypermesh/aiuditor/inbox")).toBe("/dashboard/aiuditor/inbox");
   });
 
-  it("sends the retired Stripe card Checkout success URL to leases", () => {
-    expect(permanentRedirectFor("/dashboard/hypermesh/renter/checkout/return")).toBe(
-      "/dashboard/hypermesh/renter/leases",
-    );
+  it("preserves the fixed USD checkout return URL", () => {
+    expect(permanentRedirectFor("/dashboard/hypermesh/renter/checkout/return")).toBeNull();
   });
 
   it("exports only permanent rules for next.config", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LeasePaymentPanel } from "../checkout/lease-payment";
 import { portalFetchStatus } from "@/lib/portal-fetch";
 
 import { CopyId } from "@/app/dashboard/hypermesh/brand-axes";
@@ -49,6 +50,7 @@ export function RenterLeaseDetailPage({ leaseId }: { leaseId: string }) {
               <CopyId value={row.id} label="lease id" />
             </p>
             <p>Status: {row.status}</p>
+            {row.payment_currency === "usd" && <LeasePaymentPanel leaseId={row.id} />}
             {row.status !== "offered" && row.gross_cents != null && <Link href={`/dashboard/hypermesh/renter/receipts?lease=${encodeURIComponent(row.id)}`}>View payment</Link>}
             {active && row.catalog_id && <Link href={`/dashboard/hypermesh/renter/access?lease=${encodeURIComponent(row.id)}`}>Use this rental</Link>}
             <p className="hm-mono text-sm">{row.catalog_id ?? row.class_id}</p>
