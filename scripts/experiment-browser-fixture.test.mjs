@@ -30,3 +30,9 @@ test("two distinct declared tenants and native subjects are required before brow
     assert.throws(() => validateExperimentBrowserFixture(value), /required/);
   }
 });
+
+test("primary-only v1 fixture remains executable while secondary provisioning is deferred", () => {
+  const { isolation, ...primary } = fixture; primary.version = 1;
+  assert.deepEqual(validateExperimentBrowserFixture(primary), primary);
+  assert.equal(validateExperimentBrowserFixture(primary).isolation, undefined);
+});

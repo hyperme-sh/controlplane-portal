@@ -87,7 +87,9 @@ first-party sink queries, controlled process restart, cache expiry/recovery and
 combined cross-tenant scenarios. This owner harness does not claim those
 remaining combined checks are complete. No nightly is manually dispatched.
 
-The scheduled browser fixture is version 2 and requires an `isolation` object
+A primary-only version 1 fixture remains supported: its original four journeys
+and independent sink checks run, while the four secondary cases are blocked.
+The extended version 2 fixture requires an `isolation` object
 with a second distinct tenant, native expected subject and bounded provider login
 steps. Both people must have their own declared tenant access and neither may
 have the other's membership. Provisioning remains separate; missing inputs or

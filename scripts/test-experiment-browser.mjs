@@ -69,6 +69,7 @@ else {
     let isolationReady = false;
     try {
       const second = fixture.isolation;
+      assert.ok(second, "Second declared tenant fixture unavailable");
       secondContext = await browser.newContext(); secondPage = await secondContext.newPage(); secondPage.setDefaultTimeout(30000);
       const secondEvaluations = [], secondExposures = [];
       secondPage.on("response", response => {

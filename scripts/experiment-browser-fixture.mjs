@@ -29,6 +29,7 @@ function validateParticipant(value) {
 }
 export function validateExperimentBrowserFixture(value) {
   try {
+    if (value?.version === 1) return validateParticipant(value);
     if (!fields(value, ["version", "site_origin", "tenant", "expected_subject", "login", "isolation"]) || value.version !== 2 ||
         !fields(value.isolation, ["tenant", "expected_subject", "login"])) throw Error();
     const first = validateParticipant({ version: 1, site_origin: value.site_origin, tenant: value.tenant, expected_subject: value.expected_subject, login: value.login });
