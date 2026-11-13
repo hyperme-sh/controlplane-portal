@@ -7,7 +7,9 @@ const native = () => ({ accountSubject: "account", accessToken: "native-private-
 test("anonymous state has only the deployment default and invalid cookies never become anonymous", async () => {
   expect(await experimentPrincipal({ ...base, session: null })).toBeNull();
   await expect(experimentPrincipal({ ...base, tenant: foreign, session: null })).rejects.toThrow();
-  await expect(experimentPrincipal({ ...base, cookies: "__Secure-authjs.session-token=stale", session: null })).rejects.toThrow();
+  for (const selected of [tenant, foreign]) {
+    await expect(experimentPrincipal({ ...base, tenant: selected, cookies: "__Secure-authjs.session-token=stale", session: null })).rejects.toThrow("Verified session unavailable");
+  }
 });
 test("native authority checks membership per request and never forwards caller tenant authority", async () => {
   let calls = 0;

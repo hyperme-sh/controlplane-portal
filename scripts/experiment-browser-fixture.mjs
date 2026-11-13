@@ -8,7 +8,7 @@ export function scheduledExperiments(env) {
     env.GITHUB_WORKFLOW_REF === "FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main" &&
     env.GITHUB_REPOSITORY === "hyperme-sh/controlplane-portal" && env.GITHUB_REF === "refs/heads/main" && env.NIGHTLY_SUITE === "flags-portal-browser";
 }
-export function validateExperimentBrowserFixture(value) {
+function validateParticipant(value) {
   try {
     if (!fields(value, ["version", "site_origin", "tenant", "expected_subject", "login"]) || value.version !== 1 ||
         !origin(value.site_origin) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.tenant) ||
@@ -26,6 +26,17 @@ export function validateExperimentBrowserFixture(value) {
     }
     return structuredClone(value);
   } catch { throw Error("Experiment browser fixture unavailable"); }
+}
+export function validateExperimentBrowserFixture(value) {
+  try {
+    if (value?.version === 1) return validateParticipant(value);
+    if (!fields(value, ["version", "site_origin", "tenant", "expected_subject", "login", "isolation"]) || value.version !== 2 ||
+        !fields(value.isolation, ["tenant", "expected_subject", "login"])) throw Error();
+    const first = validateParticipant({ version: 1, site_origin: value.site_origin, tenant: value.tenant, expected_subject: value.expected_subject, login: value.login });
+    const second = validateParticipant({ version: 1, site_origin: value.site_origin, ...value.isolation });
+    if (first.tenant === second.tenant || first.expected_subject === second.expected_subject) throw Error();
+    return structuredClone(value);
+  } catch { throw Error("Two declared native tenant fixtures required"); }
 }
 export async function loadExperimentBrowserFixture(path) {
   if (typeof path !== "string" || !path.startsWith("/")) throw Error("Private experiment fixture required");

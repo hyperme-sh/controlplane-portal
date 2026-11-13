@@ -86,3 +86,25 @@ Infra #923 owns registration, private fixture setup/readiness/cleanup, separate
 first-party sink queries, controlled process restart, cache expiry/recovery and
 combined cross-tenant scenarios. This owner harness does not claim those
 remaining combined checks are complete. No nightly is manually dispatched.
+
+A primary-only version 1 fixture remains supported: its original four journeys
+and independent sink checks run, while the four secondary cases are blocked.
+The extended version 2 fixture requires an `isolation` object
+with a second distinct tenant, native expected subject and bounded provider login
+steps. Both people must have their own declared tenant access and neither may
+have the other's membership. Provisioning remains separate; missing inputs or
+second-tenant readiness block the new cases rather than pass. The existing
+inactive isolation fixture is not activated by this harness.
+
+The same-origin fixture must expose the product Current tenant selector with
+the second declared tenant available. The browser selects it before consent;
+a deployment without that selector blocks readiness and must not use injected
+local storage to bypass selection.
+
+The second browser signs in through provider forms, observes its own accepted
+visible exposure, then both native sessions exercise the public consumer route.
+Foreign signed displays must return 400; valid fresh authority denying foreign
+tenant selection returns 403. An outage/malformed authority remains 503 and is
+never accepted as denial. Both original scopes must still evaluate with their
+original cohort after refusal. Each browser withdraws only its own consent.
+No account, grant, tenant or shared flag is changed by the harness.

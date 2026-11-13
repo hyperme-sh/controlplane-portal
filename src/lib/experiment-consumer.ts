@@ -7,7 +7,7 @@ import { createExperimentPrivacy, clearExperimentCookies, experimentConsentCooki
 import { createExperimentOutbox } from "./experiment-outbox";
 import { createExperimentRuntime, type ExperimentSink } from "./experiment-runtime";
 import { createManualExperimentClient } from "./experiment-telemetry";
-import { boundedExperimentJson, experimentPrincipal } from "./experiment-authority";
+import { boundedExperimentJson, experimentPrincipal, ExperimentTenantDenied } from "./experiment-authority";
 import type { ExperimentNativeSession } from "./experiment-identity";
 
 type Binding = { tenant: string; secret: string; previousSecrets: string[]; publicKey: string; storageOrigin: string; cacheKey: string; outboxKey: string;
@@ -139,7 +139,10 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         if (!displayed || typeof body.eventId !== "string" || body.action === "conversion" && principal === null) return reply({ error: "Displayed assignment required" }, 400);
         const accepted = await context.record("workspace-welcome", body.eventId, body.action === "conversion" ? "workspace_opened" : undefined);
         return reply({ accepted }, accepted ? 200 : 503, lifetime(await context.cookies(), consent.retentionUntil));
-      } catch { return reply({ error: "Experiment scope unavailable" }, 503); }
+      } catch (error) {
+        if (error instanceof ExperimentTenantDenied) return reply({ error: "Tenant selection refused" }, 403);
+        return reply({ error: "Experiment scope unavailable" }, 503);
+      }
       finally { active--; }
     },
   };
