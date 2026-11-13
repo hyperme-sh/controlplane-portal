@@ -1,5 +1,7 @@
 "use client";
 
+import { ExperimentWelcome } from "@/components/experiment-welcome";
+
 import Link from "next/link";
 import { HostActivity, RentalActivity } from "./overview-activity";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -9,7 +11,7 @@ export function HypermeshPortal() {
   const { data, isLoading, isError, refetch } = usePortalControls();
   return (
     <div className="space-y-6">
-      <h1>Overview</h1>
+      <ExperimentWelcome dashboard controlHeading="Overview" />
       {isLoading && <p role="status">Loading your workspace…</p>}
       {isError && <p role="alert">Couldn’t load your workspace. <button onClick={() => void refetch()}>Try again</button></p>}
       {data && !isError && (

@@ -1,14 +1,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ExperimentWelcome } from "./experiment-welcome";
-const state=vi.hoisted(()=>({tenant:"tenant-a",status:"authenticated"}));
-vi.mock("next-auth/react",()=>({useSession:()=>({status:state.status})}));
+const state=vi.hoisted(()=>({tenant:"tenant-a",status:"authenticated",subject:"account-a"}));
+vi.mock("next-auth/react",()=>({useSession:()=>({status:state.status,data:{accountSubject:state.subject}})}));
 vi.mock("@/lib/tenant-context",()=>({useTenant:()=>({tenantId:state.tenant})}));
 let visible: (entries: {isIntersecting:boolean}[])=>void;
 let calls: Record<string,unknown>[];
 let enabled: boolean, consented: boolean;
 beforeEach(()=>{
-  vi.useFakeTimers();state.tenant="tenant-a";state.status="authenticated";calls=[];enabled=true;consented=true;
+  vi.useFakeTimers();state.tenant="tenant-a";state.status="authenticated";state.subject="account-a";calls=[];enabled=true;consented=true;
   Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});
   vi.stubGlobal("IntersectionObserver",class {constructor(callback:typeof visible){visible=callback;} observe(){} disconnect(){}});
   vi.stubGlobal("fetch",vi.fn(async (_url:string,init:RequestInit)=>{
@@ -42,4 +42,13 @@ it("keeps withdrawal usable when the feature is disabled",async()=>{
   fireEvent.click(screen.getByRole("button",{name:/Turn off page experiments/}));await act(()=>vi.advanceTimersByTimeAsync(1));
   expect(calls).toContainEqual({action:"consent",tenant:"tenant-a",allowed:false});
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("discards the displayed account immediately when the native subject changes",async()=>{
+  const view=render(<ExperimentWelcome dashboard/>);await act(()=>vi.advanceTimersByTimeAsync(1));
+  expect(screen.getByRole("heading").textContent).toBe("Welcome to your workspace");
+  state.subject="account-b";view.rerender(<ExperimentWelcome dashboard/>);
+  expect(screen.getByRole("heading").textContent).toBe("Your workspace");
+  await act(()=>vi.advanceTimersByTimeAsync(1));
+  expect(calls.filter(c=>c.action==="evaluate")).toHaveLength(2);
 });

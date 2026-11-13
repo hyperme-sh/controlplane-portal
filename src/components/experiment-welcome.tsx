@@ -9,14 +9,14 @@ async function request(body: unknown) {
   if (!response.ok) throw Error("Experiments unavailable");
   return response.json();
 }
-export function ExperimentWelcome({ dashboard = false }: { dashboard?: boolean }) {
-  const { tenantId } = useTenant(), { status } = useSession();
+export function ExperimentWelcome({ dashboard = false, controlHeading = "Your workspace" }: { dashboard?: boolean; controlHeading?: string }) {
+  const { tenantId } = useTenant(), { status, data: session } = useSession();
   const tenant = status === "authenticated" ? tenantId : null;
   // A tenant or session switch discards all client state before another scope
   // can render a cached decision. Server membership is checked independently.
-  return <WelcomeScope key={`${tenant}:${status}`} tenant={tenant} authenticated={status === "authenticated"} dashboard={dashboard} />;
+  return <WelcomeScope key={`${tenant}:${status}:${session?.accountSubject ?? ""}`} tenant={tenant} authenticated={status === "authenticated"} dashboard={dashboard} controlHeading={controlHeading} />;
 }
-function WelcomeScope({ tenant, authenticated, dashboard }: { tenant: string | null; authenticated: boolean; dashboard: boolean }) {
+function WelcomeScope({ tenant, authenticated, dashboard, controlHeading }: { tenant: string | null; authenticated: boolean; dashboard: boolean; controlHeading: string }) {
   const [display, setDisplay] = useState<Display | null>(null), [consented, setConsented] = useState(false), [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null), generation = useRef(0), alive = useRef(true);
@@ -83,7 +83,7 @@ function WelcomeScope({ tenant, authenticated, dashboard }: { tenant: string | n
     });
   }
   return <div className="space-y-2">
-    <h1 ref={heading} className="text-3xl font-semibold tracking-tight">{display?.variant === "welcome" ? "Welcome to your workspace" : "Your workspace"}</h1>
+    <h1 ref={heading} className="text-3xl font-semibold tracking-tight">{display?.variant === "welcome" ? "Welcome to your workspace" : controlHeading}</h1>
     {(enabled || consented) && <button type="button" disabled={busy} onClick={() => void consent()} className="text-xs underline text-muted-foreground">
       {consented ? "Turn off page experiments and delete pending events" : "Allow page experiments and product analytics"}
     </button>}
