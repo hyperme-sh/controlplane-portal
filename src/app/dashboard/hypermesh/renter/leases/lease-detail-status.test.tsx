@@ -4,6 +4,7 @@ import { RenterLeaseDetailPage } from "./lease-detail-page";
 import { PortalFetchError } from "@/lib/portal-fetch";
 
 const state = vi.hoisted(() => ({ status: "preparing", error: undefined as unknown, ids: [] as string[] }));
+vi.mock("../checkout/lease-payment", () => ({ LeasePaymentPanel: ({ leaseId }: { leaseId: string }) => <section aria-label="Payment projection">{leaseId}</section> }));
 vi.mock("@/hooks/use-hypermesh", () => ({
   useHypermeshLease: (id: string) => {
     state.ids.push(id);
@@ -40,4 +41,12 @@ it.each([403, 404])("hides stale private data after owner denial %s", status => 
   expect(screen.getByRole("alert")).toHaveTextContent("Rental unavailable.");
   expect(screen.queryByText("starting-model")).not.toBeInTheDocument();
   expect(screen.queryByText("No audit events.")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Payment projection" })).not.toBeInTheDocument();
+});
+
+
+it("loads the payment projection when lease detail omits currency", () => {
+  state.status = "offered";
+  render(<RenterLeaseDetailPage leaseId="pending-usd-lease" />);
+  expect(screen.getByRole("region", { name: "Payment projection" })).toHaveTextContent("pending-usd-lease");
 });
