@@ -28,6 +28,7 @@ jobs:
       - run: npm test
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
+      - run: npm run test:experiment-fixture
       - run: npx playwright install chromium
       - run: npm run build
       - name: Package and qualify unchanged archive in test and production
