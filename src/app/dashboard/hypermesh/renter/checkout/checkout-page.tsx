@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LeasePaymentPanel } from "@/app/dashboard/hypermesh/renter/checkout/lease-payment";
 import { ProtectionOptions } from "@/app/dashboard/hypermesh/components/protection-options";
 
 import {
@@ -37,6 +38,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const allowCheckout = canStartRenterCheckout(controls);
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
+  const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
   const quotaReady = Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
@@ -69,8 +71,8 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         </p>
       )}
       <AccountingOverview />
-      {entry && <p>{entry.artifact_name} · Reserve one hour from organization quota.</p>}
-      {allowCheckout && !quotaReady && <p>Lease quota is unavailable for this organization.</p>}
+      {entry && <p>{entry.artifact_name} · {hostedReady ? "Review the owner’s USD quote before paying." : "Reserve one hour from organization quota."}</p>}
+      {allowCheckout && !(quotaReady || hostedReady) && <p>Lease quota is unavailable for this organization.</p>}
       {allowCheckout && sessionReady && entry && certified && (
         <>
           <ProtectionOptions
@@ -100,10 +102,10 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !quotaReady
+                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !(quotaReady || hostedReady)
               }
               onClick={() => {
-                if (!entry.certified || !deviceId || !quotaReady) return;
+                if (!entry.certified || !deviceId || !(quotaReady || hostedReady)) return;
                 const id = requestId ?? crypto.randomUUID();
                 setRequestId(id);
                 createLease.mutate({
@@ -118,11 +120,11 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
                 });
               }}
             >
-              Reserve lease
+              {hostedReady ? "Review USD lease" : "Reserve lease"}
             </button>
           )}
           {createLease.data ? (
-            <p role="status">Lease reserved. Organization usage refreshed.</p>
+            <>{hostedReady ? <LeasePaymentPanel leaseId={createLease.data.id} /> : <p role="status">Lease reserved. Organization usage refreshed.</p>}</>
           ) : null}
           {createLease.isError && (
             <p role="alert" className="hm-hold text-sm">

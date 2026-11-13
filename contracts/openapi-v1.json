@@ -7457,7 +7457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/hypermesh__Lease"
+                  "$ref": "#/components/schemas/hypermesh__LeaseCheckout"
                 }
               }
             }
@@ -15143,6 +15143,94 @@
           {
             "oracles_BearerAuth": []
           }
+        ]
+      }
+    },
+    "/api/v1/hypermesh/leases/{lease_id}/payment": {
+      "get": {
+        "description": "Read the current owner's payment projection without creating Checkout.",
+        "operationId": "hypermesh__get_lease_payment_api_v1_hypermesh_leases__lease_id__payment_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lease_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lease Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/hypermesh__LeaseCheckout"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/hypermesh__HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Lease Payment",
+        "tags": [
+          "hypermesh"
+        ]
+      }
+    },
+    "/api/v1/hypermesh/leases/{lease_id}/checkout": {
+      "post": {
+        "description": "Resume the stored lease using its existing billing idempotency key.",
+        "operationId": "hypermesh__resume_lease_checkout_api_v1_hypermesh_leases__lease_id__checkout_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lease_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lease Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/hypermesh__LeaseCheckout"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/hypermesh__HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Lease Checkout",
+        "tags": [
+          "hypermesh"
         ]
       }
     }
@@ -31170,6 +31258,305 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "hypermesh__LeaseCheckout": {
+        "properties": {
+          "accounting_expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Expires At"
+          },
+          "accounting_quantity": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Quantity"
+          },
+          "accounting_reconciliation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Reconciliation"
+          },
+          "accounting_ref": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Ref"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "billing_record_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Record Id"
+          },
+          "catalog_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Id"
+          },
+          "checkout_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Expires At"
+          },
+          "checkout_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Url"
+          },
+          "class_id": {
+            "title": "Class Id",
+            "type": "string"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "funding_state": {
+            "readOnly": true,
+            "title": "Funding State",
+            "type": "string"
+          },
+          "gross_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Cents"
+          },
+          "host_org_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Org Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/hypermesh__LeaseKind"
+          },
+          "payment_amount_atoms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Amount Atoms"
+          },
+          "payment_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Currency"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status"
+          },
+          "payment_test_credit_available": {
+            "default": false,
+            "title": "Payment Test Credit Available",
+            "type": "boolean"
+          },
+          "protection_policy_version": {
+            "default": 1,
+            "maximum": 1.0,
+            "minimum": 1.0,
+            "title": "Protection Policy Version",
+            "type": "integer"
+          },
+          "protection_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/hypermesh__ProtectionMode"
+            },
+            "maxItems": 2,
+            "title": "Protection Requirements",
+            "type": "array"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/hypermesh__TicketPurpose",
+            "default": "renter"
+          },
+          "renter_organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Organization Id"
+          },
+          "renter_user_id": {
+            "format": "uuid",
+            "title": "Renter User Id",
+            "type": "string"
+          },
+          "reserved_hours": {
+            "title": "Reserved Hours",
+            "type": "integer"
+          },
+          "self_use": {
+            "default": false,
+            "description": "Organization self-use: no charge, earnings or paid reputation.",
+            "title": "Self Use",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/hypermesh__LeaseStatus"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/hypermesh__P2Usage"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "kind",
+          "status",
+          "renter_user_id",
+          "class_id",
+          "reserved_hours",
+          "created_at",
+          "funding_state"
+        ],
+        "title": "LeaseCheckout",
+        "type": "object"
       }
     },
     "securitySchemes": {

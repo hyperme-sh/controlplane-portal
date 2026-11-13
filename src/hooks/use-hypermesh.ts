@@ -48,6 +48,7 @@ export type HypermeshLease = {
   catalog_id: string | null;
   class_id: string;
   gross_cents: number | null;
+  payment_currency?: string | null;
   usage: { token_count: number; loaded_hours: number };
   created_at: string;
   purpose?: "renter" | "ir" | "service";

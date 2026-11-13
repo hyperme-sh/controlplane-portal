@@ -21,9 +21,20 @@
   },
   "live_acceptance": false,
   "live_export_sha256": "f0c35b1211f0ce6bf28a7939fa7319fe7fc4d50c3dd5363774c9291af6a18355",
-  "public_contract_sha256": "e7cfe5a9f3523eb4cd78b66329b6533dcdf2b4f71804354a8e43987a32c6d768",
-  "public_paths": 301,
-  "qualification": "complete deployed TEST owner export; Portal browser acceptance pending",
+  "public_contract_sha256": "5fd5e68f435f94d2aeccc17e3d7d942b31a370f38059220643e5596a37ef1e87",
+  "public_paths": 303,
+  "qualification": "Deployed owner export with source-qualified Plane checkout extension; not a live export of the extension",
   "schema_version": 1,
-  "schemas": 327
+  "schemas": 328,
+  "source_extensions": [
+    {
+      "paths": [
+        "/api/v1/hypermesh/leases/{lease_id}/payment",
+        "/api/v1/hypermesh/leases/{lease_id}/checkout"
+      ],
+      "repository": "hyperme-sh/hypermesh-plane",
+      "revision": "13ee7e49418c552173f5228aa7dc690c6b57f4ff",
+      "source_export_sha256": "e7b9dc7adf24fe6a0a5fdb1c112364d8853a0f912aef2e607fa9bacfdd5e1980"
+    }
+  ]
 }
