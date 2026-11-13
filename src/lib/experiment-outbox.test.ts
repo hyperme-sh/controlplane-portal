@@ -127,3 +127,11 @@ test("a crashed delivery claim expires without changing the retained action", as
   await assert.rejects(queue.flush(),/busy/);assert.equal(sent,0);
   time=201;await queue.flush();assert.equal(sent,1);
 });
+test("a full pending queue drains after outage before admitting a fresh page action", async () => {
+  const m=memory();let offline=true,sent=0;
+  const queue=open(m.store,{primary:{supportedEventTypes:["experiment.exposure.v1"],async send(){if(offline)throw Error("offline");sent++;}}});
+  for(let i=0;i<64;i++)await queue.retain({...event,event_id:`${i.toString(16).padStart(8,"0")}-1234-4234-8234-123456789abc`});
+  const fresh={...event,event_id:"ffffffff-1234-4234-8234-123456789abc"};
+  await assert.rejects(queue.retain(fresh),/offline/);assert.equal(sent,0);
+  offline=false;await queue.retain(fresh);await queue.flush();assert.equal(sent,65);
+});

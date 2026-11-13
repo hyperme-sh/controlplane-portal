@@ -49,31 +49,7 @@ export function createExperimentOutbox(input: {
     }
     throw Error("Experiment outbox busy");
   }
-  return Object.freeze({
-    async active(): Promise<boolean> {
-      if (!permitted()) return false;
-      const { ledger } = await load();
-      return permitted() && !ledger.revoked;
-    },
-    async retain(event: ExperimentEvent) {
-      if (!validEvent(event)) throw Error("Invalid experiment event");
-      await update(rows => {
-        const existing = rows.find(r => r.event.event_id === event.event_id);
-        if (existing) {
-          if (JSON.stringify(existing.event) !== JSON.stringify(event)) throw Error("Experiment event conflict");
-          return;
-        }
-        if (rows.length >= 64) {
-          // Keep recent completed IDs for retry deduplication, but never let
-          // completed work prevent a new action or evict undelivered work.
-          const completed = rows.findIndex(r => Object.keys(input.sinks).every(key => r.delivered.includes(key)));
-          if (completed < 0) throw Error("Experiment outbox full");
-          rows.splice(completed, 1);
-        }
-        rows.push({ event, expires: Math.min(input.retentionUntil, now() + 86400_000), delivered: [] });
-      });
-    },
-    async flush(): Promise<void> {
+  async function flush(): Promise<void> {
       if (!permitted()) throw Error("Experiment consent unavailable");
       const { ledger } = await load();
       if (ledger.revoked) throw Error("Experiment consent revoked");
@@ -124,7 +100,36 @@ export function createExperimentOutbox(input: {
           }
         }
       }
+  }
+  return Object.freeze({
+    async active(): Promise<boolean> {
+      if (!permitted()) return false;
+      const { ledger } = await load();
+      return permitted() && !ledger.revoked;
     },
+    async retain(event: ExperimentEvent) {
+      if (!validEvent(event)) throw Error("Invalid experiment event");
+      // A full pending queue must be able to recover before a new page's
+      // action ID can be admitted. No new event is needed to authorize drain.
+      const { ledger } = await load();
+      if (ledger.rows.length >= 64 && !ledger.rows.some(row => Object.keys(input.sinks).every(key => row.delivered.includes(key)))) await flush();
+      await update(rows => {
+        const existing = rows.find(r => r.event.event_id === event.event_id);
+        if (existing) {
+          if (JSON.stringify(existing.event) !== JSON.stringify(event)) throw Error("Experiment event conflict");
+          return;
+        }
+        if (rows.length >= 64) {
+          // Keep recent completed IDs for retry deduplication, but never let
+          // completed work prevent a new action or evict undelivered work.
+          const completed = rows.findIndex(r => Object.keys(input.sinks).every(key => r.delivered.includes(key)));
+          if (completed < 0) throw Error("Experiment outbox full");
+          rows.splice(completed, 1);
+        }
+        rows.push({ event, expires: Math.min(input.retentionUntil, now() + 86400_000), delivered: [] });
+      });
+    },
+    flush,
     async erase(): Promise<void> {
       for (let attempt = 0; attempt < 4; attempt++) {
         const { revision } = await load();
