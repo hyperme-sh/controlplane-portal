@@ -108,3 +108,15 @@ tenant selection returns 403. An outage/malformed authority remains 503 and is
 never accepted as denial. Both original scopes must still evaluate with their
 original cohort after refusal. Each browser withdraws only its own consent.
 No account, grant, tenant or shared flag is changed by the harness.
+
+
+The scheduled primary browser also requires the declared `workspace-welcome`
+policy to yield `welcome`, observes its visible heading before the actual
+server-supplied display deadline, takes only its disposable browser offline,
+and requires the control heading after expiry. Restoring networking must recover
+the same cohort and treatment with a renewed deadline on the same page. There
+is no route fulfillment, injected clock, reload or shared policy mutation during
+this probe. Fractional native-session deadlines are supported. This runs before
+secondary tenant readiness, so deferred provisioning does not suppress it or the
+primary sink checks. A control-only policy fails the expiry case explicitly.
+This is browser display expiry; it does not qualify a cache-server outage.
