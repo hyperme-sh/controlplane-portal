@@ -1,4 +1,5 @@
 import type { ExperimentNativeSession } from "./experiment-identity";
+export class ExperimentTenantDenied extends Error {}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export async function boundedExperimentJson(response: Response): Promise<unknown> {
   const reader = response.body?.getReader(); if (!reader) throw Error("Missing response");
@@ -16,7 +17,8 @@ export async function experimentPrincipal(input: { session: ExperimentNativeSess
   if (!uuid.test(input.tenant) || input.tenant === "00000000-0000-0000-0000-000000000000") throw Error("Invalid tenant");
   const session = input.session;
   if (session === null) {
-    if (input.tenant !== input.defaultTenant || /(?:^|;\s*)(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?=/.test(input.cookies)) throw Error("Verified session unavailable");
+    if (input.tenant !== input.defaultTenant) throw new ExperimentTenantDenied("Tenant selection refused");
+    if (/(?:^|;\s*)(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?=/.test(input.cookies)) throw Error("Verified session unavailable");
     return null;
   }
   const validUntil = () => !session.authError && typeof session.accountSubject === "string" && !!session.accountSubject.trim() &&
@@ -31,6 +33,7 @@ export async function experimentPrincipal(input: { session: ExperimentNativeSess
   if (!response.ok) throw Error("Tenant authority unavailable");
   const value = await boundedExperimentJson(response) as { tenants?: Array<{ id?: string }> };
   if (!value || !Array.isArray(value.tenants) || value.tenants.length > 128 || value.tenants.some(t => !t || typeof t.id !== "string" || !uuid.test(t.id)) ||
-      !value.tenants.some(t => t.id === input.tenant) || !validUntil()) throw Error("Tenant selection refused");
+      !validUntil()) throw Error("Tenant authority unavailable");
+  if (!value.tenants.some(t => t.id === input.tenant)) throw new ExperimentTenantDenied("Tenant selection refused");
   return session.accountSubject!;
 }

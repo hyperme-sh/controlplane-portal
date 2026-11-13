@@ -100,7 +100,7 @@ test("caller identity, error totals and anonymous foreign tenant selection are r
   try {
     expect((await b.post({action:"evaluate",tenant:null,subject:"injected"})).status).toBe(400);
     expect((await b.post({action:"error",tenant:null,failures:9000})).status).toBe(400);
-    expect((await b.post({action:"consent",tenant:tenants[1],allowed:true})).status).toBe(503);
+    expect((await b.post({action:"consent",tenant:tenants[1],allowed:true})).status).toBe(403);
     expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
   } finally {await f.app.close();}
 });
@@ -118,5 +118,22 @@ test("User outage cannot hide signed consent or prevent withdrawal",async()=>{
     expect((await b.post({action:"evaluate",tenant:tenants[0]},native())).status).toBe(503);
     expect((await b.post({action:"consent",tenant:tenants[0],allowed:false},native())).status).toBe(200);
     expect(authorityCalls).toBe(1);expect(b.jar.size).toBe(0);
+  }finally{await f.app.close();}
+});
+
+test("fresh valid authority denial is 403 while malformed authority stays unavailable",async()=>{
+  const f=fixture(),b=f.browser(),transport=globalThis.fetch;
+  try{
+    let malformed=false;
+    vi.stubGlobal("fetch",async(url:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+      if(String(url)===user+"/api/v1/authority/contexts")return Response.json({tenants:malformed?[{id:"invalid"}]:[{id:tenants[0]}]});
+      return transport(url,init);
+    });
+    const denied=await b.post({action:"consent",tenant:tenants[1],allowed:true},native());
+    expect(denied.status).toBe(403);expect(await denied.json()).toEqual({error:"Tenant selection refused"});
+    expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
+    malformed=true;
+    expect((await b.post({action:"consent",tenant:tenants[1],allowed:true},native())).status).toBe(503);
+    expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
   }finally{await f.app.close();}
 });

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { checkExperimentIsolation } from "./experiment-isolation-probes.mjs";
 import { loadExperimentBrowserFixture, scheduledExperiments } from "./experiment-browser-fixture.mjs";
 const cases = [];
 const report = (status, reason) => console.log(JSON.stringify({ schema_version: 1, status, ...(reason ? { reason } : {}), cases }));
 if (!scheduledExperiments(process.env)) { report("blocked", "scheduled-infra-context-required"); process.exitCode = 78; }
 else {
-  let browser, context, page, fixture, status = "failed", reason = "experiment-browser-unavailable";
+  let browser, context, page, fixture, secondContext, secondPage, status = "failed", reason = "experiment-browser-unavailable";
   try {
     fixture = await loadExperimentBrowserFixture(process.env.NIGHTLY_FLAGS_BROWSER_FIXTURE_FILE);
     const output = process.env.NIGHTLY_FLAGS_OBSERVATIONS_FILE;
@@ -64,7 +65,55 @@ else {
     await until(() => evaluations.length > previous);
     assert.equal(evaluations.at(-1).cohort, original.cohort);
     cases.push({ name: "refresh-preserves-assignment", status: "passed" });
-    status = "passed"; reason = undefined;
+    const isolationCases = ["second-tenant-native-assignment", "cross-tenant-displays-refused", "cross-tenant-selection-refused", "tenant-scopes-preserved-after-refusal"];
+    let isolationReady = false;
+    try {
+      const second = fixture.isolation;
+      secondContext = await browser.newContext(); secondPage = await secondContext.newPage(); secondPage.setDefaultTimeout(30000);
+      const secondEvaluations = [], secondExposures = [];
+      secondPage.on("response", response => {
+        const work = (async () => {
+          if (response.url() !== fixture.site_origin + "/api/experiments/consumer" || response.request().method() !== "POST" || !response.ok()) return;
+          const body = response.request().postDataJSON(), value = await response.json();
+          if (body.action === "evaluate") secondEvaluations.push(value);
+          if (body.action === "exposure" && value.accepted === true) secondExposures.push(body);
+        })(); pending.add(work); void work.catch(() => {}).finally(() => pending.delete(work));
+      });
+      await secondPage.goto(second.login.url);
+      for (const step of second.login.steps) {
+        await secondPage.waitForURL(url => url.origin === step.origin);
+        assert.equal(new URL(secondPage.url()).origin, step.origin);
+        const target = secondPage.locator(step.selector);
+        if (step.action === "fill") await target.fill(second.login.credentials[step.credential]); else await target.click();
+      }
+      await secondPage.waitForURL(url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard"));
+      const native = await secondContext.request.get(fixture.site_origin + "/api/auth/session");
+      assert.equal(native.status(), 200); assert.equal((await native.json()).accountSubject, second.expected_subject);
+      await secondPage.getByRole("button", { name: "Allow page experiments and product analytics", exact: true }).click();
+      await until(() => secondEvaluations.some(row => row.tenant === second.tenant) && secondExposures.some(row => row.tenant === second.tenant));
+      const shown = secondEvaluations.at(-1);
+      assert.equal(shown.tenant, second.tenant); assert.match(shown.cohort, /^[a-f0-9]{64}$/);
+      const reported = JSON.parse(Buffer.from(secondExposures.at(-1).display.split(".")[1], "base64url")).payload;
+      assert.equal(reported.assignment_hash, shown.cohort);
+      isolationReady = true;
+      cases.push({ name: "second-tenant-native-assignment", status: "passed" });
+      const participant = (ctx, tenant, displayed) => ({ tenant, shown: displayed, post: async body => {
+        const response = await ctx.request.post(fixture.site_origin + "/api/experiments/consumer", {
+          headers: { Origin: fixture.site_origin, "Content-Type": "application/json" }, data: body, maxRedirects: 0, timeout: 30000,
+        });
+        return { status: response.status(), body: await response.json() };
+      } });
+      await checkExperimentIsolation(participant(context, fixture.tenant, evaluations.at(-1)), participant(secondContext, second.tenant, shown), name => cases.push({ name, status: "passed" }));
+    } catch {
+      let failed = false;
+      for (const name of isolationCases) {
+        if (cases.some(row => row.name === name)) continue;
+        cases.push({ name, status: !isolationReady || failed ? "blocked" : "failed" }); failed = true;
+      }
+      reason = isolationReady ? "tenant-isolation-failed" : "second-native-tenant-fixture-unavailable";
+    }
+    status = cases.every(row => row.status === "passed") ? "passed" : "failed";
+    if (status === "passed") reason = undefined; else process.exitCode = 1;
   } catch { status = fixture ? "failed" : "blocked"; process.exitCode = fixture ? 1 : 78; }
   finally {
     if (page && fixture) {
@@ -79,6 +128,16 @@ else {
         assert.equal(response.ok(), true); assert.equal((await response.json()).consented, false);
       } catch { status = "failed"; reason = "private-consent-cleanup-failed"; process.exitCode = 1; }
     }
+    if (secondContext && fixture) {
+      try {
+        const response = await secondContext.request.post(fixture.site_origin + "/api/experiments/consumer", {
+          headers: { Origin: fixture.site_origin, "Content-Type": "application/json" },
+          data: { action: "consent", tenant: fixture.isolation.tenant, allowed: false }, maxRedirects: 0, timeout: 30000,
+        });
+        assert.equal(response.status(), 200); assert.equal((await response.json()).consented, false);
+      } catch { status = "failed"; reason = "second-consent-cleanup-failed"; process.exitCode = 1; }
+    }
+    await secondContext?.close();
     await context?.close(); await browser?.close();
     report(status, reason);
   }
