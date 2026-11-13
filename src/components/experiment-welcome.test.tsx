@@ -4,7 +4,7 @@ import { ExperimentWelcome } from "./experiment-welcome";
 const state=vi.hoisted(()=>({tenant:"tenant-a",status:"authenticated",subject:"account-a",initialized:true}));
 vi.mock("next-auth/react",()=>({useSession:()=>({status:state.status,data:{accountSubject:state.subject}})}));
 vi.mock("@/lib/tenant-context",()=>({useTenant:()=>({tenantId:state.tenant,initialized:state.initialized})}));
-let visible: (entries: {isIntersecting:boolean}[])=>void;
+let visible: (entries: {isIntersecting:boolean;intersectionRatio:number}[])=>void;
 let calls: Record<string,unknown>[];
 let enabled: boolean, consented: boolean;
 beforeEach(()=>{
@@ -24,7 +24,9 @@ it("reports only a visible displayed heading and clears treatment at expiry",asy
   render(<ExperimentWelcome dashboard/>);await act(()=>vi.advanceTimersByTimeAsync(1));
   expect(screen.getByRole("heading").textContent).toBe("Welcome to your workspace");
   expect(calls.filter(c=>c.action==="exposure")).toHaveLength(0);
-  await act(async()=>visible([{isIntersecting:true}]));
+  await act(async()=>visible([{isIntersecting:true,intersectionRatio:0.01}]));
+  expect(calls.filter(c=>c.action==="exposure")).toHaveLength(0);
+  await act(async()=>visible([{isIntersecting:true,intersectionRatio:0.5}]));
   expect(calls.filter(c=>c.action==="exposure")).toHaveLength(1);
   expect(calls.filter(c=>c.action==="conversion")).toHaveLength(1);
   await act(()=>vi.advanceTimersByTimeAsync(5000));

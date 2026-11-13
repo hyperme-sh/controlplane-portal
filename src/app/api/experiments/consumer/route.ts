@@ -1,3 +1,4 @@
+import { matchesBrowserOrigin } from "@/lib/experiment-origin";
 import { auth } from "@/auth";
 import { createPortalExperimentConsumer } from "@/lib/experiment-consumer";
 import { withSessionCookiePolicy } from "@/lib/session-cookie-policy";
@@ -13,7 +14,7 @@ const handle = auth(request => {
 });
 export const POST = withSessionCookiePolicy(async (request: NextRequest) => {
   const origin = process.env.PORTAL_EXPERIMENT_ORIGIN;
-  if (!origin || new URL(request.url).origin !== origin || request.headers.get("origin") !== origin) return new Response(null, { status: 403 });
+  if (!origin || !matchesBrowserOrigin(request, new URL(origin))) return new Response(null, { status: 403 });
   const response = await handle(request, { params: Promise.resolve({}) });
   if (!(response instanceof Response)) throw Error("Missing experiment response");
   return response;
