@@ -7,6 +7,7 @@ test("canonical ingress accepts TLS termination without trusting a forwarded hos
  const request=(overrides:Record<string,string>)=>new Request("http://localhost:3000/api/experiments",{headers:{...headers,...overrides}});
  assert.equal(matchesBrowserOrigin(request({}),site),true);
  assert.equal(matchesRequestOrigin(request({origin:""}),site),true);
- for(const override of [{host:"attacker.invalid"},{"x-forwarded-host":"attacker.invalid"},{"x-forwarded-proto":"http"},{"x-forwarded-proto":"https,http"},{origin:"https://attacker.invalid"}]) assert.equal(matchesBrowserOrigin(request(override),site),false);
+ const refusedHeaders:Record<string,string>[]=[{host:"attacker.invalid"},{"x-forwarded-host":"attacker.invalid"},{"x-forwarded-proto":"http"},{"x-forwarded-proto":"https,http"},{origin:"https://attacker.invalid"}];
+ for(const override of refusedHeaders) assert.equal(matchesBrowserOrigin(request(override),site),false);
  assert.equal(matchesBrowserOrigin(new Request("http://localhost:3000/api/experiments",{headers:{origin:site.origin,"x-forwarded-host":site.host,"x-forwarded-proto":"https"}}),site),false);
 });
