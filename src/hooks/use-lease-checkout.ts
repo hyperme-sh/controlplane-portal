@@ -14,7 +14,15 @@ export function useLeaseCheckout(leaseId: string | null) {
   const enabled = Boolean(leaseId && scope.enabled && caps.data?.checkout);
   const status = useQuery({
     queryKey: key, enabled, retry: false,
-    queryFn: ({signal}) => hypermeshFetch<LeasePayment>(`/api/v1/hypermesh/leases/${encodeURIComponent(leaseId!)}/payment`, {signal}),
+    queryFn: async ({signal}) => {
+      const auth = getEdgeAuthSnapshot();
+      if (!checkoutMayStart(auth) || auth.tenantId !== scope.tenantId || auth.organizationId !== scope.organizationId) throw new Error("Select the authorized checkout organization.");
+      const row = await hypermeshFetch<LeasePayment>(`/api/v1/hypermesh/leases/${encodeURIComponent(leaseId!)}/payment`, {signal});
+      const current = getEdgeAuthSnapshot();
+      if (current.accessToken !== auth.accessToken || current.tenantId !== auth.tenantId || current.organizationId !== auth.organizationId || !checkoutMayStart(current)) throw new Error("Checkout authorization changed.");
+      if (row.id !== leaseId) throw new Error("The payment owner returned a different lease.");
+      return row;
+    },
     refetchInterval: query => query.state.error ? false : paymentPollDelay(query.state.dataUpdateCount, query.state.data),
   });
   const pay = useMutation({

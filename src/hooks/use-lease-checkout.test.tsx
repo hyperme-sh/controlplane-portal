@@ -37,3 +37,10 @@ it("refuses a response bound to another lease",async()=>{
   state.fetch.mockResolvedValue({...row,id:"other"});const {result}=renderHook(()=>useLeaseCheckout("lease"),{wrapper});
   await expect(result.current.pay.mutateAsync()).rejects.toThrow("different lease");
 });
+
+it("does not display status delivered after authorization changes",async()=>{
+  state.fetch.mockImplementation(async()=>{state.auth.accessToken="new-token";return row;});
+  const {result}=renderHook(()=>useLeaseCheckout("lease"),{wrapper});
+  await waitFor(()=>expect(result.current.status.isError).toBe(true));
+  expect(result.current.status.data).toBeUndefined();
+});
