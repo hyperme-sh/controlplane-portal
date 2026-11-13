@@ -23,3 +23,8 @@ it("only uses owner statuses and bounds polling",()=>{
   expect(paymentPollDelay(8,row)).toBe(false);
   expect(paymentPollDelay(0,{...row,payment_status:"paid"})).toBe(false);
 });
+
+it("preserves a hosted checkout fragment on the trusted Stripe origin",()=>{
+  const url="https://checkout.stripe.com/c/pay/session#checkout-state";
+  expect(stripeCheckoutUrl(url)).toBe(url);
+});

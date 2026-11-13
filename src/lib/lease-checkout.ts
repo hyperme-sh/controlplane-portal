@@ -8,7 +8,7 @@ export function checkoutStorageKey(tenant: string, organization: string, subject
 }
 export function stripeCheckoutUrl(raw: string | null | undefined): string {
   const url = new URL(raw ?? "");
-  if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password || url.hash) {
+  if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password) {
     throw new Error("The payment owner returned an unavailable checkout address.");
   }
   return url.href;
