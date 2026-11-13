@@ -99,6 +99,15 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
           return reply({ error: "Tenant unavailable" }, 403);
         }
         if (!enabled) return body.action === "status" ? reply({ enabled: false, consented: !!oldConsent && oldConsent.retentionUntil > Date.now(), tenant, variant: "control" }) : reply({ error: "Experiments disabled" }, 503);
+        // Signed privacy status and withdrawal do not depend on User uptime.
+        // A changed selection can discard old scope without granting new scope.
+        if (body.action === "status") {
+          if (old && oldConsent && oldTenant !== tenant) {
+            await old.outbox(oldConsent).erase();
+            return reply({ enabled: true, consented: false, tenant, variant: "control" }, 200, clearExperimentCookies());
+          }
+          return reply({ enabled: true, consented: !!oldConsent && oldConsent.retentionUntil > Date.now(), tenant, variant: "control" });
+        }
         const principal = await experimentPrincipal({ session, cookies, tenant, defaultTenant, userOrigin });
         const current = await app(tenant);
         if (old && oldConsent && oldTenant !== tenant) {
@@ -109,7 +118,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         if (body.action === "consent") return reply({ consented: true, tenant }, 200, [...clearExperimentCookies(), await current.privacy.consent(),
           `__Host-portal-experiment-id=${randomUUID()}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400`]);
         const consent = await current.privacy.privacy(cookies);
-        if (body.action === "status" || !consent) return reply({ enabled: true, consented: consent !== null, tenant, variant: "control" });
+        if (!consent) return reply({ enabled: true, consented: consent !== null, tenant, variant: "control" });
         const authenticated = () => session === null || !!session.accessTokenExpiresAt && session.accessTokenExpiresAt > Date.now() && Date.parse(session.expires ?? "") > Date.now();
         const queue = current.outbox(consent, authenticated);
         if (!await queue.active()) return reply({ enabled: true, consented: false, tenant, variant: "control" }, 200, clearExperimentCookies());

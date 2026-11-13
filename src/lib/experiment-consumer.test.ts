@@ -104,3 +104,19 @@ test("caller identity, error totals and anonymous foreign tenant selection are r
     expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
   } finally {await f.app.close();}
 });
+test("User outage cannot hide signed consent or prevent withdrawal",async()=>{
+  const f=fixture(),b=f.browser();
+  try{
+    await b.post({action:"consent",tenant:null,allowed:true});
+    const transport=globalThis.fetch;let authorityCalls=0;
+    vi.stubGlobal("fetch",async(url:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+      if(String(url)===user+"/api/v1/authority/contexts"){authorityCalls++;throw Error("offline");}
+      return transport(url,init);
+    });
+    const status=await b.post({action:"status",tenant:tenants[0]},native());
+    expect(status.status).toBe(200);expect((await status.json()).consented).toBe(true);expect(authorityCalls).toBe(0);
+    expect((await b.post({action:"evaluate",tenant:tenants[0]},native())).status).toBe(503);
+    expect((await b.post({action:"consent",tenant:tenants[0],allowed:false},native())).status).toBe(200);
+    expect(authorityCalls).toBe(1);expect(b.jar.size).toBe(0);
+  }finally{await f.app.close();}
+});
