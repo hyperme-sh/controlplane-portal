@@ -85,6 +85,7 @@ test("withdrawal works while disabled and stale tabs cannot reuse revoked consen
   const f=fixture(), b=f.browser();
   try {
     await b.post({action:"consent",tenant:null,allowed:true}); const stale=b.cookies();
+    expect((await (await b.post({action:"status",tenant:"33333333-3333-4333-8333-333333333333"},native())).json()).consented).toBe(true);
     f.env.PORTAL_EXPERIMENTS_ENABLED="0";
     expect((await (await b.post({action:"status",tenant:null})).json()).consented).toBe(true);
     expect((await b.post({action:"consent",tenant:null,allowed:true})).status).toBe(503);

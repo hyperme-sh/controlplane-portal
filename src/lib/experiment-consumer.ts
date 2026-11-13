@@ -94,7 +94,10 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
           if (old && oldConsent) await old.outbox(oldConsent).erase();
           return reply({ consented: false }, 200, clearExperimentCookies());
         }
-        if (typeof tenant !== "string" || !bindings.some(b => b.tenant === tenant)) return reply({ error: "Tenant unavailable" }, 403);
+        if (typeof tenant !== "string" || !bindings.some(b => b.tenant === tenant)) {
+          if (body.action === "status") return reply({ enabled: false, consented: !!oldConsent && oldConsent.retentionUntil > Date.now(), tenant: null, variant: "control" });
+          return reply({ error: "Tenant unavailable" }, 403);
+        }
         if (!enabled) return body.action === "status" ? reply({ enabled: false, consented: !!oldConsent && oldConsent.retentionUntil > Date.now(), tenant, variant: "control" }) : reply({ error: "Experiments disabled" }, 503);
         const principal = await experimentPrincipal({ session, cookies, tenant, defaultTenant, userOrigin });
         const current = await app(tenant);

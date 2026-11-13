@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { parseExperimentPayload } from "./experiment-contract";
 import type { ExperimentEvent, ExperimentSink } from "./experiment-runtime";
 
@@ -62,7 +63,13 @@ export function createExperimentOutbox(input: {
           if (JSON.stringify(existing.event) !== JSON.stringify(event)) throw Error("Experiment event conflict");
           return;
         }
-        if (rows.length >= 64) throw Error("Experiment outbox full");
+        if (rows.length >= 64) {
+          // Keep recent completed IDs for retry deduplication, but never let
+          // completed work prevent a new action or evict undelivered work.
+          const completed = rows.findIndex(r => Object.keys(input.sinks).every(key => r.delivered.includes(key)));
+          if (completed < 0) throw Error("Experiment outbox full");
+          rows.splice(completed, 1);
+        }
         rows.push({ event, expires: Math.min(input.retentionUntil, now() + 86400_000), delivered: [] });
       });
     },
@@ -74,22 +81,47 @@ export function createExperimentOutbox(input: {
         if (row.expires <= now()) continue;
         for (const [key, sink] of Object.entries(input.sinks)) {
           if (row.delivered.includes(key)) continue;
-          // A different tab may finish withdrawal while a previous progress
-          // write is awaiting its response. Re-read before every actual send.
-          const { ledger: latest } = await load();
-          if (latest.revoked) throw Error("Experiment consent revoked");
-          const current = latest.rows.find(r => r.event.event_id === row.event.event_id);
-          if (!current || current.expires <= now() || current.delivered.includes(key)) continue;
-          if (JSON.stringify(current.event) !== JSON.stringify(row.event)) throw Error("Experiment event changed");
-          if (!permitted()) throw Error("Experiment consent unavailable");
-          if (input.healthy && !input.healthy(row.event.payload.experiment_key)) throw Error("Experiment configuration unavailable");
-          if (!sink.supportedEventTypes.includes(row.event.event_type)) throw Error("Experiment event unsupported");
-          await sink.send(row.event);
+          // Claim through the same conditional record before the external send.
+          // Reserved markers are additive to v1 string progress: older readers
+          // ignore them, and the owning Storage contract remains unchanged.
+          const prefix = `@lease:${key}:`, owner = randomUUID(), deadline = now() + 30000;
+          const claim = `${prefix}${deadline}:${owner}`;
+          let claimed = false;
           await update(rows => {
+            claimed = false;
             const current = rows.find(r => r.event.event_id === row.event.event_id);
-            if (!current || JSON.stringify(current.event) !== JSON.stringify(row.event)) throw Error("Experiment event changed");
-            if (!current.delivered.includes(key)) current.delivered.push(key);
+            if (!current || current.delivered.includes(key)) return;
+            if (JSON.stringify(current.event) !== JSON.stringify(row.event)) throw Error("Experiment event changed");
+            if (current.delivered.some(marker => marker.startsWith(prefix) && Number(marker.split(":")[2]) > now())) throw Error("Experiment delivery busy");
+            current.delivered = current.delivered.filter(marker => !marker.startsWith(prefix));
+            current.delivered.push(claim); claimed = true;
           });
+          if (!claimed) continue;
+          try {
+            // Withdrawal may complete while a claim-write response is delayed.
+            const { ledger: latest } = await load();
+            const current = latest.rows.find(r => r.event.event_id === row.event.event_id);
+            if (latest.revoked) throw Error("Experiment consent revoked");
+            if (!current?.delivered.includes(claim) || now() >= deadline) throw Error("Experiment delivery claim expired");
+            if (!permitted()) throw Error("Experiment consent unavailable");
+            if (input.healthy && !input.healthy(row.event.payload.experiment_key)) throw Error("Experiment configuration unavailable");
+            if (!sink.supportedEventTypes.includes(row.event.event_type)) throw Error("Experiment event unsupported");
+            await sink.send(row.event);
+            await update(rows => {
+              const current = rows.find(r => r.event.event_id === row.event.event_id);
+              if (!current?.delivered.includes(claim)) throw Error("Experiment delivery claim changed");
+              current.delivered = current.delivered.filter(marker => marker !== claim);
+              if (!current.delivered.includes(key)) current.delivered.push(key);
+            });
+          } catch (error) {
+            // Failure releases only this request's claim. A crash leaves a
+            // finite lease; recovery retries the unchanged stable event ID.
+            await update(rows => {
+              const current = rows.find(r => r.event.event_id === row.event.event_id);
+              if (current) current.delivered = current.delivered.filter(marker => marker !== claim);
+            }).catch(() => {});
+            throw error;
+          }
         }
       }
     },

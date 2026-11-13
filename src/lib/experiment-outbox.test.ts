@@ -95,3 +95,35 @@ test("completed withdrawal blocks the next sink after a delayed progress respons
   await assert.rejects(flush, /revoked/);
   assert.equal(await queue.active(), false);
 });
+
+test("completed rows release capacity while recent event IDs remain deduplicated", async () => {
+  const m = memory(); let sent = 0;
+  const queue = open(m.store, { primary: { supportedEventTypes: ["experiment.exposure.v1"], async send() { sent++; } } });
+  let latest = event;
+  for (let i = 0; i < 80; i++) {
+    latest = { ...event, event_id: `${i.toString(16).padStart(8,"0")}-1234-4234-8234-123456789abc` };
+    await queue.retain(latest); await queue.flush();
+  }
+  await queue.retain(latest); await queue.flush();
+  assert.equal(sent, 80); assert.equal(JSON.parse(m.value()!).rows.length, 64);
+});
+test("independent concurrent flushes claim each sink before sending", async () => {
+  const m = memory(); let sent = 0, release!: () => void, started!: () => void;
+  const began = new Promise<void>(resolve => { started = resolve; });
+  const sink: ExperimentSink = { supportedEventTypes: ["experiment.exposure.v1"], async send() { sent++; started(); await new Promise<void>(resolve => { release = resolve; }); } };
+  const first = open(m.store,{primary:sink}), second = open(m.store,{primary:sink});
+  await first.retain(event); const pending = first.flush(); await began;
+  await assert.rejects(second.flush(), /busy/); release(); await pending;
+  await second.flush(); assert.equal(sent,1);
+});
+test("a crashed delivery claim expires without changing the retained action", async () => {
+  const m = memory(); let time = 100, sent = 0;
+  const sink: ExperimentSink = { supportedEventTypes: ["experiment.exposure.v1"], async send(value) { assert.deepEqual(value,event); sent++; } };
+  const queue = open(m.store,{primary:sink},()=>true,()=>time);
+  await queue.retain(event);
+  const record=await m.store.read("ignored");const ledger=JSON.parse(record!.value);
+  ledger.rows[0].delivered.push("@lease:primary:200:12345678-1234-4234-8234-123456789abc");
+  await m.store.write("ignored",JSON.stringify(ledger),record!.revision);
+  await assert.rejects(queue.flush(),/busy/);assert.equal(sent,0);
+  time=201;await queue.flush();assert.equal(sent,1);
+});

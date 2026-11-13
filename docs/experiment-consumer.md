@@ -51,7 +51,13 @@ claim to erase already ingested analytics. The Core retention worker owns
 expired provider records.
 
 Both sinks use the same stable envelope UUID. Per-sink progress survives process
-restart and retries. Only exposure v1 and capability-advertised named conversion
+restart and retries. Conditional 30-second claims prevent overlapping requests
+from sending the same pending sink concurrently; a crashed claim expires. Claim
+markers are reserved strings in the existing v1 progress array, preserving the
+Storage wire contract. Completed rows are reclaimed only at the 64-row bound;
+recent completed IDs still suppress retries and pending rows are never evicted.
+Retries older than that bounded history and an ambiguous transport completion
+can still repeat an ID, so analytical queries must deduplicate stable event IDs. Only exposure v1 and capability-advertised named conversion
 v2 are produced; legacy conversion v1 is unchanged. Raw native subjects,
 cookies, IP addresses and user-agent strings are excluded from event payloads.
 Trusted guardrail inputs belong to Core #49 and its separate server/platform
