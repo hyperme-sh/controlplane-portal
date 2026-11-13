@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { checkExperimentExpiry } from "./experiment-expiry-probes.mjs";
 import { checkExperimentIsolation } from "./experiment-isolation-probes.mjs";
 import { loadExperimentBrowserFixture, scheduledExperiments } from "./experiment-browser-fixture.mjs";
 const cases = [];
@@ -65,6 +66,30 @@ else {
     await until(() => evaluations.length > previous);
     assert.equal(evaluations.at(-1).cohort, original.cohort);
     cases.push({ name: "refresh-preserves-assignment", status: "passed" });
+    const expiryCases = ["browser-display-expires-offline", "browser-display-recovers-online"];
+    try {
+      await page.bringToFront();
+      await checkExperimentExpiry({
+        assignment: original, latest: () => evaluations.at(-1), now: Date.now,
+        offline: value => context.setOffline(value), wait: milliseconds => page.waitForTimeout(milliseconds),
+        label: async variant => {
+          const heading = page.getByRole("heading", { level: 1, name: variant === "welcome" ? "Welcome to your workspace" : /^(Your workspace|Overview)$/, exact: true });
+          await heading.waitFor({ state: "visible", timeout: 5000 });
+        },
+        recover: async before => {
+          await until(() => evaluations.at(-1)?.expiresAt > before.expiresAt && evaluations.at(-1)?.cohort === original.cohort);
+          return evaluations.at(-1);
+        },
+        passed: name => cases.push({ name, status: "passed" }),
+      });
+    } catch {
+      let failed = false;
+      for (const name of expiryCases) {
+        if (cases.some(row => row.name === name)) continue;
+        cases.push({ name, status: failed ? "blocked" : "failed" }); failed = true;
+      }
+      reason = "browser-display-expiry-failed";
+    }
     const isolationCases = ["second-tenant-native-assignment", "cross-tenant-displays-refused", "cross-tenant-selection-refused", "tenant-scopes-preserved-after-refusal"];
     let isolationReady = false;
     try {
