@@ -10,7 +10,8 @@ async function request(body: unknown) {
   return response.json();
 }
 export function ExperimentWelcome({ dashboard = false, controlHeading = "Your workspace" }: { dashboard?: boolean; controlHeading?: string }) {
-  const { tenantId } = useTenant(), { status, data: session } = useSession();
+  const { tenantId, initialized } = useTenant(), { status, data: session } = useSession();
+  if (status === "loading" || initialized === false) return <div className="space-y-2"><h1 className="text-3xl font-semibold tracking-tight">{controlHeading}</h1></div>;
   const tenant = status === "authenticated" ? tenantId : null;
   // A tenant or session switch discards all client state before another scope
   // can render a cached decision. Server membership is checked independently.

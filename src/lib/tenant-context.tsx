@@ -17,6 +17,7 @@ export function validTenantId(id: string | null): id is string {
 }
 
 type TenantContextValue = {
+  initialized: boolean;
   tenantId: string | null;
   setTenantId: (id: string | null) => void;
 };
@@ -24,10 +25,12 @@ type TenantContextValue = {
 const TenantContext = createContext<TenantContextValue | undefined>(undefined);
 
 export function TenantProvider({ children }: { children: React.ReactNode }) {
+  const [initialized, setInitialized] = useState(false);
   const [tenantId, setTenantState] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setInitialized(true);
     const landing = publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? null;
     if (validTenantId(landing)) {
       setTenantState(landing);
@@ -55,7 +58,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <TenantContext.Provider value={{ tenantId, setTenantId }}>
+    <TenantContext.Provider value={{ tenantId, setTenantId, initialized }}>
       {children}
     </TenantContext.Provider>
   );

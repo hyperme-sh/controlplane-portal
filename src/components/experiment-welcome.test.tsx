@@ -1,14 +1,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ExperimentWelcome } from "./experiment-welcome";
-const state=vi.hoisted(()=>({tenant:"tenant-a",status:"authenticated",subject:"account-a"}));
+const state=vi.hoisted(()=>({tenant:"tenant-a",status:"authenticated",subject:"account-a",initialized:true}));
 vi.mock("next-auth/react",()=>({useSession:()=>({status:state.status,data:{accountSubject:state.subject}})}));
-vi.mock("@/lib/tenant-context",()=>({useTenant:()=>({tenantId:state.tenant})}));
+vi.mock("@/lib/tenant-context",()=>({useTenant:()=>({tenantId:state.tenant,initialized:state.initialized})}));
 let visible: (entries: {isIntersecting:boolean}[])=>void;
 let calls: Record<string,unknown>[];
 let enabled: boolean, consented: boolean;
 beforeEach(()=>{
-  vi.useFakeTimers();state.tenant="tenant-a";state.status="authenticated";state.subject="account-a";calls=[];enabled=true;consented=true;
+  vi.useFakeTimers();state.initialized=true;state.tenant="tenant-a";state.status="authenticated";state.subject="account-a";calls=[];enabled=true;consented=true;
   Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});
   vi.stubGlobal("IntersectionObserver",class {constructor(callback:typeof visible){visible=callback;} observe(){} disconnect(){}});
   vi.stubGlobal("fetch",vi.fn(async (_url:string,init:RequestInit)=>{
@@ -51,4 +51,15 @@ it("discards the displayed account immediately when the native subject changes",
   expect(screen.getByRole("heading").textContent).toBe("Your workspace");
   await act(()=>vi.advanceTimersByTimeAsync(1));
   expect(calls.filter(c=>c.action==="evaluate")).toHaveLength(2);
+});
+
+it("does not select an anonymous scope before session and tenant initialization",async()=>{
+  state.status="loading";state.initialized=false;
+  const view=render(<ExperimentWelcome/>);await act(()=>vi.advanceTimersByTimeAsync(1));
+  expect(calls).toEqual([]);
+  state.status="authenticated";view.rerender(<ExperimentWelcome/>);
+  await act(()=>vi.advanceTimersByTimeAsync(1));expect(calls).toEqual([]);
+  state.initialized=true;view.rerender(<ExperimentWelcome/>);
+  await act(()=>vi.advanceTimersByTimeAsync(1));
+  expect(calls[0]).toEqual({action:"status",tenant:"tenant-a"});
 });
