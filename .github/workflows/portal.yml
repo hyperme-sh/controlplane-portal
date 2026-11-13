@@ -38,6 +38,7 @@ jobs:
       - run: npm test
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
+      - run: npm run test:experiment-fixture
       # System browser libraries belong to runner provisioning, not concurrent jobs.
       - run: npx playwright install chromium
       - run: npm run build

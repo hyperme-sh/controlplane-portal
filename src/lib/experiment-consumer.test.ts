@@ -1,0 +1,122 @@
+// @vitest-environment node
+import { test, expect, vi, afterEach } from "vitest";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { createPortalExperimentConsumer } from "./experiment-consumer";
+import type { ExperimentNativeSession } from "./experiment-identity";
+const site = "https://portal.example.test", user = "https://user.example.test";
+const tenants = ["12345678-1234-4234-8234-123456789abc", "22345678-1234-4234-8234-123456789abc"];
+const keys = tenants.map(() => generateKeyPairSync("ed25519"));
+const bindings = tenants.map((tenant, i) => ({ tenant, secret: String(i+1).repeat(64), previousSecrets: [],
+  publicKey: keys[i].publicKey.export({ type: "spki", format: "pem" }).toString(), storageOrigin: `https://storage${i}.example.test`,
+  cacheKey: `cache-key-private-${i}`, outboxKey: `outbox-key-private-${i}`,
+  primaryConnection: "InstrumentationKey=11111111-1111-4111-8111-111111111111", secondaryConnection: null, primaryV2: true, secondaryV2: false }));
+afterEach(() => vi.unstubAllGlobals());
+function fixture() {
+  const records = new Map<string, { value: string; revision: string }>(); let seq = 0;
+  const events: Array<{ name: string; properties: Record<string,string> }> = [], reads: string[] = [];
+  vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+    const target = String(url), headers = new Headers(init?.headers);
+    if (target === user + "/api/v1/authority/contexts") {
+      expect(headers.get("authorization")).toBe("Bearer private-native-token");
+      expect(headers.has("x-tenant-id")).toBe(false);
+      return Response.json({ tenants: tenants.map(id => ({ id })) });
+    }
+    const i = bindings.findIndex(b => target.startsWith(b.storageOrigin + "/"));
+    if (i >= 0) {
+      expect(headers.get("x-tenant-id")).toBe(tenants[i]);
+      if (target.endsWith("/portal-cache")) {
+        expect(headers.get("x-api-key")).toBe(bindings[i].cacheKey); reads.push(tenants[i]);
+        const now = Math.floor(Date.now()/1000);
+        const payload = JSON.stringify({version:1,audience:"portal",sequence:1,issuedAt:now,expiresAt:now+300,
+          experiments:[{key:"workspace-welcome",control:"control",variants:["control","welcome"],weights:[0,1],disabled:false}]});
+        return Response.json({payload,signature:sign(null,Buffer.from(payload),keys[i].privateKey).toString("base64url")});
+      }
+      expect(headers.get("x-api-key")).toBe(bindings[i].outboxKey);
+      const found = records.get(target);
+      if (init?.method === "GET") return new Response(found?.value ?? null,{status:found?200:404,headers:found?{etag:`"${found.revision}"`}:{}});
+      if (found ? headers.get("if-match") !== `"${found.revision}"` : headers.get("if-none-match") !== "*") return new Response(null,{status:412});
+      records.set(target,{value:String(init?.body),revision:(++seq).toString(16).padStart(64,"0")});
+      return new Response(null,{status:found?204:201});
+    }
+    expect(target).toBe("https://dc.applicationinsights.azure.com/v2/track");
+    events.push(JSON.parse(String(init?.body)).data.baseData); return new Response(null,{status:200});
+  });
+  const env = {PORTAL_EXPERIMENT_ORIGIN:site,PORTAL_EXPERIMENT_USER_ORIGIN:user,PORTAL_EXPERIMENT_DEFAULT_TENANT:tenants[0],PORTAL_EXPERIMENTS_ENABLED:"1",PORTAL_EXPERIMENT_BINDINGS:JSON.stringify(bindings)};
+  const app = createPortalExperimentConsumer(env);
+  function browser() {
+    const jar = new Map<string,string>();
+    const cookies = () => [...jar].map(([k,v])=>`${k}=${v}`).join("; ");
+    async function post(body: Record<string,unknown>, session: ExperimentNativeSession = null, cookieOverride?: string) {
+      const response = await app.handle(new Request(site+"/api/experiments/consumer",{method:"POST",headers:{origin:site,"content-type":"application/json",cookie:cookieOverride??cookies()},body:JSON.stringify(body)}),session);
+      for (const row of response.headers.getSetCookie()) { const pair=row.split(";")[0], at=pair.indexOf("="); if(row.includes("Max-Age=0")) jar.delete(pair.slice(0,at)); else jar.set(pair.slice(0,at),pair.slice(at+1)); }
+      return response;
+    }
+    return {post,cookies,jar};
+  }
+  return {app,env,browser,events,records,reads};
+}
+const native = () => ({accountSubject:"verified-account",accessToken:"private-native-token",accessTokenExpiresAt:Date.now()+60000,expires:new Date(Date.now()+60000).toISOString()});
+test("anonymous visible assignment survives native sign-in and only named authenticated conversion is accepted",async()=>{
+  const f=fixture(), b=f.browser();
+  try {
+    expect((await b.post({action:"consent",tenant:null,allowed:true})).status).toBe(200);
+    const shown=await (await b.post({action:"evaluate",tenant:null})).json(); expect(shown.variant).toBe("welcome");
+    expect((await b.post({action:"exposure",tenant:null,display:shown.display,eventId:"12345678-1234-4234-8234-123456789abc"})).status).toBe(200);
+    expect((await b.post({action:"conversion",tenant:null,display:shown.display,eventId:"22345678-1234-4234-8234-123456789abc"})).status).toBe(400);
+    const signed=await (await b.post({action:"evaluate",tenant:tenants[0]},native())).json(); expect(signed.cohort).toBe(shown.cohort);
+    expect((await b.post({action:"conversion",tenant:tenants[0],display:shown.display,eventId:"22345678-1234-4234-8234-123456789abc"},native())).status).toBe(200);
+    expect(f.events).toHaveLength(2); expect(f.events[1].properties.assignment_hash).toBe(f.events[0].properties.assignment_hash);
+    expect(f.events[1].properties.conversion_key).toBe("workspace_opened"); expect(JSON.stringify(f.events)).not.toContain("verified-account");
+  } finally {await f.app.close();}
+});
+test("simultaneous tenant consumers isolate credentials, consent, assignments and signed displays",async()=>{
+  const f=fixture(), a=f.browser(), b=f.browser();
+  try {
+    await Promise.all([a.post({action:"consent",tenant:tenants[0],allowed:true},native()),b.post({action:"consent",tenant:tenants[1],allowed:true},native())]);
+    const [x,y]=await Promise.all([a.post({action:"evaluate",tenant:tenants[0]},native()).then(r=>r.json()),b.post({action:"evaluate",tenant:tenants[1]},native()).then(r=>r.json())]);
+    expect(x.variant).toBe("welcome");expect(y.variant).toBe("welcome");expect(x.cohort).not.toBe(y.cohort);expect(new Set(f.reads)).toEqual(new Set(tenants));
+    expect((await b.post({action:"exposure",tenant:tenants[1],display:x.display,eventId:"12345678-1234-4234-8234-123456789abc"},native())).status).toBe(400);
+    const switched=await a.post({action:"evaluate",tenant:tenants[1]},native()); expect((await switched.json()).consented).toBe(false);expect(a.jar.size).toBe(0);
+    expect([...f.records.values()].some(r=>JSON.parse(r.value).revoked)).toBe(true);
+    expect(f.events).toHaveLength(0);
+  } finally {await f.app.close();}
+});
+test("withdrawal works while disabled and stale tabs cannot reuse revoked consent",async()=>{
+  const f=fixture(), b=f.browser();
+  try {
+    await b.post({action:"consent",tenant:null,allowed:true}); const stale=b.cookies();
+    expect((await (await b.post({action:"status",tenant:"33333333-3333-4333-8333-333333333333"},native())).json()).consented).toBe(true);
+    f.env.PORTAL_EXPERIMENTS_ENABLED="0";
+    expect((await (await b.post({action:"status",tenant:null})).json()).consented).toBe(true);
+    expect((await b.post({action:"consent",tenant:null,allowed:true})).status).toBe(503);
+    expect((await b.post({action:"consent",tenant:"no-longer-selected",allowed:false})).status).toBe(200);expect(b.jar.size).toBe(0);
+    f.env.PORTAL_EXPERIMENTS_ENABLED="1";
+    expect((await (await b.post({action:"evaluate",tenant:null},null,stale)).json()).consented).toBe(false);
+    expect((await b.post({action:"consent",tenant:null,allowed:false},null,"__Host-portal-experiment-consent=malformed")).status).toBe(200);
+  } finally {await f.app.close();}
+});
+test("caller identity, error totals and anonymous foreign tenant selection are refused",async()=>{
+  const f=fixture(), b=f.browser();
+  try {
+    expect((await b.post({action:"evaluate",tenant:null,subject:"injected"})).status).toBe(400);
+    expect((await b.post({action:"error",tenant:null,failures:9000})).status).toBe(400);
+    expect((await b.post({action:"consent",tenant:tenants[1],allowed:true})).status).toBe(503);
+    expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
+  } finally {await f.app.close();}
+});
+test("User outage cannot hide signed consent or prevent withdrawal",async()=>{
+  const f=fixture(),b=f.browser();
+  try{
+    await b.post({action:"consent",tenant:null,allowed:true});
+    const transport=globalThis.fetch;let authorityCalls=0;
+    vi.stubGlobal("fetch",async(url:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+      if(String(url)===user+"/api/v1/authority/contexts"){authorityCalls++;throw Error("offline");}
+      return transport(url,init);
+    });
+    const status=await b.post({action:"status",tenant:tenants[0]},native());
+    expect(status.status).toBe(200);expect((await status.json()).consented).toBe(true);expect(authorityCalls).toBe(0);
+    expect((await b.post({action:"evaluate",tenant:tenants[0]},native())).status).toBe(503);
+    expect((await b.post({action:"consent",tenant:tenants[0],allowed:false},native())).status).toBe(200);
+    expect(authorityCalls).toBe(1);expect(b.jar.size).toBe(0);
+  }finally{await f.app.close();}
+});

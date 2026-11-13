@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ExperimentWelcome } from "@/components/experiment-welcome";
 import { ArrowUpRight } from "lucide-react";
 import { useAccountMe } from "@/hooks/use-account-me";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -14,7 +15,7 @@ export function DashboardHome() {
   const { data: controls } = usePortalControls();
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-4">
-      <h1 className="text-3xl font-semibold tracking-tight">Your workspace</h1>
+      <ExperimentWelcome dashboard />
       <nav aria-label="Products" className="divide-y divide-border border-y border-border">
         <Link className="workspace-entry" href="/dashboard/hypermesh">
           <span><strong>Hypermesh</strong><small>Rent compute and manage your hosts.</small></span>
