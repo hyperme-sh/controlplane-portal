@@ -89,6 +89,9 @@ else {
       await secondPage.waitForURL(url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard"));
       const native = await secondContext.request.get(fixture.site_origin + "/api/auth/session");
       assert.equal(native.status(), 200); assert.equal((await native.json()).accountSubject, second.expected_subject);
+      // Select through the product UI; no storage or authority injection.
+      await secondPage.getByRole("combobox", { name: "Current tenant", exact: true }).click();
+      await secondPage.locator(`[role="option"][data-tenant-id="${second.tenant}"]`).click();
       await secondPage.getByRole("button", { name: "Allow page experiments and product analytics", exact: true }).click();
       await until(() => secondEvaluations.some(row => row.tenant === second.tenant) && secondExposures.some(row => row.tenant === second.tenant));
       const shown = secondEvaluations.at(-1);

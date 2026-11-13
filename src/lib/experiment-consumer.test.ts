@@ -132,6 +132,10 @@ test("fresh valid authority denial is 403 while malformed authority stays unavai
     const denied=await b.post({action:"consent",tenant:tenants[1],allowed:true},native());
     expect(denied.status).toBe(403);expect(await denied.json()).toEqual({error:"Tenant selection refused"});
     expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
+    for (const tenant of tenants) {
+      const unavailable=await b.post({action:"consent",tenant,allowed:true},null,"__Secure-authjs.session-token=stale");
+      expect(unavailable.status).toBe(503);
+    }
     malformed=true;
     expect((await b.post({action:"consent",tenant:tenants[1],allowed:true},native())).status).toBe(503);
     expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);

@@ -75,7 +75,7 @@ function LegacyTenantSwitcher() {
             <SelectItem value={tenantId}>{tenantId}</SelectItem>
           )}
           {tenants.map((t) => (
-            <SelectItem key={t.id} value={t.id}>
+            <SelectItem key={t.id} value={t.id} data-tenant-id={t.id}>
               {tenantLabel(t)}
             </SelectItem>
           ))}

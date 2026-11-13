@@ -94,6 +94,11 @@ have the other's membership. Provisioning remains separate; missing inputs or
 second-tenant readiness block the new cases rather than pass. The existing
 inactive isolation fixture is not activated by this harness.
 
+The same-origin fixture must expose the product Current tenant selector with
+the second declared tenant available. The browser selects it before consent;
+a deployment without that selector blocks readiness and must not use injected
+local storage to bypass selection.
+
 The second browser signs in through provider forms, observes its own accepted
 visible exposure, then both native sessions exercise the public consumer route.
 Foreign signed displays must return 400; valid fresh authority denying foreign

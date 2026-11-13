@@ -17,8 +17,8 @@ export async function experimentPrincipal(input: { session: ExperimentNativeSess
   if (!uuid.test(input.tenant) || input.tenant === "00000000-0000-0000-0000-000000000000") throw Error("Invalid tenant");
   const session = input.session;
   if (session === null) {
-    if (input.tenant !== input.defaultTenant) throw new ExperimentTenantDenied("Tenant selection refused");
     if (/(?:^|;\s*)(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?=/.test(input.cookies)) throw Error("Verified session unavailable");
+    if (input.tenant !== input.defaultTenant) throw new ExperimentTenantDenied("Tenant selection refused");
     return null;
   }
   const validUntil = () => !session.authError && typeof session.accountSubject === "string" && !!session.accountSubject.trim() &&
