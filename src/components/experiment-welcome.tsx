@@ -1,4 +1,5 @@
 "use client";
+import { experimentHeadingVisible } from "@/lib/experiment-visibility";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTenant } from "@/lib/tenant-context";
@@ -66,7 +67,7 @@ function WelcomeScope({ tenant, authenticated, dashboard, controlHeading }: { te
         } catch { /* The durable server queue retries with the same action ID. */ }
       });
     };
-    const observer = new IntersectionObserver(entries => { visible = entries.some(e => e.isIntersecting); attempt(); }, { threshold: 0.5 });
+    const observer = new IntersectionObserver(entries => { visible = experimentHeadingVisible(entries); attempt(); }, { threshold: 0.5 });
     observer.observe(heading.current); document.addEventListener("visibilitychange", attempt);
     return () => { cancelled = true; observer.disconnect(); document.removeEventListener("visibilitychange", attempt); };
   }, [display, consented, authenticated, dashboard]);

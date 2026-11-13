@@ -1,3 +1,4 @@
+import { matchesBrowserOrigin } from "./experiment-origin";
 import { createHmac, createPublicKey, randomUUID } from "node:crypto";
 import { decodeJwt } from "jose";
 import { createCachedExperimentProvider } from "./experiment-cache-provider";
@@ -72,7 +73,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
   return {
     async close() { for (const pending of apps.values()) await (await pending).provider.close(); },
     async handle(request: Request, session: ExperimentNativeSession) {
-      if (new URL(request.url).origin !== site || request.headers.get("origin") !== site) return reply({ error: "Same-origin request required" }, 403);
+      if (!matchesBrowserOrigin(request, new URL(site))) return reply({ error: "Same-origin request required" }, 403);
       if (request.method !== "POST" || request.headers.get("content-type")?.split(";")[0].trim() !== "application/json" || request.headers.has("content-encoding")) return reply({ error: "JSON request required" }, 415);
       if (active >= 8) return reply({ error: "Experiments busy" }, 429);
       active++;
@@ -125,7 +126,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         const displayed = typeof body.display === "string" ? await current.privacy.displayed(body.display, consent.id) : null;
         const open = createExperimentRuntime({ tenant, secret: createHmac("sha256", current.secret).update(consent.id).digest(),
           previousSecrets: current.previousSecrets.map(k => createHmac("sha256", k).update(consent.id).digest()), provider: current.provider, experiments: definitions, outbox: queue,
-          sinks: [{ supportedEventTypes: Object.values(current.sinks).every(s => s.supportedEventTypes.includes("experiment.conversion.v2")) ? ["experiment.exposure.v1","experiment.conversion.v2"] : ["experiment.exposure.v1"], send: async () => { await queue.flush(); } }] });
+          sinks: [{ supportedEventTypes: Object.values(current.sinks).every(s => s.supportedEventTypes.includes("experiment.conversion.v2")) ? ["experiment.exposure.v1","experiment.conversion.v2"] : ["experiment.exposure.v1"], send: async event => { await queue.flush(event.event_id); } }] });
         const context = await open({ cookies, verifiedPrincipal: principal,
           privacy: () => ({ consent: authenticated(), deletionRequested: false, retentionUntil: consent.retentionUntil }), ...(displayed ? { verifiedDisplay: displayed } : {}) });
         if (body.action === "evaluate") {
