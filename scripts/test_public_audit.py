@@ -7,6 +7,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 spec=importlib.util.spec_from_file_location('audit_public',Path(__file__).with_name('audit-public.py'))
@@ -42,6 +43,11 @@ class PublicAudit(unittest.TestCase):
                 'app/.next/static/css/site.css':b'body { color: black; }',
                 'app/public/third-party/shadcn/LICENSE.txt':self.notice,
                 'qualified/tested-dist.zip':stream.getvalue()}
+
+    def test_dangling_source_link_requires_review(self):
+        (self.root/'dangling').symlink_to('missing-private-file')
+        with patch.object(audit.subprocess,'check_output',return_value=b'dangling\0'),self.assertRaises(ValueError):
+            audit.source(self.root)
 
     def test_valid_application_and_notice(self):
         report=audit.image(self.image([self.payload()]),self.root)
@@ -105,8 +111,13 @@ class PublicAudit(unittest.TestCase):
             with self.assertRaises(ValueError):audit.dependency_inventory(lock({**row,'resolved':url}))
         with self.assertRaises(ValueError):audit.dependency_inventory(lock({**row,'integrity':''}))
 
+    def test_crypto_parser_header_is_not_key_material(self):
+        audit.scan_bytes(b'key.startsWith("-----BEGIN '+b'PRIVATE KEY-----")')
+        with self.assertRaises(ValueError):
+            audit.scan_bytes(b'-----BEGIN '+b'PRIVATE KEY-----'+b'\\n'+b'A'*48)
+
     def test_secret_signatures_do_not_print_bytes(self):
-        data=b'-----BEGIN '+b'PRIVATE KEY-----'
+        data=b'-----BEGIN '+b'PRIVATE KEY-----'+b'\n'+b'A'*48
         with self.assertRaises(ValueError) as error:audit.scan_bytes(data)
         self.assertNotIn(data.decode(),str(error.exception))
 

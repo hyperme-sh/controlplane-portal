@@ -15,7 +15,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 256 * 1024 * 1024
 PATTERNS = {
-    'private-key': re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),
+    'private-key': re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----[ \t]*(?:\r?\n|\\n)[A-Za-z0-9+/=]{32,}'),
     'service-token': re.compile(rb'(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk_live_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{24,})'),
     'azure-account-key': re.compile(rb'AccountKey=[A-Za-z0-9+/]{60,}={0,2}'),
 }
@@ -80,11 +80,11 @@ def source(root):
     count = 0
     for name in sorted(set(paths)-{''}):
         path = root/name
+        if path.is_symlink():
+            raise ValueError('Source links require an explicit boundary review')
         if not path.exists():
             continue  # A staged/tracked deletion is absent from the proposed tree.
         scan_name(name)
-        if path.is_symlink():
-            raise ValueError('Source links require an explicit boundary review')
         with path.open('rb') as stream:
             scan_bytes(bounded(stream,path.stat().st_size))
         count += 1
