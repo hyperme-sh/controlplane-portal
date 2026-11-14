@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 
 const schema = "hypermesh.conductor.recipe.v1";
 const tiers = ["cheap", "frontier"] as const;
-type Settings = { model: string; max_output_tokens: number; context_window_tokens?: number };
+export const capabilityNames = ["chat", "streaming", "tools", "structured_output", "image", "embeddings", "ocr"] as const;
+type Settings = { required_capabilities?: string[] | null; model: string; max_output_tokens: number; context_window_tokens?: number };
 type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings; max_task_output_tokens?: number; max_task_tokens?: number };
 
 function validLimit(value: unknown): boolean {
@@ -25,9 +26,12 @@ export function parseRecipe(text: string): Recipe {
     throw new Error("Enter a positive 32-bit combined token limit for the task.");
   for (const tier of tiers) {
     const row = value[tier];
-    if (!row || Object.keys(row).some(key => !["model", "max_output_tokens", "context_window_tokens"].includes(key)) ||
+    if (!row || Object.keys(row).some(key => !["model", "max_output_tokens", "context_window_tokens", "required_capabilities"].includes(key)) ||
         typeof row.model !== "string" || !row.model.trim())
       throw new Error(`Enter the configured model ID for the ${tier} tier.`);
+    if (row.required_capabilities != null && (!Array.isArray(row.required_capabilities) ||
+        row.required_capabilities.some((name: unknown) => typeof name !== "string" || !capabilityNames.includes(name as typeof capabilityNames[number]))))
+      throw new Error(`Choose supported required capabilities for the ${tier} tier.`);
     if ("context_window_tokens" in row && !validLimit(row.context_window_tokens))
       throw new Error(`Enter a positive 32-bit context window for the ${tier} tier.`);
     if (!validLimit(row.max_output_tokens))
@@ -100,6 +104,18 @@ export function ConductorRecipe() {
         <Label>Context window in tokens (optional)<Input type="text" inputMode="numeric"
           aria-describedby="context-window-help" value={windows[tier]} onChange={e =>
             setWindows({ ...windows, [tier]: e.target.value })} /></Label>
+        <fieldset className="sm:col-span-2 space-y-2">
+          <legend>Required capabilities for {tier}</legend>
+          <p className="text-sm text-muted-foreground">Conductor must verify these capabilities for the configured deployment before accepting this recipe.</p>
+          <div className="flex flex-wrap gap-3">{capabilityNames.map(name => <Label key={name}>
+            <input type="checkbox" checked={recipe[tier].required_capabilities?.includes(name) ?? false}
+              onChange={e => setRecipe(current => ({ ...current, [tier]: { ...current[tier],
+                required_capabilities: e.target.checked
+                  ? [...(current[tier].required_capabilities ?? []), name]
+                  : (current[tier].required_capabilities ?? []).filter(value => value !== name),
+              } }))} /> {name.replaceAll("_", " ")}
+          </Label>)}</div>
+        </fieldset>
       </fieldset>)}
       <p id="context-window-help" className="text-sm text-muted-foreground">
         The context window covers input and output for one generation. To enforce it, set <code>input_counter</code> to <code>vllm</code> on that tier in your Conductor endpoints file.

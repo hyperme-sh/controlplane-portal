@@ -30,3 +30,11 @@ describe("Conductor recipe import", () => {
     expect(() => parseRecipe(JSON.stringify({ ...recipe, cheap: { ...tier, max_output_tokens: value } }))).toThrow(/cheap/);
   });
 });
+
+it("preserves Conductor required capabilities without claiming they are verified", () => {
+  const value = { ...recipe, cheap: { ...tier, required_capabilities: ["tools", "structured_output"] } };
+  expect(parseRecipe(JSON.stringify(value))).toEqual(value);
+});
+it.each(["tools", ["invented"], [1], {}])("rejects malformed capabilities %s", required_capabilities => {
+  expect(() => parseRecipe(JSON.stringify({ ...recipe, cheap: { ...tier, required_capabilities } }))).toThrow(/capabilities.*cheap/);
+});
