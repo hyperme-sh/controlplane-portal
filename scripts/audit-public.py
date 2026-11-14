@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Static Portal source and saved-container preparation checks; never publishes."""
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import subprocess
+import tarfile
+from urllib.parse import urlsplit
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+LIMIT = 256 * 1024 * 1024
+PATTERNS = {
+    'private-key': re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),
+    'service-token': re.compile(rb'(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk_live_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{24,})'),
+    'azure-account-key': re.compile(rb'AccountKey=[A-Za-z0-9+/]{60,}={0,2}'),
+}
+PRIVATE_PARTS = {'payment_service', 'billing_service', 'panopticon_private', 'hosted_billing'}
+
+
+def canonical(name):
+    if not isinstance(name, str) or '\\' in name or name.startswith('/') or '..' in PurePosixPath(name).parts:
+        raise ValueError('Unsafe archive path')
+    return str(PurePosixPath(name)).rstrip('/')
+
+
+def scan_bytes(data):
+    for label, pattern in PATTERNS.items():
+        if pattern.search(data):
+            raise ValueError('Forbidden credential category: '+label)
+
+
+def scan_name(name):
+    parts = PurePosixPath(name).parts
+    if any(part in PRIVATE_PARTS for part in parts):
+        raise ValueError('Private owner module in public payload')
+    for part in parts:
+        if (part == '.git' or part == '.npmrc' or part in ('.env', '.env.local', '.env.production', '.env.development')
+                or part.endswith(('.pem', '.key', '.pfx', '.p12'))):
+            raise ValueError('Private file in public payload')
+    if 'node_modules/stripe/' in name or name.endswith('node_modules/stripe/package.json'):
+        raise ValueError('Server billing SDK in Portal payload')
+
+
+def bounded(stream, size):
+    if size < 0 or size > LIMIT:
+        raise ValueError('Oversized audit member')
+    data = stream.read(size+1)
+    if len(data) != size:
+        raise ValueError('Archive member size differs')
+    return data
+
+
+def dependency_inventory(lock):
+    if lock.get('lockfileVersion') != 3 or not lock.get('packages'):
+        raise ValueError('Complete npm lock required')
+    result = []
+    for path, item in sorted(lock['packages'].items()):
+        if not path:
+            continue
+        name = path.rsplit('node_modules/', 1)[-1]
+        url = urlsplit(item.get('resolved', ''))
+        if (url.scheme != 'https' or url.netloc != 'registry.npmjs.org' or url.username or url.password
+                or url.query or url.fragment or not item.get('version')
+                or not re.fullmatch(r'sha512-[A-Za-z0-9+/]+=*', item.get('integrity', ''))):
+            raise ValueError('Dependency needs public origin and integrity review')
+        if name == 'stripe' or name in PRIVATE_PARTS:
+            raise ValueError('Private/server billing implementation dependency')
+        result.append({'name':name,'version':item['version'],'license':item.get('license','UNDECLARED'),
+                       'resolved':item['resolved'],'integrity':item['integrity'],'development':bool(item.get('dev'))})
+    return result
+
+
+def source(root):
+    paths = subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=root).decode().split('\0')
+    count = 0
+    for name in sorted(set(paths)-{''}):
+        path = root/name
+        if not path.exists():
+            continue  # A staged/tracked deletion is absent from the proposed tree.
+        scan_name(name)
+        if path.is_symlink():
+            raise ValueError('Source links require an explicit boundary review')
+        with path.open('rb') as stream:
+            scan_bytes(bounded(stream,path.stat().st_size))
+        count += 1
+    owner = json.loads((root/'contracts/owner-inputs.json').read_text())
+    if 'deployed_source' in owner or 'live_export_sha256' in owner:
+        raise ValueError('Private deployment metadata in owner contract')
+    dependencies = dependency_inventory(json.loads((root/'package-lock.json').read_text()))
+    provenance = json.loads((root/'public/third-party/shadcn/provenance.json').read_text())
+    for path, field in [('public/third-party/shadcn/LICENSE.txt','license_sha256'),
+                        ('src/styles/vendor/shadcn.css','stylesheet_sha256')]:
+        if hashlib.sha256((root/path).read_bytes()).hexdigest() != provenance[field]:
+            raise ValueError('Vendored style attribution or bytes changed')
+    return {'source_files':count,'dependencies':dependencies,'publication_allowed':False,
+            'publication_blockers':['Owner LICENSE and NOTICE decision','Vendored SDK attribution review','Infra #993 publication authority']}
+
+
+class Payload:
+    def __init__(self):
+        self.files = set()
+        self.final_files = {}
+        self.license_hashes = set()
+        self.stylesheet = False
+        self.total = 0
+
+    def data(self, name, data, depth=0):
+        self.total += len(data)
+        if self.total > 2 * 1024 * 1024 * 1024 or depth > 4:
+            raise ValueError('Payload scan budget exceeded')
+        scan_name(name)
+        scan_bytes(data)
+        self.files.add(name)
+        if name.endswith('public/third-party/shadcn/LICENSE.txt'):
+            self.license_hashes.add(hashlib.sha256(data).hexdigest())
+        # Next compiles the vendored stylesheet into runtime CSS.
+        if name.endswith('.css') and '/static/' in '/'+name:
+            self.stylesheet = True
+        if name.endswith('.zip'):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                for member in archive.infolist():
+                    child=canonical(member.filename)
+                    if member.is_dir():continue
+                    if (member.external_attr >> 16) & 0o170000 == 0o120000:
+                        raise ValueError('Nested archive links require review')
+                    with archive.open(member) as stream:
+                        self.data(child,bounded(stream,member.file_size),depth+1)
+        elif name.endswith(('.tar.gz','.tgz')):
+            with tarfile.open(fileobj=io.BytesIO(data),mode='r:gz') as archive:
+                self.tar(archive,depth=depth+1)
+
+    def tar(self, archive, *, layer=False, depth=0):
+        for member in archive:
+            name=canonical(member.name)
+            if layer and PurePosixPath(name).name.startswith('.wh.'):
+                parent=posixpath.dirname(name)
+                target=parent if name.endswith('/.wh..wh..opq') or name=='.wh..wh..opq' else posixpath.join(parent,PurePosixPath(name).name[4:])
+                self.final_files={path:digest for path,digest in self.final_files.items()
+                                  if target and path!=target and not path.startswith(target+'/')}
+                continue
+            if layer and not (name=='app' or name.startswith(('app/','qualified/'))):
+                continue
+            scan_name(name)
+            if member.issym() or member.islnk():
+                if layer:self.final_files.pop(name,None)
+                if member.linkname.startswith('/') or '\\' in member.linkname:
+                    raise ValueError('Absolute application archive link')
+                target=posixpath.normpath(posixpath.join(posixpath.dirname(name),member.linkname)) if member.issym() else posixpath.normpath(member.linkname)
+                if target=='..' or target.startswith('../') or (layer and not target.startswith('app/')):
+                    raise ValueError('Application archive link escapes payload')
+            elif member.isfile():
+                with archive.extractfile(member) as stream:
+                    data=bounded(stream,member.size)
+                    self.data(name,data,depth)
+                    if layer:self.final_files[name]=hashlib.sha256(data).hexdigest()
+            elif not member.isdir():
+                raise ValueError('Special application archive member')
+
+
+def image(path, root):
+    payload=Payload()
+    with tarfile.open(path,'r:*') as outer:
+        members={}
+        for member in outer:
+            name=canonical(member.name)
+            if name in members:raise ValueError('Duplicate saved image member')
+            members[name]=member
+        def read(name):
+            member=members[canonical(name)]
+            if not member.isfile():raise ValueError('Regular image metadata required')
+            with outer.extractfile(member) as stream:return bounded(stream,member.size)
+        manifest=json.loads(read('manifest.json'))
+        if not isinstance(manifest,list) or len(manifest)!=1 or not manifest[0].get('Layers'):
+            raise ValueError('Exactly one saved image required')
+        config=read(manifest[0]['Config']);scan_bytes(config)
+        metadata=json.loads(config)
+        # Only fixed build/runtime defaults belong in a qualified image.
+        for value in metadata.get('config',{}).get('Env',[]):
+            key=value.split('=',1)[0]
+            if re.search(r'(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE_KEY)',key,re.I):
+                raise ValueError('Credential environment in image configuration')
+        for name in manifest[0]['Layers']:
+            member=members[canonical(name)]
+            if not member.isfile():raise ValueError('Regular image layer required')
+            with outer.extractfile(member) as stream,tarfile.open(fileobj=stream,mode='r|*') as layer:
+                payload.tar(layer,layer=True)
+    expected=json.loads((root/'public/third-party/shadcn/provenance.json').read_text())['license_sha256']
+    if (payload.license_hashes != {expected}
+            or payload.final_files.get('app/public/third-party/shadcn/LICENSE.txt') != expected
+            or not any(name.startswith('app/.next/static/') and name.endswith('.css') for name in payload.final_files)
+            or 'app/server.js' not in payload.final_files or 'qualified/tested-dist.zip' not in payload.final_files):
+        raise ValueError('Incomplete qualified Portal payload or vendor notice')
+    return {'application_files':len(payload.files),'layers':len(manifest[0]['Layers']),
+            'publication_allowed':False,'scope':'Application paths in every layer, nested distribution and image config'}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode',choices=('source','image'))
+    parser.add_argument('--image',type=Path)
+    parser.add_argument('--report',type=Path)
+    args=parser.parse_args()
+    report=source(ROOT) if args.mode=='source' else image(args.image,ROOT)
+    if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps({k:v for k,v in report.items() if k!='dependencies'}))
+    if 'dependencies' in report:print('Locked dependency declarations inventoried:',len(report['dependencies']))
+
+
+if __name__=='__main__':
+    try:main()
+    except Exception as error:
+        # Paths and matched source bytes may themselves be private.
+        print('Public preparation audit failed: '+type(error).__name__)
+        raise SystemExit(1)

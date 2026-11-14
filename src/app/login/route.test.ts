@@ -48,7 +48,7 @@ describe("GET /login", () => {
 
     await GET(
       loginRequest(
-        "?callbackUrl=https%3A%2F%2Fgithub.com%2FFyberLabs%2Fpanopticon"
+        "?callbackUrl=https%3A%2F%2Fexternal.example.invalid"
       )
     );
 

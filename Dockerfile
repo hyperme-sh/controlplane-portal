@@ -1,4 +1,4 @@
-# Next.js standalone for portal.test.hyperme.sh (App Service WEBSITES_PORT=8080).
+# Next.js standalone; the deployment supplies its runtime origin.
 # Existing /dashboard/hypermesh desk. Not a second dashboard.
 # Public URLs and AUTH_* are read at runtime; the same image serves test and production.
 FROM node:24-alpine AS base

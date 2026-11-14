@@ -101,7 +101,7 @@ describe("auth-guard", () => {
     expect(safeCallbackUrl("/dashboard/hypermesh/enroll")).toBe(
       "/dashboard/hypermesh/enroll"
     );
-    expect(safeCallbackUrl("https://github.com/FyberLabs/panopticon")).toBe(
+    expect(safeCallbackUrl("https://external.example.invalid")).toBe(
       "/dashboard"
     );
     expect(safeCallbackUrl("//evil.example")).toBe("/dashboard");
