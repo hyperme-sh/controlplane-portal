@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { ConductorRecipe } from "./conductor-recipe";
+
+afterEach(cleanup);
 
 it("imports, edits and clears tier context windows independently of the task allowance", async () => {
   const tier = { model: "coding", max_output_tokens: 16 };
@@ -43,4 +45,26 @@ it("imports, edits and clears tier context windows independently of the task all
     click.mockRestore();
     vi.unstubAllGlobals();
   }
+});
+
+it("loads required capabilities and preserves edits when a replacement is rejected", async () => {
+  render(<ConductorRecipe />);
+  const load = (value: unknown) => {
+    const text = JSON.stringify(value);
+    fireEvent.change(screen.getByLabelText("Load recipe file"), {
+      target: { files: [{ size: text.length, text: async () => text }] },
+    });
+  };
+  const tier = { model: "coding", max_output_tokens: 16 };
+  load({ schema: "hypermesh.conductor.recipe.v1", cheap: { ...tier, required_capabilities: ["tools"] }, frontier: tier });
+  const cheap = within(screen.getByRole("group", { name: "Required capabilities for cheap" }));
+  const frontier = within(screen.getByRole("group", { name: "Required capabilities for frontier" }));
+  await waitFor(() => expect(cheap.getByRole("checkbox", { name: "tools" })).toBeChecked());
+  expect(frontier.getByRole("checkbox", { name: "tools" })).not.toBeChecked();
+  fireEvent.click(cheap.getByRole("checkbox", { name: "image" }));
+  load({ schema: "hypermesh.conductor.recipe.v1", cheap: { ...tier, required_capabilities: ["invented"] }, frontier: tier });
+  await screen.findByRole("alert");
+  expect(cheap.getByRole("checkbox", { name: "tools" })).toBeChecked();
+  expect(cheap.getByRole("checkbox", { name: "image" })).toBeChecked();
+  expect(frontier.getByRole("checkbox", { name: "image" })).not.toBeChecked();
 });
