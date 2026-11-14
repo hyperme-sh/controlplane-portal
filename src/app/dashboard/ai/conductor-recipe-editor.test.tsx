@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { ConductorRecipe } from "./conductor-recipe";
+
+afterEach(cleanup);
 
 it("imports, edits and clears tier context windows independently of the task allowance", async () => {
   const tier = { model: "coding", max_output_tokens: 16 };
