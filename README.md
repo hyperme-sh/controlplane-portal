@@ -90,11 +90,11 @@ Apple silicon approval copy live in this repository. See
 [host setup continuation](docs/host-setup-browser-handoff.md). Production build is
 already part of the owning portal validation workflow; the transitional
 Spanopticon workspace build job is not copied here. These source changes require
-the matching auth-service and controlplane-edge changes plus reviewed destination
-image/deployment cutover before live MACMINI-1 acceptance can resume.
+compatible auth-service and controlplane-edge contracts before deployment.
 
 CI uses the approved shared-local Linux x64 runner group. Actions qualification
-runs the existing main/manual checks; it does not publish or deploy services.
+runs the existing unit and contract checks. Successful main CI may publish its
+qualified container to the moving TEST channel.
 
 Shared-local runners must have Playwright Chromium system libraries provisioned
 before admission to the runner group. CI downloads the pinned browser without
@@ -291,3 +291,9 @@ is shown once after enrollment and kept only in component memory; changing the
 owner session discards it. Local desktop consent remains separate. The service
 contract is provided by hypermesh-plane #112; bot agent forwarding is handled by
 controlplane-edge #59. No browser opens a local Visor socket.
+
+## Public preparation
+
+[The preparation inventory](docs/public-preparation.md) records the source and
+container boundaries, dependency visibility, retained attribution and unresolved
+owner legal decisions. Preparation does not authorize public publication.

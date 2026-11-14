@@ -12,9 +12,6 @@ export type OperatorPlugin = {
   resolveActions?: string[];
 };
 
-export const TENNESSEE_EMPTY_REASON =
-  "Tennessee Windage missions, devices, and reticle are not an operator dashboard in this cut. The slot stays empty until that module is written in this repo.";
-
 export const OPERATOR_PLUGINS: OperatorPlugin[] = [
   {
     id: "hypermesh.aiuditor",
@@ -56,15 +53,6 @@ export const OPERATOR_PLUGINS: OperatorPlugin[] = [
     kind: "builtin",
     actions: ["ticket_resolve", "grant_resolve", "grant_revoke"],
     permission: "operator:resolve",
-  },
-  {
-    id: "tennessee-windage",
-    network: "tennessee-windage",
-    title: "Tennessee Windage",
-    kind: "slot",
-    actions: [],
-    permission: "operator:console",
-    emptyReason: TENNESSEE_EMPTY_REASON,
   },
 ];
 

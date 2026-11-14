@@ -87,9 +87,9 @@ describe("operator console", () => {
     expect(screen.getByText("pause requested")).toBeInTheDocument();
   });
 
-  it("keeps suite edits off the support claim and leaves Tennessee empty", async () => {
+  it("keeps suite edits off the support claim", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(
+    render(
       <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
         screen="plugin"
         pluginId="hypermesh.models"
@@ -100,16 +100,6 @@ describe("operator console", () => {
     expect(screen.getByText(/Support cannot edit the cert suite/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /edit suite/i })).not.toBeInTheDocument();
 
-    rerender(
-      <OperatorConsole tenants={[{id: "tenant-a", name: "Fixture tenant"}]}
-        screen="plugin"
-        pluginId="tennessee-windage"
-        claims={supportClaims}
-        initialTenantId="tenant-a"
-      />
-    );
-    expect(screen.getByText(/slot stays empty/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

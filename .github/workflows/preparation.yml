@@ -22,6 +22,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Audit public preparation boundaries
+        run: |
+          python3 -m unittest discover -s scripts -p test_public_audit.py -v
+          python3 scripts/audit-public.py source --report "$RELEASE_ARTIFACT_DIR/public-source-inventory.json"
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run typecheck
