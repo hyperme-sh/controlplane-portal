@@ -40,6 +40,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:nightly-context
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
       - run: npm run test:experiment-fixture
