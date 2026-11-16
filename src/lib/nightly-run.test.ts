@@ -83,9 +83,9 @@ test('native outbox completion waits for sink and persists original attribution'
   const f=fixture();let value:string|null=null;let release!:()=>void,entered!:()=>void;
   const sending=new Promise<void>(r=>{entered=r;}),gate=new Promise<void>(r=>{release=r;});
   const store={async read(){return value===null?null:{value,revision:'1'};},async write(_name:string,next:string){value=next;return true;}};
-  const open=()=>createExperimentOutbox({store,consentId:'e'.repeat(64),retentionUntil:Date.now()+60000,permitted:()=>true,
-    sinks:{primary:{supportedEventTypes:['experiment.exposure.v1'],async send(){entered();await gate;}}}});
   const expires=Date.now()+60000;
+  const open=()=>createExperimentOutbox({store,consentId:'e'.repeat(64),retentionUntil:expires,permitted:()=>true,
+    sinks:{primary:{supportedEventTypes:['experiment.exposure.v1'],async send(){entered();await gate;}}}});
   const operation=f.authority.request(f.request(),async()=>{
     const box=createExperimentOutbox({store,consentId:'e'.repeat(64),retentionUntil:expires,permitted:()=>true,
       sinks:{primary:{supportedEventTypes:['experiment.exposure.v1'],async send(){entered();await gate;}}}});
