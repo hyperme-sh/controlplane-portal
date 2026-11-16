@@ -23,6 +23,7 @@ jobs:
           import base64, gzip
           from pathlib import Path
           print('PAIRING_LOCK_START')
-          print(base64.b64encode(gzip.compress(Path('package-lock.json').read_bytes())).decode())
+          encoded=base64.b64encode(gzip.compress(Path('package-lock.json').read_bytes())).decode()
+          for offset in range(0,len(encoded),2000): print('LOCK_CHUNK:'+encoded[offset:offset+2000])
           print('PAIRING_LOCK_END')
           PYLOCK
