@@ -1,3 +1,4 @@
+import { createExperimentSessionObserver } from "./experiment-session-observer";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createExperimentDependencyObserver } from "./experiment-dependency-observer";
 import { createMeasurementPublisher, privateMeasurementSecret, type MeasurementRow } from "./experiment-measurement-publisher";
@@ -59,5 +60,9 @@ export async function createPortalMeasurements(env: Record<string,string|undefin
   const publisher=createMeasurementPublisher({endpoint:b.endpoint,rule:b.rule,directory:b.directory,clientId:b.clientId,secret:b.secret});
   const observer=createExperimentDependencyObserver({enabled:true,publish:rows=>scope.stage(rows),binding:{relayOrigin:b.relayOrigin,relaySecret:b.relaySecret,experiment:"workspace-welcome",variants:["control","welcome"],operation:"portal-outbox-read",recordPrefix:"portal-outbox-",sampleEvery:b.sampleEvery}});
   const scope=measurementScope(observer,publisher.publish);
-  return Object.freeze({...scope,close(){observer.close();publisher.close();}});
+  const sessionObserver = env.PORTAL_SESSION_MEASUREMENTS_ENABLED === "1" ? createExperimentSessionObserver({enabled:true,
+    publish:rows=>scope.stage(rows),binding:{relayOrigin:b.relayOrigin,relaySecret:b.relaySecret,tenant,
+      experiment:"workspace-welcome",variants:["control","welcome"],sampleEvery:b.sampleEvery}}) : undefined;
+  return Object.freeze({...scope, session:sessionObserver?.exchange,
+    close(){observer.close();sessionObserver?.close();publisher.close();}});
 }
