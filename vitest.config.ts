@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   test: {
+    // Auth.js uses Next extensionless imports that need Vite resolution in Node contracts.
+    server: { deps: { inline: ["next-auth"] } },
     environment: "jsdom",
     env: {
       NEXT_PUBLIC_CPEDGE_URL: "http://127.0.0.1:8000",
