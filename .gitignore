@@ -47,3 +47,8 @@ next-env.d.ts
 # Python preparation checks
 __pycache__/
 *.pyc
+
+/sdk-ui-source/
+/auth-ui-source/
+packages/sea-device-link-ui/dist/
+packages/sea-device-link-ui/harness-dist/

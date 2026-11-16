@@ -1,0 +1,9 @@
+{
+  "name": "sea-device-link-ui", "version": "0.0.0", "private": true, "type": "module",
+  "files": ["dist", "README.md", "harness"],
+  "exports": {".": {"types": "./dist/index.d.ts", "import": "./dist/index.js"}, "./styles.css": "./dist/styles.css"},
+  "scripts": {"build": "tsc -p tsconfig.json && cp src/styles.css dist/styles.css"},
+  "peerDependencies": {"react": ">=18 <20", "react-dom": ">=18 <20", "sea-device-link": "0.0.0", "auth-sea-relay": "0.0.0"},
+  "dependencies": {"qrcode": "1.5.4"},
+  "devDependencies": {"@types/qrcode": "1.5.6", "@types/react": "19.2.2", "typescript": "5.9.3"}
+}
