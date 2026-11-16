@@ -52,3 +52,5 @@ __pycache__/
 /auth-ui-source/
 packages/sea-device-link-ui/dist/
 packages/sea-device-link-ui/harness-dist/
+
+/src/lib/.pairing-test-vectors/

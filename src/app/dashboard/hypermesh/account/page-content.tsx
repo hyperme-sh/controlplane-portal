@@ -46,6 +46,7 @@ export default function HypermeshAccountPage() {
           <Link href={host ? "/dashboard/hypermesh/host" : "/dashboard/hypermesh/enroll?as=host"}>{host ? "Host dashboard" : "Join as a host"}</Link>
         </div>}
     </section>
+    <section className="hm-panel"><Link href="/dashboard/hypermesh/account/devices">Add another device / receive existing identity</Link></section>
     <AccountClosure />
   </div>;
 }

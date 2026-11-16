@@ -1,0 +1,49 @@
+import {createAuthority} from 'acl-sea-device-authority';
+import {createRelay} from 'auth-sea-relay';
+import {reconcile,type Identity,type Scope} from 'sea-device-link';
+import type {Adapters} from 'sea-device-link-ui';
+import {admitKeyring,importKeyring,exportKeyring,closeKeyring,openKeyringContent,type ImportedKeyring} from 'sociacl-ids/keyring';
+import type {ItemWrapContext} from 'sociacl-ids';
+import {prepareProtection,type PreparedProtection} from './protection';
+import {createStorage,readStored,openStored,same,type StoredIdentity} from './storage';
+import {readBoundedIdentityJson} from './bounded-json';
+export type PersonContext={tenant:string;subject:string;token:string;current:()=>boolean};
+export type TransferSession={context:string;subject:string;scope:Scope};
+export async function transferRequest(person:PersonContext,operation:string,body:unknown,signal:AbortSignal,context?:string,fetcher:typeof fetch=fetch){
+ if(!person.current())throw Error('Account changed');
+ const r=await fetcher('/api/identity/device-transfer',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+person.token,'X-Tenant-ID':person.tenant,...(context?{'X-Device-Context':context}:{})},body:JSON.stringify({operation,body})});
+ if(!person.current()||!r.ok||r.redirected)throw Error('Device transfer unavailable');
+ const value=await readBoundedIdentityJson(r,operation==='config'?8192:operation==='relay'?710000:4*1024*1024,signal);if(!person.current())throw Error('Account changed');return value;
+}
+export async function loadTransferSession(person:PersonContext,signal:AbortSignal){const v=await transferRequest(person,'config',{},signal) as TransferSession;
+ if(!v||v.subject!==person.subject||typeof v.context!=='string'||!/^[a-f0-9]{64}$/.test(v.context)||v.scope.tenant!==person.tenant||v.scope.sourceOrigin!==location.origin||v.scope.destinationOrigin!==location.origin)throw Error('Account changed');return v;}
+export function createTransferClient(person:PersonContext,session:TransferSession,onSaved:()=>void){
+ const abort=new AbortController();let disposed=false,protection:PreparedProtection|undefined,capability:string|undefined,source:Uint8Array|undefined,identity:Identity|undefined,active:ImportedKeyring|undefined;
+ const current=()=>!disposed&&!abort.signal.aborted&&person.current();const guard=()=>{if(!current())throw Error('Account changed');};
+ const request=(operation:string,body:unknown)=>transferRequest({...person,current},operation,body,abort.signal,session.context);
+ const authority=createAuthority({scope:session.scope,request});
+ const storage=createStorage({context:session.context,current,protection:()=>protection,capability:()=>capability});
+ const relays=new Set<ReturnType<typeof createRelay>>();
+ const relay=(role:'sender'|'receiver',id:string,cap:string)=>{guard();const value=createRelay({scope:session.scope,session:id,role,capability:cap,request:async call=>({status:200,body:await request('relay',call) as {v:1;result:unknown}})});relays.add(value);return value;};
+ async function validated(row:StoredIdentity){guard();if(row.context!==session.context||!same(row.binding.scope,session.scope))throw Error('Account changed');const opened=await openStored(row,abort.signal);
+  try{const state=await authority.keyringState(row.binding.identity);guard();return {handle:importKeyring(opened.keyring,row.binding.identity,state),state};}finally{opened.keyring.fill(0);}}
+ const adapters:Adapters={scope:session.scope,authority,storage:{lookup:storage.lookup,async commit(value){await storage.commit(value);onSaved();}},
+  relay({role,request,capability:cap}){if(role==='receiver')capability=cap;return relay(role,request.session,cap);},
+  async prepareProtection(signal){guard();if(await readStored(session.context))throw Error('An identity is already saved');signal.throwIfAborted();const held=await prepareProtection(signal);guard();signal.throwIfAborted();protection=held;},
+  async unlock(signal){guard();signal.throwIfAborted();if(source&&identity){await authority.validateKeyring(source,identity);guard();signal.throwIfAborted();return {identity,keyring:new Uint8Array(source)};}
+   const row=await readStored(session.context);if(!row)throw Error('Unlock a complete existing identity first');const {handle,state}=await validated(row);try{signal.throwIfAborted();return {identity:row.binding.identity,keyring:exportKeyring(handle,state)};}finally{closeKeyring(handle);}},
+ };
+ return {adapters,
+  async selectSource(bytes:Uint8Array){guard();source?.fill(0);source=undefined;identity=undefined;if(bytes.length>524288)throw Error('Complete keyring required');
+   const material=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes)),expected={principal:material.principal,pub:material.pub,epub:material.epub,rotationSeq:material.rotationSeq};
+   const state=await authority.keyringState(expected);guard();const handle=admitKeyring(material,expected,state);try{source=exportKeyring(handle,state);identity=expected;}finally{closeKeyring(handle);}},
+  async saved(){guard();const row=await readStored(session.context);guard();return row;},
+  async resume(row:StoredIdentity){guard();if(row.context!==session.context||!same(row.binding.scope,session.scope))throw Error('Account changed');const opened=await openStored(row,abort.signal);let transport:ReturnType<typeof createRelay>|undefined;
+   try{guard();transport=relay('receiver',row.binding.session,opened.capability);return await reconcile(row.binding,storage,transport);}finally{opened.keyring.fill(0);transport?.close();}},
+  async activate(row:StoredIdentity){if(active){closeKeyring(active);active=undefined;}const checked=await validated(row);try{guard();active=checked.handle;return row.binding.identity;}catch(e){closeKeyring(checked.handle);throw e;}},
+  /** A local reader must still obtain the expected content scope from its normal
+   * authorization path. Key possession is not an ACL grant. */
+  async openContent(wrap:unknown,expected:ItemWrapContext){guard();if(!active)throw Error('Unlock the identity first');const handle=active;const {principal,pub,epub,rotationSeq}=handle;const state=await authority.keyringState({principal,pub,epub,rotationSeq});guard();if(active!==handle)throw Error('Identity changed');exportKeyring(handle,state).fill(0);const bytes=await openKeyringContent(handle,wrap,expected);try{guard();if(active!==handle)throw Error('Identity changed');return bytes;}catch(e){bytes.fill(0);throw e;}},
+  dispose(){disposed=true;abort.abort();authority.close();for(const value of relays)value.close();relays.clear();source?.fill(0);source=undefined;identity=undefined;protection=undefined;capability=undefined;if(active)closeKeyring(active);active=undefined;},
+ };
+}

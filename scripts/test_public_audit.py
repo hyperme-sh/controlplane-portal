@@ -111,6 +111,14 @@ class PublicAudit(unittest.TestCase):
             with self.assertRaises(ValueError):audit.dependency_inventory(lock({**row,'resolved':url}))
         with self.assertRaises(ValueError):audit.dependency_inventory(lock({**row,'integrity':''}))
 
+    def test_owner_package_allowlist_requires_exact_bytes_and_origin(self):
+        row={'version':'0.0.0','resolved':'file:vendor/pairing/example.tgz','integrity':'sha512-YWJj'}
+        lock=lambda item:{'lockfileVersion':3,'packages':{'':{},'node_modules/example':item}}
+        allowed={'example':{'resolved':row['resolved'],'integrity':row['integrity']}}
+        self.assertTrue(audit.dependency_inventory(lock(row),allowed)[0]['owner_package'])
+        for changed in ({**row,'integrity':'sha512-other'},{**row,'resolved':'file:../private'}):
+            with self.assertRaises(ValueError):audit.dependency_inventory(lock(changed),allowed)
+
     def test_crypto_parser_header_is_not_key_material(self):
         audit.scan_bytes(b'key.startsWith("-----BEGIN '+b'PRIVATE KEY-----")')
         with self.assertRaises(ValueError):

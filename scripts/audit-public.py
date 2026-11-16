@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Static Portal source and saved-container preparation checks; never publishes."""
+import base64
 import argparse
 import hashlib
 import io
@@ -55,7 +56,20 @@ def bounded(stream, size):
     return data
 
 
-def dependency_inventory(lock):
+def pairing_dependencies(root):
+    manifest=json.loads((root/'vendor/pairing/sources.json').read_text())
+    expected={'sea-device-link':'hyperme-sh/controlplane-sdk','auth-sea-relay':'hyperme-sh/auth-service','acl-sea-device-authority':'hyperme-sh/acl-service','sociacl-ids':'FyberLabs/SociACL','sea-device-link-ui':'hyperme-sh/controlplane-portal'}
+    if manifest.get('version')!=1 or len(manifest.get('packages',[]))!=len(expected): raise ValueError('Invalid pairing manifest')
+    allowed={}
+    for row in manifest['packages']:
+        if row.get('name') not in expected or row.get('repository')!=expected.pop(row['name']) or not re.fullmatch('[a-f0-9]{40}',row.get('revision','')) or not re.fullmatch('[a-z0-9.-]+\.tgz',row.get('file','')): raise ValueError('Invalid owner package')
+        path='vendor/pairing/'+row['file'];data=(root/path).read_bytes()
+        if hashlib.sha256(data).hexdigest()!=row.get('sha256'): raise ValueError('Owner package digest mismatch')
+        allowed[row['name']]={'resolved':'file:'+path,'integrity':'sha512-'+base64.b64encode(hashlib.sha512(data).digest()).decode()}
+    return allowed
+
+
+def dependency_inventory(lock, pairing=None):
     if lock.get('lockfileVersion') != 3 or not lock.get('packages'):
         raise ValueError('Complete npm lock required')
     result = []
@@ -63,6 +77,10 @@ def dependency_inventory(lock):
         if not path:
             continue
         name = path.rsplit('node_modules/', 1)[-1]
+        approved=(pairing or {}).get(name)
+        if approved and item.get('resolved')==approved['resolved'] and item.get('integrity')==approved['integrity'] and item.get('version'):
+            result.append({'name':name,'version':item['version'],'resolved':item['resolved'],'integrity':item['integrity'],'owner_package':True})
+            continue
         url = urlsplit(item.get('resolved', ''))
         if (url.scheme != 'https' or url.netloc != 'registry.npmjs.org' or url.username or url.password
                 or url.query or url.fragment or not item.get('version')
@@ -91,7 +109,7 @@ def source(root):
     owner = json.loads((root/'contracts/owner-inputs.json').read_text())
     if 'deployed_source' in owner or 'live_export_sha256' in owner:
         raise ValueError('Private deployment metadata in owner contract')
-    dependencies = dependency_inventory(json.loads((root/'package-lock.json').read_text()))
+    dependencies = dependency_inventory(json.loads((root/'package-lock.json').read_text()), pairing_dependencies(root))
     provenance = json.loads((root/'public/third-party/shadcn/provenance.json').read_text())
     for path, field in [('public/third-party/shadcn/LICENSE.txt','license_sha256'),
                         ('src/styles/vendor/shadcn.css','stylesheet_sha256')]:
