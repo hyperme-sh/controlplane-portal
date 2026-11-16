@@ -11,7 +11,7 @@
         "/api/v1/hypermesh/leases/{lease_id}/payment",
         "/api/v1/hypermesh/leases/{lease_id}/checkout"
       ],
-      "repository": "hyperme-sh/hypermesh-plane",
+      "repository": "hyperme-sh/plane",
       "revision": "13ee7e49418c552173f5228aa7dc690c6b57f4ff",
       "source_export_sha256": "e7b9dc7adf24fe6a0a5fdb1c112364d8853a0f912aef2e607fa9bacfdd5e1980"
     }
