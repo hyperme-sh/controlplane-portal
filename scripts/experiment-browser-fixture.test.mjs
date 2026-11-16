@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateExperimentBrowserFixture, scheduledExperiments } from "./experiment-browser-fixture.mjs";
+import { validateExperimentBrowserFixture, scheduledExperiments, completeExperimentLogin } from "./experiment-browser-fixture.mjs";
 const fixture = { version: 2, site_origin: "https://portal.example.test", tenant: "12345678-1234-4234-8234-123456789abc", expected_subject: "native-account",
   login: { url: "https://portal.example.test/api/auth/signin/keycloak", origins: ["https://id.example.test"], credentials: { username: "tester", password: "private" },
     steps: [{ action: "fill", origin: "https://id.example.test", selector: "#username", credential: "username" }] } };
@@ -35,4 +35,45 @@ test("primary-only v1 fixture remains executable while secondary provisioning is
   const { isolation, ...primary } = fixture; primary.version = 1;
   assert.deepEqual(validateExperimentBrowserFixture(primary), primary);
   assert.equal(validateExperimentBrowserFixture(primary).isolation, undefined);
+});
+
+
+function nativeLoginPage(initial, destination = "https://portal.test.hyperme.sh/dashboard") {
+  let url = initial;
+  const clicks = [];
+  return { clicks, url: () => url,
+    async waitForURL(predicate, options) {
+      assert.equal(options.timeout, 30000);
+      if (!predicate(new URL(url))) throw Error("Native return unavailable");
+    },
+    getByRole(role, options) {
+      assert.equal(role, "button"); assert.deepEqual(options, { name: "Accept", exact: true });
+      return { async click() { clicks.push(url); url = destination; } };
+    },
+  };
+}
+const nativeFixture = { site_origin: "https://portal.test.hyperme.sh", login: { origins: ["https://auth.test.hyperme.sh"] } };
+test("native TEST consent is accepted only when required, then Portal return is mandatory", async () => {
+  const required = "https://auth.test.hyperme.sh/realms/controlplane/login-actions/required-action?execution=OAUTH_GRANT";
+  const page = nativeLoginPage(required);
+  await completeExperimentLogin(page, nativeFixture);
+  assert.deepEqual(page.clicks, [required]);
+  const returning = nativeLoginPage("https://portal.test.hyperme.sh/dashboard");
+  await completeExperimentLogin(returning, nativeFixture);
+  assert.deepEqual(returning.clicks, []);
+});
+test("foreign provider, wrong realm, denied consent and failed login cannot pass", async () => {
+  for (const url of ["https://auth.hyperme.sh/realms/controlplane/login-actions/required-action",
+    "https://auth.test.hyperme.sh/realms/other/login-actions/required-action",
+    "https://portal.test.hyperme.sh/api/auth/error", "https://auth.test.hyperme.sh/realms/controlplane/login-actions/authenticate"]) {
+    const page = nativeLoginPage(url);
+    await assert.rejects(() => completeExperimentLogin(page, nativeFixture));
+    assert.deepEqual(page.clicks, []);
+  }
+  const consent = "https://auth.test.hyperme.sh/realms/controlplane/login-actions/required-action";
+  const denied = nativeLoginPage(consent, "https://portal.test.hyperme.sh/api/auth/error");
+  await assert.rejects(() => completeExperimentLogin(denied, nativeFixture));
+  const undeclared = nativeLoginPage(consent);
+  await assert.rejects(() => completeExperimentLogin(undeclared, { ...nativeFixture, login: { origins: ["https://other.test"] } }));
+  assert.deepEqual(undeclared.clicks, []);
 });
