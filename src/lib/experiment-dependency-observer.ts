@@ -65,14 +65,13 @@ export function createExperimentDependencyObserver(options:DependencyObserverOpt
       admitted.push(issued);
       const controller = new AbortController(); running.add(controller);
       const started = performance.now(); let observed = false, failed = true;
-      let timer:ReturnType<typeof setTimeout>;
       let rejectAbort:(reason:Error)=>void = () => {};
       const onAbort = () => rejectAbort(unavailable());
       const abort = () => controller.abort();
       const interrupted = new Promise<never>((_resolve,reject)=>{rejectAbort=reject;});
       controller.signal.addEventListener("abort",onAbort,{once:true});
       input.signal?.addEventListener("abort",abort,{once:true});
-      timer = setTimeout(abort,3000);
+      const timer = setTimeout(abort,3000);
       const work = (async()=>{
         let response:Response|undefined;
         try {

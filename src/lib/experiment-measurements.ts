@@ -57,8 +57,7 @@ export async function createPortalMeasurements(env: Record<string,string|undefin
   }
   const b=loaded.find(b=>b.tenant===tenant);if(!b) throw Error("Measurement tenant unavailable");
   const publisher=createMeasurementPublisher({endpoint:b.endpoint,rule:b.rule,directory:b.directory,clientId:b.clientId,secret:b.secret});
-  let scope:ReturnType<typeof measurementScope>;
   const observer=createExperimentDependencyObserver({enabled:true,publish:rows=>scope.stage(rows),binding:{relayOrigin:b.relayOrigin,relaySecret:b.relaySecret,experiment:"workspace-welcome",variants:["control","welcome"],operation:"portal-outbox-read",recordPrefix:"portal-outbox-",sampleEvery:b.sampleEvery}});
-  scope=measurementScope(observer,publisher.publish);
+  const scope=measurementScope(observer,publisher.publish);
   return Object.freeze({...scope,close(){observer.close();publisher.close();}});
 }
