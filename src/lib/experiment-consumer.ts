@@ -1,3 +1,4 @@
+import { createPortalMeasurements } from "./experiment-measurements";
 import { nightlyClaim, requireNightlyScope, requireNightlySuite } from './nightly-run';
 import { matchesBrowserOrigin } from "./experiment-origin";
 import { createHmac, createPublicKey, randomUUID } from "node:crypto";
@@ -51,7 +52,8 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
   const build = async (b: Binding) => {
     const secret = Buffer.from(b.secret, "hex"), previousSecrets = b.previousSecrets.map(k => Buffer.from(k, "hex"));
     const privacy = createExperimentPrivacy({ tenant: b.tenant, origin: site, secret, previousSecrets });
-    const records = createExperimentRecords({ origin: b.storageOrigin, tenant: b.tenant, cacheKey: b.cacheKey, outboxKey: b.outboxKey });
+    const measurements = await createPortalMeasurements(env, b.tenant, bindings.flatMap(value => [value.secret, ...value.previousSecrets, value.cacheKey, value.outboxKey]));
+    const records = createExperimentRecords({ origin: b.storageOrigin, tenant: b.tenant, cacheKey: b.cacheKey, outboxKey: b.outboxKey, measureRead: measurements?.read });
     const sinks: Record<string, ExperimentSink> = {};
     for (const [name, connection, v2] of [["primary", b.primaryConnection, b.primaryV2], ["secondary", b.secondaryConnection, b.secondaryV2]] as const) {
       if (connection === null) continue;
@@ -60,9 +62,9 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         send: event => client.trackEvent({ name: event.event_type, properties: {...event.payload,...(nightlyClaim()?{nightly_run:nightlyClaim()!.run,nightly_generation:nightlyClaim()!.generation}:{})}, eventId: event.event_id }) };
     }
     const provider = await createCachedExperimentProvider({ records: records.cache, publicKey: createPublicKey(b.publicKey), domain: `portal-${b.tenant.replaceAll("-", "")}` });
-    const outbox = (consent: { id: string; retentionUntil: number }, authenticated = () => true) => createExperimentOutbox({ store: records.outbox,
+    const outbox = (consent: { id: string; retentionUntil: number }, authenticated = () => true) => createExperimentOutbox({ measurementValidity: measurements?.accepted, store: records.outbox,
       consentId: consent.id, retentionUntil: consent.retentionUntil, sinks, permitted: authenticated, healthy: key => provider.guardrailHealthy(key) });
-    return { b, privacy, provider, outbox, secret, previousSecrets, sinks };
+    return { b, privacy, provider, outbox, secret, previousSecrets, sinks, measurements };
   };
   const apps = new Map<string, Promise<Awaited<ReturnType<typeof build>>>>();
   const app = (tenant: string) => {
@@ -72,7 +74,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
   };
   let active = 0;
   return {
-    async close() { for (const pending of apps.values()) await (await pending).provider.close(); },
+    async close() { for (const pending of apps.values()) { const current=await pending; current.measurements?.close(); await current.provider.close(); } },
     async handle(request: Request, session: ExperimentNativeSession) {
       if (!matchesBrowserOrigin(request, new URL(site))) return reply({ error: "Same-origin request required" }, 403);
       if (request.method !== "POST" || request.headers.get("content-type")?.split(";")[0].trim() !== "application/json" || request.headers.has("content-encoding")) return reply({ error: "JSON request required" }, 415);
@@ -129,6 +131,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         const displayed = typeof body.display === "string" ? await current.privacy.displayed(body.display, consent.id) : null;
         const open = createExperimentRuntime({ tenant, secret: createHmac("sha256", current.secret).update(consent.id).digest(),
           previousSecrets: current.previousSecrets.map(k => createHmac("sha256", k).update(consent.id).digest()), provider: current.provider, experiments: definitions, outbox: queue,
+          measure: current.measurements ? (scope, work) => current.measurements!.run({...scope,current:()=>scope.current() && authenticated()},work) : undefined,
           sinks: [{ supportedEventTypes: Object.values(current.sinks).every(s => s.supportedEventTypes.includes("experiment.conversion.v2")) ? ["experiment.exposure.v1","experiment.conversion.v2"] : ["experiment.exposure.v1"], send: async event => { await queue.flush(event.event_id); } }] });
         const context = await open({ cookies, verifiedPrincipal: principal,
           privacy: () => ({ consent: authenticated(), deletionRequested: false, retentionUntil: consent.retentionUntil }), ...(displayed ? { verifiedDisplay: displayed } : {}) });

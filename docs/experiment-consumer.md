@@ -120,3 +120,42 @@ this probe. Fractional native-session deadlines are supported. This runs before
 secondary tenant readiness, so deferred provisioning does not suppress it or the
 primary sink checks. A control-only policy fails the expiry case explicitly.
 This is browser display expiry; it does not qualify a cache-server outage.
+
+## Private dependency measurements
+
+Measurement activation remains disabled unless `PORTAL_MEASUREMENTS_ENABLED=1`.
+No deployment configuration enables it in this change. The native runtime admits
+measurement scope only after membership, displayed/retained assignment, consent,
+and provider checks. Initial cache refresh, evaluation and withdrawal have no
+variant measurement scope. These metrics describe telemetry-delivery dependency
+availability, not session readiness.
+
+`PORTAL_MEASUREMENTS_BINDINGS` is a bounded JSON array indexed by configured tenant.
+Each entry has exactly `tenant`, `clientId`, `directory`, `endpoint`, `rule`,
+`relayOrigin`, `secretFile`, `relaySecretFile`, and `sampleEvery`. The ingestion
+endpoint and immutable DCR ID bind the server publisher. The relay is a private
+HTTPS origin with its own 64-hex credential. Both secret files must be owner-only,
+regular files. Tenant principals, rules, relay credentials and ingestion secrets
+must be distinct, including from every tenant's current/previous signing and
+storage keys. Nothing is exposed through `NEXT_PUBLIC_*`.
+
+Core #96's platform operation is `portal-outbox-read`, fixed to GET at that
+same tenant's storage origin plus
+`/api/v1/storage/records/experiments/portal-outbox-`, with `sha256` suffix,
+three-second native deadline and 64-KiB response bound. Platform credentials
+fix tenant, audience `portal` and source through their separate DCR. Native
+configuration fixes `workspace-welcome`, variants `control`/`welcome`.
+
+The measurement UUID is newly generated, never copied from a browser event.
+Rows exclude tenant/source, consent identifiers, record suffixes and payloads.
+Returned ledgers pass native consent validation before scoped rows publish;
+revoked or invalid ledgers discard the scope. Failures before a ledger returns
+retain initially verified consent, subject to current session/provider/expiry
+checks. Sampled requests never retry directly; the adapter owns their deadline.
+The server publisher uses a separate bounded queue, never the measured outbox.
+Missing observations cannot supply two-source corroboration. Existing nightly
+barriers and moving TEST channels remain unchanged.
+
+Unit tests substitute HTTP/provider transports explicitly. Shared composition
+remains scheduled-only under Core #61 / Infra #1707. No provisioning, credential
+creation, manual publication or activation is included.
