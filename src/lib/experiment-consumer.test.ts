@@ -12,11 +12,21 @@ const bindings = tenants.map((tenant, i) => ({ tenant, secret: String(i+1).repea
   cacheKey: `cache-key-private-${i}`, outboxKey: `outbox-key-private-${i}`,
   primaryConnection: "InstrumentationKey=11111111-1111-4111-8111-111111111111", secondaryConnection: null, primaryV2: true, secondaryV2: false }));
 afterEach(() => vi.unstubAllGlobals());
-function fixture() {
+function fixture(measurements: Record<string,string> = {}) {
   const records = new Map<string, { value: string; revision: string }>(); let seq = 0;
   const events: Array<{ name: string; properties: Record<string,string> }> = [], reads: string[] = [];
+  const observed: string[] = [];
   vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
     const target = String(url), headers = new Headers(init?.headers);
+    if(target.startsWith("https://relay")) {
+      const i=Number(new URL(target).hostname[5]); const a=JSON.parse(headers.get("x-experiment-attribution")!);
+      expect(headers.get("authorization")).toBe("Bearer "+String(i+7).repeat(64));
+      expect(a.experiment).toBe("workspace-welcome");expect(a.operation).toBe("portal-outbox-read");
+      observed.push(tenants[i]); const found=records.get(bindings[i].storageOrigin+"/api/v1/storage/records/experiments/portal-outbox-"+a.target);
+      return new Response(found?.value??null,{status:found?200:404,headers:{"x-experiment-action":a.action,...(found?{etag:`"${found.revision}"`}:{})}});
+    }
+    if(target.startsWith("https://login.microsoftonline.com")) return Response.json({access_token:"server-token",token_type:"Bearer",expires_in:3600});
+    if(target.includes(".ingest.monitor.azure.com")) return new Response(null,{status:204});
     if (target === user + "/api/v1/authority/contexts") {
       expect(headers.get("authorization")).toBe("Bearer private-native-token");
       expect(headers.has("x-tenant-id")).toBe(false);
@@ -42,7 +52,7 @@ function fixture() {
     expect(target).toBe("https://dc.applicationinsights.azure.com/v2/track");
     events.push(JSON.parse(String(init?.body)).data.baseData); return new Response(null,{status:200});
   });
-  const env = {PORTAL_EXPERIMENT_ORIGIN:site,PORTAL_EXPERIMENT_USER_ORIGIN:user,PORTAL_EXPERIMENT_DEFAULT_TENANT:tenants[0],PORTAL_EXPERIMENTS_ENABLED:"1",PORTAL_EXPERIMENT_BINDINGS:JSON.stringify(bindings)};
+  const env = {...measurements,PORTAL_EXPERIMENT_ORIGIN:site,PORTAL_EXPERIMENT_USER_ORIGIN:user,PORTAL_EXPERIMENT_DEFAULT_TENANT:tenants[0],PORTAL_EXPERIMENTS_ENABLED:"1",PORTAL_EXPERIMENT_BINDINGS:JSON.stringify(bindings)};
   const app = createPortalExperimentConsumer(env);
   function browser() {
     const jar = new Map<string,string>();
@@ -54,7 +64,7 @@ function fixture() {
     }
     return {post,cookies,jar};
   }
-  return {app,env,browser,events,records,reads};
+  return {app,env,browser,events,records,reads,observed};
 }
 const native = () => ({accountSubject:"verified-account",accessToken:"private-native-token",accessTokenExpiresAt:Date.now()+60000,expires:new Date(Date.now()+60000).toISOString()});
 test("anonymous visible assignment survives native sign-in and only named authenticated conversion is accepted",async()=>{
@@ -158,4 +168,22 @@ test("withdrawal acknowledges expired valid consent but refuses retired or dupli
     const duplicate=await b.post({action:"consent",tenant:null,allowed:false},null,"__Host-portal-experiment-consent=a; __Host-portal-experiment-consent=b");
     expect(await duplicate.json()).toEqual({consented:false,withdrawalVerified:false});
   } finally {await f.app.close();}
+});
+
+test("enabled native consumers measure verified outbox reads with separate tenant credentials",async()=>{
+ const {mkdtemp,writeFile,rm}=await import("node:fs/promises");const {tmpdir}=await import("node:os");const {join}=await import("node:path");
+ const dir=await mkdtemp(join(tmpdir(),"portal-measures-"));let f:ReturnType<typeof fixture>|undefined;
+ try{
+  const config=[];
+  for(let i=0;i<2;i++){
+   const secretFile=join(dir,"azure"+i),relaySecretFile=join(dir,"relay"+i);
+   await writeFile(secretFile,"private-ingestion-secret-"+i,{mode:0o600});await writeFile(relaySecretFile,String(i+7).repeat(64),{mode:0o600});
+   config.push({tenant:tenants[i],clientId:tenants[i],directory:tenants[0],endpoint:"https://test.ingest.monitor.azure.com",rule:"dcr-"+String(i+5).repeat(32),relayOrigin:`https://relay${i}.example.test`,secretFile,relaySecretFile,sampleEvery:1});
+  }
+  f=fixture({PORTAL_MEASUREMENTS_ENABLED:"1",PORTAL_MEASUREMENTS_BINDINGS:JSON.stringify(config)});
+  await Promise.all(tenants.map(async tenant=>{const b=f!.browser();await b.post({action:"consent",tenant,allowed:true},native());const shown=await(await b.post({action:"evaluate",tenant},native())).json();
+
+   expect((await b.post({action:"exposure",tenant,display:shown.display,eventId:"12345678-1234-4234-8234-123456789abc"},native())).status).toBe(200);
+  }));expect(new Set(f.observed)).toEqual(new Set(tenants));
+ }finally{await f?.app.close();await rm(dir,{recursive:true,force:true});}
 });

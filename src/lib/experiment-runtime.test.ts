@@ -78,3 +78,29 @@ test("recording cannot replace a displayed fallback with a successful later choi
   assert.equal(await request.record("signup", action), false);
   assert.equal(choices, 1); assert.equal(f.saved.size, 0); assert.equal(f.sent.length, 0);
 });
+
+
+test("measurement scope exists only after native assignment and current consent checks", async () => {
+  const seen: unknown[] = []; let consent = true, inside = false;
+  const open = createExperimentRuntime({ tenant, secret, experiments: definitions, clock: () => 100,
+    provider: { async refresh() { return true; }, guardrailHealthy() { return true; }, async choose() { return "treatment"; } },
+    outbox: { async retain() { assert.equal(inside, true); } },
+    sinks: [{ supportedEventTypes: ["experiment.exposure.v1"], async send() { assert.equal(inside, true); } }],
+    async measure(scope, work) {
+      assert.equal(scope.current(), true);
+      seen.push(Object.keys(scope).sort()); seen.push([scope.experiment, scope.variant]);
+      inside = true; try { return await work(); } finally { inside = false; }
+    },
+  });
+  const request = await open({ cookies: "", verifiedPrincipal: "private-user", privacy: () => consent ? privacy() : null });
+  assert.equal(await request.record("signup", action), false);
+  await request.evaluate("signup");
+  assert.deepEqual(seen, []);
+  assert.equal(await request.record("signup", "browser-invalid"), false);
+  assert.deepEqual(seen, []);
+  assert.equal(await request.record("signup", action), true);
+  assert.deepEqual(seen, [["current", "experiment", "variant"], ["signup", "treatment"]]);
+  consent = false;
+  assert.equal(await request.record("signup", action), false);
+  assert.equal(seen.length, 2);
+});
