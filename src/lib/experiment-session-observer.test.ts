@@ -35,3 +35,12 @@ test('acknowledged authorization refusals suppress rows before fallible body rea
   await expect(observer.exchange({...input(),refused})).rejects.toThrow();expect(refused).toHaveBeenCalledOnce();expect(publish).not.toHaveBeenCalled();
  }
 });
+test('unsuccessful sessions count independently of server-error classification',async()=>{
+ for(const status of [200,422,429,500]){
+  const publish=vi.fn((_rows:readonly SessionMeasurementRow[])=>true);
+  const observer=createExperimentSessionObserver({enabled:true,binding,createAction:()=>action,publish,transport:async()=>new Response('{}',{status,headers:{'x-experiment-action':action}})});
+  expect((await observer.exchange(input()))?.status).toBe(status);
+  const rows=publish.mock.calls[0][0];expect(rows.find(r=>r.Metric==='session_failure_rate')?.Value).toBe(status>=400?1:0);
+  expect(rows.find(r=>r.Metric==='error_rate')?.Value).toBe(status>=500?1:0);
+ }
+});

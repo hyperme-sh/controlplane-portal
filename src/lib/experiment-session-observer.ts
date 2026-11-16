@@ -69,7 +69,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
       if(attribution.length > 512) throw unavailable();
       admitted.push(issued);
       const controller = new AbortController(); running.add(controller);
-      const started = performance.now(); let observed = false, failed = true, refused = false;
+      const started = performance.now(); let observed = false, failed = true, sessionFailed = true, refused = false;
       let rejectAbort:(reason:Error)=>void = () => {};
       const onAbort = () => rejectAbort(unavailable());
       const abort = () => controller.abort();
@@ -107,6 +107,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
           const result = new Response(size ? Buffer.concat(chunks) : null,{status:response.status,
             headers:{"Content-Type":"application/json","Cache-Control":"no-store",...(etag ? {ETag:etag} : {})}});
           failed = response.status >= 500;
+          sessionFailed = !response.ok;
           return result;
         } finally {
           if(response?.body && !response.body.locked) void response.body.cancel().catch(()=>{});
@@ -121,7 +122,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
         if(observed && !refused && current()) {
           const duration = performance.now()-started, at = Math.floor(Date.now()/1000);
           if(Number.isFinite(duration) && duration >= 0 && at >= issued && at-issued <= 60) {
-            const values = [["latency_ms",duration],["error_rate",Number(failed)],["session_failure_rate",Number(failed)]] as const;
+            const values = [["latency_ms",duration],["error_rate",Number(failed)],["session_failure_rate",Number(sessionFailed)]] as const;
             const rows = Object.freeze(values.map(([Metric,Value])=>Object.freeze({ActionId:action,Experiment:binding.experiment,Variant:variant,Metric,ObservedAt:at,Value})));
             try {publish(rows);} catch { /* An out-of-band delivery failure cannot change the exchange. */ }
           }
