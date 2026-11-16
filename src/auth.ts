@@ -1,7 +1,8 @@
+import { nightlyContext, nightlyProviderFetch, requireNightlyClaim, runtimeNightlyAuthority } from '@/lib/nightly-run';
 import { bindNativeAccountSubject, enforceNativeAccountSubject } from "@/lib/native-account-subject";
 import { accessTokenExpiresAtFromToken } from "@/lib/access-token-refresh";
 import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
-import NextAuth from "next-auth";
+import NextAuth, { customFetch } from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 
 const keycloakIssuer =
@@ -18,6 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   providers: [
     Keycloak({
+      [customFetch]: nightlyProviderFetch,
       clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
       clientSecret: process.env.AUTH_KEYCLOAK_SECRET ?? "",
       issuer: keycloakIssuer,
@@ -26,13 +28,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, account, profile }) {
-      return enforceNativeAccountSubject(await maintainOidcToken(bindNativeAccountSubject(token, account, profile), account, {
+      // The profile is supplied only after Auth.js validates the native OIDC exchange.
+      if (runtimeNightlyAuthority() && !nightlyContext()) throw Error('nightly-run-refused');
+      if (account) token = {...token, nightly_run: profile?.nightly_run};
+      const bound = bindNativeAccountSubject(token, account, profile);
+      await requireNightlyClaim(bound.nightly_run, typeof bound.accountSubject === 'string' ? bound.accountSubject : undefined);
+      const renewed = enforceNativeAccountSubject(await maintainOidcToken(bound, account, {
         issuer: keycloakIssuer,
         clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
         clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
       }));
+      if (typeof renewed.accessToken === 'string') {
+        // This token came from the authenticated issuer transport or the encrypted cookie.
+        const claims=JSON.parse(Buffer.from(renewed.accessToken.split('.')[1],'base64url').toString('utf8'));
+        await requireNightlyClaim(claims.nightly_run, typeof claims.sub==='string'?claims.sub:undefined);
+      }
+      return renewed;
     },
     async session({ session, token }) {
+      session.nightly_run = token.nightly_run;
       session.accountSubject = typeof token.accountSubject === "string" ? token.accountSubject : undefined;
       session.authError = token.authError === "SignInRequired" || token.authError === "RefreshUnavailable" ? token.authError : undefined;
       session.accessTokenExpiresAt = accessTokenExpiresAtFromToken({ accessTokenExpiresAt: token.accessTokenExpiresAt });
@@ -48,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
 declare module "next-auth" {
   interface Session {
+    nightly_run?: unknown;
     accessToken?: string;
     accessTokenExpiresAt?: number;
     accessTokenRefreshAt?: number;

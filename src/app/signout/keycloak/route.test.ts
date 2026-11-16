@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { GET } from "./route";
 afterEach(() => vi.unstubAllEnvs());
-it("ends Keycloak SSO with a fixed public return page and no cache", () => {
+it("ends Keycloak SSO with a fixed public return page and no cache", async () => {
   vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.test.hyperme.sh/realms/controlplane/");
   vi.stubEnv("AUTH_KEYCLOAK_ID", "controlplane-frontend");
   vi.stubEnv("AUTH_URL", "https://portal.test.hyperme.sh");
-  const response = GET(new Request("https://internal/signout/keycloak?callbackUrl=https://evil.example"));
+  const response = await GET(new Request("https://internal/signout/keycloak?callbackUrl=https://evil.example"));
   const url = new URL(response.headers.get("location")!);
   expect(url.origin).toBe("https://auth.test.hyperme.sh");
   expect(url.pathname).toBe("/realms/controlplane/protocol/openid-connect/logout");

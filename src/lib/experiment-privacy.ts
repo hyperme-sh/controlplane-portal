@@ -1,3 +1,4 @@
+import { nightlyClaim, requireNightlyClaim, requireNightlyScope } from './nightly-run';
 import { createHmac, randomUUID } from "node:crypto";
 import { parseExperimentPayload, type ExperimentPayload } from "./experiment-contract";
 import { SignJWT, jwtVerify, decodeJwt, type JWTPayload } from "jose";
@@ -16,8 +17,9 @@ export function createExperimentPrivacy(input: { tenant: string; origin: string;
   const derive = (secret: Uint8Array) => createHmac("sha256", secret).update(`portal.experiment-session.v1\0${input.tenant}\0${input.origin}`).digest();
   const key = derive(input.secret), previous = (input.previousSecrets ?? []).map(derive);
   async function issue(type: string, claims: Record<string, unknown>, ttl: number) {
+    requireNightlyScope(input.tenant,input.origin);
     const time = now();
-    return new SignJWT(claims).setProtectedHeader({ alg: "HS256", typ: type }).setIssuer(input.origin).setAudience(type).setIssuedAt(time).setExpirationTime(time + ttl).sign(key);
+    return new SignJWT({...claims,...(nightlyClaim()?{nightly_run:nightlyClaim()}:{})}).setProtectedHeader({ alg: "HS256", typ: type }).setIssuer(input.origin).setAudience(type).setIssuedAt(time).setExpirationTime(time + ttl).sign(key);
   }
   async function read(token: string | null, type: string, ttl: number, expiredForDeletion = false): Promise<(JWTPayload & { signingKey: Buffer }) | null> {
     if (!token || token.length > 4096) return null;
@@ -27,6 +29,8 @@ export function createExperimentPrivacy(input: { tenant: string; origin: string;
       if (!Number.isSafeInteger(validationTime) || validationTime! > now() || validationTime! < 0) return null;
       const { payload } = await jwtVerify(token, candidate, { algorithms: ["HS256"], typ: type, issuer: input.origin, audience: type, currentDate: new Date(validationTime! * 1000), requiredClaims: ["iat", "exp"] });
       if (!Number.isSafeInteger(payload.iat) || !Number.isSafeInteger(payload.exp) || payload.iat! > now() || payload.exp! - payload.iat! !== ttl) return null;
+      requireNightlyScope(input.tenant,input.origin);
+      await requireNightlyClaim(payload.nightly_run);
       return { ...payload, signingKey: candidate };
     } catch { /* Try only deployment-configured prior keys. */ }
     }

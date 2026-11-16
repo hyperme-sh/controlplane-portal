@@ -1,9 +1,10 @@
+import { withNightlyRequest } from '@/lib/nightly-run';
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 /** Browser navigation is necessary to clear the identity provider's SSO cookie. */
-export function GET(request: Request) {
+export const GET=withNightlyRequest(async(request: Request)=>{
   const issuer = process.env.AUTH_KEYCLOAK_ISSUER ?? "http://localhost:8081/realms/controlplane";
   const target = new URL(`${issuer.replace(/\/$/, "")}/protocol/openid-connect/logout`);
   target.searchParams.set("client_id", process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend");
@@ -13,4 +14,4 @@ export function GET(request: Request) {
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;
-}
+});

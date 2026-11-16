@@ -1,3 +1,4 @@
+import { nightlyClaim, requireNightlyClaim } from './nightly-run';
 import { randomUUID } from "node:crypto";
 import { parseExperimentPayload } from "./experiment-contract";
 import type { ExperimentEvent, ExperimentSink } from "./experiment-runtime";
@@ -8,7 +9,7 @@ export type ExperimentRecordStore = {
   write(name: string, value: string, revision: string | null): Promise<boolean>;
 };
 type Row = { event: ExperimentEvent; expires: number; delivered: string[] };
-type Ledger = { version: 1; expires: number; revoked: boolean; rows: Row[] };
+type Ledger = { nightly_run?: {run:string;generation:string}; version: 1; expires: number; revoked: boolean; rows: Row[] };
 function validEvent(event: ExperimentEvent): boolean {
   return !!event && Object.keys(event).sort().join() === "event_id,event_type,payload" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(event.event_id) &&
@@ -28,13 +29,15 @@ export function createExperimentOutbox(input: {
   const now = input.clock ?? Date.now;
   const permitted = () => input.permitted() && now() < input.retentionUntil;
   async function load() {
+    const binding=nightlyClaim();
     const record = await input.store.read(name);
-    if (!record) return { ledger: { version: 1, expires: input.retentionUntil, revoked: false, rows: [] } as Ledger, revision: null };
+    if (!record) return { ledger: { ...(binding?{nightly_run:binding}:{}), version: 1, expires: input.retentionUntil, revoked: false, rows: [] } as Ledger, revision: null };
     if (record.value.length > 65536) throw Error("Invalid experiment outbox");
     const ledger = JSON.parse(record.value) as Ledger;
-    if (!ledger || Object.keys(ledger).sort().join() !== "expires,revoked,rows,version" || ledger.version !== 1 || ledger.expires !== input.retentionUntil || typeof ledger.revoked !== "boolean" || !Array.isArray(ledger.rows) || ledger.rows.length > 64 ||
+    if (!ledger || Object.keys(ledger).sort().join() !== (binding?"expires,nightly_run,revoked,rows,version":"expires,revoked,rows,version") || ledger.version !== 1 || ledger.expires !== input.retentionUntil || typeof ledger.revoked !== "boolean" || !Array.isArray(ledger.rows) || ledger.rows.length > 64 ||
         ledger.rows.some(r => !r || !Number.isSafeInteger(r.expires) || !Array.isArray(r.delivered) ||
           r.delivered.some(k => typeof k !== "string") || Object.keys(r).sort().join() !== "delivered,event,expires" || !validEvent(r.event))) throw Error("Invalid experiment outbox");
+    await requireNightlyClaim(ledger.nightly_run);
     return { ledger, revision: record.revision };
   }
   async function update(change: (rows: Row[]) => void) {
@@ -145,7 +148,7 @@ export function createExperimentOutbox(input: {
         const { revision } = await load();
         // Keep only a revocation marker so a concurrent old request cannot
         // recreate the deleted events using its previously valid consent token.
-        if (await input.store.write(name, JSON.stringify({ version: 1, expires: input.retentionUntil, revoked: true, rows: [] }), revision)) return;
+        if (await input.store.write(name, JSON.stringify({ ...(nightlyClaim()?{nightly_run:nightlyClaim()}:{}), version: 1, expires: input.retentionUntil, revoked: true, rows: [] }), revision)) return;
       }
       throw Error("Experiment deletion busy");
     },

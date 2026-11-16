@@ -1,3 +1,4 @@
+import {nightlyContext,requireNightlySuite} from '../nightly-run';
 import {createHash} from 'node:crypto';
 import {transferConfig} from './config';
 import {matchesBrowserOrigin} from '../experiment-origin';
@@ -10,6 +11,7 @@ const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:pri
  * existing tenant bearer. Browser selections never establish person bindings. */
 export async function deviceTransferServer(request:Request,session:NativeSession,env:Record<string,string|undefined>=process.env,fetcher:typeof fetch=fetch){
  try{
+  requireNightlySuite('portal-device-transfer');
   const tenant=request.headers.get('x-tenant-id')??'',config=transferConfig(tenant,env);
   if(request.method!=='POST'||!matchesBrowserOrigin(request,new URL(config.origin)))return reply(403,{error:'unavailable'});
   if(!session||session.authError||!session.accountSubject||session.accountSubject.startsWith('apikey:')||!session.expires||Date.parse(session.expires)<=Date.now()||!Number.isFinite(Date.parse(session.expires)))return reply(401,{error:'sign-in-required'});
@@ -23,7 +25,9 @@ export async function deviceTransferServer(request:Request,session:NativeSession
    if(!response.ok||response.redirected||response.headers.get('content-type')?.split(';')[0]!=='application/json'){await response.body?.cancel();throw Error('Owner unavailable');}
    return readBoundedIdentityJson(response,limit,signal);
   }
-  const person=await read(config.me,{headers},32768) as {sub?:string;tenant_id?:string;scopes?:string[]};
+  const run=nightlyContext(),authHeaders={...headers,...(run?{'X-Nightly-Run-Grant':run.grant}:{})};
+  if(run&&(tenant!==run.binding.scope.tenant||session.accountSubject!==run.binding.scope.subject))throw Error('nightly-run-refused');
+  const person=await read(config.me,{headers:authHeaders},32768) as {sub?:string;tenant_id?:string;scopes?:string[]};
   if(person.sub!==session.accountSubject||person.tenant_id!==tenant||!Array.isArray(person.scopes)||!['auth:device:transfer','acl:identity:transfer'].every(s=>person.scopes!.includes(s)))return reply(403,{error:'unavailable'});
   if(Date.parse(session.expires)<=Date.now())return reply(401,{error:'sign-in-required'});
   const context=createHash('sha256').update(JSON.stringify([session.accountSubject,config.digest])).digest('hex');
@@ -35,10 +39,12 @@ export async function deviceTransferServer(request:Request,session:NativeSession
    const h=body.headers;if(!exact(h,body.action==='join'?'X-Pairing-Role X-Pairing-Capability X-Pairing-Join':'X-Pairing-Role X-Pairing-Capability')||typeof h['X-Pairing-Role']!=='string'||!['sender','receiver'].includes(h['X-Pairing-Role']))throw Error();
    for(const key of Object.keys(h).filter(k=>k!=='X-Pairing-Role'))if(typeof h[key]!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(h[key]))throw Error();
    outgoing={...outgoing,...h as Record<string,string>};if(h['X-Pairing-Role']==='receiver')delete outgoing.Authorization;
+   if(run)outgoing['X-Nightly-Run-Grant']=run.grant;
    target=config.auth+'sessions/'+body.session+'/'+body.action;upstream={scope:config.scope,payload:body.payload};limit=710000;
   }else{
    if(value.operation==='state'?!exact(body,'scope identity')||!sameScope(body.scope,config.scope)||!publicIdentity(body.identity):!(exact(body,'binding')||exact(body,'binding expectedRevision'))||!publicBinding(body.binding,config.scope)||(body.expectedRevision!==undefined&&(typeof body.expectedRevision!=='string'||body.expectedRevision.length>512)))throw Error();
    target=config.acl+value.operation;upstream=body;
+   if(run)outgoing['X-Nightly-Run-Grant']=run.grant;
   }
   return reply(200,await read(target,{method:'POST',headers:outgoing,body:JSON.stringify(upstream)},limit));
  }catch{return reply(503,{error:'unavailable'});}
