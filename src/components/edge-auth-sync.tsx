@@ -1,4 +1,5 @@
 "use client";
+import {nightlySessionUrl} from "@/lib/nightly-session-url";
 
 import { serviceFetch } from "@/lib/service-connectivity";
 import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
@@ -116,7 +117,7 @@ function LegacyEdgeAuthSync({ children }: { children?: ReactNode }) {
     setSwitchError(null);
     void (async () => {
       try {
-        const r = await serviceFetch("gateway", `${getGatewayBaseUrl()}/auth/switch-tenant`, {
+        const r = await serviceFetch("gateway", nightlySessionUrl(`${getGatewayBaseUrl()}/auth/switch-tenant`,session?.nightly_run), {
           method: "POST",
           headers: {
             Authorization: `Bearer ${source}`,

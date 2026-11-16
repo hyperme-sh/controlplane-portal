@@ -1,3 +1,4 @@
+import {nightlyContext,requireNightlyClaim} from './nightly-run';
 import type { ExperimentNativeSession } from "./experiment-identity";
 export class ExperimentTenantDenied extends Error {}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -28,7 +29,12 @@ export async function experimentPrincipal(input: { session: ExperimentNativeSess
   if (!validUntil()) throw Error("Verified session unavailable");
   const url = new URL(input.userOrigin);
   if (url.protocol !== "https:" || url.origin !== input.userOrigin) throw Error("Trusted User origin required");
-  const response = await fetcher(url.origin + "/api/v1/authority/contexts", { headers: { Authorization: `Bearer ${session.accessToken}` },
+  const run=nightlyContext();
+  if(run){
+    if(url.origin!=='https://api.test.hyperme.sh'||input.tenant!==run.binding.scope.tenant)throw Error('nightly-run-refused');
+    await requireNightlyClaim(session.nightly_run,session.accountSubject);
+  }
+  const response = await fetcher(url.origin + "/api/v1/authority/contexts", { headers: { Authorization: `Bearer ${session.accessToken}`, ...(run?{"X-Nightly-Run-Grant":run.grant}:{}) },
     cache: "no-store", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(3000) });
   if (!response.ok) throw Error("Tenant authority unavailable");
   const value = await boundedExperimentJson(response) as { tenants?: Array<{ id?: string }> };

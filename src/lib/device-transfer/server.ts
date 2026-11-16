@@ -43,6 +43,7 @@ export async function deviceTransferServer(request:Request,session:NativeSession
   }else{
    if(value.operation==='state'?!exact(body,'scope identity')||!sameScope(body.scope,config.scope)||!publicIdentity(body.identity):!(exact(body,'binding')||exact(body,'binding expectedRevision'))||!publicBinding(body.binding,config.scope)||(body.expectedRevision!==undefined&&(typeof body.expectedRevision!=='string'||body.expectedRevision.length>512)))throw Error();
    target=config.acl+value.operation;upstream=body;
+   if(run)outgoing['X-Nightly-Run-Grant']=run.grant;
   }
   return reply(200,await read(target,{method:'POST',headers:outgoing,body:JSON.stringify(upstream)},limit));
  }catch{return reply(503,{error:'unavailable'});}

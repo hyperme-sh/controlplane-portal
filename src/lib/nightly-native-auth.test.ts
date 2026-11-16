@@ -72,3 +72,21 @@ it('Edge verification reads actual encrypted cookie without renewal or provider 
   expect(f.calls).toEqual(['admit','verify','complete']);
   f.state.active=false;expect((await verifySession(request)).status).toBe(409);
 });
+
+it('native API proxy forwards the cookie grant only after encrypted-session verification',async()=>{
+  const {nightlyApi}=await import('./nightly-api');
+  const f=registry(),cookie=await nativeCookie(),authority=createNightlyAuthority(config,fetch);
+  const access='header.'+Buffer.from(JSON.stringify({sub:subject,nightly_run:{run,generation}})).toString('base64url')+'.signature';
+  const headers={cookie:`${cookieName}=${cookie}; __Host-nightly-run-grant=${grant}`,Authorization:'Bearer '+access};
+  const request=(path:string)=>new Request(origin+'/api/internal/nightly-api?path='+encodeURIComponent(path),{headers});
+  let calls=0;
+  const upstream:typeof fetch=async(url,init)=>{calls++;expect(String(url)).toBe('https://api.test.hyperme.sh/api/v1/authority/contexts');expect(new Headers(init?.headers).get('X-Nightly-Run-Grant')).toBe(grant);expect(new Headers(init?.headers).has('cookie')).toBe(false);expect(init?.redirect).toBe('error');return Response.json({tenants:[{id:scope.tenant}]});};
+  const req=request('/api/v1/authority/contexts');
+  expect((await authority.request(req,()=>nightlyApi(req,upstream))).status).toBe(200);
+  expect(f.calls.slice(-1)).toEqual(['complete']);expect(calls).toBe(1);
+  for(const path of ['https://foreign.invalid/api/v1/authority/contexts','/auth/network-session','/api/v1/authority/login-tenant']){
+    const invalid=request(path);expect((await authority.request(invalid,()=>nightlyApi(invalid,upstream))).status).toBe(409);
+  }
+  f.state.run='124-1-portal-device-transfer';
+  expect((await authority.request(req,()=>nightlyApi(req,upstream))).status).toBe(409);expect(calls).toBe(1);
+});
