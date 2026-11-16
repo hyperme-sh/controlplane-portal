@@ -1,4 +1,4 @@
-import { nightlyClaim, requireNightlyScope } from './nightly-run';
+import { nightlyClaim, requireNightlyScope, requireNightlySuite } from './nightly-run';
 import { matchesBrowserOrigin } from "./experiment-origin";
 import { createHmac, createPublicKey, randomUUID } from "node:crypto";
 import { decodeJwt } from "jose";
@@ -85,6 +85,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
               body.action === "consent" ? fields(body,["action","tenant","allowed"]) && typeof body.allowed === "boolean" :
               body.action === "exposure" || body.action === "conversion" ? fields(body,["action","tenant","display","eventId"]) : false)) return reply({ error: "Invalid experiment request" }, 400);
         const tenant = body.tenant === null ? defaultTenant : body.tenant;
+        requireNightlySuite('flags-portal-browser');
         if(typeof tenant==='string')requireNightlyScope(tenant,site);
         const cookies = request.headers.get("cookie") ?? "", token = experimentCookie(cookies, experimentConsentCookie);
         let oldTenant: string | null = null;

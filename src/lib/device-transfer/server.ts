@@ -1,4 +1,4 @@
-import {nightlyContext} from '../nightly-run';
+import {nightlyContext,requireNightlySuite} from '../nightly-run';
 import {createHash} from 'node:crypto';
 import {transferConfig} from './config';
 import {matchesBrowserOrigin} from '../experiment-origin';
@@ -11,6 +11,7 @@ const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:pri
  * existing tenant bearer. Browser selections never establish person bindings. */
 export async function deviceTransferServer(request:Request,session:NativeSession,env:Record<string,string|undefined>=process.env,fetcher:typeof fetch=fetch){
  try{
+  requireNightlySuite('portal-device-transfer');
   const tenant=request.headers.get('x-tenant-id')??'',config=transferConfig(tenant,env);
   if(request.method!=='POST'||!matchesBrowserOrigin(request,new URL(config.origin)))return reply(403,{error:'unavailable'});
   if(!session||session.authError||!session.accountSubject||session.accountSubject.startsWith('apikey:')||!session.expires||Date.parse(session.expires)<=Date.now()||!Number.isFinite(Date.parse(session.expires)))return reply(401,{error:'sign-in-required'});

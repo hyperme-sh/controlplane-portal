@@ -155,3 +155,7 @@ export function requireNightlyScope(tenant:string,origin:string) {
   const c=nightlyContext();
   if(c)requireValue(c.binding.scope.tenant===tenant&&c.binding.scope.origins.includes(origin));
 }
+
+export function requireNightlySuite(suite:string) {
+  const c=nightlyContext();if(c)requireValue(c.binding.scope.suite===suite);
+}

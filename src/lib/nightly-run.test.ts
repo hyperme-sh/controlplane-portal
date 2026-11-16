@@ -5,7 +5,7 @@ import {it as test} from 'vitest';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {decodeJwt} from 'jose';
-import {createNightlyAuthority,nightlyContext,nightlyClaim,requireNightlyScope,nightlyGrantCookie} from './nightly-run';
+import {createNightlyAuthority,nightlyContext,nightlyClaim,requireNightlyScope,nightlyGrantCookie,requireNightlySuite} from './nightly-run';
 import {createExperimentPrivacy} from './experiment-privacy';
 
 const scope={suite:'flags-portal-browser',subject:'11111111-1111-4111-8111-111111111111',tenant:'22222222-2222-4222-8222-222222222222',organization:'',realm:'controlplane',issuer:'https://auth.test.hyperme.sh/realms/controlplane',clients:['controlplane-frontend'],origins:['https://portal.test.hyperme.sh','https://test.hyperme.sh'],identities:{sea:[]}};
@@ -128,4 +128,10 @@ test('canonical TLS termination admits while forged forwarding refuses',async()=
   assert.equal((await f.authority.request(good,async()=>new Response('{}'))).status,200);
   const bad=new Request('http://localhost:3000/api/experiments',{headers:{...headers,host:'foreign.invalid','x-forwarded-host':host}});
   assert.equal((await f.authority.request(bad,async()=>{throw Error('no dispatch');})).status,409);
+});
+
+test('an admitted flags grant cannot dispatch another product suite',async()=>{
+ const f=fixture();let dispatched=false;
+ const response=await f.authority.request(f.request(),async()=>{requireNightlySuite('portal-device-transfer');dispatched=true;return Response.json({});});
+ assert.equal(response.status,409);assert.equal(dispatched,false);assert.deepEqual(f.calls.map(v=>v.action),['admit']);
 });

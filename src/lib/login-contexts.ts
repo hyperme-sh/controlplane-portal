@@ -6,7 +6,7 @@ import { validTenantId } from "./tenant-context";
 export async function loginContexts(token: string, signal?: AbortSignal, nightly?: unknown) {
   const base = getUserServiceBaseUrl() + "/api/v1/authority";
   const options = { headers: { Authorization: `Bearer ${token}` }, signal, cache: "no-store" as const,
-    credentials: "omit" as const, redirect: "error" as const };
+    credentials: nightly===undefined ? "omit" as const : "same-origin" as const, redirect: "error" as const };
   const current = await fetch(nightlySessionUrl(base + "/contexts",nightly), options);
   if(nightly!==undefined)return current;
   const landing = publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID");
