@@ -1,4 +1,5 @@
 "use client";
+import {experimentSessionUrl} from "@/lib/experiment-session-url";
 import {nightlySessionUrl} from "@/lib/nightly-session-url";
 import { serviceFetch } from "@/lib/service-connectivity";
 import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
@@ -138,7 +139,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     void (async () => {
       try {
         const network = selection.kind === "network";
-        const response = await serviceFetch("gateway", nightlySessionUrl(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`,session?.nightly_run), {
+        const response = await serviceFetch("gateway", experimentSessionUrl(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`,session?.nightly_run), {
           method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
           body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
         });

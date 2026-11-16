@@ -1,3 +1,4 @@
+import { createExperimentState } from "./experiment-state";
 import { createPortalMeasurements } from "./experiment-measurements";
 import { nightlyClaim, requireNightlyScope, requireNightlySuite } from './nightly-run';
 import { matchesBrowserOrigin } from "./experiment-origin";
@@ -75,6 +76,58 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
   let active = 0;
   return {
     async close() { for (const pending of apps.values()) { const current=await pending; current.measurements?.close(); await current.provider.close(); } },
+    async sessionScope(input: { tenant:string; cookies:string; session:ExperimentNativeSession; signal?:AbortSignal;
+        operation:"portal-scoped-session"|"portal-network-session"; body:string }, direct:()=>Promise<Response>):Promise<Response> {
+      if(env.PORTAL_SESSION_MEASUREMENTS_ENABLED !== "1" || env.PORTAL_MEASUREMENTS_ENABLED !== "1" ||
+         env.PORTAL_EXPERIMENTS_ENABLED !== "1" || !input.session || input.session.nightly_run !== undefined) return direct();
+      if(!bindings.some(binding=>binding.tenant===input.tenant)) return direct();
+      // Optional measurement admission must not prevent a native exchange.
+      const prepare=async()=>{
+        // Membership comes from native User authority, never the browser selection.
+        const principal=await experimentPrincipal({session:input.session,cookies:input.cookies,tenant:input.tenant,defaultTenant,userOrigin});
+        if(principal===null) return null;
+        const current=await app(input.tenant), consent=await current.privacy.privacy(input.cookies);
+        if(!consent || !current.measurements?.session) return null;
+        const permitted=()=>!input.signal?.aborted && Date.now()<consent.retentionUntil &&
+          !input.session!.authError && input.session!.accessTokenExpiresAt!>Date.now() && Date.parse(input.session!.expires!)>Date.now();
+        const queue=current.outbox(consent,permitted);
+        if(!await queue.active()) return null;
+        await current.provider.refresh();
+        if(!current.provider.guardrailHealthy("workspace-welcome")) return null;
+        const scoped=(key:Uint8Array)=>createHmac("sha256",createHmac("sha256",key).update(consent.id).digest()).update(`portal.experiments.v1\0${input.tenant}`).digest();
+        const state=await createExperimentState({secret:scoped(current.secret),previousSecrets:current.previousSecrets.map(scoped)})(input.cookies,principal,definitions);
+        const assigned=state.assignment("workspace-welcome");
+        if(!assigned || !permitted()) return null;
+        const scope={experiment:"workspace-welcome",variant:assigned.variant,current:()=>permitted()&&current.provider.guardrailHealthy("workspace-welcome")};
+        return {current,assigned,scope,queue};
+      };
+      let ready:Awaited<ReturnType<typeof prepare>>;
+      try {ready=await prepare();}catch{return direct();}
+      if(!ready)return direct();
+      const {current,assigned,scope,queue}=ready;
+      return current.measurements!.run(scope,async()=>{
+        try {
+          let measured=await current.measurements!.session!({variant:assigned.variant,operation:input.operation,body:input.body,
+            bearer:input.session!.accessToken!,current:scope.current,signal:input.signal,refused:()=>current.measurements!.accepted(false)});
+          if(!measured) return direct();
+          if(measured.ok) {
+            try {
+              const value=await boundedExperimentJson(measured) as {access_token?:unknown;expires_in?:unknown};
+              if(!value||typeof value.access_token!=="string"||!value.access_token||value.access_token.length>16384||
+                typeof value.expires_in!=="number"||!Number.isFinite(value.expires_in)||value.expires_in<=0)throw Error("Invalid native session reply");
+              measured=Response.json(value,{status:measured.status,headers:{"Cache-Control":"no-store"}});
+            }catch{current.measurements!.accepted(false);throw Error("Invalid native session reply");}
+          }
+          // Auth refusals revoke measurement authority; tokens/identity never enter rows.
+          if(measured.status===401 || measured.status===403) current.measurements!.accepted(false);
+          return measured;
+        } finally {
+        // Recheck the native consent ledger even after transport failure.
+        try {if(!await queue.active()) current.measurements!.accepted(false);}
+        catch {current.measurements!.accepted(false);}
+        }
+      });
+    },
     async handle(request: Request, session: ExperimentNativeSession) {
       if (!matchesBrowserOrigin(request, new URL(site))) return reply({ error: "Same-origin request required" }, 403);
       if (request.method !== "POST" || request.headers.get("content-type")?.split(";")[0].trim() !== "application/json" || request.headers.has("content-encoding")) return reply({ error: "JSON request required" }, 415);

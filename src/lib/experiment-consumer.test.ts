@@ -16,17 +16,25 @@ function fixture(measurements: Record<string,string> = {}) {
   const records = new Map<string, { value: string; revision: string }>(); let seq = 0;
   const events: Array<{ name: string; properties: Record<string,string> }> = [], reads: string[] = [];
   const observed: string[] = [];
+  const sessionRows: Array<{Metric:string}> = []; let sessionReply: (()=>Promise<Response>) | undefined;
   vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
     const target = String(url), headers = new Headers(init?.headers);
     if(target.startsWith("https://relay")) {
       const i=Number(new URL(target).hostname[5]); const a=JSON.parse(headers.get("x-experiment-attribution")!);
       expect(headers.get("authorization")).toBe("Bearer "+String(i+7).repeat(64));
-      expect(a.experiment).toBe("workspace-welcome");expect(a.operation).toBe("portal-outbox-read");
+      expect(a.experiment).toBe("workspace-welcome");
+      if(a.operation === "portal-network-session") {
+        expect(headers.get("x-experiment-session-bearer")).toBe("private-native-token");
+        expect(JSON.parse(String(init?.body))).toEqual({tenant_id:tenants[i]});
+        const response=await (sessionReply?.()??Promise.resolve(Response.json({access_token:"scoped-token",expires_in:60})));
+        response.headers.set("x-experiment-action",a.action);return response;
+      }
+      expect(a.operation).toBe("portal-outbox-read");
       observed.push(tenants[i]); const found=records.get(bindings[i].storageOrigin+"/api/v1/storage/records/experiments/portal-outbox-"+a.target);
       return new Response(found?.value??null,{status:found?200:404,headers:{"x-experiment-action":a.action,...(found?{etag:`"${found.revision}"`}:{})}});
     }
-    if(target.startsWith("https://login.microsoftonline.com")) return Response.json({access_token:"server-token",token_type:"Bearer",expires_in:3600});
-    if(target.includes(".ingest.monitor.azure.com")) return new Response(null,{status:204});
+    if(new URL(target).hostname === "login.microsoftonline.com") return Response.json({access_token:"server-token",token_type:"Bearer",expires_in:3600});
+    if(new URL(target).hostname.endsWith(".ingest.monitor.azure.com")) {sessionRows.push(...JSON.parse(String(init?.body)));return new Response(null,{status:204});}
     if (target === user + "/api/v1/authority/contexts") {
       expect(headers.get("authorization")).toBe("Bearer private-native-token");
       expect(headers.has("x-tenant-id")).toBe(false);
@@ -64,7 +72,7 @@ function fixture(measurements: Record<string,string> = {}) {
     }
     return {post,cookies,jar};
   }
-  return {app,env,browser,events,records,reads,observed};
+  return {app,env,browser,events,records,reads,observed,sessionRows,setSessionReply:(reply:()=>Promise<Response>)=>{sessionReply=reply;}};
 }
 const native = () => ({accountSubject:"verified-account",accessToken:"private-native-token",accessTokenExpiresAt:Date.now()+60000,expires:new Date(Date.now()+60000).toISOString()});
 test("anonymous visible assignment survives native sign-in and only named authenticated conversion is accepted",async()=>{
@@ -186,4 +194,52 @@ test("enabled native consumers measure verified outbox reads with separate tenan
    expect((await b.post({action:"exposure",tenant,display:shown.display,eventId:"12345678-1234-4234-8234-123456789abc"},native())).status).toBe(200);
   }));expect(new Set(f.observed)).toEqual(new Set(tenants));
  }finally{await f?.app.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test("session observations require retained assignment and survive only a current consent ledger",async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const dir=await mkdtemp(join(tmpdir(),'portal-session-'));let f:ReturnType<typeof fixture>|undefined;
+ try{
+  const config=[];
+  for(let i=0;i<2;i++){
+   const secretFile=join(dir,'azure'+i),relaySecretFile=join(dir,'relay'+i);
+   await writeFile(secretFile,'private-ingestion-secret-'+i,{mode:0o600});await writeFile(relaySecretFile,String(i+7).repeat(64),{mode:0o600});
+   config.push({tenant:tenants[i],clientId:tenants[i],directory:tenants[0],endpoint:'https://test.ingest.monitor.azure.com',rule:'dcr-'+String(i+5).repeat(32),relayOrigin:`https://relay${i}.example.test`,secretFile,relaySecretFile,sampleEvery:1});
+  }
+  f=fixture({PORTAL_MEASUREMENTS_ENABLED:'1',PORTAL_SESSION_MEASUREMENTS_ENABLED:'1',PORTAL_MEASUREMENTS_BINDINGS:JSON.stringify(config)});
+  const b=f.browser(),direct=vi.fn(async()=>Response.json({access_token:'direct-token',expires_in:60}));
+  const exchange=()=>f!.app.sessionScope({tenant:tenants[0],cookies:b.cookies(),session:native(),operation:'portal-network-session',body:JSON.stringify({tenant_id:tenants[0]})},direct);
+  expect((await exchange()).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(1);
+  await b.post({action:'consent',tenant:tenants[0],allowed:true},native());
+  await exchange();expect(direct).toHaveBeenCalledTimes(2);
+  await b.post({action:'evaluate',tenant:tenants[0]},native());
+  expect((await exchange()).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(2);
+  await vi.waitFor(()=>expect(f!.sessionRows.some(r=>r.Metric==='session_failure_rate')).toBe(true));
+  await new Promise(resolve=>setTimeout(resolve,10));f.sessionRows.length=0;
+  f.setSessionReply(async()=>new Response('x'.repeat(40000)));
+  await expect(exchange()).rejects.toThrow('Invalid native session reply');
+  expect(direct).toHaveBeenCalledTimes(2);
+  await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);
+  f.setSessionReply(async()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(65537));}}),{status:403}));
+  await expect(exchange()).rejects.toThrow();
+  await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);
+  f.setSessionReply(async()=>{
+   await b.post({action:'consent',tenant:tenants[0],allowed:false},native());
+   return Response.json({access_token:'scoped-token',expires_in:60});
+  });
+  expect((await exchange()).ok).toBe(true);
+  await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);expect(direct).toHaveBeenCalledTimes(2);
+ }finally{await f?.app.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test("unavailable optional measurement admission uses the native exchange exactly once",async()=>{
+ const f=fixture({PORTAL_SESSION_MEASUREMENTS_ENABLED:'1',PORTAL_MEASUREMENTS_ENABLED:'1'});
+ const direct=vi.fn(async()=>Response.json({access_token:'native-scope',expires_in:60}));
+ const input={tenant:tenants[0],cookies:'',session:native(),operation:'portal-network-session' as const,body:JSON.stringify({tenant_id:tenants[0]})};
+ try{
+  // Missing private measurement configuration cannot block an unconsented user.
+  expect((await f.app.sessionScope(input,direct)).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(1);
+  vi.stubGlobal('fetch',async()=>{throw Error('User authority unavailable');});
+  expect((await f.app.sessionScope(input,direct)).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(2);
+ }finally{await f.app.close();}
 });

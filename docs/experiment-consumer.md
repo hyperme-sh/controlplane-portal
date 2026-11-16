@@ -159,3 +159,29 @@ barriers and moving TEST channels remain unchanged.
 Unit tests substitute HTTP/provider transports explicitly. Shared composition
 remains scheduled-only under Core #61 / Infra #1707. No provisioning, credential
 creation, manual publication or activation is included.
+
+## Private native session measurements
+
+The optional server mediation of scoped/network session POSTs is disabled by
+default. `NEXT_PUBLIC_PORTAL_SESSION_MEASUREMENTS_ENABLED=1` selects the same-origin
+browser route; `PORTAL_SESSION_MEASUREMENTS_ENABLED=1` admits that route. Neither
+setting is enabled here. The server destination is the exact HTTPS origin in
+`PORTAL_SESSION_GATEWAY_ORIGIN`; clients cannot choose a destination. Marked CI
+sessions retain their existing fenced route.
+
+The server requires the native Auth.js session, matching native bearer, origin,
+tenant header and a closed tenant/organization body. Auth remains responsible
+for scope authorization. With the existing experiment/measurement switches also
+enabled, only verified membership, retained assignment, active consent and a
+healthy signed cache can select measurement. Unsampled exchanges execute once
+against the fixed gateway. Sampled exchanges execute once through Core's private
+relay; a relay failure never triggers a second direct exchange.
+
+Core must explicitly bind `portal-scoped-session` and `portal-network-session` as
+session POST operations at `/auth/scoped-session` and `/auth/network-session`,
+respectively, with `forward_session_bearer=true`. This sends the native bearer
+only to that configured Auth route. It does not forward browser cookies or CI
+grants. Relay access remains separately authenticated. Tokens and tenant identity
+never enter measurement rows. Consent is checked again before releasing staged
+rows, including on transport failure; native authorization refusals suppress rows.
+No deployment settings, source readers or activation are changed by this slice.
