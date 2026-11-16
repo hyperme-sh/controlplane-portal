@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {it,expect,vi} from 'vitest';
+import type {StoredIdentity} from './storage';
 import {transferRequest,createTransferClient} from './client';
 const mocked=vi.hoisted(()=>({open:vi.fn(),state:vi.fn(),read:vi.fn()}));
 vi.mock('./storage',async original=>({...await original<typeof import('./storage')>(),openStored:mocked.open,readStored:mocked.read}));
@@ -16,5 +17,5 @@ it('failed owner binding leaves the durable keyring intact and wipes opened byte
  const bytes=new Uint8Array([1,2,3]),row={context:'context',binding:{scope,identity:{principal:'public',pub:'signing',epub:'encryption',rotationSeq:0}}};
  mocked.open.mockResolvedValue({keyring:bytes,capability:'a'.repeat(43)});mocked.read.mockResolvedValue(row);mocked.state.mockRejectedValue(Error('owner authentication failed'));
  const client=createTransferClient(person,{context:'context',subject:'person',scope},vi.fn());
- await expect(client.activate(row as any)).rejects.toThrow();expect(bytes).toEqual(new Uint8Array(3));expect(await client.saved()).toBe(row);client.dispose();await expect(client.saved()).rejects.toThrow();
+ await expect(client.activate(row as StoredIdentity)).rejects.toThrow();expect(bytes).toEqual(new Uint8Array(3));expect(await client.saved()).toBe(row);client.dispose();await expect(client.saved()).rejects.toThrow();
 });

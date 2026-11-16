@@ -17,7 +17,7 @@ export async function deviceTransferServer(request:Request,session:NativeSession
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json'||request.headers.has('content-encoding'))return reply(415,{error:'unavailable'});
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(12000)]);
   const value=await readBoundedIdentityJson(new Response(request.body),710000,signal);
-  if(!exact(value,'operation body')||!['config','state','current','relay'].includes(value.operation))return reply(400,{error:'unavailable'});
+  if(!exact(value,'operation body')||typeof value.operation!=='string'||!['config','state','current','relay'].includes(value.operation))return reply(400,{error:'unavailable'});
   const headers={Authorization:authorization,'X-Tenant-ID':tenant,Origin:config.origin,Accept:'application/json'};
   async function read(url:string,init:RequestInit,limit:number){const response=await fetcher(url,{...init,credentials:'omit',redirect:'error',cache:'no-store',signal});
    if(!response.ok||response.redirected||response.headers.get('content-type')?.split(';')[0]!=='application/json'){await response.body?.cancel();throw Error('Owner unavailable');}
@@ -31,10 +31,10 @@ export async function deviceTransferServer(request:Request,session:NativeSession
   if(request.headers.get('x-device-context')!==context)return reply(409,{error:'context-changed'});
   const body=value.body;let target:string,upstream:unknown,outgoing:Record<string,string>={...headers,'Content-Type':'application/json'},limit=4*1024*1024;
   if(value.operation==='relay'){
-   if(!exact(body,'session action scope payload headers')||typeof body.session!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(body.session)||!sameScope(body.scope,config.scope)||!publicRelayPayload(body.action,body.payload,config.scope,body.session))throw Error();
-   const h=body.headers;if(!exact(h,body.action==='join'?'X-Pairing-Role X-Pairing-Capability X-Pairing-Join':'X-Pairing-Role X-Pairing-Capability')||!['sender','receiver'].includes(h['X-Pairing-Role']))throw Error();
+   if(!exact(body,'session action scope payload headers')||typeof body.session!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(body.session)||!sameScope(body.scope,config.scope)||typeof body.action!=='string'||!publicRelayPayload(body.action,body.payload,config.scope,body.session))throw Error();
+   const h=body.headers;if(!exact(h,body.action==='join'?'X-Pairing-Role X-Pairing-Capability X-Pairing-Join':'X-Pairing-Role X-Pairing-Capability')||typeof h['X-Pairing-Role']!=='string'||!['sender','receiver'].includes(h['X-Pairing-Role']))throw Error();
    for(const key of Object.keys(h).filter(k=>k!=='X-Pairing-Role'))if(typeof h[key]!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(h[key]))throw Error();
-   outgoing={...outgoing,...h};if(h['X-Pairing-Role']==='receiver')delete outgoing.Authorization;
+   outgoing={...outgoing,...h as Record<string,string>};if(h['X-Pairing-Role']==='receiver')delete outgoing.Authorization;
    target=config.auth+'sessions/'+body.session+'/'+body.action;upstream={scope:config.scope,payload:body.payload};limit=710000;
   }else{
    if(value.operation==='state'?!exact(body,'scope identity')||!sameScope(body.scope,config.scope)||!publicIdentity(body.identity):!(exact(body,'binding')||exact(body,'binding expectedRevision'))||!publicBinding(body.binding,config.scope)||(body.expectedRevision!==undefined&&(typeof body.expectedRevision!=='string'||body.expectedRevision.length>512)))throw Error();

@@ -3,14 +3,14 @@ import {it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {IDBFactory} from 'fake-indexeddb';
 import {historyState,wrapItemDekToReaders} from 'sociacl-ids';
-import {admitKeyring,exportKeyring,importKeyring,closeKeyring,validateKeyring,openKeyringContent} from 'sociacl-ids/keyring';
+import {admitKeyring,exportKeyring,importKeyring,closeKeyring,validateKeyring,openKeyringContent,type KeyringState} from 'sociacl-ids/keyring';
 import {Sender,Receiver,reconcile,type Binding,type Identity,type Envelope,type Completion} from 'sea-device-link';
 import {createStorage,readStored,openStored} from './storage';
 const fixture=(name:string)=>JSON.parse(readFileSync(new URL('../.pairing-test-vectors/'+name+'.json',import.meta.url),'utf8'));
 it('transfers a complete rotated SociACL keyring through SDK and portal storage, retaining historical reads',async()=>{
  const vectors=fixture('browser-keyring'),records=fixture('records'),v=vectors.accept[1],{principal,pub,epub,rotationSeq}=v.fields,identity={principal,pub,epub,rotationSeq};let revoked=false;
  // Owner-produced public synthetic vectors, downloaded in CI only.
- const state=():any=>{if(revoked)throw Error('revoked');return {rotations:v.rotationNames.map((name:string)=>records.accept.find((r:any)=>r.name===name).input),context:{jwks:records.context.jwks,links:new Map(records.context.links),revocations:[],now:records.context.now,policy:records.context.policy,pinnedIss:new Set(records.context.pinnedIss),genesisEpubBindings:v.genesisBindings,history:(p:any,at:number,until:number)=>records.context.authenticatedAccounts.includes(p)?{ok:true,value:historyState(p,[],at,until)}:{ok:false,reason:'missing-history'}}};};
+ const state:KeyringState=()=>{if(revoked)throw Error('revoked');return {rotations:v.rotationNames.map((name:string)=>records.accept.find((r:{name:string;input:unknown})=>r.name===name).input),context:{jwks:records.context.jwks,links:new Map(records.context.links),revocations:[],now:records.context.now,policy:records.context.policy,pinnedIss:new Set(records.context.pinnedIss),genesisEpubBindings:v.genesisBindings,history:(p,at,until)=>records.context.authenticatedAccounts.includes(p)?{ok:true,value:historyState(p,[],at,until)}:{ok:false,reason:'missing-history'}}};};
  const authority={async validateKeyring(bytes:Uint8Array,id:Identity){validateKeyring(bytes,id,state);},async current(binding:Binding){state();return {revision:'synthetic-owner',validUntil:binding.expiresAt};}};
  const source=admitKeyring(v.fields,identity,state),bytes=exportKeyring(source,state);closeKeyring(source);expect(()=>admitKeyring({...v.fields,retired:[]},identity,state)).toThrow();
  const scope={sourceOrigin:'https://portal.example',destinationOrigin:'https://portal.example',application:'hyperme.sh',tenant:'fixture',audience:'fixture'};

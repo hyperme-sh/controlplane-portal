@@ -10,8 +10,8 @@ export function transferConfig(tenant:string,env:Record<string,string|undefined>
  for(const b of value.bindings){
   if(!exact(b,'scope auth acl')||!publicScope(b.scope)||b.scope.application!=='hyperme.sh'||b.scope.sourceOrigin!==value.origin||b.scope.destinationOrigin!==value.origin||! /^(?!00000000-0000-0000-0000-000000000000)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.scope.tenant)||seen.has(b.scope.tenant))throw Error('Device transfer unavailable');
   seen.add(b.scope.tenant);
-  for(const key of ['auth','acl']){const url=new URL(b[key]);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.href!==b[key])throw Error('Device transfer unavailable');}
-  if(!b.auth.endsWith('/auth/sea-device-link/v1/')||!b.acl.endsWith('/api/v1/acl/sociacl/device-transfer/'))throw Error('Device transfer unavailable');
+  for(const key of ['auth','acl']){const url=new URL(typeof b[key]==='string'?b[key]:'');if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.href!==b[key])throw Error('Device transfer unavailable');}
+  if(typeof b.auth!=='string'||typeof b.acl!=='string'||!b.auth.endsWith('/auth/sea-device-link/v1/')||!b.acl.endsWith('/api/v1/acl/sociacl/device-transfer/'))throw Error('Device transfer unavailable');
  }
  const b=value.bindings.find((b:{scope:Scope})=>b.scope.tenant===tenant);if(!b)throw Error('Device transfer unavailable');
  return {origin:value.origin,...b,me:b.auth.replace(/\/sea-device-link\/v1\/$/,'/me'),digest:createHash('sha256').update(JSON.stringify([value.origin,b])).digest('hex')};

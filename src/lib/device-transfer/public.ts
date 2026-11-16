@@ -1,16 +1,32 @@
+import type { Binding, Identity, Request, Scope } from 'sea-device-link';
 /** BFF allowlist: public protocol metadata and ciphertext only. Owner packages
  * remain responsible for cryptography, history and authorization validation. */
-export const exact=(v:unknown,keys:string):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join()===keys.split(' ').filter(Boolean).sort().join();
-const text=(v:unknown,max=512)=>typeof v==='string'&&v.length>0&&v.length<=max;
-export const publicScope=(v:unknown):v is Record<string,string>=>exact(v,'sourceOrigin destinationOrigin application tenant audience')&&Object.values(v).every(s=>text(s));
-export const sameScope=(a:unknown,b:unknown)=>publicScope(a)&&publicScope(b)&&Object.keys(a).every(k=>a[k]===b[k]);
-export const publicIdentity=(v:unknown)=>exact(v,'principal pub epub rotationSeq')&&['principal','pub','epub'].every(k=>text(v[k],87))&&Number.isSafeInteger(v.rotationSeq)&&v.rotationSeq>=0;
-export const publicBinding=(v:unknown,scope:unknown)=>exact(v,'session transcript expiresAt scope identity')&&text(v.session,43)&&text(v.transcript,43)&&Number.isSafeInteger(v.expiresAt)&&sameScope(v.scope,scope)&&publicIdentity(v.identity);
-const publicRequest=(v:unknown,scope:unknown,session:string)=>exact(v,'v session receiverKey expiresAt scope')&&v.v===1&&v.session===session&&text(v.receiverKey,87)&&Number.isSafeInteger(v.expiresAt)&&sameScope(v.scope,scope);
-export function publicRelayPayload(action:string,v:unknown,scope:unknown,session:string){
- if(action==='admit'||action==='create')return exact(v,action==='admit'?'request joinHash receiverHash':'request joinHash')&&publicRequest(v.request,scope,session)&&text(v.joinHash,43)&&(action!=='admit'||text(v.receiverHash,43));
- if(action==='join')return exact(v,'request senderKey identity payloadHash')&&publicRequest(v.request,scope,session)&&text(v.senderKey,87)&&text(v.payloadHash,43)&&publicIdentity(v.identity);
- if(action==='send')return exact(v,'transcript iv ciphertext')&&text(v.transcript,43)&&text(v.iv,16)&&text(v.ciphertext,700000);
- if(action==='complete')return exact(v,'transcript mac')&&text(v.transcript,43)&&text(v.mac,43);
- return ['offer','receive','completed','cancel'].includes(action)&&exact(v,'');
+export const exact = (value: unknown, keys: string): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value) &&
+  Object.keys(value).sort().join() === keys.split(' ').filter(Boolean).sort().join();
+const text = (value: unknown, max = 512): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= max;
+const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);
+export const publicScope = (value: unknown): value is Scope =>
+  exact(value, 'sourceOrigin destinationOrigin application tenant audience') && Object.values(value).every(s => text(s));
+export const sameScope = (a: unknown, b: unknown) => publicScope(a) && publicScope(b) &&
+  a.sourceOrigin === b.sourceOrigin && a.destinationOrigin === b.destinationOrigin &&
+  a.application === b.application && a.tenant === b.tenant && a.audience === b.audience;
+export const publicIdentity = (value: unknown): value is Identity =>
+  exact(value, 'principal pub epub rotationSeq') && ['principal', 'pub', 'epub'].every(k => text(value[k], 87)) &&
+  integer(value.rotationSeq) && value.rotationSeq >= 0;
+export const publicBinding = (value: unknown, scope: unknown): value is Binding =>
+  exact(value, 'session transcript expiresAt scope identity') && text(value.session, 43) && text(value.transcript, 43) &&
+  integer(value.expiresAt) && sameScope(value.scope, scope) && publicIdentity(value.identity);
+const publicRequest = (value: unknown, scope: unknown, session: string): value is Request =>
+  exact(value, 'v session receiverKey expiresAt scope') && value.v === 1 && value.session === session &&
+  text(value.receiverKey, 87) && integer(value.expiresAt) && sameScope(value.scope, scope);
+export function publicRelayPayload(action: string, value: unknown, scope: unknown, session: string) {
+  if (action === 'admit' || action === 'create') return exact(value, action === 'admit' ? 'request joinHash receiverHash' : 'request joinHash') &&
+    publicRequest(value.request, scope, session) && text(value.joinHash, 43) && (action !== 'admit' || text(value.receiverHash, 43));
+  if (action === 'join') return exact(value, 'request senderKey identity payloadHash') && publicRequest(value.request, scope, session) &&
+    text(value.senderKey, 87) && text(value.payloadHash, 43) && publicIdentity(value.identity);
+  if (action === 'send') return exact(value, 'transcript iv ciphertext') && text(value.transcript, 43) && text(value.iv, 16) && text(value.ciphertext, 700000);
+  if (action === 'complete') return exact(value, 'transcript mac') && text(value.transcript, 43) && text(value.mac, 43);
+  return ['offer', 'receive', 'completed', 'cancel'].includes(action) && exact(value, '');
 }
