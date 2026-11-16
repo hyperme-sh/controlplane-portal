@@ -1,5 +1,6 @@
 // @vitest-environment node
-import {afterEach,it,expect,vi} from 'vitest';
+import {afterEach,beforeEach,it,expect,vi} from 'vitest';
+import {server} from '@/test/setup';
 import {encode} from 'next-auth/jwt';
 import {NextRequest} from 'next/server';
 import {createHmac} from 'node:crypto';
@@ -11,6 +12,8 @@ const subject='11111111-1111-4111-8111-111111111111';
 const scope={suite:'portal-device-transfer',subject,tenant:'22222222-2222-4222-8222-222222222222',organization:'',realm:'controlplane',issuer:'https://auth.test.hyperme.sh/realms/controlplane',clients:['controlplane-frontend'],origins:[origin],identities:{sea:[]}};
 const config={version:1,owner:'portal',origin,authOrigin:'https://api.test.hyperme.sh',ownerKey:'a'.repeat(64),controllerKey:'b'.repeat(64),scopes:{[scope.suite]:scope}};
 const grant='d'.repeat(64),secret='private-unit-authjs-secret-32-characters',cookieName='__Secure-authjs.session-token';
+// This file substitutes fetch explicitly; avoid layering MSW's patched Headers.
+beforeEach(()=>server.close());
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 function registry(){
   const state={run,active:true},calls:string[]=[];
