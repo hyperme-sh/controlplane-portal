@@ -16,9 +16,9 @@ test('native POST is preserved, while measurements exclude bearer and tenant',as
   expect(url).toBe('https://relay.example/v1/observe');expect(init?.body).toBe(input().body);
   const headers=new Headers(init?.headers);expect(headers.get('x-experiment-session-bearer')).toBe('native-token');expect(headers.get('authorization')).toBe('Bearer '+binding.relaySecret);
   expect(Object.keys(JSON.parse(headers.get('x-experiment-attribution')!)).sort()).toEqual(['action','experiment','issued','operation','variant']);
-  return new Response('denied',{status:403,headers:{'x-experiment-action':action,'set-cookie':'secret'}});
+  return new Response('available',{status:200,headers:{'x-experiment-action':action,'set-cookie':'secret'}});
  }});
- const response=await observer.exchange(input());expect(response?.status).toBe(403);expect(response?.headers.has('set-cookie')).toBe(false);
+ const response=await observer.exchange(input());expect(response?.status).toBe(200);expect(response?.headers.has('set-cookie')).toBe(false);
  const rows=publish.mock.calls[0][0];expect(rows).toHaveLength(3);expect(JSON.stringify(rows)).not.toContain(tenant);expect(JSON.stringify(rows)).not.toContain('native-token');expect(rows[2].Metric).toBe('session_failure_rate');expect(rows[2].Value).toBe(0);
 });
 test('foreign scope, changed authority and missing acknowledgement cannot publish',async()=>{
@@ -27,4 +27,11 @@ test('foreign scope, changed authority and missing acknowledgement cannot publis
  await expect(observer.exchange({...input(),body:JSON.stringify({tenant_id:action})})).rejects.toThrow();
  await expect(observer.exchange({...input(),current:()=>false})).rejects.toThrow();expect(transport).not.toHaveBeenCalled();
  await expect(observer.exchange(input())).rejects.toThrow();expect(transport).toHaveBeenCalledOnce();expect(publish).not.toHaveBeenCalled();
+});
+test('acknowledged authorization refusals suppress rows before fallible body reads',async()=>{
+ for(const status of [401,403]){
+  const publish=vi.fn(()=>true),refused=vi.fn();
+  const observer=createExperimentSessionObserver({enabled:true,binding,createAction:()=>action,publish,transport:async()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(65537));}}),{status,headers:{'x-experiment-action':action}})});
+  await expect(observer.exchange({...input(),refused})).rejects.toThrow();expect(refused).toHaveBeenCalledOnce();expect(publish).not.toHaveBeenCalled();
+ }
 });

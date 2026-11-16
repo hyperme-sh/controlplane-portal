@@ -43,3 +43,8 @@ test('expiry during response reading blocks token delivery; native refusals pres
  expect((await exchange(request(),session)).status).toBe(401);
  expect((await createPortalSessionExchange(env,unused,async()=>new Response('private',{status:403}))(request(),native())).status).toBe(403);
 });
+test('unavailable optional consumer construction executes the fixed gateway once',async()=>{
+ const direct=vi.fn(async()=>Response.json({access_token:'native-scope',expires_in:60}));
+ const exchange=createPortalSessionExchange({...env,PORTAL_MEASUREMENTS_ENABLED:'1',PORTAL_EXPERIMENTS_ENABLED:'1'},unused,direct);
+ expect((await exchange(request(),native())).status).toBe(200);expect(direct).toHaveBeenCalledOnce();
+});

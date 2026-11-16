@@ -8,6 +8,7 @@ export type VerifiedSessionExchange = Readonly<{
   variant:string; operation:"portal-scoped-session"|"portal-network-session"; body:string; bearer:string;
   /** Native owner checks current verified assignment, identity and consent. */
   current:()=>boolean;
+  refused?:()=>void;
   signal?:AbortSignal;
 }>;
 export type SessionObserverOptions = {
@@ -68,7 +69,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
       if(attribution.length > 512) throw unavailable();
       admitted.push(issued);
       const controller = new AbortController(); running.add(controller);
-      const started = performance.now(); let observed = false, failed = true;
+      const started = performance.now(); let observed = false, failed = true, refused = false;
       let rejectAbort:(reason:Error)=>void = () => {};
       const onAbort = () => rejectAbort(unavailable());
       const abort = () => controller.abort();
@@ -85,6 +86,8 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
           if(controller.signal.aborted) throw unavailable();
           if(response.headers.get("x-experiment-action") !== action) throw unavailable();
           observed = true;
+          refused = response.status === 401 || response.status === 403;
+          if(refused) input.refused?.();
           if((response.headers.get("content-encoding") ?? "identity").trim().toLowerCase() !== "identity") throw unavailable();
           if(response.redirected || response.status >= 300 && response.status < 400) throw unavailable();
           const reader = response.body?.getReader(), chunks:Uint8Array[] = []; let size = 0;
@@ -115,7 +118,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
       finally {
         clearTimeout(timer);input.signal?.removeEventListener("abort",abort);controller.signal.removeEventListener("abort",onAbort);controller.abort();
         // Missing relay acknowledgement is a missing observation, not an invented measurement.
-        if(observed && current()) {
+        if(observed && !refused && current()) {
           const duration = performance.now()-started, at = Math.floor(Date.now()/1000);
           if(Number.isFinite(duration) && duration >= 0 && at >= issued && at-issued <= 60) {
             const values = [["latency_ms",duration],["error_rate",Number(failed)],["session_failure_rate",Number(failed)]] as const;

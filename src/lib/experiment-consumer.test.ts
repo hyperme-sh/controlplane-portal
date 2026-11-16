@@ -16,7 +16,7 @@ function fixture(measurements: Record<string,string> = {}) {
   const records = new Map<string, { value: string; revision: string }>(); let seq = 0;
   const events: Array<{ name: string; properties: Record<string,string> }> = [], reads: string[] = [];
   const observed: string[] = [];
-  const sessionRows: unknown[] = []; let sessionReply: (()=>Promise<Response>) | undefined;
+  const sessionRows: Array<{Metric:string}> = []; let sessionReply: (()=>Promise<Response>) | undefined;
   vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
     const target = String(url), headers = new Headers(init?.headers);
     if(target.startsWith("https://relay")) {
@@ -214,8 +214,15 @@ test("session observations require retained assignment and survive only a curren
   await exchange();expect(direct).toHaveBeenCalledTimes(2);
   await b.post({action:'evaluate',tenant:tenants[0]},native());
   expect((await exchange()).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(2);
-  await vi.waitFor(()=>expect(f!.sessionRows.some((r:any)=>r.Metric==='session_failure_rate')).toBe(true));
+  await vi.waitFor(()=>expect(f!.sessionRows.some(r=>r.Metric==='session_failure_rate')).toBe(true));
   await new Promise(resolve=>setTimeout(resolve,10));f.sessionRows.length=0;
+  f.setSessionReply(async()=>new Response('x'.repeat(40000)));
+  await expect(exchange()).rejects.toThrow('Invalid native session reply');
+  expect(direct).toHaveBeenCalledTimes(2);
+  await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);
+  f.setSessionReply(async()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(65537));}}),{status:403}));
+  await expect(exchange()).rejects.toThrow();
+  await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);
   f.setSessionReply(async()=>{
    await b.post({action:'consent',tenant:tenants[0],allowed:false},native());
    return Response.json({access_token:'scoped-token',expires_in:60});
@@ -223,4 +230,16 @@ test("session observations require retained assignment and survive only a curren
   expect((await exchange()).ok).toBe(true);
   await new Promise(resolve=>setTimeout(resolve,10));expect(f.sessionRows).toEqual([]);expect(direct).toHaveBeenCalledTimes(2);
  }finally{await f?.app.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test("unavailable optional measurement admission uses the native exchange exactly once",async()=>{
+ const f=fixture({PORTAL_SESSION_MEASUREMENTS_ENABLED:'1',PORTAL_MEASUREMENTS_ENABLED:'1'});
+ const direct=vi.fn(async()=>Response.json({access_token:'native-scope',expires_in:60}));
+ const input={tenant:tenants[0],cookies:'',session:native(),operation:'portal-network-session' as const,body:JSON.stringify({tenant_id:tenants[0]})};
+ try{
+  // Missing private measurement configuration cannot block an unconsented user.
+  expect((await f.app.sessionScope(input,direct)).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(1);
+  vi.stubGlobal('fetch',async()=>{throw Error('User authority unavailable');});
+  expect((await f.app.sessionScope(input,direct)).ok).toBe(true);expect(direct).toHaveBeenCalledTimes(2);
+ }finally{await f.app.close();}
 });

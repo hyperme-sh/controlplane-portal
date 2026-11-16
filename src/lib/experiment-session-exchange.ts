@@ -38,8 +38,12 @@ export function createPortalSessionExchange(env:Record<string,string|undefined>,
           headers:{Authorization:`Bearer ${session!.accessToken}`,'Content-Type':'application/json','X-Tenant-ID':tenant},
           cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.any([request.signal,AbortSignal.timeout(3000)])});
       };
-      const response=env.PORTAL_MEASUREMENTS_ENABLED==='1'&&env.PORTAL_EXPERIMENTS_ENABLED==='1'
-        ?await consumer().sessionScope({tenant,cookies:request.headers.get('cookie')??'',session,signal:request.signal,
+      let admitted:ReturnType<typeof createPortalExperimentConsumer>|undefined;
+      if(env.PORTAL_MEASUREMENTS_ENABLED==='1'&&env.PORTAL_EXPERIMENTS_ENABLED==='1'){
+        try{admitted=consumer();}catch{ /* Optional measurement configuration is unavailable. */ }
+      }
+      const response=admitted
+        ?await admitted.sessionScope({tenant,cookies:request.headers.get('cookie')??'',session,signal:request.signal,
           operation:kind==='scoped'?'portal-scoped-session':'portal-network-session',body:serialized},direct):await direct();
       if(!current())return refused(401);
       if(!response.ok)return refused(response.status>=400&&response.status<=599?response.status:502);
