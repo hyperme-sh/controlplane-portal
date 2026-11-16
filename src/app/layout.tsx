@@ -3,6 +3,7 @@ import { PUBLIC_CONFIG_ELEMENT_ID, serializePublicConfig, serverPublicConfig } f
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { LegalFooter } from "@/components/legal-footer";
 import { AppProviders } from "@/components/app-providers";
 
 const geistSans = Geist({
@@ -36,6 +37,7 @@ export default function RootLayout({
         <script id={PUBLIC_CONFIG_ELEMENT_ID} type="application/json"
           dangerouslySetInnerHTML={{ __html: serializePublicConfig() }} />
         <AppProviders>{children}</AppProviders>
+        <LegalFooter />
       </body>
     </html>
   );

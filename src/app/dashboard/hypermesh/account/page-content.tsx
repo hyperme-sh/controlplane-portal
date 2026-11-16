@@ -47,6 +47,7 @@ export default function HypermeshAccountPage() {
         </div>}
     </section>
     <section className="hm-panel"><Link href="/dashboard/hypermesh/account/devices">Add another device / receive existing identity</Link></section>
+    <section className="hm-panel"><h2>Privacy requests</h2><p><Link href="/privacy-requests">Request access, a portable copy, correction or deletion</Link> by email or postal mail.</p></section>
     <AccountClosure />
   </div>;
 }
