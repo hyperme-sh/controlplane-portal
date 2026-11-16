@@ -90,3 +90,16 @@ it('native API proxy forwards the cookie grant only after encrypted-session veri
   f.state.run='124-1-portal-device-transfer';
   expect((await authority.request(req,()=>nightlyApi(req,upstream))).status).toBe(409);expect(calls).toBe(1);
 });
+
+it('expired access with a renewable encrypted session can mount native recovery without rotating here',async()=>{
+  const f=registry();
+  async function request(refreshToken?:string){
+    const cookie=await encode({secret,salt:cookieName,token:{sub:subject,accountSubject:subject,nightly_run:{run,generation},accessTokenExpiresAt:Date.now()-1000,refreshToken}});
+    return new Request(origin+'/api/internal/nightly-session',{headers:{cookie:`${cookieName}=${cookie}; __Host-nightly-run-grant=${grant}`}});
+  }
+  const response=await verifySession(await request('isolated-refresh'));
+  expect(response.status).toBe(200);expect(response.headers.has('set-cookie')).toBe(false);
+  expect(f.calls).toEqual(['admit','verify','complete']);
+  expect((await verifySession(await request())).status).toBe(409);
+  f.state.active=false;expect((await verifySession(await request('isolated-refresh'))).status).toBe(409);
+});
