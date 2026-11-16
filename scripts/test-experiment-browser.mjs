@@ -5,7 +5,7 @@ import { open } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { checkExperimentExpiry } from "./experiment-expiry-probes.mjs";
 import { checkExperimentIsolation } from "./experiment-isolation-probes.mjs";
-import { loadExperimentBrowserFixture, scheduledExperiments } from "./experiment-browser-fixture.mjs";
+import { loadExperimentBrowserFixture, scheduledExperiments, completeExperimentLogin } from "./experiment-browser-fixture.mjs";
 const cases = [];
 const report = (status, reason) => console.log(JSON.stringify({ schema_version: 1, status, ...(reason ? { reason } : {}), cases }));
 if (!scheduledExperiments(process.env)) { report("blocked", "scheduled-infra-context-required"); process.exitCode = 78; }
@@ -45,7 +45,7 @@ else {
       const target = login.locator(step.selector);
       if (step.action === "fill") await target.fill(fixture.login.credentials[step.credential]); else await target.click();
     }
-    await login.waitForURL(url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard"));
+    await completeExperimentLogin(login, fixture);
     const sessionResponse = await login.request.get(fixture.site_origin + "/api/auth/session");
     assert.equal(sessionResponse.ok(), true); assert.equal((await sessionResponse.json()).accountSubject, fixture.expected_subject);
     await login.close();
@@ -112,7 +112,7 @@ else {
         const target = secondPage.locator(step.selector);
         if (step.action === "fill") await target.fill(second.login.credentials[step.credential]); else await target.click();
       }
-      await secondPage.waitForURL(url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard"));
+      await completeExperimentLogin(secondPage, { ...second, site_origin: fixture.site_origin });
       const native = await secondContext.request.get(fixture.site_origin + "/api/auth/session");
       assert.equal(native.status(), 200); assert.equal((await native.json()).accountSubject, second.expected_subject);
       // Select through the product UI; no storage or authority injection.

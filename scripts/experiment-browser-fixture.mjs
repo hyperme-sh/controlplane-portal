@@ -50,3 +50,17 @@ export async function loadExperimentBrowserFixture(path) {
     return validateExperimentBrowserFixture(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, size))));
   } finally { await file.close(); }
 }
+
+/** Follow only the canonical native TEST consent page, without preaccepted state.
+ * The caller still verifies the returned Portal session and account subject. */
+export async function completeExperimentLogin(page, fixture) {
+  const returned = url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard");
+  const consent = url => fixture.login.origins.includes("https://auth.test.hyperme.sh") &&
+    url.origin === "https://auth.test.hyperme.sh" &&
+    url.pathname === "/realms/controlplane/login-actions/required-action";
+  await page.waitForURL(url => returned(url) || consent(url), { timeout: 30000 });
+  if (consent(new URL(page.url()))) {
+    await page.getByRole("button", { name: "Accept", exact: true }).click();
+  }
+  await page.waitForURL(returned, { timeout: 30000 });
+}
