@@ -11,7 +11,7 @@ const base = {
   GITHUB_WORKFLOW_REF: 'FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main',
 };
 
-for (const workflow of ['nightly-integration', 'renter-loop']) {
+for (const workflow of ['nightly-integration', 'renter-loop', 'independent-browser']) {
   const context = { ...base, GITHUB_WORKFLOW_REF: `FyberLabs/infra/.github/workflows/${workflow}.yml@refs/heads/main` };
   test(`${workflow} accepts its schedule and owner dispatch`, () => {
     assert.doesNotThrow(() => requireAccountingContext(context));
@@ -36,6 +36,8 @@ test('refuses unrelated events, caller, owner, branch, suite, and local contexts
     { GITHUB_EVENT_NAME: 'workflow_call' }, { GITHUB_ACTIONS: 'false' },
     { GITHUB_REPOSITORY: 'someone/controlplane-portal' }, { GITHUB_REF: 'refs/pull/1/merge' },
     { NIGHTLY_SUITE: 'portal-browser' },
+    { GITHUB_WORKFLOW_REF: 'FyberLabs/infra/.github/workflows/independent-integration.yml@refs/heads/main' },
+    { GITHUB_WORKFLOW_REF: 'FyberLabs/infra/.github/workflows/independent-observation.yml@refs/heads/main' },
     { GITHUB_WORKFLOW_REF: 'FyberLabs/infra/.github/workflows/unrelated.yml@refs/heads/main' },
     { GITHUB_WORKFLOW_REF: base.GITHUB_WORKFLOW_REF.replace('refs/heads/main', 'refs/heads/feature') },
   ];

@@ -1,6 +1,7 @@
 const callers = new Set([
   'FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main',
   'FyberLabs/infra/.github/workflows/renter-loop.yml@refs/heads/main',
+  'FyberLabs/infra/.github/workflows/independent-browser.yml@refs/heads/main',
 ]);
 
 /** Validate the caller before reading any private fixture configuration.
