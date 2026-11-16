@@ -21,7 +21,7 @@ describe('portal person and scope boundary',()=>{
  });
  it.each([null,{...session,authError:'expired'},{...session,accountSubject:'apikey:test'},{...session,expires:'invalid'}])('refuses missing or invalid native session',async native=>{const f=owner();expect((await deviceTransferServer(request(),native,env,f)).status).toBe(401);expect(f).not.toHaveBeenCalled();});
  it.each([{...person,sub:'another-person'},{...person,tenant_id:'other'},{...person,scopes:[]},{...person,scopes:['acl:identity:transfer']}])('refuses a different person, tenant or missing scope',async p=>{expect((await deviceTransferServer(request(),session,env,owner(p))).status).toBe(403);});
- it('refuses cross-origin and unconfigured tenants before owner calls',async()=>{const f=owner();for(const headers of [{Origin:'https://attacker.example'},{'X-Tenant-ID':'other'}])expect((await deviceTransferServer(request('config',{},headers),session,env,f)).ok).toBe(false);expect(f).not.toHaveBeenCalled();});
+ it('refuses cross-origin and unconfigured tenants before owner calls',async()=>{const f=owner();for(const headers of ([{Origin:'https://attacker.example'},{'X-Tenant-ID':'other'}] as Record<string,string>[]))expect((await deviceTransferServer(request('config',{},headers),session,env,f)).ok).toBe(false);expect(f).not.toHaveBeenCalled();});
  it('rejects stale account/config context and private fields without forwarding',async()=>{
   const f=owner();const c=await (await deviceTransferServer(request(),session,env,f)).json();f.mockClear();
   expect((await deviceTransferServer(request('state',{scope,identity:{}},{'X-Device-Context':'old'}),session,env,f)).status).toBe(409);expect(f).toHaveBeenCalledTimes(1);

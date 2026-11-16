@@ -17,7 +17,7 @@ export function DeviceTransfer(){
  if(!session)return <Link href="/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Faccount%2Fdevices">Sign in to use an existing identity</Link>;
  if(!context.current.valid||!session.accountSubject||!tenant.tenantId||!transport.accessToken)return <p>Select an authorized scope using the existing scope selector, or reconnect your session. No identity will be created.</p>;
  const subject=session.accountSubject,tenantId=tenant.tenantId,token=transport.accessToken,organization=getEdgeAuthSnapshot().organizationId;
- const current=()=>context.current.valid&&context.current.subject===subject&&context.current.tenant===tenantId&&context.current.token===token&&getEdgeAuthSnapshot().organizationId===organization;
+ const current=()=>{const gateway=getEdgeAuthSnapshot();return context.current.valid&&context.current.subject===subject&&context.current.tenant===tenantId&&context.current.token===token&&gateway.organizationId===organization&&gateway.tenantId===tenantId&&gateway.accessToken===token&&gateway.tokenKind==='tenant_session';};
  return <TransferAccount key={JSON.stringify([subject,tenantId,token,organization])} person={{subject,tenant:tenantId,token,current}}/>;
 }
 function TransferAccount({person}:{person:PersonContext}){
