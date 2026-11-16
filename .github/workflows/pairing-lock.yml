@@ -16,8 +16,13 @@ jobs:
         with:
           node-version-file: .node-version
       - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: pairing-package-lock
-          path: package-lock.json
-          retention-days: 7
+      # Public dependency lock only; use logs while organization artifact storage is full.
+      - name: Export generated lock
+        run: |
+          python3 - <<'PYLOCK'
+          import base64, gzip
+          from pathlib import Path
+          print('PAIRING_LOCK_START')
+          print(base64.b64encode(gzip.compress(Path('package-lock.json').read_bytes())).decode())
+          print('PAIRING_LOCK_END')
+          PYLOCK
