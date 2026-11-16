@@ -93,7 +93,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
         // Deletion depends only on the signed consent, not login or enablement.
         if (body.action === "consent" && body.allowed === false) {
           if (old && oldConsent) await old.outbox(oldConsent).erase();
-          return reply({ consented: false }, 200, clearExperimentCookies());
+          return reply({ consented: false, withdrawalVerified: oldConsent !== null || !cookies.split(";").some(part => part.trim().startsWith(experimentConsentCookie + "=")) }, 200, clearExperimentCookies());
         }
         if (typeof tenant !== "string" || !bindings.some(b => b.tenant === tenant)) {
           if (body.action === "status") return reply({ enabled: false, consented: !!oldConsent && oldConsent.retentionUntil > Date.now(), tenant: null, variant: "control" });

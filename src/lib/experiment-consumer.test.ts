@@ -2,6 +2,7 @@
 import { test, expect, vi, afterEach } from "vitest";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { createPortalExperimentConsumer } from "./experiment-consumer";
+import { createExperimentPrivacy } from "./experiment-privacy";
 import type { ExperimentNativeSession } from "./experiment-identity";
 const site = "https://portal.example.test", user = "https://user.example.test";
 const tenants = ["12345678-1234-4234-8234-123456789abc", "22345678-1234-4234-8234-123456789abc"];
@@ -89,10 +90,13 @@ test("withdrawal works while disabled and stale tabs cannot reuse revoked consen
     f.env.PORTAL_EXPERIMENTS_ENABLED="0";
     expect((await (await b.post({action:"status",tenant:null})).json()).consented).toBe(true);
     expect((await b.post({action:"consent",tenant:null,allowed:true})).status).toBe(503);
-    expect((await b.post({action:"consent",tenant:"no-longer-selected",allowed:false})).status).toBe(200);expect(b.jar.size).toBe(0);
+    const withdrawn=await b.post({action:"consent",tenant:"no-longer-selected",allowed:false});
+    expect(withdrawn.status).toBe(200);expect(await withdrawn.json()).toEqual({consented:false,withdrawalVerified:true});expect(b.jar.size).toBe(0);
     f.env.PORTAL_EXPERIMENTS_ENABLED="1";
     expect((await (await b.post({action:"evaluate",tenant:null},null,stale)).json()).consented).toBe(false);
-    expect((await b.post({action:"consent",tenant:null,allowed:false},null,"__Host-portal-experiment-consent=malformed")).status).toBe(200);
+    const invalid=await b.post({action:"consent",tenant:null,allowed:false},null,"__Host-portal-experiment-consent=malformed");
+    expect(invalid.status).toBe(200);expect(await invalid.json()).toEqual({consented:false,withdrawalVerified:false});
+    expect(await (await b.post({action:"consent",tenant:null,allowed:false},null,"")).json()).toEqual({consented:false,withdrawalVerified:true});
   } finally {await f.app.close();}
 });
 test("caller identity, error totals and anonymous foreign tenant selection are refused",async()=>{
@@ -140,4 +144,18 @@ test("fresh valid authority denial is 403 while malformed authority stays unavai
     expect((await b.post({action:"consent",tenant:tenants[1],allowed:true},native())).status).toBe(503);
     expect(f.reads).toHaveLength(0);expect(f.records.size).toBe(0);
   }finally{await f.app.close();}
+});
+
+test("withdrawal acknowledges expired valid consent but refuses retired or duplicate tokens",async()=>{
+  const f=fixture(), b=f.browser();
+  try {
+    for (const secret of [bindings[0].secret,"f".repeat(64)]) {
+      const privacy=createExperimentPrivacy({tenant:tenants[0],origin:site,secret:Buffer.from(secret,"hex"),clock:()=>Math.floor(Date.now()/1000)-86500});
+      const cookie=(await privacy.consent()).split(";")[0];
+      const response=await b.post({action:"consent",tenant:null,allowed:false},null,cookie);
+      expect(await response.json()).toEqual({consented:false,withdrawalVerified:secret===bindings[0].secret});
+    }
+    const duplicate=await b.post({action:"consent",tenant:null,allowed:false},null,"__Host-portal-experiment-consent=a; __Host-portal-experiment-consent=b");
+    expect(await duplicate.json()).toEqual({consented:false,withdrawalVerified:false});
+  } finally {await f.app.close();}
 });
