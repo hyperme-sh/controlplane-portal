@@ -1,0 +1,55 @@
+// @vitest-environment node
+import {afterEach,it,expect,vi} from 'vitest';
+import {encode} from 'next-auth/jwt';
+import {NextRequest} from 'next/server';
+import {createHmac} from 'node:crypto';
+import {GET} from '@/app/api/auth/[...nextauth]/route';
+import {nightlyProviderFetch,createNightlyAuthority} from './nightly-run';
+
+const origin='https://portal.test.hyperme.sh',run='123-1-portal-device-transfer',generation='c'.repeat(64);
+const subject='11111111-1111-4111-8111-111111111111';
+const scope={suite:'portal-device-transfer',subject,tenant:'22222222-2222-4222-8222-222222222222',organization:'',realm:'controlplane',issuer:'https://auth.test.hyperme.sh/realms/controlplane',clients:['controlplane-frontend'],origins:[origin],identities:{sea:[]}};
+const config={version:1,owner:'portal',origin,authOrigin:'https://api.test.hyperme.sh',ownerKey:'a'.repeat(64),controllerKey:'b'.repeat(64),scopes:{[scope.suite]:scope}};
+const grant='d'.repeat(64),secret='private-unit-authjs-secret-32-characters',cookieName='__Secure-authjs.session-token';
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
+function registry(){
+  const state={run,active:true},calls:string[]=[];
+  vi.stubEnv('AUTH_SECRET',secret);vi.stubEnv('AUTH_URL',origin);vi.stubEnv('AUTH_TRUST_HOST','true');vi.stubEnv('PORTAL_NIGHTLY_RUN_CONFIG',JSON.stringify(config));
+  vi.stubGlobal('fetch',vi.fn(async(url:string,init:RequestInit)=>{
+    expect(url).toBe(config.authOrigin+'/auth/nightly-run/v1/command');
+    const raw=String(init.body),body=JSON.parse(raw);calls.push(body.action);
+    expect(new Headers(init.headers).get('X-Nightly-Owner-Signature')).toBe(createHmac('sha256',Buffer.from(config.ownerKey,'hex')).update(raw).digest('hex'));
+    const base={version:1,owner:'portal',run:state.run,generation};
+    if(body.action==='complete')return Response.json({...base,operation:body.operation,completed:true});
+    if(!state.active)return Response.json({}, {status:409});
+    if(body.action==='verify')return Response.json({...base,active:true});
+    return Response.json({...base,scope,operation:'33333333-3333-4333-8333-333333333333'});
+  }));return {state,calls};
+}
+async function nativeCookie(){
+  // Substitute the issuer's access JWT only. Auth.js encryption/decryption and
+  // actual session handler/callbacks are exercised without a provider network.
+  const access='header.'+Buffer.from(JSON.stringify({sub:subject,nightly_run:{run,generation}})).toString('base64url')+'.signature';
+  return encode({secret,salt:cookieName,token:{sub:subject,accountSubject:subject,nightly_run:{run,generation},accessToken:access,accessTokenExpiresAt:Date.now()+300000,accessTokenRefreshAt:Date.now()+240000}});
+}
+it('actual Auth.js session endpoint refuses original encrypted cookie under successor grant',async()=>{
+  const f=registry(),cookie=await nativeCookie();
+  const request=()=>new NextRequest(origin+'/api/auth/session',{headers:{cookie:`${cookieName}=${cookie}; __Host-nightly-run-grant=${grant}`}});
+  const response=await GET(request());expect(response.status).toBe(200);expect((await response.json()).accountSubject).toBe(subject);
+  expect(f.calls).toContain('complete');
+  f.state.run='124-1-portal-device-transfer';
+  const replay=await GET(request());const body=await replay.json();expect(body?.accountSubject).toBeUndefined();expect(body?.accessToken).toBeUndefined();
+  f.state.active=false;expect((await GET(request())).status).toBe(409);
+});
+it('provider custom transport forwards only grant to the exact native issuer',async()=>{
+  const f=registry();const rpc=fetch;
+  const authority=createNightlyAuthority(config,rpc);
+  const sent:Request[]=[];vi.stubGlobal('fetch',vi.fn(async(request:Request)=>{sent.push(request);return Response.json({});}));
+  const response=await authority.request(new Request(origin+'/api/auth/callback/keycloak',{headers:{cookie:`__Host-nightly-run-grant=${grant}`}}),async()=>{
+    await nightlyProviderFetch(scope.issuer+'/protocol/openid-connect/token',{method:'POST',body:'code=native'});
+    await expect(nightlyProviderFetch('https://foreign.invalid/token')).rejects.toThrow('nightly-run-refused');
+    return Response.json({});
+  });
+  expect(response.status).toBe(200);expect(sent).toHaveLength(1);expect(sent[0].headers.get('X-Nightly-Run-Grant')).toBe(grant);
+  expect(sent[0].headers.has('X-Nightly-Owner-Signature')).toBe(false);expect(f.calls).toContain('complete');
+});
