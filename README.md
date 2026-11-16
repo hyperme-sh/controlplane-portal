@@ -297,3 +297,9 @@ controlplane-edge #59. No browser opens a local Visor socket.
 [The preparation inventory](docs/public-preparation.md) records the source and
 container boundaries, dependency visibility, retained attribution and unresolved
 owner legal decisions. Preparation does not authorize public publication.
+
+## Reusable SEA pairing UI
+
+The independent [sea-device-link-ui package](packages/sea-device-link-ui/README.md)
+exports accessible sender/receiver flows against the shared SDK and injected owner
+adapters. It does not add portal routes; consumer integration is tracked in #131.

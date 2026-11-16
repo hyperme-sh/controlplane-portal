@@ -1,0 +1,51 @@
+name: SEA pairing UI contracts
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pairing-ui:
+    runs-on: [self-hosted, linux, x64, debrunner]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: hyperme-sh/controlplane-sdk
+          ref: 006611d80fe60b303288447204271cde5ba35332
+          path: sdk-ui-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: hyperme-sh/auth-service
+          ref: 24a1b061106838673e5b98facd68f4a0593342b1
+          path: auth-ui-source
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - name: Build dependency packages and UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=$(mktemp -d "$RUNNER_TEMP/pairing-deps.XXXXXX")
+          npm ci --prefix sdk-ui-source/packages/sea-device-link
+          npm run --prefix sdk-ui-source/packages/sea-device-link build
+          (cd sdk-ui-source/packages/sea-device-link && npm pack --ignore-scripts --pack-destination "$out")
+          (cd auth-ui-source/browser/sea-relay && npm pack --ignore-scripts --pack-destination "$out")
+          echo "SDK_TGZ=$out/sea-device-link-0.0.0.tgz" >> "$GITHUB_ENV"
+          echo "AUTH_TGZ=$out/auth-sea-relay-0.0.0.tgz" >> "$GITHUB_ENV"
+          cd packages/sea-device-link-ui
+          npm install --no-save --ignore-scripts --package-lock=false --no-audit --no-fund "$out/sea-device-link-0.0.0.tgz" "$out/auth-sea-relay-0.0.0.tgz" react@19.2.3 react-dom@19.2.3
+          npm run build
+      - name: Component unit and SDK contracts
+        working-directory: packages/sea-device-link-ui
+        run: ../../node_modules/.bin/vitest run --config vitest.config.mjs
+      - name: Packed browser consumer and nightly harness build
+        working-directory: packages/sea-device-link-ui
+        run: node check-packed.mjs
