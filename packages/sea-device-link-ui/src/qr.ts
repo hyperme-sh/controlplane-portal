@@ -10,7 +10,7 @@ export async function scanPairingQr(video: HTMLVideoElement, signal: AbortSignal
   const Detector = (globalThis as typeof globalThis & {BarcodeDetector?: DetectorClass}).BarcodeDetector;
   if (!Detector || !navigator.mediaDevices?.getUserMedia) throw new PairingProblem('camera');
   let stream: MediaStream | undefined;
-  const stop=()=>{stream?.getTracks().forEach(track=>track.stop());video.srcObject=null;};
+  const stop=()=>{stream?.getTracks().forEach(track=>track.stop());if(stream&&video.srcObject===stream)video.srcObject=null;};
   signal.addEventListener('abort',stop,{once:true});
   try {
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
@@ -19,6 +19,7 @@ export async function scanPairingQr(video: HTMLVideoElement, signal: AbortSignal
     const detector=new Detector({formats:['qr_code']});
     while(!signal.aborted) {
       const result=await detector.detect(video);
+      if(signal.aborted) throw new PairingProblem('camera');
       if(result.length) {
         if(new TextEncoder().encode(result[0].rawValue).length>pairingFileLimit) throw new PairingProblem('invalid');
         return result[0].rawValue;
