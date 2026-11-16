@@ -1,3 +1,4 @@
+import { nightlyClaim } from './nightly-run';
 import { matchesBrowserOrigin } from "./experiment-origin";
 import { createHmac, createPublicKey, randomUUID } from "node:crypto";
 import { decodeJwt } from "jose";
@@ -56,7 +57,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
       if (connection === null) continue;
       const client = await createManualExperimentClient(connection);
       sinks[name] = { supportedEventTypes: v2 ? ["experiment.exposure.v1", "experiment.conversion.v2"] : ["experiment.exposure.v1"],
-        send: event => client.trackEvent({ name: event.event_type, properties: event.payload, eventId: event.event_id }) };
+        send: event => client.trackEvent({ name: event.event_type, properties: {...event.payload,...(nightlyClaim()?{nightly_run:nightlyClaim()!.run,nightly_generation:nightlyClaim()!.generation}:{})}, eventId: event.event_id }) };
     }
     const provider = await createCachedExperimentProvider({ records: records.cache, publicKey: createPublicKey(b.publicKey), domain: `portal-${b.tenant.replaceAll("-", "")}` });
     const outbox = (consent: { id: string; retentionUntil: number }, authenticated = () => true) => createExperimentOutbox({ store: records.outbox,

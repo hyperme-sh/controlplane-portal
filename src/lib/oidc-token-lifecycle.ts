@@ -1,3 +1,4 @@
+import { nightlyProviderFetch } from './nightly-run';
 import { markSessionCookieReadOnly } from "./session-cookie-policy";
 import type { Account } from "next-auth";
 import type { JWT } from "next-auth/jwt";
@@ -70,7 +71,7 @@ export async function maintainOidcToken(token: OidcToken, account: Account | nul
     try {
       const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: key, client_id: config.clientId });
       if (config.clientSecret) body.set("client_secret", config.clientSecret);
-      const response = await fetch(`${config.issuer.replace(/\/$/, "")}/protocol/openid-connect/token`, {
+      const response = await nightlyProviderFetch(`${config.issuer.replace(/\/$/, "")}/protocol/openid-connect/token`, {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body, cache: "no-store", signal: AbortSignal.timeout(10_000),
       });

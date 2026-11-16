@@ -1,10 +1,11 @@
+import { nightlyClaim, requireNightlyClaim } from './nightly-run';
 import { createPrivateKey, type KeyObject } from "node:crypto";
 import { constants, closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { SignJWT } from "jose";
 
 export type ExperimentIdentitySettings = Readonly<{ origin: string; issuer: string; tenant: string; keyFile: string }>;
-export type ExperimentNativeSession = { accountSubject?: string; accessToken?: string; accessTokenExpiresAt?: number; expires?: string; authError?: string } | null;
+export type ExperimentNativeSession = { nightly_run?: unknown; accountSubject?: string; accessToken?: string; accessTokenExpiresAt?: number; expires?: string; authError?: string } | null;
 function origin(value: string | undefined): string {
   const url = new URL(value ?? "");
   if (url.protocol !== "https:" || url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash) throw Error("Invalid experiment identity origin");
@@ -83,7 +84,8 @@ export async function issueExperimentIdentity(request: Request, session: Experim
           typeof session.expires !== "string" || !Number.isFinite(Date.parse(session.expires)) || Date.parse(session.expires) < expires * 1000) return reply({ error: "Verified session unavailable" }, 503);
       subject = session.accountSubject;
     }
-    const assertion = await new SignJWT({ tenant: settings.tenant, nonce: challenge, subject })
+    if(session)await requireNightlyClaim(session.nightly_run, subject??undefined);
+    const assertion = await new SignJWT({ tenant: settings.tenant, nonce: challenge, subject,...(nightlyClaim()?{nightly_run:nightlyClaim()}:{}) })
       .setProtectedHeader({ alg: "EdDSA", typ: "hypermesh-experiment-identity-v1" }).setIssuer(settings.issuer).setAudience(settings.origin)
       .setIssuedAt(now).setExpirationTime(expires).sign(key);
     if (Date.now() >= expires * 1000) return reply({ error: "Verified session unavailable" }, 503);

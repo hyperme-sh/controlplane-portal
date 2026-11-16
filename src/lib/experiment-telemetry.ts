@@ -1,3 +1,4 @@
+import { nightlyClaim, nightlyBytes } from './nightly-run';
 import { context, ROOT_CONTEXT } from "@opentelemetry/api";
 import { createExperimentPermission, createExperimentEmitter, type ExperimentEventType, type ExperimentPayload, type ExperimentEmissionPolicy } from "./experiment-contract";
 
@@ -54,7 +55,11 @@ export async function createManualExperimentClient(connectionString: string, tra
             data: { baseType: "EventData", baseData: { ver: 2, name: event.name, properties: { ...event.properties, ...(event.eventId ? { event_id: event.eventId } : {}) } } } }),
         }));
         // A single-event request must be fully accepted; partial acceptance is failure.
-        await response.body?.cancel();
+        if(nightlyClaim()) {
+          const raw=await nightlyBytes(response.body,16384);
+          const report=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+          if(!report||report.itemsReceived!==1||report.itemsAccepted!==1||!Array.isArray(report.errors)||report.errors.length!==0)throw Error('Experiment telemetry rejected');
+        }else await response.body?.cancel();
         if (response.status !== 200) throw Error("Experiment telemetry rejected");
       } finally { active--; }
     },
