@@ -105,7 +105,7 @@ function OwnerBots() {
       <label>Bot credential <input type="password" readOnly value={credential.value} /></label>
       <button type="button" onClick={() => { void navigator.clipboard.writeText(credential.value).catch(() => setError("Clipboard unavailable. Select and copy the credential field.")); }}>Copy credential</button>
       <button type="button" onClick={() => setCredential(null)}>I saved it</button>
-      <p><a href="https://github.com/hyperme-sh/hypermesh-visor/blob/main/docs/remote-bots.md" target="_blank" rel="noreferrer">Connect this bot to Visor</a></p>
+      <p><a href="https://github.com/hyperme-sh/visor/blob/main/docs/remote-bots.md" target="_blank" rel="noreferrer">Connect this bot to Visor</a></p>
     </section>}
     {loading ? <p role="status">Loading bots…</p> : bots.length === 0 && !error ? <p>No bots on this page.</p> : null}
     {bots.map(bot => <BotCard key={bot.bot_id} bot={bot} busy={busy} change={change} />)}
