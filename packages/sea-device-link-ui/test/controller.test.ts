@@ -79,3 +79,18 @@ describe('SDK presentation controller',()=>{
   expect(rx.getSnapshot().stage).toBe('expired');expect(tx.getSnapshot().stage).toBe('expired');expect(rx.pairingDocument()).toBeUndefined();
  });
 });
+it('refuses missing cryptography before preparing or exporting identity',async()=>{
+ const f=fixture(),prior=globalThis.crypto;
+ Object.defineProperty(globalThis,'crypto',{value:undefined,configurable:true});
+ try {
+  const rx=new PairingController('receiver',f.adapters);await rx.startReceiver();
+  expect(rx.getSnapshot().problem).toBe('crypto');expect(f.calls).toEqual([]);
+ } finally {Object.defineProperty(globalThis,'crypto',{value:prior,configurable:true});}
+});
+it('cancels while protection is preparing without publishing a request',async()=>{
+ const f=fixture();let resolve!:()=>void;
+ f.adapters.prepareProtection=()=>new Promise(r=>resolve=r);
+ const rx=new PairingController('receiver',f.adapters),running=rx.startReceiver();
+ await rx.cancel();resolve();await running;
+ expect(rx.getSnapshot().stage).toBe('cancelled');expect(rx.pairingDocument()).toBeUndefined();
+});
