@@ -4,6 +4,7 @@ import {encode} from 'next-auth/jwt';
 import {NextRequest} from 'next/server';
 import {createHmac} from 'node:crypto';
 import {GET} from '@/app/api/auth/[...nextauth]/route';
+import {GET as verifySession} from '@/app/api/internal/nightly-session/route';
 import {nightlyProviderFetch,createNightlyAuthority} from './nightly-run';
 
 const origin='https://portal.test.hyperme.sh',run='123-1-portal-device-transfer',generation='c'.repeat(64);
@@ -52,4 +53,14 @@ it('provider custom transport forwards only grant to the exact native issuer',as
   });
   expect(response.status).toBe(200);expect(sent).toHaveLength(1);expect(sent[0].headers.get('X-Nightly-Run-Grant')).toBe(grant);
   expect(sent[0].headers.has('X-Nightly-Owner-Signature')).toBe(false);expect(f.calls).toContain('complete');
+});
+
+it('Edge verification reads actual encrypted cookie without renewal or provider calls',async()=>{
+  const f=registry(),cookie=await nativeCookie();
+  const request=new Request(origin+'/api/internal/nightly-session',{headers:{cookie:`${cookieName}=${cookie}; __Host-nightly-run-grant=${grant}`}});
+  const response=await verifySession(request);
+  expect(response.status).toBe(200);expect(response.headers.has('set-cookie')).toBe(false);
+  expect(await response.json()).toEqual({accountSubject:subject,nightly_run:{run,generation}});
+  expect(f.calls).toEqual(['admit','verify','complete']);
+  f.state.active=false;expect((await verifySession(request)).status).toBe(409);
 });

@@ -1,3 +1,4 @@
+import {matchesRequestOrigin} from './experiment-origin';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -83,7 +84,7 @@ export function createNightlyAuthority(input:unknown,transport:typeof fetch=fetc
     },
     async control(request:Request):Promise<Response> {
       try {
-        requireValue(request.method==='POST'&&new URL(request.url).origin===c.origin&&request.headers.get('content-type')?.split(';')[0]==='application/json'&&!request.headers.has('content-encoding'));
+        requireValue(request.method==='POST'&&matchesRequestOrigin(request,new URL(c.origin))&&request.headers.get('content-type')?.split(';')[0]==='application/json'&&!request.headers.has('content-encoding'));
         const raw=new TextDecoder('utf-8',{fatal:true}).decode(await nightlyBytes(request.body,16384)),sig=request.headers.get('x-nightly-controller-signature');
         requireValue(sig&&hex.test(sig)&&timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(signature(c.controllerKey,raw),'hex')));
         const value=JSON.parse(raw);requireValue(value&&value.version===1&&value.owner===c.owner&&['register','status','seal','retire'].includes(value.action));
@@ -98,7 +99,7 @@ export function createNightlyAuthority(input:unknown,transport:typeof fetch=fetc
     },
     async request(request:Request,work:()=>Promise<Response>):Promise<Response> {
       try {
-        requireValue(new URL(request.url).origin===c.origin);
+        requireValue(matchesRequestOrigin(request,new URL(c.origin)));
         const jar=request.headers.get('cookie')??'';requireValue(jar.length<=32768);
         const values=jar.split(';').map(v=>v.trim()).filter(v=>v.startsWith(nightlyGrantCookie+'='));
         requireValue(values.length===1);const grant=values[0].slice(nightlyGrantCookie.length+1),binding=await authority.admit(grant);

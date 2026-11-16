@@ -120,3 +120,12 @@ test('foreign native tenant and unconfirmed telemetry cannot complete an admissi
   }
   assert.equal(f.calls.filter(c=>c.action==='complete').length,1);
 });
+
+test('canonical TLS termination admits while forged forwarding refuses',async()=>{
+  const f=fixture(),host=new URL(config.origin).host;
+  const headers={host,'x-forwarded-proto':'https',cookie:nightlyGrantCookie+'='+'d'.repeat(64)};
+  const good=new Request('http://localhost:3000/api/experiments',{headers});
+  assert.equal((await f.authority.request(good,async()=>new Response('{}'))).status,200);
+  const bad=new Request('http://localhost:3000/api/experiments',{headers:{...headers,host:'foreign.invalid','x-forwarded-host':host}});
+  assert.equal((await f.authority.request(bad,async()=>{throw Error('no dispatch');})).status,409);
+});
