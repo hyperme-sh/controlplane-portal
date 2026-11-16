@@ -1,10 +1,11 @@
 // @vitest-environment node
+import {createManualExperimentClient} from './experiment-telemetry';
 import {createExperimentOutbox} from './experiment-outbox';
 import {it as test} from 'vitest';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {decodeJwt} from 'jose';
-import {createNightlyAuthority,nightlyContext,nightlyClaim,nightlyGrantCookie} from './nightly-run';
+import {createNightlyAuthority,nightlyContext,nightlyClaim,requireNightlyScope,nightlyGrantCookie} from './nightly-run';
 import {createExperimentPrivacy} from './experiment-privacy';
 
 const scope={suite:'flags-portal-browser',subject:'11111111-1111-4111-8111-111111111111',tenant:'22222222-2222-4222-8222-222222222222',organization:'',realm:'controlplane',issuer:'https://auth.test.hyperme.sh/realms/controlplane',clients:['controlplane-frontend'],origins:['https://portal.test.hyperme.sh','https://test.hyperme.sh'],identities:{sea:[]}};
@@ -101,4 +102,21 @@ test('native outbox completion waits for sink and persists original attribution'
   f.state.run='124-1-'+scope.suite;
   await f.authority.request(f.request(),async()=>{await assert.rejects(()=>open().active());return Response.json({});});
   await assert.rejects(()=>open().active());
+});
+
+test('foreign native tenant and unconfirmed telemetry cannot complete an admission',async()=>{
+  const f=fixture();
+  const denied=await f.authority.request(f.request(),async()=>{
+    requireNightlyScope('99999999-9999-4999-8999-999999999999',config.origin);throw Error('must not dispatch');
+  });
+  assert.equal(denied.status,409);assert.equal(f.calls.some(c=>c.action==='complete'),false);
+  for(const body of [{itemsReceived:1,itemsAccepted:0,errors:[{}]}, {}, {itemsReceived:1,itemsAccepted:1,errors:[]}]){
+    const client=await createManualExperimentClient('InstrumentationKey=11111111-1111-4111-8111-111111111111',async()=>new Response(JSON.stringify(body),{status:200}));
+    const response=await f.authority.request(f.request(),async()=>{
+      await client.trackEvent({name:'experiment.exposure.v1',properties:{experiment_key:'signup',variant:'control',assignment_hash:'a'.repeat(64),surface:'portal'}});
+      return new Response('{}',{status:200});
+    });
+    assert.equal(response.status,body.itemsAccepted===1?200:409);
+  }
+  assert.equal(f.calls.filter(c=>c.action==='complete').length,1);
 });

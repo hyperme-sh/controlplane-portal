@@ -149,3 +149,8 @@ export const nightlyProviderFetch:typeof fetch=async(input,init)=>{
   const headers=new Headers(request.headers);headers.set('X-Nightly-Run-Grant',context.grant);
   return fetch(new Request(request,{headers,redirect:'error',cache:'no-store'}));
 };
+
+export function requireNightlyScope(tenant:string,origin:string) {
+  const c=nightlyContext();
+  if(c)requireValue(c.binding.scope.tenant===tenant&&c.binding.scope.origins.includes(origin));
+}

@@ -1,4 +1,4 @@
-import { nightlyClaim, requireNightlyClaim } from './nightly-run';
+import { nightlyClaim, requireNightlyClaim, requireNightlyScope } from './nightly-run';
 import { createPrivateKey, type KeyObject } from "node:crypto";
 import { constants, closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { isAbsolute } from "node:path";
@@ -72,6 +72,7 @@ export async function issueExperimentIdentity(request: Request, session: Experim
   const challenge = await nonce(request);
   if (!challenge) return reply({ error: "Invalid nonce" }, 400);
   try {
+    requireNightlyScope(settings.tenant,settings.issuer);
     const key = loadKey(settings.keyFile);
     const now = Math.floor(Date.now() / 1000), expires = now + 60;
     let subject: string | null = null;
