@@ -3,7 +3,6 @@ import {afterEach,it,expect,vi} from 'vitest';
 import {encode} from 'next-auth/jwt';
 import {NextRequest} from 'next/server';
 import {createHmac} from 'node:crypto';
-import {GET} from '@/app/api/auth/[...nextauth]/route';
 import {GET as verifySession} from '@/app/api/internal/nightly-session/route';
 import {nightlyProviderFetch,createNightlyAuthority} from './nightly-run';
 
@@ -35,6 +34,8 @@ async function nativeCookie(){
 }
 it('actual Auth.js session endpoint refuses original encrypted cookie under successor grant',async()=>{
   const f=registry(),cookie=await nativeCookie();
+  // Auth.js captures its secret when initialized, after this test's environment.
+  const {GET}=await import('@/app/api/auth/[...nextauth]/route');
   const request=()=>new NextRequest(origin+'/api/auth/session',{headers:{cookie:`${cookieName}=${cookie}; __Host-nightly-run-grant=${grant}`}});
   const response=await GET(request());expect(response.status).toBe(200);expect((await response.json()).accountSubject).toBe(subject);
   expect(f.calls).toContain('complete');
@@ -46,11 +47,15 @@ it('provider custom transport forwards only grant to the exact native issuer',as
   const f=registry();const rpc=fetch;
   const authority=createNightlyAuthority(config,rpc);
   const sent:Request[]=[];vi.stubGlobal('fetch',vi.fn(async(request:Request)=>{sent.push(request);return Response.json({});}));
+  let nativeError:unknown;
   const response=await authority.request(new Request(origin+'/api/auth/callback/keycloak',{headers:{cookie:`__Host-nightly-run-grant=${grant}`}}),async()=>{
+    try {
     await nightlyProviderFetch(scope.issuer+'/protocol/openid-connect/token',{method:'POST',body:'code=native'});
     await expect(nightlyProviderFetch('https://foreign.invalid/token')).rejects.toThrow('nightly-run-refused');
     return Response.json({});
+    } catch(error) {nativeError=error;throw error;}
   });
+  if(nativeError)throw nativeError;
   expect(response.status).toBe(200);expect(sent).toHaveLength(1);expect(sent[0].headers.get('X-Nightly-Run-Grant')).toBe(grant);
   expect(sent[0].headers.has('X-Nightly-Owner-Signature')).toBe(false);expect(f.calls).toContain('complete');
 });
