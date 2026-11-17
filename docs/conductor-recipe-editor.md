@@ -120,3 +120,20 @@ choices immediately; failure and authority changes cannot restore stale choices.
 An older Conductor that lacks the models route yields unavailable discovery while
 existing policy reads and local recipe editing remain usable. No additional
 model catalog or new runtime verification is implied.
+
+## Runtime draft validation
+
+The explicit validation button uses the existing default-off assigned-read grant
+and current User authority. Portal sends only the draft recipe to authenticated
+`POST /v1/config/validate`; it does not use the separately granted reload route.
+Conductor shares its file-loader validation against copied active configuration,
+without reading another file, modifying active limits, reserving tokens or
+contacting model endpoints. The 64 KiB draft cap applies before forwarding.
+
+The closed `hypermesh.conductor.recipe-validation.v1` response contains `valid`
+and a fixed `field` identifier. Portal maps a refusal to a local field message;
+parser text, configured private model IDs and file paths never cross this response.
+Edits, imports, downloads and authority changes invalidate pending results. A
+successful result applies only to that draft at validation time: it is neither a
+save nor a guarantee against subsequent configuration changes. Assembled input,
+remaining allowance and actual usage require separate runtime contracts.

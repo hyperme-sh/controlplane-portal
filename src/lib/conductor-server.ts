@@ -1,3 +1,4 @@
+import { parseRecipeValidation } from "./conductor-validation";
 import { parseConductorModels } from "./conductor-models";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -6,7 +7,10 @@ import { readBoundedIdentityJson } from "./device-transfer/bounded-json";
 import { getUserServiceBaseUrl } from "./service-urls";
 
 const scopeSchema = z.object({ tenant_id: z.string().uuid(), organization_id: z.string().uuid() }).strict();
-const inputSchema = scopeSchema.extend({ view: z.enum(["policy", "models"]).optional() }).strict();
+const inputSchema = z.union([
+ scopeSchema.extend({ view: z.enum(["policy", "models"]).optional() }).strict(),
+ scopeSchema.extend({ view: z.literal("validate"), recipe: z.string().max(65536) }).strict(),
+]);
 const bindingSchema = scopeSchema.extend({ subject: z.string().min(1).max(512), endpoint: z.string().url(), token_env: z.string().regex(/^PORTAL_CONDUCTOR_PROXY_TOKEN_[A-Z0-9_]{1,64}$/) }).strict();
 type Session = { accountSubject?: string; accessToken?: string; authError?: string } | null;
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -27,9 +31,13 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     if (request.headers.get("origin") !== site.origin) return refuse(403);
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return refuse(415);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
-    const input = inputSchema.safeParse(await readBoundedIdentityJson(new Response(request.body), 4096, signal));
+    const input = inputSchema.safeParse(await readBoundedIdentityJson(new Response(request.body), 131072, signal));
     if (!input.success) return refuse(400);
-    const { view = "policy", ...scope } = input.data;
+    const { tenant_id, organization_id } = input.data;
+    const scope = { tenant_id, organization_id };
+    const view = input.data.view ?? "policy";
+    const recipe = input.data.view === "validate" ? input.data.recipe : undefined;
+    if (recipe !== undefined && new TextEncoder().encode(recipe).length > 65536) return refuse(400);
     const authorization = request.headers.get("authorization");
     if (!authorization || !/^Bearer [\x21-\x7e]{1,16377}$/.test(authorization)) return refuse(401);
     const raw = process.env.PORTAL_CONDUCTOR_READ_BINDINGS ?? "";
@@ -54,12 +62,14 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : NaN);
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refuse(403);
     signal.throwIfAborted();
-    const response = await fetcher(new URL(view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {
-      method: "GET", headers: { "X-Conductor-Token": token, Accept: "application/json" }, cache: "no-store", redirect: "error", signal,
+    const response = await fetcher(new URL(view === "validate" ? "/v1/config/validate" : view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {
+      method: view === "validate" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "validate" ? { "Content-Type": "application/json" } : {}) },
+      ...(view === "validate" ? { body: recipe } : {}), cache: "no-store", redirect: "error", signal,
     });
     if (!response.ok) { void response.body?.cancel().catch(() => {}); return refuse(); }
     const text = JSON.stringify(await readBoundedIdentityJson(response, 65536, signal));
     if (text.includes(JSON.stringify(token).slice(1, -1))) return refuse();
+    if (view === "validate") return reply(parseRecipeValidation(text));
     if (view === "models") return reply(parseConductorModels(text));
     const configuration = parseEffectiveConfiguration(text);
     if (configuration.schema !== "hypermesh.conductor.effective-policy.v1") return refuse();

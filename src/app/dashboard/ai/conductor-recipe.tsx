@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTenantSession } from "@/components/tenant-session-context";
+import { publicSetting } from "@/lib/public-runtime-config";
+import { validateAssignedRecipe } from "@/lib/conductor-client";
+import { validationMessage } from "@/lib/conductor-validation";
 import { ConductorModels } from "./conductor-models";
 import { ConductorEffective } from "./conductor-effective";
 
@@ -66,9 +70,18 @@ export function ConductorRecipe() {
   const [combinedLimit, setCombinedLimit] = useState("");
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState("");
+  const tenant = useTenantSession();
+  const [validation, setValidation] = useState("");
+  const [validating, setValidating] = useState(false);
+  const pending = useRef<AbortController | null>(null);
   const loadVersion = useRef(0);
+  useEffect(() => {
+    loadVersion.current += 1; pending.current?.abort(); setValidation(""); setValidating(false); setError(""); setErrorField("");
+    return () => { loadVersion.current += 1; pending.current?.abort(); };
+  }, [tenant.accessToken, tenant.tokenKind, tenant.switching, tenant.switchError]);
   useEffect(() => () => { loadVersion.current += 1; }, []);
   function edited() {
+    pending.current?.abort(); setValidation(""); setValidating(false);
     loadVersion.current += 1;
     setError("");
     setErrorField("");
@@ -81,19 +94,42 @@ export function ConductorRecipe() {
   function fieldError(field: string) {
     return error && errorField === field ? <p id={`${field}-error`} role="alert">{error}</p> : null;
   }
-  function download() {
-    loadVersion.current += 1;
+  function draftText() {
+    const output: Recipe = {
+      schema,
+      max_task_output_tokens: optionalLimit(taskLimit, "task output limit", "task-output-limit"),
+      max_task_tokens: optionalLimit(combinedLimit, "combined task token limit", "task-total-limit"),
+    };
+    for (const tier of tiers) {
+      if (enabled[tier]) output[tier] = { ...recipe[tier], context_window_tokens: optionalLimit(windows[tier], `${tier} context window`, `${tier}-context`) };
+    }
+    const text = JSON.stringify(output, null, 2);
+    parseRecipe(text);
+    if (new TextEncoder().encode(text).length > 65536) throw new Error("Recipe must be 64 KiB or smaller.");
+    return text;
+  }
+  async function validate() {
+    const version = ++loadVersion.current;
+    pending.current?.abort(); const controller = new AbortController(); pending.current = controller;
+    const timer = setTimeout(() => controller.abort(), 15000);
+    setValidating(true); setValidation(""); setError(""); setErrorField("");
     try {
-      const output: Recipe = {
-        schema,
-        max_task_output_tokens: optionalLimit(taskLimit, "task output limit", "task-output-limit"),
-        max_task_tokens: optionalLimit(combinedLimit, "combined task token limit", "task-total-limit"),
-      };
-      for (const tier of tiers) {
-        if (enabled[tier]) output[tier] = { ...recipe[tier], context_window_tokens: optionalLimit(windows[tier], `${tier} context window`, `${tier}-context`) };
+      let text: string;
+      try { text = draftText(); } catch (err) {
+        setError((err as Error).message); setErrorField(err instanceof RecipeValidationError ? err.field : ""); return;
       }
-      const text = JSON.stringify(output, null, 2);
-      parseRecipe(text);
+      const result = await validateAssignedRecipe(controller.signal, text);
+      if (version !== loadVersion.current || controller.signal.aborted) return;
+      if (result.valid) setValidation("Draft accepted by the assigned Conductor at validation time. Nothing was saved or reloaded; this is not an input estimate or remaining allowance.");
+      else { setError(validationMessage(result.field)); setErrorField(result.field === "recipe" ? "" : result.field); }
+    } catch {
+      if (version === loadVersion.current) setValidation("Runtime validation is unavailable. Your draft is unchanged.");
+    } finally { clearTimeout(timer); if (version === loadVersion.current) setValidating(false); }
+  }
+  function download() {
+    edited();
+    try {
+      const text = draftText();
       const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
@@ -189,6 +225,8 @@ export function ConductorRecipe() {
         Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
       <Button type="button" onClick={download}>Download recipe</Button>
+      {publicSetting("NEXT_PUBLIC_CONDUCTOR_READ_ENABLED") === "true" && <Button type="button" onClick={validate} disabled={validating || tenant.tokenKind !== "tenant_session" || !tenant.accessToken || tenant.switching || Boolean(tenant.switchError)}>{validating ? "Validating draft…" : "Validate with assigned Conductor"}</Button>}
+      {validation && <p role="status">{validation}</p>}
       <p className="text-sm text-muted-foreground">Set recipe_file in your Conductor endpoints file to load this recipe.</p>
       {error && !errorField && <p role="alert">{error}</p>}
     </CardContent></Card>;

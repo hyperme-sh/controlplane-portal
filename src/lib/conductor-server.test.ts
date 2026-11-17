@@ -16,7 +16,7 @@ function request(body: unknown = scope, headers = {}, method = "POST") {
 }
 function fetcher(result: unknown = policy, authority: Record<string, unknown> = {}) {
   return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") return Response.json({ ...JSON.parse(String(init.body)), subject: "actor", observed_at: new Date().toISOString(), ...authority });
+    if (String(_url).endsWith("/api/v1/authority/billing-context")) return Response.json({ ...JSON.parse(String(init?.body)), subject: "actor", observed_at: new Date().toISOString(), ...authority });
     return result instanceof Response ? result : Response.json(result);
   });
 }
@@ -112,7 +112,7 @@ it("rejects a credential echoed inside an otherwise valid model field, including
 });
 it("bounds incoming bodies before contacting User", async () => {
   const call = fetcher();
-  expect((await conductorRead(request({ ...scope, padding: "x".repeat(4096) }), session, call)).status).toBe(503);
+  expect((await conductorRead(request({ ...scope, padding: "x".repeat(131073) }), session, call)).status).toBe(503);
   expect(call).not.toHaveBeenCalled();
 });
 it("bounds User authority responses before contacting Conductor", async () => {
@@ -139,4 +139,27 @@ it("rejects arbitrary view paths and incompatible model responses", async () => 
   expect((await conductorRead(request({ ...scope, view: '../reload' }), session, call)).status).toBe(400);
   expect(call).not.toHaveBeenCalled();
   expect((await conductorRead(request({ ...scope, view: 'models' }), session, call)).status).toBe(503);
+});
+it("validates a draft only after fresh authority and never passes it to User", async () => {
+  const recipe = '{"schema":"hypermesh.conductor.recipe.v1","cheap":{"model":"draft-model","max_output_tokens":1}}';
+  const result = { schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: 'cheap-model' };
+  const call = fetcher(result);
+  const response = await conductorRead(request({ ...scope, view: 'validate', recipe }), session, call);
+  expect(response.status).toBe(200); expect(await response.json()).toEqual(result);
+  expect(JSON.parse(String(call.mock.calls[0][1]?.body))).not.toHaveProperty('recipe');
+  expect(call.mock.calls[1][1]).toMatchObject({ method: 'POST', body: recipe, headers: { 'X-Conductor-Token': secret, 'Content-Type': 'application/json' } });
+  expect(String(call.mock.calls[1][0])).toBe('https://conductor.test/v1/config/validate');
+  const denied = fetcher(result, { subject: 'other' });
+  expect((await conductorRead(request({ ...scope, view: 'validate', recipe }), session, denied)).status).toBe(403);
+  expect(denied).toHaveBeenCalledTimes(1);
+});
+it("requires validation input and refuses drafts for nonvalidation views", async () => {
+  for (const input of [{ ...scope, view: 'validate' }, { ...scope, recipe: '{}' }, { ...scope, view: 'models', recipe: '{}' }, { ...scope, view: 'validate', recipe: '€'.repeat(22000) }]) {
+    const call = fetcher(); expect((await conductorRead(request(input), session, call)).status).toBe(400); expect(call).not.toHaveBeenCalled();
+  }
+});
+it("rejects arbitrary error fields and raw upstream messages", async () => {
+  const call = fetcher({ schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: '/private/path', error: 'raw-secret' });
+  const response = await conductorRead(request({ ...scope, view: 'validate', recipe: '{}' }), session, call);
+  expect(response.status).toBe(503); expect(await response.text()).not.toContain('raw-secret');
 });
