@@ -62,3 +62,28 @@ it('wires editor edits and a delayed file import to preview invalidation', async
   await act(async () => finishImport(doc));
   expect(screen.queryByText('Counted input tokens')).toBeNull();
 });
+it.each(['cheap-context', 'frontier-model'])('maps runtime %s refusal to an editable field and preserves draft input', async field => {
+  vi.mocked(previewAssignedRecipe).mockResolvedValue({ schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: field as 'cheap-context' | 'frontier-model' });
+  render(<TenantSessionProvider value={tenant}><ConductorRecipe /></TenantSessionProvider>);
+  const doc = JSON.stringify({ schema: 'hypermesh.conductor.recipe.v1', cheap: { model: 'model', max_output_tokens: 8, context_window_tokens: 32 } });
+  await act(async () => fireEvent.change(screen.getByLabelText('Load recipe file'), { target: { files: [{ size: doc.length, text: async () => doc }] } }));
+  start();
+  const alert = await screen.findByRole('alert');
+  const target = field === 'frontier-model' ? screen.getByRole('group', { name: 'Included tiers' }) : screen.getAllByLabelText(/Context window/)[0];
+  expect(target).toHaveAttribute('aria-invalid', 'true');
+  expect(target.getAttribute('aria-describedby')).toContain(alert.id);
+  if (field === 'frontier-model') expect(alert).toHaveTextContent('requires the frontier tier');
+  expect(screen.getByLabelText('Text to preview')).toHaveValue('private input');
+  expect(screen.getAllByLabelText('Model ID')[0]).toHaveValue('model');
+  expect(screen.queryByText('Counted input tokens')).toBeNull();
+  fireEvent.change(screen.getAllByLabelText(/Context window/)[0], { target: { value: '64' } });
+  expect(screen.queryByRole('alert')).toBeNull(); expect(screen.queryByRole('status')).toBeNull();
+});
+it('does not apply a late field refusal after recipe edits', async () => {
+  const reject = vi.fn(); let finish!: (value: Awaited<ReturnType<typeof previewAssignedRecipe>>) => void;
+  vi.mocked(previewAssignedRecipe).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  const page = render(<TenantSessionProvider value={tenant}><ConductorPreview revision={0} getDraft={() => recipe} onReject={reject} /></TenantSessionProvider>);
+  start(); page.rerender(<TenantSessionProvider value={tenant}><ConductorPreview revision={1} getDraft={() => recipe} onReject={reject} /></TenantSessionProvider>);
+  await act(async () => finish({ schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: 'cheap-context' }));
+  expect(reject).not.toHaveBeenCalled(); expect(screen.queryByRole('status')).toBeNull();
+});

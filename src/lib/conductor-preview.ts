@@ -1,3 +1,4 @@
+import { parseRecipeValidation, type RecipeValidation } from "./conductor-validation";
 import { z } from 'zod';
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const preview = z.object({
@@ -12,4 +13,15 @@ export type RecipePreview = z.infer<typeof preview>;
 export function parseRecipePreview(text: string): RecipePreview {
   if (text.length > 4096) throw Error('Invalid preview response.');
   return preview.parse(JSON.parse(text));
+}
+
+export type PreviewOutcome = RecipePreview | Extract<RecipeValidation, { valid: false }>;
+export function parsePreviewOutcome(text: string): PreviewOutcome {
+  if (text.length > 4096) throw Error('Invalid preview response.');
+  if (JSON.parse(text)?.schema === 'hypermesh.conductor.recipe-validation.v1') {
+    const result = parseRecipeValidation(text);
+    if (result.valid) throw Error('Preview did not return token counts.');
+    return result;
+  }
+  return parseRecipePreview(text);
 }

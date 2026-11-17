@@ -64,3 +64,12 @@ it('sends preview only through the scoped Portal route and rejects changed autho
   call.mockImplementation(async () => { vi.mocked(getEdgeAuthSnapshot).mockReturnValue({ ...auth, organizationId: 'other' }); return Response.json(result); });
   await expect(previewAssignedRecipe(new AbortController().signal, '{}', 'cheap', 'input')).rejects.toThrow('authority changed');
 });
+it('accepts a bounded preview refusal but never treats validation success as an allowance', async () => {
+  const refusal = { schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: 'cheap-output' };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(refusal)));
+  expect(await previewAssignedRecipe(new AbortController().signal, '{}', 'cheap', 'input')).toEqual(refusal);
+  for (const value of [{ ...refusal, valid: true, field: '' }, { ...refusal, field: 'private-message' }, { ...refusal, raw: 'private-message' }]) {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(value)));
+    await expect(previewAssignedRecipe(new AbortController().signal, '{}', 'cheap', 'input')).rejects.toThrow();
+  }
+});

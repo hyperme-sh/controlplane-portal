@@ -197,3 +197,24 @@ it('binds preview to fresh authority and exact recipe bytes without forwarding t
   expect((await conductorRead(request({ ...input, text: '🦊'.repeat(16384) }), session, large)).status).toBe(400);
   expect(large).not.toHaveBeenCalled();
 });
+
+it('preserves only strict recipe field refusals from preview HTTP 422', async () => {
+  vi.stubEnv('PORTAL_CONDUCTOR_PREVIEW_ENABLED', 'true');
+  const input = { ...scope, view: 'preview', recipe: '{}', tier: 'cheap', text: 'private input' };
+  const refusal = { schema: 'hypermesh.conductor.recipe-validation.v1', valid: false, field: 'cheap-context' };
+  const response = await conductorRead(request(input), session, fetcher(Response.json(refusal, { status: 422 })));
+  expect(response.status).toBe(200); expect(await response.json()).toEqual(refusal);
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  for (const body of [
+    { ...refusal, field: 'private-provider-text' }, { ...refusal, details: 'private-provider-text' },
+    { schema: refusal.schema, valid: true, field: '' }, { error: 'private-provider-text' },
+  ]) {
+    const denied = await conductorRead(request(input), session, fetcher(Response.json(body, { status: 422 })));
+    expect(denied.status).toBe(503); expect(await denied.text()).not.toContain('private-provider-text');
+  }
+  const otherStatus = await conductorRead(request(input), session, fetcher(Response.json(refusal, { status: 500 })));
+  expect(otherStatus.status).toBe(503);
+  const cancel = vi.fn();
+  const oversized = new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('x'.repeat(4097))); }, cancel }), { status: 422 });
+  expect((await conductorRead(request(input), session, fetcher(oversized))).status).toBe(503); expect(cancel).toHaveBeenCalled();
+});
