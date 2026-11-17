@@ -6,6 +6,7 @@ const names=['default-off-no-upload','declined-no-upload','consented-sanitized-c
 const cases=Object.fromEntries(names.map(name=>[name,'blocked']));
 let browser;
 try {
+  if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='schedule'||process.env.NIGHTLY_SUITE!=='portal-browser-crash')throw Error();
   const fixture=JSON.parse(await readFile(process.env.PORTAL_CRASH_BROWSER_FILE,'utf8'));
   if(fixture.version!==1||!Array.isArray(fixture.cookies)||fixture.cookies.length!==2)throw Error();
   for(const origin of [fixture.origin,fixture.disabled_origin]){
@@ -58,7 +59,7 @@ try {
   });
   await step('stale-consent-refused',async()=>{
     if(!old)throw Error();const result=await call(first.page,{action:'report',scope:old.scope,consent_revision:old.revision,kind:'render-error'});
-    if(![401,403,409].includes(result.status))throw Error();
+    if(result.status!==401)throw Error();
   });
   const second=await page(fixture.origin,fixture.cookies[1]);
   await step('account-isolation',async()=>{
