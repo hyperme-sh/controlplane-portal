@@ -186,3 +186,44 @@ test("retains pinned native build inputs without clearing source obligations", a
   await fs.writeFile(path.join(dir, records[0].file), "changed build input");
   await assert.rejects(collect(f.source, f.runtime), /Supplemental/);
 });
+
+test("retains component copyright texts with recipe versions and commit provenance", async t => {
+  const vendor = new URL("../vendor/runtime-notices/", import.meta.url);
+  const prefix = "sharp-libvips-1.3.4/";
+  const provenance = JSON.parse(await fs.readFile(new URL(prefix + "components/provenance.json", vendor), "utf8"));
+  const versions = await fs.readFile(new URL(prefix + "versions.properties", vendor), "utf8");
+  const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR" };
+  assert.equal(provenance.components.length, 5);
+  const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
+  const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64");
+  const f = await fixture(t); await f.add("node_modules/pkg", {});
+  const dir = path.join(f.source, "vendor/runtime-notices");
+  const notices = [];
+  for (const component of provenance.components) {
+    assert.ok(versions.split("\n").includes(`VERSION_${keys[component.component]}=${component.version}`));
+    assert.match(component.revision, /^[a-f0-9]{40}$/);
+    for (const text of component.texts) {
+      assert.ok(text.source_url.startsWith(`https://raw.githubusercontent.com/${component.repository}/${component.revision}/`));
+      assert.deepEqual(native.notices.find(n => n.file === text.file), text);
+      const bytes = await fs.readFile(new URL(text.file, vendor));
+      assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), text.sha256);
+      await fs.mkdir(path.dirname(path.join(dir, text.file)), { recursive: true });
+      await fs.writeFile(path.join(dir, text.file), bytes); notices.push(text);
+    }
+  }
+  assert.equal(notices.length, 9);
+  const metadata = await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"));
+  const entry = { ...native, name: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz",
+    integrity: "sha512-fixture", anchors: [{ path: "package.json", sha256: crypto.createHash("sha256").update(metadata).digest("hex") }],
+    notices, records: [] };
+  await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ schema_version: 1, packages: [entry] }));
+  const result = await collect(f.source, f.runtime);
+  assert.equal(result.publication_allowed, false);
+  assert.deepEqual(result.packages[0].unresolved, native.unresolved);
+  for (const text of result.packages[0].notices) {
+    const bytes = await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES", text.retained));
+    assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), text.sha256);
+  }
+  await fs.writeFile(path.join(dir, notices[0].file), "changed legal text");
+  await assert.rejects(collect(f.source, f.runtime), /Supplemental/);
+});
