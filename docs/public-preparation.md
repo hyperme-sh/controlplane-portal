@@ -196,3 +196,13 @@ Nested/inline notices, build-time mutable inputs, corresponding source and
 replacement arrangements still require review. Full component coverage does not
 clear #161 or client-only's unavailable grant. No source archive is bundled or
 published; only legal files and their provenance accompany standalone output.
+
+### Nested native archive legal texts
+
+Fifteen named nested legal files from the hash-recorded AOM, Cairo and libtiff
+source archives are retained with their original archive member paths. This
+includes third-party and auxiliary/test material; retention does not assert that
+any such component was included in the shipped native library. The inventory
+now has 66 files across the same 28 recipe components. Inline copyrights, actual
+build inclusion, historical archive identity and source/replacement obligations
+remain unresolved. No upstream source archive or executable is bundled.

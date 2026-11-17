@@ -219,7 +219,10 @@ test("retains component copyright texts with recipe versions and commit provenan
       await fs.writeFile(path.join(dir, text.file), bytes); notices.push(text);
     }
   }
-  assert.equal(notices.length, 51);
+  assert.equal(notices.length, 66);
+  assert.equal(notices.filter(n => n.file.includes("/nested/")).length, 15);
+  assert.ok(notices.some(n => n.file.endsWith("/nested/third_party/libwebm/PATENTS.TXT")));
+  assert.ok(notices.some(n => n.file.endsWith("/nested/util/cairo-trace/COPYING-GPL-3")));
   const glib = provenance.components.find(c => c.component === "glib");
   const copying = await fs.readFile(new URL(glib.texts.find(n => n.file.endsWith("/COPYING")).file, vendor), "utf8");
   const referenced = "sharp-libvips-1.3.4/components/glib/" + copying.trim();
