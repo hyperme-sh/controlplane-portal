@@ -52,3 +52,14 @@ it("exports the Conductor display switch without exporting assignment or credent
   expect(config).not.toContain("private-");
   expect(JSON.parse(config)).not.toHaveProperty("PORTAL_CONDUCTOR_READ_ENABLED");
 });
+
+it("exports only the reload display switch, never its permission or credential", () => {
+  vi.stubEnv("NEXT_PUBLIC_CONDUCTOR_RELOAD_ENABLED", "true");
+  vi.stubEnv("PORTAL_CONDUCTOR_RELOAD_ENABLED", "true");
+  vi.stubEnv("PORTAL_CONDUCTOR_RELOAD_BINDINGS", "private-assignment");
+  vi.stubEnv("PORTAL_CONDUCTOR_RELOAD_TOKEN_TEST", "private-reload-secret");
+  const config = serializePublicConfig();
+  expect(JSON.parse(config).NEXT_PUBLIC_CONDUCTOR_RELOAD_ENABLED).toBe("true");
+  expect(config).not.toContain("private-");
+  expect(JSON.parse(config)).not.toHaveProperty("PORTAL_CONDUCTOR_RELOAD_ENABLED");
+});
