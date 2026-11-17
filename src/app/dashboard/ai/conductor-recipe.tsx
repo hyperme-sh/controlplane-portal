@@ -9,6 +9,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { validateAssignedRecipe } from "@/lib/conductor-client";
 import { validationMessage } from "@/lib/conductor-validation";
+import { ConductorUsage } from "./conductor-usage";
 import { ConductorPreview } from "./conductor-preview";
 import { ConductorDraft } from "./conductor-draft";
 import { ConductorModels } from "./conductor-models";
@@ -244,6 +245,7 @@ export function ConductorRecipe() {
       <p id="task-total-help" className="text-sm text-muted-foreground">
         Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
+      <ConductorUsage />
       <ConductorPreview getDraft={draftText} revision={previewRevision} onReject={rejectRecipeField} />
       <ConductorDraft onReject={field => { setError(validationMessage(field)); setErrorField(field); }} getDraft={draftText} editVersion={() => loadVersion.current} onLoad={text => { const imported = parseRecipe(text); edited(); applyImported(imported); }} />
       <Button type="button" onClick={download}>Download recipe</Button>
