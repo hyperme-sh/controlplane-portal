@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -32,5 +32,20 @@ test("TypeScript ESLint project service matches a permitted default-project file
   } finally {
     parser.clearCaches();
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Product validation may complete while the enforced security gate stays failed.
+test("dependency audit remains mandatory before runtime publication", () => {
+  for (const name of ["portal.yml", "preparation.yml"]) {
+    const source = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
+    const audit = "      - run: npm audit --audit-level=high";
+    assert.equal(source.split(audit).length, 2);
+    assert.ok(source.indexOf(audit) > source.indexOf("bash scripts/qualify-ci-image.sh"));
+    assert.ok(!source.includes("continue-on-error"));
+    if (name === "portal.yml") {
+      assert.ok(source.indexOf(audit) < source.indexOf("- name: Publish exact tested distribution to GHCR"));
+      assert.ok(source.includes("needs: portal"));
+    }
   }
 });
