@@ -1,7 +1,7 @@
-FROM node:24-bookworm-slim
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ADD controlplane-portal-standalone.tar.gz /app/
-COPY tested-dist.zip /qualified/tested-dist.zip
 ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0
 USER node
 CMD ["node", "server.js"]

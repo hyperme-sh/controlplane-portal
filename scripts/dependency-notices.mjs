@@ -150,6 +150,9 @@ export async function collect(source, standalone) {
       const license = typeof metadata.license === "string" ? metadata.license : "UNDECLARED";
       const unresolved = [], records = [];
       const extra = supplemental.get(metadata.name);
+      if (metadata.name === "@img/sharp-libvips-linuxmusl-x64" && !extra) {
+        throw new Error("Missing supplemental notices for the Alpine libvips runtime");
+      }
       if (extra) {
         if (extra.version !== locked.version || extra.resolved !== locked.resolved ||
             extra.integrity !== locked.integrity) throw new Error("Supplemental lock differs");

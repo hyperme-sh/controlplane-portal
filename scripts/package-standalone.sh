@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${RELEASE_ARTIFACT_DIR:?Set RELEASE_ARTIFACT_DIR to retain the qualified archive}"
+: "${RELEASE_ARTIFACT_DIR:?Set RELEASE_ARTIFACT_DIR to retain the distribution archive}"
 mkdir -p "$RELEASE_ARTIFACT_DIR"
-node scripts/dependency-notices.mjs . .next/standalone
-cp LICENSE NOTICE .next/standalone/
-mkdir -p .next/standalone/public
-cp -a public/. .next/standalone/public/
-mkdir -p .next/standalone/.next/static
-cp -a .next/static/. .next/standalone/.next/static/
-archive="$RELEASE_ARTIFACT_DIR/controlplane-portal-standalone.tar.gz"
-tar -czf "$archive" -C .next/standalone .
-# Exercise the actual archive that publication will retain, not the build tree.
-qualified_dir=$(mktemp -d)
-trap 'rm -rf "$qualified_dir"' EXIT
-tar -xzf "$archive" -C "$qualified_dir"
-node scripts/check-runtime-config.mjs "$qualified_dir"
+
+scratch=$(mktemp -d)
+image="portal-package:$(basename "$scratch" | tr '[:upper:]' '[:lower:]')"
+probe=
+cleanup() {
+  if [[ -n "$probe" ]]; then docker rm -v "$probe" >/dev/null; fi
+  docker image rm "$image" >/dev/null 2>&1 || true
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
+
+revision=${GITHUB_SHA:-$(git rev-parse HEAD)}
+docker build --build-arg "GIT_SHA=$revision" --target runner -t "$image" .
+probe=$(docker create --network none "$image")
+mkdir "$scratch/app"
+docker cp "$probe:/app/." "$scratch/app"
+tar -czf "$RELEASE_ARTIFACT_DIR/controlplane-portal-standalone.tar.gz" -C "$scratch/app" .

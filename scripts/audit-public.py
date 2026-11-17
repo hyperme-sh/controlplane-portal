@@ -172,7 +172,9 @@ class Payload:
                 self.final_files={path:digest for path,digest in self.final_files.items()
                                   if target and path!=target and not path.startswith(target+'/')}
                 continue
-            if layer and not (name=='app' or name.startswith(('app/','qualified/'))):
+            if layer and (name == 'qualified' or name.startswith('qualified/')):
+                raise ValueError('Build archives belong outside the runtime image')
+            if layer and not (name == 'app' or name.startswith('app/')):
                 continue
             scan_name(name)
             if member.issym() or member.islnk():
@@ -222,7 +224,7 @@ def image(path, root):
     if (payload.license_hashes != {expected}
             or payload.final_files.get('app/public/third-party/shadcn/LICENSE.txt') != expected
             or not any(name.startswith('app/.next/static/') and name.endswith('.css') for name in payload.final_files)
-            or 'app/server.js' not in payload.final_files or 'qualified/tested-dist.zip' not in payload.final_files):
+            or 'app/server.js' not in payload.final_files):
         raise ValueError('Incomplete qualified Portal payload or vendor notice')
     for name in ('LICENSE', 'NOTICE', 'public/third-party/sdk-auth/LICENSE.txt',
                  'public/third-party/sdk-auth/provenance.json'):

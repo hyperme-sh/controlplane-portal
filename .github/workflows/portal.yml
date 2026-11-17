@@ -49,9 +49,16 @@ jobs:
       - run: npm run test:experiment-fixture
       # System browser libraries belong to runner provisioning, not concurrent jobs.
       - run: npx playwright install chromium
-      - run: npm run build
-      - name: Package and qualify unchanged archive in test and production
+      - name: Package Portal on the Alpine runtime base
         run: bash scripts/package-standalone.sh
+
+      - name: Qualify the runtime image
+        run: |
+          set -euo pipefail
+          image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "PORTAL_CANDIDATE=$image" >> "$GITHUB_ENV"
+          bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
+          echo "PORTAL_QUALIFIED_ID=$(docker image inspect "$image" --format '{{.Id}}')" >> "$GITHUB_ENV"
 
       - name: Publish exact tested distribution to GHCR
         id: registry
@@ -65,7 +72,8 @@ jobs:
           target="$repo:ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           export DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ghcr.XXXXXX")
           trap 'docker image rm "$target" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
-          bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$target"
+          test "$(docker image inspect "$PORTAL_CANDIDATE" --format '{{.Id}}')" = "$PORTAL_QUALIFIED_ID"
+          docker tag "$PORTAL_QUALIFIED_ID" "$target"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$target"
           digest=$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')
@@ -73,6 +81,13 @@ jobs:
           docker pull "$repo@$digest"
           test "$(docker image inspect "$target" --format '{{.Id}}')" = "$(docker image inspect "$repo@$digest" --format '{{.Id}}')"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the job-local runtime image
+        if: always()
+        run: |
+          if [[ -n "${PORTAL_CANDIDATE:-}" ]]; then
+            docker image rm "$PORTAL_CANDIDATE" >/dev/null 2>&1 || true
+          fi
 
   evidence:
     name: Qualified OCI ${{ needs.portal.outputs.digest }}

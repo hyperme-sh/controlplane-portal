@@ -1,7 +1,7 @@
 # Next.js standalone; the deployment supplies its runtime origin.
 # Existing /dashboard/hypermesh desk. Not a second dashboard.
 # Public URLs and AUTH_* are read at runtime; the same image serves test and production.
-FROM node:24-alpine AS base
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
 
 FROM base AS deps
 WORKDIR /app
@@ -15,6 +15,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG GIT_SHA
 # Auth.js reads AUTH_SECRET during `next build`. Runtime secret is App Service KV.
 ENV AUTH_SECRET=build-placeholder-not-used-at-runtime
 ENV AUTH_TRUST_HOST=true
