@@ -38,3 +38,17 @@ it("preserves Conductor required capabilities without claiming they are verified
 it.each(["tools", ["invented"], [1], {}])("rejects malformed capabilities %s", required_capabilities => {
   expect(() => parseRecipe(JSON.stringify({ ...recipe, cheap: { ...tier, required_capabilities } }))).toThrow(/capabilities.*cheap/);
 });
+
+it.each(["cheap", "frontier"])("preserves a %s-only recipe without inventing a second tier", name => {
+  const value = { schema: recipe.schema, [name]: { ...tier, required_capabilities: ["tools"] }, max_task_tokens: 2048 };
+  expect(parseRecipe(JSON.stringify(value))).toEqual(value);
+});
+
+it("rejects a recipe with neither tier", () => {
+  expect(() => parseRecipe(JSON.stringify({ schema: recipe.schema }))).toThrow(/at least one/);
+});
+
+it.each([null, {}, [], "disabled", { model: "", max_output_tokens: 1 }])(
+  "does not treat an invalid included tier as omitted: %s", cheap => {
+    expect(() => parseRecipe(JSON.stringify({ ...recipe, cheap }))).toThrow(/cheap/);
+  });
