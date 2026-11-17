@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { readAssignedConductor } from "./conductor-client";
+import { readAssignedConductor, readAssignedModels } from "./conductor-client";
 import { getEdgeAuthSnapshot } from "./edge-openapi";
 import { routingClasses } from "./conductor-effective";
 vi.mock("./edge-openapi", () => ({ getEdgeAuthSnapshot: vi.fn() }));
@@ -34,4 +34,11 @@ it("does not expose upstream error messages", async () => {
 it("bounds the response and cancels its stream", async () => {
   const cancel = vi.fn(); vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("x".repeat(65537))); }, cancel }))));
   await expect(readAssignedConductor(new AbortController().signal)).rejects.toThrow(); expect(cancel).toHaveBeenCalled();
+});
+
+it("requests the models view without introducing destination input", async () => {
+  const models = { schema: "hypermesh.conductor.models.v1", tiers: {} };
+  const call = vi.fn(async () => Response.json(models)); vi.stubGlobal("fetch", call);
+  expect(await readAssignedModels(new AbortController().signal)).toEqual(models);
+  expect(call).toHaveBeenCalledWith("/api/conductor/configuration", expect.objectContaining({ body: JSON.stringify({ tenant_id: "tenant", organization_id: "org", view: "models" }) }));
 });
