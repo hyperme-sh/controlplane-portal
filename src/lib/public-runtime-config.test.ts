@@ -41,3 +41,14 @@ describe("deployment public configuration", () => {
     expect(JSON.parse(serialized).NEXT_PUBLIC_SSO_PROVIDERS).toContain("</script>");
   });
 });
+
+it("exports the Conductor display switch without exporting assignment or credentials", () => {
+  vi.stubEnv("NEXT_PUBLIC_CONDUCTOR_READ_ENABLED", "true");
+  vi.stubEnv("PORTAL_CONDUCTOR_READ_ENABLED", "true");
+  vi.stubEnv("PORTAL_CONDUCTOR_READ_BINDINGS", "private-binding");
+  vi.stubEnv("PORTAL_CONDUCTOR_PROXY_TOKEN_TEST", "private-token");
+  const config = serializePublicConfig();
+  expect(JSON.parse(config).NEXT_PUBLIC_CONDUCTOR_READ_ENABLED).toBe("true");
+  expect(config).not.toContain("private-");
+  expect(JSON.parse(config)).not.toHaveProperty("PORTAL_CONDUCTOR_READ_ENABLED");
+});
