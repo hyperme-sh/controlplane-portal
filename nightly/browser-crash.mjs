@@ -2,6 +2,7 @@
 // Never run this against shared systems by hand.
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { crashOrigin, openCrashPage } from './browser-crash-context.mjs';
 const names=['default-off-no-upload','declined-no-upload','consented-sanitized-crash','withdrawal-stops-upload','stale-consent-refused','account-isolation','session-change-refuses'];
 const cases=Object.fromEntries(names.map(name=>[name,'blocked']));
 let browser, eventId=null;
@@ -9,17 +10,9 @@ try {
   if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='schedule'||process.env.NIGHTLY_SUITE!=='portal-browser-crash')throw Error();
   const fixture=JSON.parse(await readFile(process.env.PORTAL_CRASH_BROWSER_FILE,'utf8'));
   if(fixture.version!==1||!Array.isArray(fixture.cookies)||fixture.cookies.length!==2)throw Error();
-  for(const origin of [fixture.origin,fixture.disabled_origin]){
-    const url=new URL(origin);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/')throw Error();
-  }
+  for(const origin of [fixture.origin,fixture.disabled_origin])crashOrigin(origin);
   browser=await chromium.launch({headless:true});
-  async function page(origin,cookie){
-    const context=await browser.newContext({ignoreHTTPSErrors:true});await context.addCookies([cookie]);
-    const page=await context.newPage();page.setDefaultTimeout(15000);
-    await page.goto(origin+'/dashboard/hypermesh/feedback');
-    await page.getByRole('region',{name:'Crash reporting',exact:true}).waitFor();
-    return {context,page};
-  }
+  const page=(origin,cookie)=>openCrashPage(browser,origin,cookie);
   async function call(page,body){return page.evaluate(async body=>{
     const config=JSON.parse(document.getElementById('portal-public-config').textContent);
     const result=await fetch('/api/diagnostics/browser-crashes',{method:'POST',headers:{'Content-Type':'application/json','X-Tenant-ID':config.NEXT_PUBLIC_LOGIN_TENANT_ID},body:JSON.stringify(body)});

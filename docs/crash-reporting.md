@@ -92,3 +92,5 @@ marker exclusion. Synthetic issuer/session and enrollment substitutions must be
 reported as isolated protocol qualification; they are not public login or deployed
 identity qualification. The driver never receives machine, broker or database keys.
 No screenshots, traces or raw exceptions are written. It is not a manual host test.
+
+The scheduled browser adapter must install its private CA into the isolated browser trust store before launching the driver. Certificate validation stays enabled; an untrusted TLS peer fails setup. The driver never enables blanket certificate-error bypass.
