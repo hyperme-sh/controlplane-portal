@@ -18,11 +18,37 @@ export async function collect(source, standalone) {
   const staging = await fs.mkdtemp(path.join(standalone, ".notices-"));
   const packages = [];
   let visited = 0, totalBytes = 0;
-  async function checked(file) {
+  async function checked(file, limit = 2 * 1024 * 1024) {
     if (!inside(source, await fs.realpath(file))) throw new Error("Dependency path escapes source");
     const stat = await fs.lstat(file);
-    if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw new Error("Invalid dependency notice file");
+    if (!stat.isFile() || stat.size > limit) throw new Error("Invalid dependency notice file");
     return fs.readFile(file);
+  }
+  function safeRelative(value) {
+    if (typeof value !== "string" || !value || value.includes("\\") ||
+        path.isAbsolute(value) || value.split("/").some(p => !p || p === "." || p === ".."))
+      throw new Error("Invalid supplemental path");
+    return value;
+  }
+  async function supplement(root, id, entry, notices, records) {
+    for (const anchor of entry.anchors) {
+      const bytes = await checked(path.join(root, safeRelative(anchor.path)), 64 * 1024 * 1024);
+      if (digest(bytes) !== anchor.sha256) throw new Error("Supplemental package anchor differs");
+    }
+    for (const [items, destination] of [[entry.notices, notices], [entry.records, records]]) {
+      for (const item of items) {
+        const relative = safeRelative(item.file);
+        if (typeof item.source_url !== "string" || !item.source_url.startsWith("https://"))
+          throw new Error("Missing supplemental source URL");
+        const bytes = await checked(path.join(source, "vendor/runtime-notices", relative));
+        if (digest(bytes) !== item.sha256) throw new Error("Supplemental file hash differs");
+        if ((totalBytes += bytes.length) > 64 * 1024 * 1024) throw new Error("Notice byte budget exceeded");
+        const target = `packages/${id}/supplemental/${relative}`;
+        await fs.mkdir(path.dirname(path.join(staging, target)), { recursive: true });
+        await fs.writeFile(path.join(staging, target), bytes);
+        destination.push({ ...item, retained: target, bytes: bytes.length });
+      }
+    }
   }
   async function walk(dir, root, id, notices) {
     for (const entry of (await fs.readdir(dir, { withFileTypes: true })).sort((a,b) => a.name.localeCompare(b.name))) {
@@ -63,6 +89,17 @@ export async function collect(source, standalone) {
     }
   }
   try {
+    const catalog = JSON.parse(await checked(path.join(source, "vendor/runtime-notices/manifest.json")));
+    if (catalog.schema_version !== 1 || !Array.isArray(catalog.packages))
+      throw new Error("Invalid supplemental manifest");
+    const supplemental = new Map();
+    for (const entry of catalog.packages) {
+      if (!entry.name || supplemental.has(entry.name) || !Array.isArray(entry.anchors) ||
+          !entry.anchors.length || !Array.isArray(entry.notices) || !Array.isArray(entry.records) ||
+          !Array.isArray(entry.unresolved) || entry.unresolved.some(v => typeof v !== "string"))
+        throw new Error("Invalid supplemental package");
+      supplemental.set(entry.name, entry);
+    }
     await runtimePackages(path.join(standalone, "node_modules"));
     for (const [relative, locked] of Object.entries(lock.packages).sort(([a],[b]) => a.localeCompare(b))) {
       if (!relative) continue;
@@ -84,12 +121,19 @@ export async function collect(source, standalone) {
       const notices = [];
       await walk(root, root, id, notices);
       const license = typeof metadata.license === "string" ? metadata.license : "UNDECLARED";
-      const unresolved = [];
+      const unresolved = [], records = [];
+      const extra = supplemental.get(metadata.name);
+      if (extra) {
+        if (extra.version !== locked.version || extra.resolved !== locked.resolved ||
+            extra.integrity !== locked.integrity) throw new Error("Supplemental lock differs");
+        await supplement(root, id, extra, notices, records);
+        unresolved.push(...extra.unresolved);
+      }
       if (!runtimeMetadata) unresolved.push("runtime-package-metadata-missing");
       if (license === "UNDECLARED") unresolved.push("license-declaration-missing");
       if (!notices.length) unresolved.push("notice-text-missing");
       packages.push({ path: relative, name: metadata.name, version: metadata.version, license,
-        resolved: locked.resolved ?? null, integrity: locked.integrity ?? null, notices, unresolved });
+        resolved: locked.resolved ?? null, integrity: locked.integrity ?? null, notices, records, unresolved });
     }
     if (!packages.length) throw new Error("Empty runtime dependency inventory");
     const inventory = { schema_version: 1, publication_allowed: false,

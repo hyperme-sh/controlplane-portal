@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import crypto from "node:crypto";
 import { collect } from "./dependency-notices.mjs";
 
 async function fixture(t) {
@@ -10,6 +11,9 @@ async function fixture(t) {
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const source = path.join(root, "source"), runtime = path.join(root, "runtime");
   await fs.mkdir(source); await fs.mkdir(runtime);
+  await fs.mkdir(path.join(source, "vendor/runtime-notices"), { recursive: true });
+  await fs.writeFile(path.join(source, "vendor/runtime-notices/manifest.json"),
+    JSON.stringify({ schema_version: 1, packages: [] }));
   const packages = { "": { name: "portal", version: "0.1.0" } };
   async function add(relative, notices = { LICENSE: "MIT fixture notice" }, retained = true) {
     const name = relative.split("node_modules/").at(-1);
@@ -89,4 +93,40 @@ test("refuses output links", async t => {
   const f = await fixture(t); await f.add("node_modules/pkg");
   await fs.symlink(f.source, path.join(f.runtime, "THIRD_PARTY_NOTICES"));
   await assert.rejects(collect(f.source, f.runtime), /output link/);
+});
+
+
+test("supplements exact packages, retains provenance, and keeps unresolved obligations", async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg", {});
+  const sha = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
+  const dir = path.join(f.source, "vendor/runtime-notices");
+  await fs.writeFile(path.join(dir, "upstream.txt"), "Exact upstream text");
+  const entry = { name: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz",
+    integrity: "sha512-fixture", anchors: [{ path: "package.json",
+      sha256: sha(await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"))) }],
+    notices: [], records: [{ file: "upstream.txt", sha256: sha("Exact upstream text"),
+      source_url: "https://example.com/immutable-source" }], unresolved: ["copyright-unavailable"] };
+  const save = () => fs.writeFile(path.join(dir, "manifest.json"),
+    JSON.stringify({ schema_version: 1, packages: [entry] }));
+  await save();
+  const result = await collect(f.source, f.runtime);
+  assert.deepEqual(result.packages[0].unresolved, ["copyright-unavailable", "notice-text-missing"]);
+  assert.equal(await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES",
+    result.packages[0].records[0].retained), "utf8"), "Exact upstream text");
+  entry.notices = entry.records; entry.records = [];
+  await save();
+  assert.deepEqual((await collect(f.source, f.runtime)).packages[0].unresolved, ["copyright-unavailable"]);
+  const before = await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES/inventory.json"));
+  for (const [object, key, bad] of [[entry, "integrity", "sha512-changed"],
+    [entry.anchors[0], "sha256", "0".repeat(64)], [entry.notices[0], "sha256", "0".repeat(64)],
+    [entry.notices[0], "file", "../private.txt"]]) {
+    const original = object[key]; object[key] = bad; await save();
+    await assert.rejects(collect(f.source, f.runtime), /Supplemental|supplemental/);
+    object[key] = original;
+  }
+  await save();
+  await fs.unlink(path.join(dir, "upstream.txt"));
+  await fs.symlink(path.join(f.source, "node_modules/pkg/package.json"), path.join(dir, "upstream.txt"));
+  await assert.rejects(collect(f.source, f.runtime), /Invalid/);
+  assert.deepEqual(await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES/inventory.json")), before);
 });

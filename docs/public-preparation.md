@@ -82,3 +82,34 @@ Missing text and undeclared licenses remain explicit unresolved entries.
 Collection does not establish license compatibility, source-offer obligations,
 history/image clearance or publication authority. OS/base-image notices remain
 at their system locations. Dependency versions and registry access are unchanged.
+
+Supplemental records in `vendor/runtime-notices/manifest.json` bind exact npm
+versions, resolved URLs, integrity values and installed file hashes to retained
+upstream texts. Collection is offline and fails on drift. Source metadata is
+retained separately from notices and cannot clear a missing-text finding.
+The image audit checks both categories against the final layers.
+
+For `@next/env@15.5.29`, the pinned Next.js source and decoded npm provenance
+statement identify the release commit; the retained MIT text covers Next.js.
+The bundled dotenv 16.3.1 and dotenv-expand 10.0.0 texts come from their
+integrity-checked npm archives. The decoded statement is source mapping, not
+an independent cryptographic verification of its signature.
+
+For `@img/sharp-libvips-linux-x64@1.3.4`, retain the packager's component
+table, exact build recipe/version list, libvips license, LGPLv3 and GPLv3 texts.
+The packager's Apache license applies to its scripts, not to the native bundle.
+This is not a complete corresponding-source delivery or source offer.
+Component copyright texts, exact sources and applied patches, applicable
+license conditions, and replacement/relinking arrangements remain unresolved
+under Infra #993. The recipe records a moving URL for its notice download;
+the retained table is an immutable source snapshot, not proof of the historical
+download. No recorded build script is executed by notice collection.
+
+For `client-only@0.0.1`, the published archive contains only package.json,
+index.js and error.js. The pinned Next.js vendor copy matches those bytes but
+also supplies no package license/copyright text. Those source records are
+retained; both `notice-text-missing` and
+`upstream-copyright-and-license-text-unavailable` remain explicit.
+Next.js's root license is not assigned to this separately published package.
+An authoritative upstream notice or an independently reviewed dependency
+replacement is still needed before redistribution clearance.
