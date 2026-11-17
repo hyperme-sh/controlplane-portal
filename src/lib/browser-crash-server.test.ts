@@ -55,3 +55,14 @@ test("failed grants and malformed replies never leak upstream text",async()=>{
   const response=await browserCrashRequest(request({action:"read"}),session(),fetcher);
   expect(response.status).toBe(503);expect(await response.text()).not.toContain("PRIVATE-ERROR");expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+test("aborting while grant is pending cannot forward to broker",async()=>{
+ const controller=new AbortController();let resolve!:(response:Response)=>void;
+ fetcher.mockImplementation(()=>new Promise(r=>resolve=r));
+ const input=new Request(request({action:"read"}),{signal:controller.signal});
+ const pending=browserCrashRequest(input,session(),fetcher);
+ await vi.waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+ controller.abort();resolve(Response.json({version:1,grant}));
+ expect((await pending).status).toBe(503);expect(fetcher).toHaveBeenCalledTimes(1);
+ expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);
+});

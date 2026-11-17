@@ -48,18 +48,20 @@ export async function browserCrashRequest(request: Request, session: Session, fe
       ? { action: "consent-write", enabled: input.enabled, expected_revision: input.expected_revision, notice: CRASH_NOTICE, purpose: CRASH_PURPOSE }
       : { action: "report", consent_revision: input.consent_revision, event_id: randomUUID().replaceAll("-", ""), captured_at: new Date().toISOString(), kind: input.kind };
     const bytes = JSON.stringify(command);
+    if (request.signal.aborted) return refuse();
     const granted = await fetcher(new URL("/api/v1/hypermesh/agent/crashes/browser-grant", plane), {
       method: "POST", headers: { Authorization: `Bearer ${machine}`, "Content-Type": "application/json", "X-Tenant-ID": tenant },
       body: JSON.stringify({ version: 1, device_id: device, request_id: randomUUID(), subject: claims.sub, issuer: claims.iss,
         session_sha256: sessionHash, session_expires_at: claims.exp, action: command.action, command_sha256: hash(bytes) }),
-      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
+      redirect: "error", cache: "no-store", signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
     });
     if (!granted.ok) { void granted.body?.cancel().catch(() => {}); return refuse(); }
     const grant = await json(granted.body, 8192) as { version?: unknown; grant?: unknown };
     if (grant?.version !== 1 || typeof grant.grant !== "string" || !/^hm_web_crash_[A-Za-z0-9_-]{1,6000}\.[a-f0-9]{64}$/.test(grant.grant) || claims.exp * 1000 <= Date.now()) return refuse();
+    if (request.signal.aborted) return refuse();
     const result = await fetcher(new URL("/api/crash/browser", broker), { method: "POST",
       headers: { Authorization: `Bearer ${grant.grant}`, "Content-Type": "application/json" }, body: bytes,
-      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000) });
+      redirect: "error", cache: "no-store", signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]) });
     if (!result.ok) { void result.body?.cancel().catch(() => {}); return refuse([401, 403, 409, 429].includes(result.status) ? result.status : 503); }
     const data = await json(result.body, 2048);
     if (input.action !== "report") return reply(browserCrashConsent.parse({ ...data as object, scope }));
