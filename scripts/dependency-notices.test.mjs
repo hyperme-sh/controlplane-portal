@@ -153,3 +153,36 @@ test("upstream supplements bind lock, package bytes and retained legal text", as
     await write({...row,...change}); await assert.rejects(collect(f.source,f.runtime));
   }
 });
+
+test("retains pinned native build inputs without clearing source obligations", async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg", {});
+  const vendor = new URL("../vendor/runtime-notices/", import.meta.url);
+  const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
+  const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64");
+  const records = native.records.filter(r => r.file.includes("/build-inputs/"));
+  assert.equal(records.length, 9);
+  const dir = path.join(f.source, "vendor/runtime-notices");
+  for (const record of records) {
+    assert.match(record.source_url, /ebb95f8add54eee8bed840e3fb587e4cbec857d7|3988223c7dfa4d22745d9392034b0117abef1446|9106011db93d701728ac2c9da50c9ab2c1bb5dc6/);
+    const bytes = await fs.readFile(new URL(record.file, vendor));
+    assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), record.sha256);
+    await fs.mkdir(path.dirname(path.join(dir, record.file)), { recursive: true });
+    await fs.writeFile(path.join(dir, record.file), bytes);
+  }
+  const metadata = await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"));
+  const entry = { ...native, name: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz",
+    integrity: "sha512-fixture", anchors: [{ path: "package.json", sha256: crypto.createHash("sha256").update(metadata).digest("hex") }],
+    records, notices: [] };
+  await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ schema_version: 1, packages: [entry] }));
+  const result = await collect(f.source, f.runtime);
+  assert.equal(result.publication_allowed, false);
+  assert.equal(result.packages[0].records.length, 9);
+  assert.ok(result.packages[0].unresolved.includes("mutable-libultrahdr-patch-build-input-unverified"));
+  assert.ok(result.packages[0].unresolved.includes("lgpl-source-and-replacement-obligations-unverified"));
+  for (const record of result.packages[0].records) {
+    const bytes = await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES", record.retained));
+    assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), record.sha256);
+  }
+  await fs.writeFile(path.join(dir, records[0].file), "changed build input");
+  await assert.rejects(collect(f.source, f.runtime), /Supplemental/);
+});
