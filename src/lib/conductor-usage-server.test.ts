@@ -57,3 +57,54 @@ it('refuses malformed upstream values and never returns arbitrary fields', async
     expect((await conductorUsage(request(), session, fetcher({}, output))).status).toBe(503);
   }
 });
+
+it('keeps an exhausted task visible only to its owner across two authorized tenants', async () => {
+  const foreign = {
+    tenant_id: '00000000-0000-4000-8000-000000000005',
+    organization_id: '00000000-0000-4000-8000-000000000006',
+    owner_id: '00000000-0000-4000-8000-000000000007',
+    endpoint: binding.endpoint,
+    token_env: 'PORTAL_CONDUCTOR_USAGE_TOKEN_OTHER',
+  };
+  const otherSecret = 'other-private-task-query-credential-0000';
+  const otherSession = { ...session, accountSubject: 'other-oidc-subject' };
+  vi.stubEnv(foreign.token_env, otherSecret);
+  vi.stubEnv('PORTAL_CONDUCTOR_USAGE_BINDINGS', JSON.stringify([binding, foreign]));
+  const exhausted = { ...result, usage: { ...result.usage, output_limit: 45, remaining_output_tokens: 0 } };
+  const transport = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    const headers = new Headers(init?.headers);
+    if (String(url).endsWith('/authority/billing-context')) {
+      const other = headers.get('authorization') === 'Bearer foreign-session';
+      const assigned = other ? foreign : binding;
+      if (body.tenant_id !== assigned.tenant_id || body.organization_id !== assigned.organization_id)
+        return new Response(null, { status: 403 });
+      return Response.json({ ...body, subject: (other ? otherSession : session).accountSubject,
+        user_id: assigned.owner_id, observed_at: new Date().toISOString() });
+    }
+    if (body.tenant_id === tenant_id && body.organization_id === organization_id &&
+        body.owner_id === owner_id && body.task_id === task_id &&
+        headers.get('x-conductor-task-usage-token') === secret) return Response.json(exhausted);
+    return Response.json({ outcome: 'unavailable', detail: 'private ledger state' }, { status: 404 });
+  });
+
+  const owner = await conductorUsage(request(), session, transport);
+  expect(await owner.json()).toEqual(exhausted);
+
+  const headers = { Authorization: 'Bearer foreign-session' };
+  const crossScope = await conductorUsage(request(input, headers), otherSession, transport);
+  expect(crossScope.status).toBe(403);
+  expect(transport).toHaveBeenCalledTimes(3);
+
+  const foreignScope = { tenant_id: foreign.tenant_id, organization_id: foreign.organization_id, task_id };
+  const foreignRead = await conductorUsage(request(foreignScope, headers), otherSession, transport);
+  const unknownRead = await conductorUsage(request({ ...foreignScope, task_id: foreign.owner_id }, headers), otherSession, transport);
+  expect(foreignRead.status).toBe(unknownRead.status);
+  expect(await foreignRead.json()).toEqual({ outcome: 'unavailable' });
+  expect(await unknownRead.json()).toEqual({ outcome: 'unavailable' });
+  for (const index of [4, 6]) {
+    const init = transport.mock.calls[index][1];
+    expect(new Headers(init?.headers).get('x-conductor-task-usage-token')).toBe(otherSecret);
+    expect(JSON.parse(String(init?.body))).toMatchObject({ owner_id: foreign.owner_id });
+  }
+});
