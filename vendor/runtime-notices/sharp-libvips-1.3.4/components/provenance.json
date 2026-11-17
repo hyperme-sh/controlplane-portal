@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "packager_revision": "ebb95f8add54eee8bed840e3fb587e4cbec857d7",
-  "scope": "Root legal texts from five recipe-selected component versions; no source/replacement or full component clearance",
+  "scope": "Root/project legal texts from eleven recipe-selected component versions; no source/replacement or full component clearance",
   "components": [
     {
       "component": "zlib-ng",
@@ -103,6 +103,132 @@
           "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-MIT",
           "sha256": "029624bf1488ed7b8c92727d267c95f588c9c12fa6932c207884c2641a7e9d37",
           "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-MIT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libffi",
+      "version": "3.8.0",
+      "repository": "libffi/libffi",
+      "tag": "v3.8.0",
+      "revision": "12ffd1f9dc56fcea79d2f742f424301ae668d663",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE",
+          "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/12ffd1f9dc56fcea79d2f742f424301ae668d663/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE-BUILDTOOLS",
+          "sha256": "e67978cd18816c0cb7d29aaaacde7b7447402c2fb321a051698890a8eaedda94",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/12ffd1f9dc56fcea79d2f742f424301ae668d663/LICENSE-BUILDTOOLS",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libexif",
+      "version": "0.6.26",
+      "repository": "libexif/libexif",
+      "tag": "v0.6.26",
+      "revision": "b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/AUTHORS",
+          "sha256": "a19ef6f43014fc57829658087d0c2bf59d97482e015cf553d7a68124603cbc44",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/COPYING",
+          "sha256": "36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libheif",
+      "version": "1.23.5",
+      "repository": "strukturag/libheif",
+      "tag": "v1.23.5",
+      "revision": "413e2a87e6a70b3eccc3a3adc5801179dd2d9e00",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libheif/COPYING",
+          "sha256": "fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596",
+          "source_url": "https://raw.githubusercontent.com/strukturag/libheif/413e2a87e6a70b3eccc3a3adc5801179dd2d9e00/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libimagequant",
+      "version": "2.4.1",
+      "repository": "lovell/libimagequant",
+      "tag": "v2.4.1",
+      "revision": "ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libimagequant/COPYRIGHT",
+          "sha256": "7391bfbcde4404cefb9849553362c3ab436f929f5cc1abb57071ec045590ee99",
+          "source_url": "https://raw.githubusercontent.com/lovell/libimagequant/ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb/COPYRIGHT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "expat",
+      "version": "2.8.5",
+      "repository": "libexpat/libexpat",
+      "tag": "R_2_8_5",
+      "revision": "4b3f0b06f39fb5529cead381694f8929901bc273",
+      "scope": "Project-root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/COPYING",
+          "sha256": "73cc92f80889ab23c7287b1a11dd50fdec190c3f26ebe5938c579043817d651e",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/AUTHORS",
+          "sha256": "59f14371c6b75912cfebb46e6247ee5146766e803a0365b124e5d3011e7d0877",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/expat/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/COPYING",
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/expat/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "fribidi",
+      "version": "1.0.17",
+      "repository": "fribidi/fribidi",
+      "tag": "v1.0.17",
+      "revision": "b93119f5fdc7ea47672cc304c1455ffa6dfe7536",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/AUTHORS",
+          "sha256": "cb173f55c9514c8f38f4647ac3fedd5f8611358d331e65ab955da931e826861c",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/b93119f5fdc7ea47672cc304c1455ffa6dfe7536/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/COPYING",
+          "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/b93119f5fdc7ea47672cc304c1455ffa6dfe7536/COPYING",
           "kind": "notice"
         }
       ]

@@ -151,3 +151,11 @@ materials and replacement arrangements remain open under #161. Resolving tags
 now does not prove their contents at the historical binary build. The mutable
 libultrahdr patch and client-only grant remain unresolved. No binaries are rebuilt
 and no publication or license clearance is asserted.
+
+The next component slice retains 11 more original legal/author files from libffi
+3.8.0, libexif 0.6.26, libheif 1.23.5, libimagequant 2.4.1, Expat 2.8.5 and FriBidi
+1.0.17. Expat's project-root files live under `expat/` in its upstream repository.
+The combined index now covers 20 root/project legal files across 11 recipe-selected
+components, each tied to its version, resolved source commit and exact bytes.
+Release-archive build identity, remaining components, nested/inline notices and
+source/replacement obligations are still unverified; #161 remains open.
