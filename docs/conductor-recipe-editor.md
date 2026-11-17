@@ -100,3 +100,23 @@ recipe revisions at response time, without changing local drafts or pretending
 other configuration/model snapshots have refreshed. Scope/session changes discard
 results and abort pending reads; a mutation already received by Conductor may
 still complete.
+
+## Assigned model discovery
+
+The same default-off assigned-read route accepts the closed `view: "models"`
+selector and reads `/v1/config/models`. It uses the same current User authority
+and deployment assignment as the policy view. The Conductor response schema is
+`hypermesh.conductor.models.v1`, with at most cheap and frontier records. Each
+record binds model, runtime revision and protocol to the record used by dispatch.
+Missing or mismatched records are omitted. Each known feature has exactly one
+state: verified, unknown or unsupported; omitted runtime feature declarations are
+unknown. Configured context limits are policy, not measured capacity.
+
+The user explicitly reads these records and may copy a model into its matching
+draft tier only when chat and every draft-required feature are verified. Other
+draft fields remain unchanged. This does not grant execution, authorize an
+alternative endpoint, reload a recipe or save it remotely. Refresh removes old
+choices immediately; failure and authority changes cannot restore stale choices.
+An older Conductor that lacks the models route yields unavailable discovery while
+existing policy reads and local recipe editing remain usable. No additional
+model catalog or new runtime verification is implied.
