@@ -17,7 +17,7 @@ type Sample = {
 };
 type Run = {
   run_id: string; device_id: string; state: "planned" | "passed" | "failed";
-  expires_at: string; automatic: boolean;
+  expires_at: string; measurement_expires_at?: string | null; automatic: boolean;
   decision: "pending" | "published" | "rejected";
   manifest_sha256: string; evidence_sha256: string | null;
   manifest: { host_name?: string; class_id: string; catalog_id: string; quant: string | null;
@@ -33,50 +33,76 @@ export function BenchmarkReview() {
   return <ReviewQueue key={tenantId} tenantId={tenantId} enabled={enabled} />;
 }
 
+function measurementsExpired(run: Run) {
+  return run.decision === "pending" && run.state === "passed" &&
+    Boolean(run.measurement_expires_at && Date.parse(run.measurement_expires_at) < Date.now());
+}
+
+type ReviewAction = "publish" | "reject" | "retry";
+
 export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; enabled: boolean }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<Run | null>(null);
   const [reviewed, setReviewed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReviewAction | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [message, setMessage] = useState<{text: string; error?: boolean} | null>(null);
   const queue = useQuery({
     queryKey: ["qualification-review", tenantId, cursor], enabled: enabled && Boolean(tenantId),
     queryFn: () => hypermeshFetch<{ runs: Run[]; next_cursor: string | null }>(root + (cursor ? `?before=${encodeURIComponent(cursor)}` : "")),
     refetchInterval: 30_000,
   });
-  async function decide(action: "publish" | "reject" | "retry") {
-    if (!selected || busy || (action !== "retry" && (!selected.evidence_sha256 || !reviewed))) return;
-    if (getEdgeAuthSnapshot().tenantId !== tenantId) {
-      setMessage("Network changed. Select the benchmark again after reconnecting."); return;
+  async function refresh() {
+    setRefreshing(true); setMessage(null);
+    try {
+      const result = await queue.refetch({ throwOnError: true });
+      const current = result.data?.runs.find(run => run.run_id === selected?.run_id);
+      if (selected && (!current || current.manifest_sha256 !== selected.manifest_sha256 ||
+          current.evidence_sha256 !== selected.evidence_sha256 || current.decision !== selected.decision)) {
+        setReviewed(false);
+      }
+      setSelected(current ?? null);
+      setMessage({text: "Benchmark list refreshed."});
+    } catch {
+      setMessage({text: "Could not refresh benchmarks. Try again.", error: true});
+    } finally {
+      setRefreshing(false);
     }
-    setBusy(true); setMessage(null);
+  }
+  async function decide(action: ReviewAction) {
+    if (!selected || busy || refreshing || (action !== "retry" && (!selected.evidence_sha256 || !reviewed))) return;
+    if (getEdgeAuthSnapshot().tenantId !== tenantId) {
+      setMessage({text: "Network changed. Select the benchmark again after reconnecting.", error: true}); return;
+    }
+    setBusy(action); setMessage(null);
     try {
       await hypermeshFetch(`${root}/${selected.run_id}/${action}`, {
         method: "POST", body: JSON.stringify(action === "retry" ? {manifest_sha256: selected.manifest_sha256} : { manifest_sha256: selected.manifest_sha256, evidence_sha256: selected.evidence_sha256 }),
       });
       setSelected(null); setReviewed(false);
-      setMessage(action === "retry" ? "New attempt authorized. The host can rerun its installer; previous evidence is retained." : action === "publish" ? "Reference benchmark published and host intake approved. No further admin approval is needed." : "Benchmark rejected. Evidence is retained; no reference was published.");
+      setMessage({text: action === "retry" ? "New measurement attempt authorized. Run qualification again on the host." : action === "publish" ? "Reference benchmark published and host intake approved." : "Benchmark rejected."});
       await queue.refetch();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry."); }
-    finally { setBusy(false); }
+    } catch (error) { setMessage({text: error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry.", error: true}); }
+    finally { setBusy(null); }
   }
   return <section className="space-y-4">
     <h1 className="text-xl font-semibold">Reference benchmarks</h1>
     <Link className="underline" href="/operator/hosts">View host certification status and next steps</Link>
     <p>New hardware classes submit measurements here. Review the model, runtime and all samples before approving the first reference. Approval also accepts this host’s hardware intake. The installer then completes certification and paused activation; approval does not enable selling.</p>
     <p>Only the latest failed attempt per host is listed. Earlier attempt evidence is retained.</p>
-    <Button disabled={busy} onClick={() => void queue.refetch()}>Refresh benchmarks</Button>
+    <Button disabled={Boolean(busy) || refreshing || !enabled} onClick={() => void refresh()}>{refreshing ? "Refreshing benchmarks…" : "Refresh benchmarks"}</Button>
     {queue.isLoading && <p role="status">Loading benchmarks…</p>}
     {queue.isError && <p role="alert">Could not load benchmarks. Check your network-admin access and refresh.</p>}
-    {message && <p role="status">{message}</p>}
+
     {queue.data?.runs.length === 0 && <p>No qualification runs in this network.</p>}
     <ul className="space-y-2">{queue.data?.runs.map(run => <li key={run.run_id}>
-      <Button variant="outline" disabled={busy} onClick={() => {setSelected(run); setReviewed(false); setMessage(null);}}>
-        {run.manifest.class_id} · {run.manifest.catalog_id} · {run.decision === "pending" ? run.state === "passed" ? "Awaiting review" : run.state : run.decision}
+      <Button variant="outline" disabled={Boolean(busy) || refreshing} onClick={() => {setSelected(run); setReviewed(false); setMessage(null);}}>
+        {run.manifest.class_id} · {run.manifest.catalog_id} · {run.decision === "pending" ? run.state === "passed" ? measurementsExpired(run) ? "Measurements expired" : "Awaiting review" : run.state : run.decision}
       </Button><p className="text-sm">Host {run.manifest.host_name ?? run.device_id}</p>
     </li>)}</ul>
-    {queue.data?.next_cursor && <Button disabled={busy} onClick={() => {setCursor(queue.data!.next_cursor); setSelected(null);}}>More benchmarks</Button>}
-    {cursor && <Button disabled={busy} onClick={() => {setCursor(null); setSelected(null);}}>First page</Button>}
+    {queue.data?.next_cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(queue.data!.next_cursor); setSelected(null);}}>More benchmarks</Button>}
+    {cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(null); setSelected(null);}}>First page</Button>}
+    {message && !selected && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
     {selected && <article className="space-y-3 rounded border p-4">
       <h2 className="text-lg font-semibold">Review {selected.manifest.catalog_id}</h2>
       <dl className="break-all">
@@ -86,7 +112,8 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         <dt>Model SHA-256</dt><dd>{selected.manifest.file_hash}</dd>
         <dt>Runtime</dt><dd>{selected.manifest.image_digest}</dd>
       </dl>
-      {selected.automatic && (selected.state === "failed" || (selected.state === "planned" && Date.parse(selected.expires_at) <= Date.now())) && <Button disabled={busy} onClick={() => void decide("retry")}>Authorize a new measurement attempt</Button>}
+      {measurementsExpired(selected) && <p>These measurements are outside the publication window. Authorize a fresh attempt if the reference has not been published.</p>}
+      {selected.automatic && (measurementsExpired(selected) || selected.state === "failed" || (selected.state === "planned" && Date.parse(selected.expires_at) <= Date.now())) && <Button disabled={Boolean(busy) || refreshing} onClick={() => void decide("retry")}>{busy === "retry" ? "Authorizing…" : "Authorize a new measurement attempt"}</Button>}
       {selected.evidence ? <>
         <p>Failure: {selected.evidence.failure_code || "None recorded"}</p>
         <div className="overflow-x-auto"><table><caption>Independent measurement samples</caption><thead><tr><th>Sample</th><th>Decode tokens/s</th><th>Temperature °C</th><th>Sample ms</th><th>Context test ms</th><th>Cleanup / tunnel</th></tr></thead>
@@ -95,11 +122,12 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         </tr>)}</tbody></table></div>
         <details><summary>Complete recorded evidence</summary><pre className="overflow-x-auto">{JSON.stringify(selected, null, 2)}</pre></details>
         {selected.decision === "pending" && <>
-          <label className="block"><input type="checkbox" checked={reviewed} disabled={busy} onChange={event => setReviewed(event.target.checked)} /> I reviewed these exact model pins and measurement samples.</label>
-          <Button disabled={!reviewed || busy || selected.state !== "passed"} onClick={() => void decide("publish")}>Approve reference benchmark</Button>{" "}
-          <Button variant="outline" disabled={!reviewed || busy} onClick={() => void decide("reject")}>Reject benchmark</Button>
+          <label className="block"><input type="checkbox" checked={reviewed} disabled={Boolean(busy) || refreshing} onChange={event => setReviewed(event.target.checked)} /> I reviewed these exact model pins and measurement samples.</label>
+          <Button disabled={!reviewed || Boolean(busy) || refreshing || selected.state !== "passed"} onClick={() => void decide("publish")}>{busy === "publish" ? "Publishing…" : measurementsExpired(selected) ? "Check for prior publication" : "Approve reference benchmark"}</Button>{" "}
+          <Button variant="outline" disabled={!reviewed || Boolean(busy) || refreshing} onClick={() => void decide("reject")}>{busy === "reject" ? "Rejecting…" : "Reject benchmark"}</Button>
         </>}
       </> : <p>The host has not submitted measurements yet.</p>}
+      {message && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
     </article>}
   </section>;
 }

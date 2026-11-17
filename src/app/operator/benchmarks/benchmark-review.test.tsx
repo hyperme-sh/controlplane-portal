@@ -36,3 +36,21 @@ it("keeps failed evidence unpublishable and allows an explicit new attempt",asyn
 it("retains the review when publication fails",async()=>{
  const user=show();await user.click(await screen.findByRole("button",{name:/Awaiting review/}));await user.click(screen.getByRole("checkbox"));fetcher.mockRejectedValueOnce(new Error("A reference baseline already exists"));await user.click(screen.getByRole("button",{name:"Approve reference benchmark"}));expect(await screen.findByText("A reference baseline already exists")).toBeInTheDocument();expect(screen.getByRole("button",{name:"Reject benchmark"})).toBeEnabled();
 });
+
+it("offers new measurements when a passed benchmark is too old",async()=>{
+ fetcher.mockResolvedValue({runs:[{...row,measurement_expires_at:"2020-01-01T00:00:00Z"}],next_cursor:null});
+ const user=show();
+ await user.click(await screen.findByRole("button",{name:/Measurements expired/}));
+ await user.click(screen.getByRole("button",{name:"Authorize a new measurement attempt"}));
+ await waitFor(()=>expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("/retry"),expect.anything()));
+ expect(await screen.findByText(/New measurement attempt authorized/)).toBeInTheDocument();
+});
+it("confirms a manual refresh and shows an alert on failure",async()=>{
+ const user=show();
+ await screen.findByRole("button",{name:/Awaiting review/});
+ await user.click(screen.getByRole("button",{name:"Refresh benchmarks"}));
+ expect(await screen.findByText("Benchmark list refreshed.")).toBeInTheDocument();
+ fetcher.mockRejectedValueOnce(new Error("upstream unavailable"));
+ await user.click(screen.getByRole("button",{name:"Refresh benchmarks"}));
+ expect(await screen.findByText("Could not refresh benchmarks. Try again.")).toHaveAttribute("role","alert");
+});

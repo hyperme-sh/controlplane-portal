@@ -39,6 +39,14 @@ export function useSelectedAdminNetwork() {
     ? scope.options.networkId : null;
 }
 
+export function NetworkAdministrationScopeAction() {
+  const scope = useContext(ScopeContext);
+  if (!scope?.options?.networkAdmin || scope.choice?.value.kind === "network") return null;
+  return <button type="button" className="rounded border px-3 py-2" onClick={() => scope.select({ kind: "network" })}>
+    Use network administration scope
+  </button>;
+}
+
 export function CurrentScopeSelector() {
   const scope = useContext(ScopeContext);
   if (!scope) return null;

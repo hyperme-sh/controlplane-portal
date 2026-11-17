@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HostCertification } from "@/app/operator/hosts/host-certification";
 import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useSession } from "next-auth/react";
+import { NetworkAdministrationScopeAction } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { type OperatorScreen } from "@/app/operator/operator-console";
 import { consoleAllowed, permissionsFromJwt, programAllowed, resolveAllowed } from "@/lib/operator/access";
@@ -27,10 +28,15 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   if (status !== "authenticated" || switching || !tenantId || !ready) {
     return <p role="status">Connecting to network administration…</p>;
   }
-  if (!sessionToken) return <p role="status">Checking administration access…</p>;
+  if (!sessionToken) return <main className="space-y-3 p-6">
+    <h1>Network administration</h1>
+    <p role="status">Choose Network administration in Scope to manage host certification and reference benchmarks.</p>
+    <NetworkAdministrationScopeAction />
+  </main>;
   if (!consoleAllowed(claims)) {
     return <main className="p-6"><h1>Network administration</h1>
-      <p role="alert">This account does not have network administration access.</p>
+      <p role="alert">The current scope does not have network administration access.</p>
+      <NetworkAdministrationScopeAction />
       <Link href="/dashboard">Return to dashboard</Link></main>;
   }
   if (screen in retired || screen === "plugin") {
