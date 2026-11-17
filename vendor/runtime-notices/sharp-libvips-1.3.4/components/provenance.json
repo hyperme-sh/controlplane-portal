@@ -459,7 +459,7 @@
         "sha256": "8ca0c52746174603500f0adb6f2a215d69c9ca2aab2acb3caa06fb791d8d01bf",
         "size": 6623477
       },
-      "scope": "Root legal files from current recipe-selected source archive; historical build identity and deeper obligations unreviewed",
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
       "texts": [
         {
           "file": "sharp-libvips-1.3.4/components/aom/AUTHORS",
@@ -481,6 +481,62 @@
           "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
           "source_member": "libaom-3.15.1/PATENTS",
           "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/fastfeat/LICENSE",
+          "sha256": "499041ddee5227b6f29ca06c17803e5fe24d60f243c69635cd76b7ba08d0ddd5",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/fastfeat/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/googletest/src/LICENSE",
+          "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/googletest/src/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/highway/LICENSE-BSD3",
+          "sha256": "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/highway/LICENSE-BSD3",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/LICENSE.TXT",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libwebm/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/PATENTS.TXT",
+          "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libwebm/PATENTS.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libyuv/LICENSE",
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libyuv/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/vector/LICENSE",
+          "sha256": "ff6c857ce2708e87701323078aef115c1872a1f80a9649f86dc899b48083bc60",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/vector/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/x86inc/LICENSE",
+          "sha256": "719d8fa235f2068e0ae6d6a7dceb0a7720d7840f0f0ebed29957989e6ded3cd8",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/x86inc/LICENSE",
+          "kind": "notice"
         }
       ]
     },
@@ -492,7 +548,7 @@
         "sha256": "1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4",
         "size": 32725456
       },
-      "scope": "Root legal files from current recipe-selected source archive; historical build identity and deeper obligations unreviewed",
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
       "texts": [
         {
           "file": "sharp-libvips-1.3.4/components/cairo/AUTHORS",
@@ -520,6 +576,48 @@
           "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f",
           "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
           "source_member": "cairo-1.18.6/COPYING-MPL-1.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/perf/COPYING",
+          "sha256": "6f93b45ea874706058ae35bc02df79c3f9daf00948672eea8394cc25d1327d49",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/perf/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/test/COPYING",
+          "sha256": "a37812e0e27a211272d4c27fa45028c3653e78bb708acccb77c94128dc72b98e",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/test/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/COPYING",
+          "sha256": "008e976b6e5e7155ee24322073f42cab7cd6daf90bc2322f1d5c3aacab94111c",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-script/COPYING",
+          "sha256": "25f4d4ce651b1ee6aff713ff986275d6c190a8537e36437886f8bf1497b0a174",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-script/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING",
+          "sha256": "421158645572270264a980b8b130dd988138e4dae20144e22455446e0ef90902",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING-GPL-3",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING-GPL-3",
           "kind": "notice"
         }
       ]
@@ -584,13 +682,20 @@
         "sha256": "62b15f44c10106065211efa22a2dc77937bd97ee1f6e3afd2c9659010de112eb",
         "size": 2616788
       },
-      "scope": "Root legal files from current recipe-selected source archive; historical build identity and deeper obligations unreviewed",
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
       "texts": [
         {
           "file": "sharp-libvips-1.3.4/components/libtiff/LICENSE.md",
           "sha256": "0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade",
           "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
           "source_member": "libtiff-v4.7.2/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/nested/doc/project/license.rst",
+          "sha256": "02e86af3b805e0f2075ebb5ac512831f6ab2a97ddeb186de076c418956418ba1",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/doc/project/license.rst",
           "kind": "notice"
         }
       ]
