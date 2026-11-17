@@ -167,3 +167,25 @@ and organization share that draft. Configuration, persistent owner directory
 and dedicated credentials must be provisioned separately; none are created here.
 Remaining #41 scope includes input/allowance previews, actual usage projection
 and scheduled composed validation. This draft flow does not claim those outcomes.
+
+## New-task allowance preview
+
+The optional preview section requires `NEXT_PUBLIC_CONDUCTOR_PREVIEW_ENABLED=true`.
+The server separately requires `PORTAL_CONDUCTOR_PREVIEW_ENABLED=true`, the existing
+read switch and explicit subject/tenant/organization read binding. Conductor must
+have its own preview switch enabled. All switches remain off unless configured by
+an authorized owner; this change provisions no bindings or credentials.
+
+Preview explicitly sends one user text message and the current draft to the assigned
+Conductor tokenizer. It uses the tier's full configured output allowance, one
+candidate and no client-selected endpoint or provider credential. The existing
+server-side provider configuration must authorize tokenization. Fresh User authority
+is checked for each request. The proxy validates a bounded response, matching tier
+and hash of the exact compact recipe sent upstream. Refusals are fixed messages;
+provider bodies and input text are not returned as errors.
+
+The UI displays counted input, context headroom and remaining new-task limits.
+Absent limits are labeled as unconfigured. Edits, imports and authority changes
+invalidate results; authority changes also clear input text. This text-only preview
+precedes retrieval, compaction and review rewrites. It is not admission, actual usage
+or an existing-task balance. Preview never saves, reloads, reserves or generates.

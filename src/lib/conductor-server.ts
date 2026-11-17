@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { parseRecipePreview } from "./conductor-preview";
 import { parseRecipeValidation } from "./conductor-validation";
 import { parseConductorModels } from "./conductor-models";
 import { randomUUID } from "node:crypto";
@@ -8,6 +10,7 @@ import { getUserServiceBaseUrl } from "./service-urls";
 
 const scopeSchema = z.object({ tenant_id: z.string().uuid(), organization_id: z.string().uuid() }).strict();
 const inputSchema = z.union([
+ scopeSchema.extend({ view: z.literal("preview"), recipe: z.string().max(65536), tier: z.enum(["cheap", "frontier"]), text: z.string().min(1).max(32768) }).strict(),
  scopeSchema.extend({ view: z.enum(["policy", "models"]).optional() }).strict(),
  scopeSchema.extend({ view: z.literal("validate"), recipe: z.string().max(65536) }).strict(),
 ]);
@@ -36,7 +39,17 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     const { tenant_id, organization_id } = input.data;
     const scope = { tenant_id, organization_id };
     const view = input.data.view ?? "policy";
-    const recipe = input.data.view === "validate" ? input.data.recipe : undefined;
+    const recipe = input.data.view === "validate" || input.data.view === "preview" ? input.data.recipe : undefined;
+    let previewBody: string | undefined;
+    let recipeDigest: string | undefined;
+    if (input.data.view === "preview") {
+      if (process.env.PORTAL_CONDUCTOR_PREVIEW_ENABLED !== "true") return refuse();
+      const proposed = JSON.parse(input.data.recipe);
+      const encoded = JSON.stringify(proposed);
+      recipeDigest = createHash("sha256").update(encoded).digest("hex");
+      previewBody = JSON.stringify({ recipe: proposed, tier: input.data.tier, chat: { messages: [{ role: "user", content: input.data.text }] } });
+      if (Buffer.byteLength(previewBody) > 65536) return refuse(400);
+    }
     if (recipe !== undefined && new TextEncoder().encode(recipe).length > 65536) return refuse(400);
     const authorization = request.headers.get("authorization");
     if (!authorization || !/^Bearer [\x21-\x7e]{1,16377}$/.test(authorization)) return refuse(401);
@@ -62,13 +75,18 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : NaN);
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refuse(403);
     signal.throwIfAborted();
-    const response = await fetcher(new URL(view === "validate" ? "/v1/config/validate" : view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {
-      method: view === "validate" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "validate" ? { "Content-Type": "application/json" } : {}) },
-      ...(view === "validate" ? { body: recipe } : {}), cache: "no-store", redirect: "error", signal,
+    const response = await fetcher(new URL(view === "preview" ? "/v1/config/preview" : view === "validate" ? "/v1/config/validate" : view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {
+      method: view === "validate" || view === "preview" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "validate" || view === "preview" ? { "Content-Type": "application/json" } : {}) },
+      ...(view === "preview" ? { body: previewBody } : view === "validate" ? { body: recipe } : {}), cache: "no-store", redirect: "error", signal,
     });
     if (!response.ok) { void response.body?.cancel().catch(() => {}); return refuse(); }
     const text = JSON.stringify(await readBoundedIdentityJson(response, 65536, signal));
     if (text.includes(JSON.stringify(token).slice(1, -1))) return refuse();
+    if (input.data.view === "preview") {
+      const result = parseRecipePreview(text);
+      if (result.tier !== input.data.tier || result.recipe_sha256 !== recipeDigest) return refuse();
+      return reply(result);
+    }
     if (view === "validate") return reply(parseRecipeValidation(text));
     if (view === "models") return reply(parseConductorModels(text));
     const configuration = parseEffectiveConfiguration(text);

@@ -9,6 +9,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { validateAssignedRecipe } from "@/lib/conductor-client";
 import { validationMessage } from "@/lib/conductor-validation";
+import { ConductorPreview } from "./conductor-preview";
 import { ConductorDraft } from "./conductor-draft";
 import { ConductorModels } from "./conductor-models";
 import { ConductorEffective } from "./conductor-effective";
@@ -62,6 +63,7 @@ function optionalLimit(text: string, label: string, field: string): number | und
 }
 
 export function ConductorRecipe() {
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [enabled, setEnabled] = useState({ cheap: true, frontier: true });
   const [recipe, setRecipe] = useState<Recipe & { cheap: Settings; frontier: Settings }>({
     schema, cheap: { model: "", max_output_tokens: 256 }, frontier: { model: "", max_output_tokens: 1024 },
@@ -82,6 +84,7 @@ export function ConductorRecipe() {
   }, [tenant.accessToken, tenant.tokenKind, tenant.switching, tenant.switchError]);
   useEffect(() => () => { loadVersion.current += 1; }, []);
   function edited() {
+    setPreviewRevision(value => value + 1);
     pending.current?.abort(); setValidation(""); setValidating(false);
     loadVersion.current += 1;
     setError("");
@@ -136,6 +139,7 @@ export function ConductorRecipe() {
     } finally { clearTimeout(timer); if (version === loadVersion.current) setValidating(false); }
   }
   function applyImported(imported: Recipe) {
+          setPreviewRevision(value => value + 1);
           setEnabled({ cheap: !!imported.cheap, frontier: !!imported.frontier });
           setRecipe({ ...imported,
             cheap: imported.cheap ?? { model: "", max_output_tokens: 256 },
@@ -237,6 +241,7 @@ export function ConductorRecipe() {
       <p id="task-total-help" className="text-sm text-muted-foreground">
         Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
+      <ConductorPreview getDraft={draftText} revision={previewRevision} />
       <ConductorDraft onReject={field => { setError(validationMessage(field)); setErrorField(field); }} getDraft={draftText} editVersion={() => loadVersion.current} onLoad={text => { const imported = parseRecipe(text); edited(); applyImported(imported); }} />
       <Button type="button" onClick={download}>Download recipe</Button>
       {publicSetting("NEXT_PUBLIC_CONDUCTOR_READ_ENABLED") === "true" && <Button type="button" onClick={validate} disabled={validating || tenant.tokenKind !== "tenant_session" || !tenant.accessToken || tenant.switching || Boolean(tenant.switchError)}>{validating ? "Validating draft…" : "Validate with assigned Conductor"}</Button>}
