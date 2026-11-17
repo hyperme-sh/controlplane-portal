@@ -66,3 +66,19 @@ This change does not add a browser scenario: existing `portal-browser` and
 `portal-accounting-browser` registrations in Infra #921/#922 cover the unchanged
 service interactions. No new fixture or registration is required. Full runs stay
 in the scheduled batch; they are not manually dispatched for preparation.
+
+
+## Retained npm dependency notices
+
+`dependency-notices.mjs` inventories the lockfile package directories actually
+retained by Next standalone, verifies their installed version, and copies their
+license/notice/copyright texts into `THIRD_PARTY_NOTICES` before packaging.
+Nested bundled notices are included, while separately installed nested packages
+get their own inventory rows. File hashes and original package-relative paths
+are retained. No dependency code or package scripts are executed by collection.
+The same collector runs in the direct Docker build.
+
+Missing text and undeclared licenses remain explicit unresolved entries.
+Collection does not establish license compatibility, source-offer obligations,
+history/image clearance or publication authority. OS/base-image notices remain
+at their system locations. Dependency versions and registry access are unchanged.

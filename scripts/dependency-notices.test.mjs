@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { collect } from "./dependency-notices.mjs";
+
+async function fixture(t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "portal-notices-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const source = path.join(root, "source"), runtime = path.join(root, "runtime");
+  await fs.mkdir(source); await fs.mkdir(runtime);
+  const packages = { "": { name: "portal", version: "0.1.0" } };
+  async function add(relative, notices = { LICENSE: "MIT fixture notice" }, retained = true) {
+    const name = relative.split("node_modules/").at(-1);
+    const metadata = { name, version: "1.0.0", license: "MIT" };
+    const dir = path.join(source, relative);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, "package.json"), JSON.stringify(metadata));
+    for (const [name, text] of Object.entries(notices)) {
+      await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+      await fs.writeFile(path.join(dir, name), text);
+    }
+    if (retained) {
+      await fs.mkdir(path.join(runtime, relative), { recursive: true });
+      await fs.writeFile(path.join(runtime, relative, "package.json"), JSON.stringify(metadata));
+    }
+    packages[relative] = { version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz", integrity: "sha512-fixture" };
+    await fs.writeFile(path.join(source, "package-lock.json"), JSON.stringify({ lockfileVersion: 3, packages }));
+  }
+  return { root, source, runtime, add };
+}
+
+test("retains exact nested notices for runtime packages only and is repeatable", async t => {
+  const f = await fixture(t);
+  await f.add("node_modules/@scope/outer", { LICENSE: "outer", "dist/compiled/tool/LICENSE.txt": "bundled" });
+  await f.add("node_modules/@scope/outer/node_modules/inner", { NOTICE: "inner" });
+  await f.add("node_modules/dev-only", {}, false);
+  const result = await collect(f.source, f.runtime);
+  assert.equal(result.packages.length, 2);
+  assert.equal(result.publication_allowed, false);
+  assert.deepEqual(result.packages.map(p => p.unresolved), [[], []]);
+  const rows = result.packages.flatMap(p => p.notices);
+  assert.equal(rows.length, 3);
+  for (const row of rows) {
+    const text = await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES", row.retained), "utf8");
+    assert.ok(["outer", "bundled", "inner"].includes(text));
+    assert.match(row.sha256, /^[a-f0-9]{64}$/);
+  }
+  assert.deepEqual(await collect(f.source, f.runtime), result);
+});
+
+test("missing declarations and texts remain unresolved", async t => {
+  const f = await fixture(t); await f.add("node_modules/missing", {});
+  await fs.writeFile(path.join(f.source, "node_modules/missing/package.json"), JSON.stringify({ name: "missing", version: "1.0.0" }));
+  const result = await collect(f.source, f.runtime);
+  assert.deepEqual(result.packages[0].unresolved, ["license-declaration-missing", "notice-text-missing"]);
+  assert.equal(result.publication_allowed, false);
+});
+
+for (const where of ["source", "runtime"]) test(`refuses ${where} version drift`, async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg");
+  await fs.writeFile(path.join(f[where], "node_modules/pkg/package.json"), JSON.stringify({ name: "pkg", version: "2.0.0" }));
+  await assert.rejects(collect(f.source, f.runtime), /differs/);
+  await assert.rejects(fs.stat(path.join(f.runtime, "THIRD_PARTY_NOTICES")), { code: "ENOENT" });
+});
+
+test("refuses unlisted runtime packages", async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg");
+  await fs.mkdir(path.join(f.runtime, "node_modules/unlisted"));
+  await assert.rejects(collect(f.source, f.runtime), /missing from lock/);
+});
+
+test("refuses linked notices and oversized texts without replacing a valid inventory", async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg");
+  await collect(f.source, f.runtime);
+  const before = await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES/inventory.json"));
+  await fs.writeFile(path.join(f.root, "private.txt"), "must not copy");
+  const file = path.join(f.source, "node_modules/pkg/NOTICE");
+  await fs.symlink(path.join(f.root, "private.txt"), file);
+  await assert.rejects(collect(f.source, f.runtime), /link/);
+  await fs.unlink(file); await fs.writeFile(file, Buffer.alloc(2 * 1024 * 1024 + 1));
+  await assert.rejects(collect(f.source, f.runtime), /Invalid/);
+  assert.deepEqual(await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES/inventory.json")), before);
+  assert.equal((await fs.readdir(f.runtime)).filter(n => n.startsWith(".notices-")).length, 0);
+});
+
+test("refuses output links", async t => {
+  const f = await fixture(t); await f.add("node_modules/pkg");
+  await fs.symlink(f.source, path.join(f.runtime, "THIRD_PARTY_NOTICES"));
+  await assert.rejects(collect(f.source, f.runtime), /output link/);
+});
