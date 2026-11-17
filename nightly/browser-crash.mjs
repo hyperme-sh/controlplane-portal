@@ -46,7 +46,7 @@ try {
     await region.getByRole('status').filter({hasText:'Crash reporting is on.'}).waitFor();
     old=(await call(first.page,{action:'read'})).body;
     const response=first.page.waitForResponse(response=>response.url().endsWith('/api/diagnostics/browser-crashes')&&response.request().postDataJSON()?.action==='report');
-    await first.page.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'PRIVATE-BROWSER-CANARY',error:new Error('PRIVATE-BROWSER-CANARY')})));
+    await first.page.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'PROMPT-PRIVATE-MARKER FILE-CONTENTS-MARKER DISK-SERIAL-MARKER',error:new Error('PROMPT-PRIVATE-MARKER FILE-CONTENTS-MARKER DISK-SERIAL-MARKER')})));
     const result=await response;if(result.status()!==200||(await result.json()).state!=='submitted')throw Error();
   });
   await step('withdrawal-stops-upload',async()=>{
