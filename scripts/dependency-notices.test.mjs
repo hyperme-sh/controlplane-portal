@@ -192,8 +192,9 @@ test("retains component copyright texts with recipe versions and commit provenan
   const prefix = "sharp-libvips-1.3.4/";
   const provenance = JSON.parse(await fs.readFile(new URL(prefix + "components/provenance.json", vendor), "utf8"));
   const versions = await fs.readFile(new URL(prefix + "versions.properties", vendor), "utf8");
-  const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR", libffi: "FFI", libexif: "EXIF", libheif: "HEIF", libimagequant: "IMAGEQUANT", expat: "EXPAT", fribidi: "FRIBIDI", libarchive: "ARCHIVE", lcms: "LCMS", mozjpeg: "MOZJPEG", libpng: "PNG", freetype: "FREETYPE", "proxy-libintl": "PROXY_LIBINTL", glib: "GLIB", libxml2: "XML2", libwebp: "WEBP", pango: "PANGO", librsvg: "RSVG" };
-  assert.equal(provenance.components.length, 22);
+  const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR", libffi: "FFI", libexif: "EXIF", libheif: "HEIF", libimagequant: "IMAGEQUANT", expat: "EXPAT", fribidi: "FRIBIDI", libarchive: "ARCHIVE", lcms: "LCMS", mozjpeg: "MOZJPEG", libpng: "PNG", freetype: "FREETYPE", "proxy-libintl": "PROXY_LIBINTL", glib: "GLIB", libxml2: "XML2", libwebp: "WEBP", pango: "PANGO", librsvg: "RSVG", aom: "AOM", cairo: "CAIRO", pixman: "PIXMAN", fontconfig: "FONTCONFIG", libtiff: "TIFF", libvips: "VIPS" };
+  assert.equal(provenance.components.length, 28);
+  assert.equal(Object.keys(keys).length, versions.trim().split("\n").length);
   const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
   const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64");
   const f = await fixture(t); await f.add("node_modules/pkg", {});
@@ -201,9 +202,16 @@ test("retains component copyright texts with recipe versions and commit provenan
   const notices = [];
   for (const component of provenance.components) {
     assert.ok(versions.split("\n").includes(`VERSION_${keys[component.component]}=${component.version}`));
-    assert.match(component.revision, /^[a-f0-9]{40}$/);
+    if (component.archive) {
+      assert.match(component.archive.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(component.archive.size > 0);
+      assert.ok(component.archive.url.includes(component.version));
+    } else assert.match(component.revision, /^[a-f0-9]{40}$/);
     for (const text of component.texts) {
-      assert.ok(text.source_url.startsWith(`https://raw.githubusercontent.com/${component.repository}/${component.revision}/`));
+      if (component.archive) {
+        assert.equal(text.source_url, component.archive.url);
+        assert.ok(text.source_member && !text.source_member.split("/").includes(".."));
+      } else assert.ok(text.source_url.startsWith(`https://raw.githubusercontent.com/${component.repository}/${component.revision}/`));
       assert.deepEqual(native.notices.find(n => n.file === text.file), text);
       const bytes = await fs.readFile(new URL(text.file, vendor));
       assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), text.sha256);
@@ -211,7 +219,7 @@ test("retains component copyright texts with recipe versions and commit provenan
       await fs.writeFile(path.join(dir, text.file), bytes); notices.push(text);
     }
   }
-  assert.equal(notices.length, 38);
+  assert.equal(notices.length, 51);
   const glib = provenance.components.find(c => c.component === "glib");
   const copying = await fs.readFile(new URL(glib.texts.find(n => n.file.endsWith("/COPYING")).file, vendor), "utf8");
   const referenced = "sharp-libvips-1.3.4/components/glib/" + copying.trim();

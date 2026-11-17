@@ -79,7 +79,7 @@
         {
           "file": "sharp-libvips-1.3.4/libvips-8.18.7-LICENSE",
           "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
-          "source_url": "https://raw.githubusercontent.com/libvips/libvips/v8.18.7/LICENSE",
+          "source_url": "https://raw.githubusercontent.com/libvips/libvips/24ad4d042940e6bf99a68871ba886ca8847c9c82/LICENSE",
           "kind": "notice"
         },
         {
@@ -321,6 +321,90 @@
           "sha256": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
           "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/LICENSES/LGPL-2.1-or-later.txt",
           "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/AUTHORS",
+          "sha256": "c31b80ca48fde06ca03aef2f3dec15413fe0c2661fe6b56e86ccd69dbc6f9a1d",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/LICENSE",
+          "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/PATENTS",
+          "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/PATENTS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/AUTHORS",
+          "sha256": "7118b55c2d911781622ecb281d9e11fd7eeb5f46c8925e6d740f96f89e79a8fe",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING",
+          "sha256": "67228a9f7c5f9b67c58f556f1be178f62da4d9e2e6285318d8c74d567255abdf",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-LGPL-2.1",
+          "sha256": "9e9e8608c4cdda51a78cc3a385f4ec9a2e4c96d5ecad74ac8bca5fca3e563b7d",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-LGPL-2.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-MPL-1.1",
+          "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-MPL-1.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/AUTHORS",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/COPYING",
+          "sha256": "fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/AUTHORS",
+          "sha256": "db6d73a160bb2de10268f88ef60aae91771fefdeee4992b791c76ce6592a4a4b",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
+          "source_member": "fontconfig-2.18.3/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/COPYING",
+          "sha256": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
+          "source_member": "fontconfig-2.18.3/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/LICENSE.md",
+          "sha256": "0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/LICENSE.md",
+          "kind": "notice"
         }
       ],
       "records": [
@@ -404,7 +488,7 @@
         },
         {
           "file": "sharp-libvips-1.3.4/components/provenance.json",
-          "sha256": "63e6be0f716fe256d9f41c35e4eb844052a00d859a54109347edb31686888671",
+          "sha256": "ff8df8b7c97936c083515710106d2ff21bf83b7fa4766c8658498232a66ff27f",
           "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
           "kind": "component-provenance-index"
         }
