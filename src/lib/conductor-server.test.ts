@@ -123,3 +123,20 @@ it("refuses upstream errors without copying private response text", async () => 
   const response = await conductorRead(request(), session, fetcher(new Response(secret, { status: 500 })));
   expect(response.status).toBe(503); expect(await response.text()).not.toContain(secret);
 });
+it("routes the allowlisted models view through the same fresh authority check", async () => {
+  const models = { schema: "hypermesh.conductor.models.v1", tiers: {} };
+  const call = fetcher(models);
+  const response = await conductorRead(request({ ...scope, view: 'models' }), session, call);
+  expect(response.status).toBe(200); expect(await response.json()).toEqual(models);
+  expect(String(call.mock.calls[1][0])).toBe('https://conductor.test/v1/config/models');
+  expect(JSON.parse(String(call.mock.calls[0][1]?.body))).not.toHaveProperty('view');
+  const denied = fetcher(models, { subject: 'other' });
+  expect((await conductorRead(request({ ...scope, view: 'models' }), session, denied)).status).toBe(403);
+  expect(denied).toHaveBeenCalledTimes(1);
+});
+it("rejects arbitrary view paths and incompatible model responses", async () => {
+  const call = fetcher();
+  expect((await conductorRead(request({ ...scope, view: '../reload' }), session, call)).status).toBe(400);
+  expect(call).not.toHaveBeenCalled();
+  expect((await conductorRead(request({ ...scope, view: 'models' }), session, call)).status).toBe(503);
+});
