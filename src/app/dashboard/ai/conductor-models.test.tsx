@@ -56,3 +56,33 @@ it('removes old model choices on failed refresh without exposing raw errors', as
   fireEvent.click(screen.getByRole('button', { name: 'Read assigned models' }));
   expect(await screen.findByRole('alert')).not.toHaveTextContent('private-server-token'); expect(screen.queryByText('chat: verified')).toBeNull();
 });
+it('includes a selected omitted tier in export without enabling the other tier or losing limits', async () => {
+  const download = vi.fn();
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL(blob: Blob) { download(blob); return 'blob:test'; }
+    static revokeObjectURL() {}
+  });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  try {
+    render(<TenantSessionProvider value={tenant}><ConductorRecipe /></TenantSessionProvider>);
+    const cheap = within(screen.getByRole('group', { name: 'cheap tier' }));
+    fireEvent.change(cheap.getByLabelText('Maximum output tokens'), { target: { value: '333' } });
+    fireEvent.click(screen.getByLabelText('Include cheap tier'));
+    fireEvent.click(screen.getByLabelText('Include frontier tier'));
+    expect(cheap.getByLabelText('Model ID')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Read assigned models' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use cheap model in draft' }));
+    expect(screen.getByLabelText('Include cheap tier')).toBeChecked();
+    expect(screen.getByLabelText('Include frontier tier')).not.toBeChecked();
+    expect(cheap.getByLabelText('Model ID')).toBeEnabled();
+    fireEvent.click(screen.getByText('Download recipe'));
+    expect(download).toHaveBeenCalledOnce();
+    const text = await new Promise<string>(resolve => {
+      const reader = new FileReader(); reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(download.mock.lastCall![0]);
+    });
+    const exported = JSON.parse(text);
+    expect(exported.cheap).toMatchObject({ model: 'assigned-model', max_output_tokens: 333 });
+    expect(exported.frontier).toBeUndefined();
+  } finally { click.mockRestore(); vi.unstubAllGlobals(); }
+});

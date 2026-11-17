@@ -151,6 +151,7 @@ export function ConductorRecipe() {
     <CardContent><ConductorEffective /></CardContent>
     <CardContent><ConductorModels required={{ cheap: recipe.cheap.required_capabilities ?? [], frontier: recipe.frontier.required_capabilities ?? [] }} onSelect={(tier, model) => {
       edited(); setRecipe(current => ({ ...current, [tier]: { ...current[tier], model } }));
+      setEnabled(current => ({ ...current, [tier]: true }));
     }} /></CardContent>
     <CardContent className="space-y-4" onChangeCapture={edited}>
       <Label htmlFor="recipe-import">Load recipe file</Label>
