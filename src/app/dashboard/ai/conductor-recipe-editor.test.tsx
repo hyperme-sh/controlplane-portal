@@ -108,3 +108,60 @@ it("discards an older import after a later import or an edit", async () => {
   await act(async () => { finishPending(recipe); });
   expect(model).toHaveValue("keep-my-edit");
 });
+
+it.each(["cheap", "frontier"] as const)("round trips a %s-only import and preserves toggled edits", async tierName => {
+  const other = tierName === "cheap" ? "frontier" : "cheap";
+  const settings = { model: "single-model", max_output_tokens: 32, context_window_tokens: 1024, required_capabilities: ["tools"] };
+  const value = { schema: "hypermesh.conductor.recipe.v1", [tierName]: settings,
+    max_task_output_tokens: 64, max_task_tokens: 2048 };
+  const downloads = vi.fn();
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL(blob: Blob) { downloads(blob); return "blob:test"; }
+    static revokeObjectURL() {}
+  });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  try {
+    render(<ConductorRecipe />);
+    const input = screen.getByLabelText("Load recipe file");
+    const text = JSON.stringify(value);
+    fireEvent.change(input, { target: { files: [{ size: text.length, text: async () => text }] } });
+    const group = within(screen.getByRole("group", { name: tierName + " tier" }));
+    await waitFor(() => expect(group.getByLabelText("Model ID")).toHaveValue("single-model"));
+    expect(screen.getByLabelText("Include " + other + " tier")).not.toBeChecked();
+    expect(within(screen.getByRole("group", { name: other + " tier" })).getByLabelText("Model ID")).toBeDisabled();
+    const download = async () => {
+      fireEvent.click(screen.getByText("Download recipe"));
+      const blob: Blob = downloads.mock.lastCall![0];
+      return JSON.parse(await new Promise<string>(resolve => {
+        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsText(blob);
+      }));
+    };
+    expect(await download()).toEqual(value);
+    fireEvent.change(group.getByLabelText("Model ID"), { target: { value: "preserved" } });
+    const include = screen.getByLabelText("Include " + tierName + " tier");
+    fireEvent.click(include);
+    fireEvent.click(screen.getByText("Download recipe"));
+    expect(downloads).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Include at least one configured tier");
+    expect(screen.getByRole("group", { name: "Included tiers" })).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(include);
+    expect(group.getByLabelText("Model ID")).toHaveValue("preserved");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    let finish!: (text: string) => void;
+    const pending = new Promise<string>(resolve => { finish = resolve; });
+    fireEvent.change(input, { target: { files: [{ size: text.length, text: () => pending }] } });
+    fireEvent.click(screen.getByLabelText("Include " + other + " tier"));
+    await act(async () => finish(text));
+    expect(screen.getByLabelText("Include " + other + " tier")).toBeChecked();
+    expect(group.getByLabelText("Model ID")).toHaveValue("preserved");
+    fireEvent.click(screen.getByLabelText("Include " + other + " tier"));
+    const invalid = JSON.stringify({ ...value, [tierName]: null });
+    fireEvent.change(input, { target: { files: [{ size: invalid.length, text: async () => invalid }] } });
+    await screen.findByRole("alert");
+    expect(include).toBeChecked();
+    expect(screen.getByLabelText("Include " + other + " tier")).not.toBeChecked();
+    expect(group.getByLabelText("Model ID")).toHaveValue("preserved");
+    expect(await download()).toEqual({ ...value, [tierName]: { ...settings, model: "preserved" } });
+  } finally { click.mockRestore(); vi.unstubAllGlobals(); }
+});

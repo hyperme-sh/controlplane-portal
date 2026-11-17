@@ -10,6 +10,15 @@ The feature names follow Conductor's `internal/capabilities/capabilities.go` con
 chat, streaming, tools, structured_output, image, embeddings and ocr. Runtime
 validation remains authoritative. No browser setting can override it.
 
+Recipes may include cheap, frontier, or both tiers. Select only tiers configured
+in the destination Conductor. An omitted tier stays omitted on import/export;
+an included tier still requires a model and positive output limit. At least one
+tier is required. Turning a tier off preserves its current edits for re-enabling
+it, but excludes those settings from the downloaded file. Importing a new file
+replaces the selection and clears values for omitted tiers. Task limits remain
+independent of tier selection. Conductor still checks model and counter settings
+against its endpoints configuration.
+
 ## Assigned configuration read
 
 The AI page can explicitly read `/v1/config/policy` through Portal's authenticated

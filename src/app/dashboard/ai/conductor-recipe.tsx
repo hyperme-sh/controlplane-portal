@@ -11,7 +11,7 @@ const schema = "hypermesh.conductor.recipe.v1";
 const tiers = ["cheap", "frontier"] as const;
 export const capabilityNames = ["chat", "streaming", "tools", "structured_output", "image", "embeddings", "ocr"] as const;
 type Settings = { required_capabilities?: string[] | null; model: string; max_output_tokens: number; context_window_tokens?: number };
-type Recipe = { schema: typeof schema; cheap: Settings; frontier: Settings; max_task_output_tokens?: number; max_task_tokens?: number };
+type Recipe = { schema: typeof schema; cheap?: Settings; frontier?: Settings; max_task_output_tokens?: number; max_task_tokens?: number };
 
 class RecipeValidationError extends Error {
   constructor(public field: string, message: string) { super(message); }
@@ -24,12 +24,15 @@ function validLimit(value: unknown): boolean {
 export function parseRecipe(text: string): Recipe {
   const value = JSON.parse(text);
   if (value?.schema !== schema || Object.keys(value).some(key => !["schema", ...tiers, "max_task_output_tokens", "max_task_tokens"].includes(key)))
-    throw new Error("Expected a Conductor v1 recipe with cheap and frontier tiers.");
+    throw new Error("Expected a Conductor v1 recipe with cheap or frontier tiers.");
+  if (!tiers.some(tier => Object.hasOwn(value, tier)))
+    throw new RecipeValidationError("tier-selection", "Include at least one configured tier.");
   if ("max_task_output_tokens" in value && !validLimit(value.max_task_output_tokens))
     throw new RecipeValidationError("task-output-limit", "Enter a positive 32-bit output limit for the task.");
   if ("max_task_tokens" in value && !validLimit(value.max_task_tokens))
     throw new RecipeValidationError("task-total-limit", "Enter a positive 32-bit combined token limit for the task.");
   for (const tier of tiers) {
+    if (!Object.hasOwn(value, tier)) continue;
     const row = value[tier];
     if (!row || Object.keys(row).some(key => !["model", "max_output_tokens", "context_window_tokens", "required_capabilities"].includes(key)) ||
         typeof row.model !== "string" || !row.model.trim())
@@ -53,7 +56,8 @@ function optionalLimit(text: string, label: string, field: string): number | und
 }
 
 export function ConductorRecipe() {
-  const [recipe, setRecipe] = useState<Recipe>({
+  const [enabled, setEnabled] = useState({ cheap: true, frontier: true });
+  const [recipe, setRecipe] = useState<Recipe & { cheap: Settings; frontier: Settings }>({
     schema, cheap: { model: "", max_output_tokens: 256 }, frontier: { model: "", max_output_tokens: 1024 },
   });
   const [windows, setWindows] = useState({ cheap: "", frontier: "" });
@@ -79,13 +83,13 @@ export function ConductorRecipe() {
   function download() {
     loadVersion.current += 1;
     try {
-      const output = {
-        ...recipe,
+      const output: Recipe = {
+        schema,
         max_task_output_tokens: optionalLimit(taskLimit, "task output limit", "task-output-limit"),
         max_task_tokens: optionalLimit(combinedLimit, "combined task token limit", "task-total-limit"),
       };
       for (const tier of tiers) {
-        output[tier] = { ...recipe[tier], context_window_tokens: optionalLimit(windows[tier], `${tier} context window`, `${tier}-context`) };
+        if (enabled[tier]) output[tier] = { ...recipe[tier], context_window_tokens: optionalLimit(windows[tier], `${tier} context window`, `${tier}-context`) };
       }
       const text = JSON.stringify(output, null, 2);
       parseRecipe(text);
@@ -110,10 +114,14 @@ export function ConductorRecipe() {
           if (file.size > 65536) throw new Error("Recipe must be 64 KiB or smaller.");
           const imported = parseRecipe(await file.text());
           if (version !== loadVersion.current) return;
-          setRecipe(imported);
+          setEnabled({ cheap: !!imported.cheap, frontier: !!imported.frontier });
+          setRecipe({ ...imported,
+            cheap: imported.cheap ?? { model: "", max_output_tokens: 256 },
+            frontier: imported.frontier ?? { model: "", max_output_tokens: 1024 },
+          });
           setWindows({
-            cheap: imported.cheap.context_window_tokens?.toString() ?? "",
-            frontier: imported.frontier.context_window_tokens?.toString() ?? "",
+            cheap: imported.cheap?.context_window_tokens?.toString() ?? "",
+            frontier: imported.frontier?.context_window_tokens?.toString() ?? "",
           });
           setCombinedLimit(imported.max_task_tokens?.toString() ?? "");
           setTaskLimit(imported.max_task_output_tokens?.toString() ?? "");
@@ -124,7 +132,19 @@ export function ConductorRecipe() {
         }
       }} />
       {fieldError("recipe-import")}
-      {tiers.map(tier => <fieldset key={tier} className="grid gap-2 sm:grid-cols-2">
+      <fieldset {...errorProps("tier-selection", "tier-selection-help")}>
+        <legend>Included tiers</legend>
+        <p id="tier-selection-help" className="text-sm text-muted-foreground">
+          Include only the tiers configured in your Conductor. Omitted tiers are not exported.
+        </p>
+        {tiers.map(tier => <Label key={tier} className="mr-4">
+          <input type="checkbox" checked={enabled[tier]}
+            onChange={e => setEnabled(current => ({ ...current, [tier]: e.target.checked }))} />
+          {" "}Include {tier} tier
+        </Label>)}
+        {fieldError("tier-selection")}
+      </fieldset>
+      {tiers.map(tier => <fieldset key={tier} disabled={!enabled[tier]} className="grid gap-2 sm:grid-cols-2">
         <legend className="capitalize">{tier} tier</legend>
         <Label>Model ID<Input {...errorProps(`${tier}-model`)} value={recipe[tier].model} onChange={e =>
           setRecipe({ ...recipe, [tier]: { ...recipe[tier], model: e.target.value } })} />{fieldError(`${tier}-model`)}</Label>
