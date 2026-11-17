@@ -163,3 +163,37 @@ it("rejects arbitrary error fields and raw upstream messages", async () => {
   const response = await conductorRead(request({ ...scope, view: 'validate', recipe: '{}' }), session, call);
   expect(response.status).toBe(503); expect(await response.text()).not.toContain('raw-secret');
 });
+
+it('requires separate preview opt-in before forwarding any text', async () => {
+  const call = fetcher();
+  const response = await conductorRead(request({ ...scope, view: 'preview', recipe: '{}', tier: 'cheap', text: 'private input' }), session, call);
+  expect(response.status).toBe(503); expect(call).not.toHaveBeenCalled();
+});
+it('binds preview to fresh authority and exact recipe bytes without forwarding tenant credentials or text to User', async () => {
+  vi.stubEnv('PORTAL_CONDUCTOR_PREVIEW_ENABLED', 'true');
+  const recipe = '{ "schema": "hypermesh.conductor.recipe.v1" }';
+  const { createHash } = await import('node:crypto');
+  const digest = createHash('sha256').update(JSON.stringify(JSON.parse(recipe))).digest('hex');
+  const result = { schema: 'hypermesh.conductor.recipe-preview.v1', scope: 'new-task-before-review', admitted: false,
+    recipe_sha256: digest, tier: 'cheap', counted_input_tokens: 10, candidates: 1, input_reservation_tokens: 10,
+    output_reservation_tokens: 8, effective_context_window_tokens: 32, context_headroom_tokens: 14,
+    remaining_task_tokens: 22, remaining_task_output_tokens: null };
+  const input = { ...scope, view: 'preview', recipe, tier: 'cheap', text: 'private input' };
+  const call = fetcher(result);
+  const response = await conductorRead(request(input), session, call);
+  expect(response.status).toBe(200); expect(await response.json()).toEqual(result);
+  expect(String(call.mock.calls[0][1]?.body)).not.toContain('private input');
+  expect(String(call.mock.calls[1][0])).toBe('https://conductor.test/v1/config/preview');
+  expect(call.mock.calls[1][1]?.headers).toEqual({ 'X-Conductor-Token': secret, Accept: 'application/json', 'Content-Type': 'application/json' });
+  expect(JSON.parse(String(call.mock.calls[1][1]?.body))).toEqual({ recipe: JSON.parse(recipe), tier: 'cheap', chat: { messages: [{ role: 'user', content: 'private input' }] } });
+  for (const override of [{ tier: 'frontier' }, { recipe_sha256: 'a'.repeat(64) }, { admitted: true }, { context_headroom_tokens: 99 }, { raw_prompt: 'private input' }]) {
+    expect((await conductorRead(request(input), session, fetcher({ ...result, ...override }))).status).toBe(503);
+  }
+  const denied = fetcher(result, { subject: 'other' });
+  expect((await conductorRead(request(input), session, denied)).status).toBe(403); expect(denied).toHaveBeenCalledTimes(1);
+  const refusal = await conductorRead(request(input), session, fetcher(new Response('private input', { status: 422 })));
+  expect(refusal.status).toBe(503); expect(await refusal.text()).not.toContain('private input');
+  const large = fetcher(result);
+  expect((await conductorRead(request({ ...input, text: '🦊'.repeat(16384) }), session, large)).status).toBe(400);
+  expect(large).not.toHaveBeenCalled();
+});
