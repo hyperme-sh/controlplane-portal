@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConductorEffective } from "./conductor-effective";
 
 const schema = "hypermesh.conductor.recipe.v1";
 const tiers = ["cheap", "frontier"] as const;
@@ -98,6 +99,7 @@ export function ConductorRecipe() {
     } catch (e) { setError((e as Error).message); setErrorField(e instanceof RecipeValidationError ? e.field : ""); }
   }
   return <Card><CardHeader><CardTitle>Conductor recipe</CardTitle></CardHeader>
+    <CardContent><ConductorEffective /></CardContent>
     <CardContent className="space-y-4" onChangeCapture={edited}>
       <Label htmlFor="recipe-import">Load recipe file</Label>
       <Input id="recipe-import" {...errorProps("recipe-import")} type="file" accept=".json,application/json" onChange={async e => {
