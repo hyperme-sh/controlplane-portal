@@ -192,8 +192,8 @@ test("retains component copyright texts with recipe versions and commit provenan
   const prefix = "sharp-libvips-1.3.4/";
   const provenance = JSON.parse(await fs.readFile(new URL(prefix + "components/provenance.json", vendor), "utf8"));
   const versions = await fs.readFile(new URL(prefix + "versions.properties", vendor), "utf8");
-  const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR" };
-  assert.equal(provenance.components.length, 5);
+  const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR", libffi: "FFI", libexif: "EXIF", libheif: "HEIF", libimagequant: "IMAGEQUANT", expat: "EXPAT", fribidi: "FRIBIDI" };
+  assert.equal(provenance.components.length, 11);
   const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
   const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64");
   const f = await fixture(t); await f.add("node_modules/pkg", {});
@@ -211,7 +211,7 @@ test("retains component copyright texts with recipe versions and commit provenan
       await fs.writeFile(path.join(dir, text.file), bytes); notices.push(text);
     }
   }
-  assert.equal(notices.length, 9);
+  assert.equal(notices.length, 20);
   const metadata = await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"));
   const entry = { ...native, name: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz",
     integrity: "sha512-fixture", anchors: [{ path: "package.json", sha256: crypto.createHash("sha256").update(metadata).digest("hex") }],
