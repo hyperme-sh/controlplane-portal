@@ -605,6 +605,554 @@
       ]
     },
     {
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.4.tgz",
+      "integrity": "sha512-6zXKeE/p39I1AmA3cJG35eyBGNqNddLnUXjhwBnsGjFPWqf5VKkDBEqaEkPDoTEtkxwi2vv8Tcr2mDyP4So7Fg==",
+      "anchors": [
+        {
+          "path": "package.json",
+          "sha256": "9d93c5ff1a47f5c79286f6c832e0ab9001feff6db50b9085f578b20a663b580e"
+        },
+        {
+          "path": "versions.json",
+          "sha256": "e2611d5d854815a8b33c8a3d2ec649511a9596ccf16844e8eae7cf81e79881c4"
+        },
+        {
+          "path": "lib/libvips-cpp.so.8.18.7",
+          "sha256": "979b625437190a1970b835164e0e30d47dc60159ce6a394ce78cc40cb9d59ab8"
+        }
+      ],
+      "notices": [
+        {
+          "file": "sharp-libvips-1.3.4/THIRD-PARTY-NOTICES.md",
+          "sha256": "6f0d5086e3bcbee12bcdacf5878b31d1104002aeecaeb241d3fff466108082fe",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/THIRD-PARTY-NOTICES.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/libvips-8.18.7-LICENSE",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/libvips/libvips/24ad4d042940e6bf99a68871ba886ca8847c9c82/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/LGPL-3.0.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+          "source_url": "https://www.gnu.org/licenses/lgpl-3.0.txt",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "source_url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/zlib-ng/LICENSE.md",
+          "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+          "source_url": "https://raw.githubusercontent.com/zlib-ng/zlib-ng/12731092979c6d07f42da27da673a9f6c7b13586/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/AUTHORS",
+          "sha256": "76ed8a61cb7e254cab424641ebbb4069d08bf820dfe00f6f7ab5485057ca003d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/LICENSE",
+          "sha256": "7264dede477abab4ac3fe8236beb8153845c04ccd33b18f281085087e219fc6d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/AUTHORS",
+          "sha256": "19bfe8f5ed100636cd24ab0c90a3f71c21d8b02d9ba00719447a0faab364d49f",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/COPYING",
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/highway/LICENSE",
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+          "source_url": "https://raw.githubusercontent.com/google/highway/2607d3b5b0113992fe84d3848859eae13b3b52c1/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE",
+          "sha256": "c9247b5cb07866938643cc238292434e6f2af8642e1fce10771c0e4cc7909316",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-APACHE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-MIT",
+          "sha256": "029624bf1488ed7b8c92727d267c95f588c9c12fa6932c207884c2641a7e9d37",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-MIT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE",
+          "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/12ffd1f9dc56fcea79d2f742f424301ae668d663/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE-BUILDTOOLS",
+          "sha256": "e67978cd18816c0cb7d29aaaacde7b7447402c2fb321a051698890a8eaedda94",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/12ffd1f9dc56fcea79d2f742f424301ae668d663/LICENSE-BUILDTOOLS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/AUTHORS",
+          "sha256": "a19ef6f43014fc57829658087d0c2bf59d97482e015cf553d7a68124603cbc44",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/COPYING",
+          "sha256": "36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libheif/COPYING",
+          "sha256": "fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596",
+          "source_url": "https://raw.githubusercontent.com/strukturag/libheif/413e2a87e6a70b3eccc3a3adc5801179dd2d9e00/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libimagequant/COPYRIGHT",
+          "sha256": "7391bfbcde4404cefb9849553362c3ab436f929f5cc1abb57071ec045590ee99",
+          "source_url": "https://raw.githubusercontent.com/lovell/libimagequant/ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb/COPYRIGHT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/COPYING",
+          "sha256": "73cc92f80889ab23c7287b1a11dd50fdec190c3f26ebe5938c579043817d651e",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/AUTHORS",
+          "sha256": "59f14371c6b75912cfebb46e6247ee5146766e803a0365b124e5d3011e7d0877",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/expat/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/COPYING",
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/4b3f0b06f39fb5529cead381694f8929901bc273/expat/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/AUTHORS",
+          "sha256": "cb173f55c9514c8f38f4647ac3fedd5f8611358d331e65ab955da931e826861c",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/b93119f5fdc7ea47672cc304c1455ffa6dfe7536/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/COPYING",
+          "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/b93119f5fdc7ea47672cc304c1455ffa6dfe7536/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libarchive/COPYING",
+          "sha256": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229",
+          "source_url": "https://raw.githubusercontent.com/libarchive/libarchive/27cbc7827172698143e440801fc0ba39ccb4f1f5/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/AUTHORS",
+          "sha256": "4847d97cd41e980794939b1d2694bd8f67b92856ec80e95c2fcfc34066f0df93",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/21c582a594fe5279f90c0b93437c398f93bf62b0/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/LICENSE",
+          "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/21c582a594fe5279f90c0b93437c398f93bf62b0/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/mozjpeg/LICENSE.md",
+          "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+          "source_url": "https://raw.githubusercontent.com/mozilla/mozjpeg/08265790774cd0714832c9e675522acbe5581437/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libpng/AUTHORS",
+          "sha256": "0c777e9f2a67bd4058ab91050eb7a56106c92ed038ba8fe5f54c83344f2d93ca",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/3061454d980de7d53608f594194cfac722721d2a/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libpng/LICENSE",
+          "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/3061454d980de7d53608f594194cfac722721d2a/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/LICENSE.TXT",
+          "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/FTL.TXT",
+          "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/docs/FTL.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/GPLv2.TXT",
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/docs/GPLv2.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/proxy-libintl/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/frida/proxy-libintl/33934de09af6a6627eb44e310a8079df009abdbb/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/COPYING",
+          "sha256": "65986a89240f59896ce42a3779bbe5ed486a0bca7df636a8eef030fd2e1a0984",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libxml2/Copyright",
+          "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626",
+          "source_url": "https://raw.githubusercontent.com/GNOME/libxml2/96498992efa48d52b0e8b83058bd88dbdaf153c1/Copyright",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/AUTHORS",
+          "sha256": "f251be89fd442bd9d701360730aea163cc8e2076ff03528f59267dc2c4f8b60a",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/COPYING",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pango/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/GNOME/pango/d360f14004e4a4824f2352f6e2722016f9a51dd6/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/AUTHORS",
+          "sha256": "14e765b9c1097d93f4b842a6ad23172b530cc00dfe7a5aae1b9afefdca54531b",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/073326620abe168bb8be07d9c52595a5d19d1ecb/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/COPYING.LIB",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/073326620abe168bb8be07d9c52595a5d19d1ecb/COPYING.LIB",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/LICENSES/LGPL-2.1-or-later.txt",
+          "sha256": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/LICENSES/LGPL-2.1-or-later.txt",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/AUTHORS",
+          "sha256": "c31b80ca48fde06ca03aef2f3dec15413fe0c2661fe6b56e86ccd69dbc6f9a1d",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/LICENSE",
+          "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/PATENTS",
+          "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/PATENTS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/AUTHORS",
+          "sha256": "7118b55c2d911781622ecb281d9e11fd7eeb5f46c8925e6d740f96f89e79a8fe",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING",
+          "sha256": "67228a9f7c5f9b67c58f556f1be178f62da4d9e2e6285318d8c74d567255abdf",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-LGPL-2.1",
+          "sha256": "9e9e8608c4cdda51a78cc3a385f4ec9a2e4c96d5ecad74ac8bca5fca3e563b7d",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-LGPL-2.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-MPL-1.1",
+          "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-MPL-1.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/AUTHORS",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/COPYING",
+          "sha256": "fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/AUTHORS",
+          "sha256": "db6d73a160bb2de10268f88ef60aae91771fefdeee4992b791c76ce6592a4a4b",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
+          "source_member": "fontconfig-2.18.3/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/COPYING",
+          "sha256": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
+          "source_member": "fontconfig-2.18.3/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/LICENSE.md",
+          "sha256": "0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/fastfeat/LICENSE",
+          "sha256": "499041ddee5227b6f29ca06c17803e5fe24d60f243c69635cd76b7ba08d0ddd5",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/fastfeat/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/googletest/src/LICENSE",
+          "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/googletest/src/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/highway/LICENSE-BSD3",
+          "sha256": "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/highway/LICENSE-BSD3",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/LICENSE.TXT",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libwebm/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/PATENTS.TXT",
+          "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libwebm/PATENTS.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libyuv/LICENSE",
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/libyuv/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/vector/LICENSE",
+          "sha256": "ff6c857ce2708e87701323078aef115c1872a1f80a9649f86dc899b48083bc60",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/vector/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/x86inc/LICENSE",
+          "sha256": "719d8fa235f2068e0ae6d6a7dceb0a7720d7840f0f0ebed29957989e6ded3cd8",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
+          "source_member": "libaom-3.15.1/third_party/x86inc/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/perf/COPYING",
+          "sha256": "6f93b45ea874706058ae35bc02df79c3f9daf00948672eea8394cc25d1327d49",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/perf/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/test/COPYING",
+          "sha256": "a37812e0e27a211272d4c27fa45028c3653e78bb708acccb77c94128dc72b98e",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/test/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/COPYING",
+          "sha256": "008e976b6e5e7155ee24322073f42cab7cd6daf90bc2322f1d5c3aacab94111c",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-script/COPYING",
+          "sha256": "25f4d4ce651b1ee6aff713ff986275d6c190a8537e36437886f8bf1497b0a174",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-script/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING",
+          "sha256": "421158645572270264a980b8b130dd988138e4dae20144e22455446e0ef90902",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING-GPL-3",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING-GPL-3",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/nested/doc/project/license.rst",
+          "sha256": "02e86af3b805e0f2075ebb5ac512831f6ab2a97ddeb186de076c418956418ba1",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/doc/project/license.rst",
+          "kind": "notice"
+        }
+      ],
+      "records": [
+        {
+          "file": "sharp-libvips-1.3.4/versions.properties",
+          "sha256": "c0ad634f7c2ac8994f831dd0bcb5c60043db7ba4ddd9cc2dbc3703b15f4ec7e5",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-posix.sh",
+          "sha256": "333031b3b49bf1a16d0b9d6812d98f67c404218932ef8c0b389388524a524b36",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/build/posix.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/README.md",
+          "sha256": "52f8b2931fa6d496c792a2ed808177414ac24f2f87b667bb13fbc21bf1d99758",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/README.md",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-scripts-LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/LICENSE",
+          "kind": "build-script-license-only"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/build.sh",
+          "sha256": "f32e344b1355b6bcf3836e7f25e2c2de7f25eefeb8c96d02711ad3fcea487488",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/build.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/populate-npm-workspace.sh",
+          "sha256": "a960e41223db945832cd63f92ed38e9c297f58a5f72c6f4adea80f805fc12589",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/populate-npm-workspace.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/patches/libvips-cpp-soversion.patch",
+          "sha256": "256b7d6f8c973bb53b20cff5171c7117d6b35d3aa4e72d22cb906f4fe1e2c890",
+          "source_url": "https://gist.githubusercontent.com/lovell/313a6901e9db1bf285f2a1f1180499e4/raw/3988223c7dfa4d22745d9392034b0117abef1446/libvips-cpp-soversion.patch",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/patches/librsvg.patch",
+          "sha256": "8b841d2ec8feb964fa76859075e0e0c41b69136ba143cf0d26469d9bebc19231",
+          "source_url": "https://github.com/GNOME/librsvg/commit/9106011db93d701728ac2c9da50c9ab2c1bb5dc6.patch",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/provenance.json",
+          "sha256": "2e35f01578e0347529eb70ca9bb15f1bb7fcb88a4759516739aa94d7af198e11",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
+          "kind": "component-provenance-index"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linuxmusl-x64/Dockerfile",
+          "sha256": "547187f4c281e8aba140047a4cd1fe1c056004b7ce45495df561705f6561de0a",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linuxmusl-x64/Dockerfile",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linuxmusl-x64/Toolchain.cmake",
+          "sha256": "eaf601b65260c4ff1991063f248346d51fe6751e84f7dc83b7fcd3fd4658cad6",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linuxmusl-x64/Toolchain.cmake",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linuxmusl-x64/meson.ini",
+          "sha256": "9b9ac8223114dbe407673195f64c075468f394426c5bacbcc233b9048830debf",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linuxmusl-x64/meson.ini",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/npm/linuxmusl-x64/package.json",
+          "sha256": "b7386fee454510e68bc92dbae7a2fdb2365fd684d2fcd2ec3dfb3d4d5ba7fb6f",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/npm/linuxmusl-x64/package.json",
+          "kind": "source-build-record"
+        }
+      ],
+      "unresolved": [
+        "bundled-component-source-and-notice-review-required",
+        "lgpl-source-and-replacement-obligations-unverified",
+        "mutable-libultrahdr-patch-build-input-unverified"
+      ]
+    },
+    {
       "name": "client-only",
       "version": "0.0.1",
       "resolved": "https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz",
