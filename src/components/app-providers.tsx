@@ -1,6 +1,7 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { BrowserCrashProvider } from "@/components/browser-crash-consent";
 import { CrashReporting } from "@/components/crash-reporting";
 import { Toaster } from "sonner";
 
@@ -20,6 +21,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <QueryProvider>
           <ThemeProvider>
             <TenantProvider>
+              <BrowserCrashProvider>
               <AccountClosureLogout>
               <EdgeAuthSync>
                 <SessionRecovery>
@@ -28,6 +30,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 </SessionRecovery>
               </EdgeAuthSync>
               </AccountClosureLogout>
+              </BrowserCrashProvider>
             </TenantProvider>
           </ThemeProvider>
         </QueryProvider>

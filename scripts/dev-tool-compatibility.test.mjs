@@ -39,7 +39,7 @@ test("TypeScript ESLint project service matches a permitted default-project file
 test("dependency audit remains mandatory before runtime publication", () => {
   for (const name of ["portal.yml", "preparation.yml"]) {
     const source = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
-    const audit = "      - run: npm audit --audit-level=high";
+    const audit = "      - run: node scripts/dependency-audit.mjs --allow-dev-picomatch-until-2026-11-24";
     assert.equal(source.split(audit).length, 2);
     assert.ok(source.indexOf(audit) > source.indexOf("bash scripts/qualify-ci-image.sh"));
     assert.ok(!source.includes("continue-on-error"));
