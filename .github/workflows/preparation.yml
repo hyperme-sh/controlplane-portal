@@ -28,7 +28,6 @@ jobs:
           python3 scripts/audit-public.py source --report "$RELEASE_ARTIFACT_DIR/public-source-inventory.json"
       - run: node --test scripts/dependency-notices.test.mjs
       - run: npm ci
-      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: node scripts/fetch-pairing-vectors.mjs
       - run: npm test
@@ -45,3 +44,4 @@ jobs:
           image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
           bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
+      - run: npm audit --audit-level=high
