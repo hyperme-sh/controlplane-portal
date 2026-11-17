@@ -118,3 +118,19 @@ The existing version-bound Next root license supplement in
 `licenses/dependency-supplements.json` remains in use. Additional bundled
 texts and source records extend that supplement. Outstanding upstream and
 native clearance work is tracked in Portal #161 under Infra #993.
+
+### Native build inputs retained under #161
+
+The native package's source records also retain the packager entry point, npm
+workspace builder, Linux x64 Dockerfile/toolchain/Meson/pkg-config files and
+package metadata from commit `ebb95f8add54eee8bed840e3fb587e4cbec857d7`.
+The recipe's immutable librsvg commit patch and libvips C++ ABI patch are retained
+with their original URLs and byte hashes. These are inert source records, copied
+into the standalone archive and image; none are executed during notice collection.
+
+The recipe additionally downloads libultrahdr PR 383 from a mutable patch URL.
+Its bytes at the original binary build are not established by the package or
+recipe, so `mutable-libultrahdr-patch-build-input-unverified` remains explicit.
+Current URL contents would not establish those historical bytes. Full component
+sources, remaining copyrights/notices and replacement/relinking arrangements
+remain unresolved. Retaining these build inputs is not a complete source offer.

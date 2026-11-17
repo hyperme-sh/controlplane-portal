@@ -119,11 +119,66 @@
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
           "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/LICENSE",
           "kind": "build-script-license-only"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/build.sh",
+          "sha256": "f32e344b1355b6bcf3836e7f25e2c2de7f25eefeb8c96d02711ad3fcea487488",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/build.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/populate-npm-workspace.sh",
+          "sha256": "a960e41223db945832cd63f92ed38e9c297f58a5f72c6f4adea80f805fc12589",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/populate-npm-workspace.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linux-x64/Dockerfile",
+          "sha256": "1e8bc3981c8f1718cd99ea4fcd6d2e511afb9969f2fe3e0d2dc1ebf5a338a6e3",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linux-x64/Dockerfile",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linux-x64/Toolchain.cmake",
+          "sha256": "eaf601b65260c4ff1991063f248346d51fe6751e84f7dc83b7fcd3fd4658cad6",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linux-x64/Toolchain.cmake",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linux-x64/meson.ini",
+          "sha256": "0d85749d3921b1877e3d68615265a7f158856bf615ab56d6beb75d71a7fd0a41",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linux-x64/meson.ini",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/platforms/linux-x64/x86_64-linux-gnu-pkgconf",
+          "sha256": "c256bf8fcad1bcee36872c22c007d41980ace7cfe74072af130d336ddd92f61e",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/platforms/linux-x64/x86_64-linux-gnu-pkgconf",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/npm/linux-x64/package.json",
+          "sha256": "e6edd04552250f392f238af05da633486cbe38976c3022feb6fe651562462311",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/npm/linux-x64/package.json",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/patches/libvips-cpp-soversion.patch",
+          "sha256": "256b7d6f8c973bb53b20cff5171c7117d6b35d3aa4e72d22cb906f4fe1e2c890",
+          "source_url": "https://gist.githubusercontent.com/lovell/313a6901e9db1bf285f2a1f1180499e4/raw/3988223c7dfa4d22745d9392034b0117abef1446/libvips-cpp-soversion.patch",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-inputs/patches/librsvg.patch",
+          "sha256": "8b841d2ec8feb964fa76859075e0e0c41b69136ba143cf0d26469d9bebc19231",
+          "source_url": "https://github.com/GNOME/librsvg/commit/9106011db93d701728ac2c9da50c9ab2c1bb5dc6.patch",
+          "kind": "source-build-record"
         }
       ],
       "unresolved": [
         "bundled-component-source-and-notice-review-required",
-        "lgpl-source-and-replacement-obligations-unverified"
+        "lgpl-source-and-replacement-obligations-unverified",
+        "mutable-libultrahdr-patch-build-input-unverified"
       ]
     },
     {
