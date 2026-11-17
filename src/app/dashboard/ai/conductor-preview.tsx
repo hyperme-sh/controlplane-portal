@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { useTenantSession } from '@/components/tenant-session-context';
 import { publicSetting } from '@/lib/public-runtime-config';
 import { previewAssignedRecipe } from '@/lib/conductor-client';
+import { validationMessage } from '@/lib/conductor-validation';
 import type { RecipePreview } from '@/lib/conductor-preview';
 
-export function ConductorPreview({ getDraft, revision }: { getDraft: () => string; revision: number }) {
+export function ConductorPreview({ getDraft, revision, onReject }: { getDraft: () => string; revision: number; onReject?: (field: string) => void }) {
   const tenant = useTenantSession();
   const [text, setText] = useState(''), [tier, setTier] = useState<'cheap' | 'frontier'>('cheap');
   const [result, setResult] = useState<RecipePreview | null>(null), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
@@ -27,7 +28,11 @@ export function ConductorPreview({ getDraft, revision }: { getDraft: () => strin
       try { recipe = getDraft(); } catch { setMessage('Correct the recipe fields before previewing.'); return; }
       if (!Object.hasOwn(JSON.parse(recipe), tier)) { setMessage('Include the selected tier before previewing.'); return; }
       const value = await previewAssignedRecipe(controller.signal, recipe, tier, text);
-      if (version === generation.current && !controller.signal.aborted) setResult(value);
+      if (version === generation.current && !controller.signal.aborted) {
+        if (value.schema === 'hypermesh.conductor.recipe-validation.v1') {
+          onReject?.(value.field); setMessage(validationMessage(value.field));
+        } else setResult(value);
+      }
     } catch {
       if (version === generation.current) setMessage('Preview unavailable or refused. Check the selected model, context window and token limits. Your draft is unchanged.');
     } finally { clearTimeout(timer); if (version === generation.current) setBusy(false); }

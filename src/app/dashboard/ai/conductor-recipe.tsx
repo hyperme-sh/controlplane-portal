@@ -112,6 +112,15 @@ export function ConductorRecipe() {
     if (new TextEncoder().encode(text).length > 65536) throw new Error("Recipe must be 64 KiB or smaller.");
     return text;
   }
+  function rejectRecipeField(field: string) {
+    const omitted = tiers.find(tier => !enabled[tier] && field.startsWith(`${tier}-`));
+    if (omitted) {
+      setError(`The assigned Conductor requires the ${omitted} tier. Include it and check its settings before trying again.`);
+      setErrorField("tier-selection");
+    } else {
+      setError(validationMessage(field)); setErrorField(field === "recipe" ? "" : field);
+    }
+  }
   async function validate() {
     const version = ++loadVersion.current;
     pending.current?.abort(); const controller = new AbortController(); pending.current = controller;
@@ -126,13 +135,7 @@ export function ConductorRecipe() {
       if (version !== loadVersion.current || controller.signal.aborted) return;
       if (result.valid) setValidation("Draft accepted by the assigned Conductor at validation time. Nothing was saved or reloaded; this is not an input estimate or remaining allowance.");
       else {
-        const omitted = tiers.find(tier => !enabled[tier] && result.field.startsWith(`${tier}-`));
-        if (omitted) {
-          setError(`The assigned Conductor requires the ${omitted} tier. Include it and check its settings before validating again.`);
-          setErrorField("tier-selection");
-        } else {
-          setError(validationMessage(result.field)); setErrorField(result.field === "recipe" ? "" : result.field);
-        }
+        rejectRecipeField(result.field);
       }
     } catch {
       if (version === loadVersion.current) setValidation("Runtime validation is unavailable. Your draft is unchanged.");
@@ -241,7 +244,7 @@ export function ConductorRecipe() {
       <p id="task-total-help" className="text-sm text-muted-foreground">
         Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
-      <ConductorPreview getDraft={draftText} revision={previewRevision} />
+      <ConductorPreview getDraft={draftText} revision={previewRevision} onReject={rejectRecipeField} />
       <ConductorDraft onReject={field => { setError(validationMessage(field)); setErrorField(field); }} getDraft={draftText} editVersion={() => loadVersion.current} onLoad={text => { const imported = parseRecipe(text); edited(); applyImported(imported); }} />
       <Button type="button" onClick={download}>Download recipe</Button>
       {publicSetting("NEXT_PUBLIC_CONDUCTOR_READ_ENABLED") === "true" && <Button type="button" onClick={validate} disabled={validating || tenant.tokenKind !== "tenant_session" || !tenant.accessToken || tenant.switching || Boolean(tenant.switchError)}>{validating ? "Validating draft…" : "Validate with assigned Conductor"}</Button>}

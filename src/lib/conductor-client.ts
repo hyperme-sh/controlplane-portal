@@ -1,4 +1,4 @@
-import { parseRecipePreview } from "./conductor-preview";
+import { parsePreviewOutcome } from "./conductor-preview";
 import { parseRecipeValidation } from "./conductor-validation";
 import { parseConductorModels } from "./conductor-models";
 import { getEdgeAuthSnapshot } from "./edge-openapi";
@@ -36,5 +36,5 @@ export function validateAssignedRecipe(signal: AbortSignal, recipe: string) {
 }
 
 export function previewAssignedRecipe(signal: AbortSignal, recipe: string, tier: "cheap" | "frontier", text: string) {
-  return readAssigned(signal, "preview", parseRecipePreview, recipe, { tier, text });
+  return readAssigned(signal, "preview", parsePreviewOutcome, recipe, { tier, text });
 }

@@ -189,3 +189,10 @@ Absent limits are labeled as unconfigured. Edits, imports and authority changes
 invalidate results; authority changes also clear input text. This text-only preview
 precedes retrieval, compaction and review rewrites. It is not admission, actual usage
 or an existing-task balance. Preview never saves, reloads, reserves or generates.
+
+Preview recipe refusals use the existing strict validation schema and fixed field
+names. Only HTTP 422 responses matching that refusal contract reach the editor;
+unknown fields, extra details and validation-only success are rejected. The editor
+marks the correction field (or Included tiers for an omitted required tier),
+preserves input, and discards late refusals after edits or authority changes.
+Other preview failures continue to use a fixed unavailable/refused message.

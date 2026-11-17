@@ -79,6 +79,12 @@ export async function conductorRead(request: Request, session: Session, fetcher:
       method: view === "validate" || view === "preview" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "validate" || view === "preview" ? { "Content-Type": "application/json" } : {}) },
       ...(view === "preview" ? { body: previewBody } : view === "validate" ? { body: recipe } : {}), cache: "no-store", redirect: "error", signal,
     });
+    if (view === "preview" && response.status === 422) {
+      const text = JSON.stringify(await readBoundedIdentityJson(response, 4096, signal));
+      const result = parseRecipeValidation(text);
+      if (result.valid) return refuse();
+      return reply(result);
+    }
     if (!response.ok) { void response.body?.cancel().catch(() => {}); return refuse(); }
     const text = JSON.stringify(await readBoundedIdentityJson(response, 65536, signal));
     if (text.includes(JSON.stringify(token).slice(1, -1))) return refuse();
