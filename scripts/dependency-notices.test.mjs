@@ -130,3 +130,26 @@ test("supplements exact packages, retains provenance, and keeps unresolved oblig
   await assert.rejects(collect(f.source, f.runtime), /Invalid/);
   assert.deepEqual(await fs.readFile(path.join(f.runtime, "THIRD_PARTY_NOTICES/inventory.json")), before);
 });
+
+test("upstream supplements bind lock, package bytes and retained legal text", async t => {
+  const { createHash } = await import("node:crypto");
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  const f = await fixture(t); await f.add("node_modules/pkg", {});
+  await fs.mkdir(path.join(f.source, "licenses"));
+  const bytes = Buffer.from("Exact upstream legal text");
+  await fs.writeFile(path.join(f.source, "licenses/LICENSE.txt"), bytes);
+  const packageBytes = await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"));
+  const row = { package: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz", integrity: "sha512-fixture",
+    source_revision: "a".repeat(40), source_repository: "owner/pkg", source_path: "LICENSE",
+    license_file: "licenses/LICENSE.txt", license_sha256: hash(bytes), package_files: { "package.json": hash(packageBytes) } };
+  const manifest = path.join(f.source, "licenses/dependency-supplements.json");
+  async function write(value) { await fs.writeFile(manifest, JSON.stringify({ schema_version: 1, supplements: [value] })); }
+  await write(row);
+  const result = await collect(f.source, f.runtime);
+  assert.deepEqual(result.packages[0].unresolved, []);
+  assert.equal(result.packages[0].notices[0].revision, row.source_revision);
+  for (const change of [{version:"2.0.0"},{integrity:"changed"},{license_sha256:"0".repeat(64)},
+    {package_files:{"package.json":"0".repeat(64)}},{license_file:"../outside"}]) {
+    await write({...row,...change}); await assert.rejects(collect(f.source,f.runtime));
+  }
+});

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "supplements": [
+    {
+      "package": "@next/env",
+      "version": "15.5.29",
+      "integrity": "sha512-9SrTiTsgORa+KfhlXXAGC1eSs847E+d2MQTPUX+n7R5XA8g/B6ZitfL6GoYHNMLwG3Hzs1wjDH0/ME5WrGMqBQ==",
+      "resolved": "https://registry.npmjs.org/@next/env/-/env-15.5.29.tgz",
+      "source_repository": "vercel/next.js",
+      "source_revision": "17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47",
+      "source_path": "license.md",
+      "license_file": "licenses/supplements/next-env/LICENSE.txt",
+      "license_sha256": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224",
+      "package_files": {
+        "README.md": "d9749351b98624c72b1183db9b577a39d7be192f7380e1220c486b30dacdf979",
+        "package.json": "f8a5bf6ace88417029795a0a897066aa95288fc1155b2b74fc26ab7f2362a5d3",
+        "dist/index.d.ts": "dd80b1e600d00f5c6a6ba23f455b84a7db121219e68f89f10552c54ba46e4dc9",
+        "dist/index.js": "44e84a28e712bca30781e892e3e64d3aecdc46bef9d23b5b7f39bfa1fcef6baa"
+      }
+    }
+  ]
+}

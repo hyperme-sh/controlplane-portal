@@ -113,3 +113,8 @@ retained; both `notice-text-missing` and
 Next.js's root license is not assigned to this separately published package.
 An authoritative upstream notice or an independently reviewed dependency
 replacement is still needed before redistribution clearance.
+
+The existing version-bound Next root license supplement in
+`licenses/dependency-supplements.json` remains in use. Additional bundled
+texts and source records extend that supplement. Outstanding upstream and
+native clearance work is tracked in Portal #161 under Infra #993.
