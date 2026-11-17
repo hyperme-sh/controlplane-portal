@@ -46,3 +46,51 @@ listener removal and endpoint bounds. Browser journeys remain in central nightly
 Protocol references: [Azure connection strings](https://learn.microsoft.com/azure/azure-monitor/app/connection-strings),
 [Azure telemetry ingestion](https://learn.microsoft.com/en-us/troubleshoot/azure/azure-monitor/app-insights/telemetry/investigate-missing-telemetry),
 and [Next request-error instrumentation](https://nextjs.org/docs/15/app/api-reference/file-conventions/instrumentation).
+
+## Optional GlitchTip browser category
+
+This is separate from the Azure canary path above. `PORTAL_BROWSER_CRASH_ENABLED`
+defaults off. The feedback page contains the optional crash category with its
+fields, destination, retention and withdrawal controls. No error object is read by
+the consented reporter. Only fixed error categories are collected after consent;
+there is no disk queue, offline delivery or automatic retry. A local withdrawal
+stops capture before server synchronization; failed synchronization is explicitly
+shown as unconfirmed. Session/tenant changes invalidate pending operations. A minimal account/workspace-scoped local refusal marker prevents an unconfirmed withdrawal from re-enabling capture after reload; it contains no token or report contents.
+
+The same-origin `POST /api/diagnostics/browser-crashes` endpoint authenticates the
+Auth.js server session and derives the canonical account and tenant from its
+issuer token. `X-Tenant-ID` only cross-checks the selected workspace. It refuses
+unbound tenants, mismatched subjects/issuers, expired sessions, arbitrary fields
+and browser-supplied event IDs, times or identity. A server session token is never
+forwarded to the broker. General machine credentials never reach browser code.
+
+Server-only configuration (no values provisioned by this change):
+
+- `AUTH_KEYCLOAK_ISSUER` and HTTPS `AUTH_URL` must match the authenticated session.
+- `PORTAL_CRASH_PLANE_ORIGIN`: fixed HTTPS Plane origin.
+- `PORTAL_CRASH_BROKER_ORIGIN`: fixed HTTPS private GlitchTip operator origin.
+- `PORTAL_CRASH_MACHINE_TOKEN`: enrolled Portal backend machine credential.
+- `PORTAL_CRASH_DEVICE_ID`: the backend's canonical enrolled device UUID.
+
+The backend sends its machine credential only to Plane's `/api/v1/hypermesh/agent/crashes/browser-grant`.
+Plane must explicitly allow its tenant/device/issuer tuple. The exact-command grant
+is sent only to the broker's `/api/crash/browser` with unchanged command bytes.
+Scope hashes bind the session and backend, so old browser state cannot authorize a
+new session. The broker independently enforces current category consent and the
+declared per-account project, and records original capture time before forwarding.
+Reports expire within seven days. No provisioning, key, project, identity mapping
+or collection switch is enabled here. Plane #197 and Infra #1893 are prerequisites.
+
+### Scheduled browser driver
+
+`nightly/browser-crash.mjs` is invoked only by the owning CI adapter. It reads the
+private `PORTAL_CRASH_BROWSER_FILE` containing `{version:1,origin,disabled_origin,cookies}`;
+`cookies` contains two isolated Auth.js account cookies. It exercises the real
+consent UI and listeners and emits only fixed case results with the successful server-created `event_id` (or null if unavailable).
+The adapter independently checks backend event count, account isolation and private
+marker exclusion. Synthetic issuer/session and enrollment substitutions must be
+reported as isolated protocol qualification; they are not public login or deployed
+identity qualification. The driver never receives machine, broker or database keys.
+No screenshots, traces or raw exceptions are written. It is not a manual host test.
+
+The scheduled browser adapter must install its private CA into the isolated browser trust store before launching the driver. Certificate validation stays enabled; an untrusted TLS peer fails setup. The driver never enables blanket certificate-error bypass.
