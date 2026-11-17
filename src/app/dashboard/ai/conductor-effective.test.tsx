@@ -58,3 +58,22 @@ it('clear and scope unmount discard pending imports', async () => {
   await act(async () => finish(document('previous-tenant')));
   expect(screen.queryByText('previous-tenant')).toBeNull();
 });
+
+it('displays routing thresholds and requirements without claiming a configured target exists', async () => {
+  render(<ConductorEffective />);
+  const value = JSON.parse(document());
+  value.schema = 'hypermesh.conductor.effective-policy.v1';
+  Object.assign(value.tiers.cheap, { locality: '', required_capabilities: ['tools', 'streaming'] });
+  const classes = ['parse', 'extract', 'index', 'classify', 'embed', 'summarize', 'status', 'plan', 'architecture', 'tradeoff', 'code', 'review'];
+  value.routing = { default_class: 'parse', class_tiers: Object.fromEntries(classes.map(name => [name, name === 'code' ? 'frontier' : 'cheap'])), escalate_when_peak_tokens_above: { parse: '0' } };
+  load(async () => JSON.stringify(value));
+  await screen.findByRole('region', { name: 'Snapshot routing rules' });
+  expect(screen.getByText('Unspecified')).toBeVisible();
+  expect(screen.getByText('tools, streaming')).toBeVisible();
+  expect(screen.getByText('frontier (not configured)')).toBeVisible();
+  expect(screen.getByText('Above 0 estimated peak tokens (frontier not configured)')).toBeVisible();
+  expect(screen.getByText(/not verified model capabilities/)).toBeVisible();
+  load(async () => document());
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Snapshot routing rules' })).toBeNull());
+  expect(screen.getByText(/does not include routing rules/)).toBeVisible();
+});
