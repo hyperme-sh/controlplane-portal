@@ -21,6 +21,7 @@ import {
 } from "@/app/dashboard/hypermesh/brand-axes";
 import {
   useCallerHostOrg,
+  useCreateSellPause,
   useHypermeshClasses,
   useOwnedHosts,
   useHypermeshPathBDeviceRuns,
@@ -36,6 +37,7 @@ export function HostNodePage() {
     canUseHostSell(controls) && Boolean(controls?.can_see_host_status);
   const hosts = useOwnedHosts(canHost);
   const caller = useCallerHostOrg(canHost);
+  const pause = useCreateSellPause();
   const classes = useHypermeshClasses();
   const rows = hosts.data ?? [];
   const { selectedId, setSelectedId, selected } = useSelectedHostId(rows);
@@ -63,6 +65,17 @@ export function HostNodePage() {
           <p>Class: {selected.class_id}</p>
           <p>Certification: {certifiedLabel(selected.path_b_state)}</p>
           <p>Sell: {sellLabel(selected.sell_state)}</p>
+          {canHost && selected.enrolled && selected.sell_state === "paused" &&
+            !selected.last_heartbeat_at && canManageHost(caller.data, selected) && (
+              <button
+                type="button"
+                className="hm-btn"
+                disabled={pause.isPending}
+                onClick={() => pause.mutate({ device_id: selected.id })}
+              >
+                Keep selling paused
+              </button>
+          )}
           <p>Tunnel: {tunnelLabel(selected)}</p>
           <p>
             Org <CopyId value={selected.host_org_id} label="org id" />
