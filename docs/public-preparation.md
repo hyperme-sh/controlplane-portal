@@ -32,10 +32,12 @@ must be declared and resolved before changing credential access. No private CI
 credential is removed by this change. Runtime peers remain private services whose
 API contracts are consumed through configured URLs, not bundled implementations.
 
-No root LICENSE or NOTICE exists. The owner must decide the repository license,
-copyright holder and required notice contents before public publication. This
-change does not infer an Apache license or change legal terms. Vendored
-`vendor/sdk-auth/keycloakAuth.ts` also needs owner attribution/license confirmation.
+Root LICENSE and NOTICE now record the Apache-2.0 owner terms authorized by
+Infra #993. The standalone archive and both image paths retain these files.
+The vendored SDK helper is byte-identical to the public SDK revision recorded
+in `public/third-party/sdk-auth/provenance.json`, alongside its upstream Apache
+license. Source and image audits enforce the retained bytes. Dependency-wide,
+source-history and retained-image clearance remain separate publication gates.
 The copied shadcn stylesheet retains its original MIT license and byte hashes in
 `public/third-party/shadcn`; the audit verifies both source files and their hashes.
 Transitive package license declarations are an inventory, not a legal decision.

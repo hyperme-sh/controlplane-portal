@@ -1,0 +1,10 @@
+{
+  "repository": "hyperme-sh/controlplane-sdk",
+  "revision": "efd7bb8822f39eb4cb34ffc2b2637b9ee59833a0",
+  "source_path": "sdk/auth/typescript/keycloakAuth.ts",
+  "local_path": "vendor/sdk-auth/keycloakAuth.ts",
+  "source_sha256": "e707c4de4010d0efa5d93f3d1834e3596507df8577546a177f16bb9bf7c15a27",
+  "license_path": "LICENSE",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "modifications": "none; byte-identical"
+}

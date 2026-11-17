@@ -27,6 +27,10 @@ class PublicAudit(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
         directory=self.root/'public/third-party/shadcn';directory.mkdir(parents=True)
+        for name in ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
+                     'public/third-party/sdk-auth/provenance.json'):
+            target=self.root/name;target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(b'fixture legal text')
         self.notice=b'Original MIT notice'
         (directory/'provenance.json').write_text(json.dumps({'license_sha256':hashlib.sha256(self.notice).hexdigest()}))
 
@@ -39,7 +43,9 @@ class PublicAudit(unittest.TestCase):
     def payload(self):
         stream=io.BytesIO()
         with zipfile.ZipFile(stream,'w') as archive:archive.writestr('README.txt','qualified distribution fixture')
-        return {'app/server.js':b'console.log("fixture")',
+        return {**{'app/'+name:(self.root/name).read_bytes() for name in
+                   ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
+                    'public/third-party/sdk-auth/provenance.json')}, 'app/server.js' :b'console.log("fixture")',
                 'app/.next/static/css/site.css':b'body { color: black; }',
                 'app/public/third-party/shadcn/LICENSE.txt':self.notice,
                 'qualified/tested-dist.zip':stream.getvalue()}
@@ -53,6 +59,16 @@ class PublicAudit(unittest.TestCase):
         report=audit.image(self.image([self.payload()]),self.root)
         self.assertFalse(report['publication_allowed'])
         self.assertEqual(report['layers'],1)
+
+    def test_owner_and_sdk_notices_cannot_be_removed_or_changed(self):
+        for name in ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
+                     'public/third-party/sdk-auth/provenance.json'):
+            data=self.payload();data['app/'+name]=b'changed'
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                audit.image(self.image([data]),self.root)
+            data=self.payload();del data['app/'+name]
+            with self.subTest(missing=name),self.assertRaises(ValueError):
+                audit.image(self.image([data]),self.root)
 
     def test_deleted_secret_still_fails(self):
         first={**self.payload(),'app/.env.production':b'private'}
