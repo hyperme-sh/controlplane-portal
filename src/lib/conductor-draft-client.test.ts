@@ -1,0 +1,10 @@
+import {afterEach,expect,it,vi} from 'vitest';
+import {storedConductorDraft} from './conductor-draft-client';
+import {getEdgeAuthSnapshot} from './edge-openapi';
+vi.mock('./edge-openapi',()=>({getEdgeAuthSnapshot:vi.fn()}));
+const auth={tokenKind:'tenant_session',accessToken:'tenant-token',tenantId:'00000000-0000-4000-8000-000000000001',organizationId:'00000000-0000-4000-8000-000000000002'} as ReturnType<typeof getEdgeAuthSnapshot>;
+const loaded={schema:'hypermesh.conductor.recipe-draft.v1',outcome:'loaded',revision:null,recipe:null};
+afterEach(()=>{vi.unstubAllGlobals();vi.resetAllMocks();});
+it('sends no endpoint or subject and checks scope again after the reply',async()=>{vi.mocked(getEdgeAuthSnapshot).mockReturnValue(auth);const call=vi.fn().mockResolvedValue(Response.json(loaded));vi.stubGlobal('fetch',call);expect(await storedConductorDraft(new AbortController().signal,{action:'read'})).toEqual(loaded);expect(JSON.parse(call.mock.calls[0][1].body)).toEqual({action:'read',tenant_id:auth.tenantId,organization_id:auth.organizationId});expect(call.mock.calls[0][1].redirect).toBe('error');});
+it('discards a reply after authority changes',async()=>{vi.mocked(getEdgeAuthSnapshot).mockReturnValueOnce(auth).mockReturnValue({...auth,organizationId:'other'});vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json(loaded)));await expect(storedConductorDraft(new AbortController().signal,{action:'read'})).rejects.toThrow('authority changed');});
+it('returns a stale write conflict without retry',async()=>{vi.mocked(getEdgeAuthSnapshot).mockReturnValue(auth);const result={...loaded,outcome:'conflict'};const call=vi.fn().mockResolvedValue(Response.json(result,{status:409}));vi.stubGlobal('fetch',call);expect(await storedConductorDraft(new AbortController().signal,{action:'save',expected_revision:null,recipe:'{}'})).toEqual(result);expect(call).toHaveBeenCalledTimes(1);});
