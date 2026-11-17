@@ -115,8 +115,16 @@ def source(root):
                         ('src/styles/vendor/shadcn.css','stylesheet_sha256')]:
         if hashlib.sha256((root/path).read_bytes()).hexdigest() != provenance[field]:
             raise ValueError('Vendored style attribution or bytes changed')
+    sdk = json.loads((root/'public/third-party/sdk-auth/provenance.json').read_text())
+    for path, field in [('vendor/sdk-auth/keycloakAuth.ts','source_sha256'),
+                        ('public/third-party/sdk-auth/LICENSE.txt','license_sha256')]:
+        if hashlib.sha256((root/path).read_bytes()).hexdigest() != sdk[field]:
+            raise ValueError('Vendored SDK attribution or bytes changed')
+    for name in ('LICENSE', 'NOTICE'):
+        if not (root/name).read_text().strip():
+            raise ValueError('Missing owner legal text')
     return {'source_files':count,'dependencies':dependencies,'publication_allowed':False,
-            'publication_blockers':['Owner LICENSE and NOTICE decision','Vendored SDK attribution review','Infra #993 publication authority']}
+            'publication_blockers':['Dependency/history/image clearance','Infra #993 publication authority']}
 
 
 class Payload:
@@ -213,6 +221,11 @@ def image(path, root):
             or not any(name.startswith('app/.next/static/') and name.endswith('.css') for name in payload.final_files)
             or 'app/server.js' not in payload.final_files or 'qualified/tested-dist.zip' not in payload.final_files):
         raise ValueError('Incomplete qualified Portal payload or vendor notice')
+    for name in ('LICENSE', 'NOTICE', 'public/third-party/sdk-auth/LICENSE.txt',
+                 'public/third-party/sdk-auth/provenance.json'):
+        expected_legal = hashlib.sha256((root/name).read_bytes()).hexdigest()
+        if payload.final_files.get('app/' + name) != expected_legal:
+            raise ValueError('Missing or changed Portal owner/SDK notice')
     return {'application_files':len(payload.files),'layers':len(manifest[0]['Layers']),
             'publication_allowed':False,'scope':'Application paths in every layer, nested distribution and image config'}
 

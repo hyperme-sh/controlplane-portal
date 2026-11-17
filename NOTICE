@@ -1,0 +1,13 @@
+Controlplane Portal
+Copyright 2026 Fyber Labs
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+The vendored Keycloak OAuth helper is from hyperme-sh/controlplane-sdk,
+licensed under Apache-2.0. Exact source and license hashes are recorded in
+public/third-party/sdk-auth/provenance.json; its upstream license is retained
+there. The helper is byte-identical to that source revision.
+
+The shadcn stylesheet retains its MIT license and attribution in
+public/third-party/shadcn/LICENSE.txt. Installed npm dependencies retain their
+own licenses and notices. This notice does not relicense third-party software.
