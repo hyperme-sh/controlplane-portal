@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { readAssignedConductor, readAssignedModels } from "./conductor-client";
+import { readAssignedConductor, readAssignedModels, validateAssignedRecipe } from "./conductor-client";
 import { getEdgeAuthSnapshot } from "./edge-openapi";
 import { routingClasses } from "./conductor-effective";
 vi.mock("./edge-openapi", () => ({ getEdgeAuthSnapshot: vi.fn() }));
@@ -41,4 +41,14 @@ it("requests the models view without introducing destination input", async () =>
   const call = vi.fn(async () => Response.json(models)); vi.stubGlobal("fetch", call);
   expect(await readAssignedModels(new AbortController().signal)).toEqual(models);
   expect(call).toHaveBeenCalledWith("/api/conductor/configuration", expect.objectContaining({ body: JSON.stringify({ tenant_id: "tenant", organization_id: "org", view: "models" }) }));
+});
+
+it("sends a bounded recipe only to the assigned validation view", async () => {
+ const result = { schema: "hypermesh.conductor.recipe-validation.v1", valid: true, field: "" };
+ const call = vi.fn(async () => Response.json(result)); vi.stubGlobal("fetch", call);
+ expect(await validateAssignedRecipe(new AbortController().signal, "{}" )).toEqual(result);
+ expect(call).toHaveBeenCalledWith("/api/conductor/configuration", expect.objectContaining({ body: JSON.stringify({ tenant_id: "tenant", organization_id: "org", view: "validate", recipe: "{}" }) }));
+ call.mockClear();
+ expect(() => validateAssignedRecipe(new AbortController().signal, "€".repeat(22000))).toThrow();
+ expect(call).not.toHaveBeenCalled();
 });
