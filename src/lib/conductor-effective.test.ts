@@ -23,3 +23,21 @@ it('bounds encoded input bytes as well as text length', () => {
   expect(() => parseEffectiveConfiguration(' '.repeat(65537))).toThrow();
   expect(() => parseEffectiveConfiguration(JSON.stringify({ ...snapshot, padding: '€'.repeat(22000) }))).toThrow();
 });
+
+it('accepts the policy view without widening the old contract', () => {
+  const classes = ['parse', 'extract', 'index', 'classify', 'embed', 'summarize', 'status', 'plan', 'architecture', 'tradeoff', 'code', 'review'];
+  const policy = { schema: 'hypermesh.conductor.effective-policy.v1', tiers: { cheap: { ...tier, locality: 'local', required_capabilities: ['tools'] } }, routing: {
+    default_class: 'parse', class_tiers: Object.fromEntries(classes.map(name => [name, 'cheap'])), escalate_when_peak_tokens_above: { code: '9223372036854775807' },
+  } };
+  expect(parseEffectiveConfiguration(JSON.stringify(policy))).toEqual(policy);
+  expect(() => parseEffectiveConfiguration(JSON.stringify({ ...policy, schema: snapshot.schema }))).toThrow();
+  for (const routing of [undefined, { ...policy.routing, extra: true }, { ...policy.routing, default_class: 'invented' },
+    { ...policy.routing, class_tiers: { parse: 'cheap' } }, { ...policy.routing, class_tiers: { ...policy.routing.class_tiers, code: 'other' } },
+    ...[-1, '01', '1.5', '9223372036854775808', 12, 'private-string'].map(limit => ({ ...policy.routing, escalate_when_peak_tokens_above: { code: limit } })),
+    { ...policy.routing, escalate_when_peak_tokens_above: { invented: '12' } }]) {
+    expect(() => parseEffectiveConfiguration(JSON.stringify({ ...policy, routing }))).toThrow();
+  }
+  for (const change of [{ locality: undefined }, { locality: 'nearby' }, { required_capabilities: undefined }, { required_capabilities: ['invented'] }, { required_capabilities: Array(65).fill('tools') }]) {
+    expect(() => parseEffectiveConfiguration(JSON.stringify({ ...policy, tiers: { cheap: { ...policy.tiers.cheap, ...change } } }))).toThrow();
+  }
+});
