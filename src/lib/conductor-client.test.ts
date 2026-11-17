@@ -1,0 +1,37 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readAssignedConductor } from "./conductor-client";
+import { getEdgeAuthSnapshot } from "./edge-openapi";
+import { routingClasses } from "./conductor-effective";
+vi.mock("./edge-openapi", () => ({ getEdgeAuthSnapshot: vi.fn() }));
+const auth = { accessToken: "tenant-session", mode: "oidc" as const, apiKey: null, tokenKind: "tenant_session" as const, tenantId: "tenant", organizationId: "org" };
+const policy = { schema: "hypermesh.conductor.effective-policy.v1", tiers: {}, routing: {
+  default_class: "parse", class_tiers: Object.fromEntries(routingClasses.map(name => [name, "cheap"])), escalate_when_peak_tokens_above: {},
+} };
+beforeEach(() => vi.mocked(getEdgeAuthSnapshot).mockReturnValue(auth));
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it("sends only tenant authority and scope to the same-origin Portal route", async () => {
+  const call = vi.fn(async () => Response.json(policy)); vi.stubGlobal("fetch", call);
+  const signal = new AbortController().signal;
+  expect(await readAssignedConductor(signal)).toEqual(policy);
+  expect(call).toHaveBeenCalledWith("/api/conductor/configuration", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer tenant-session" },
+    body: JSON.stringify({ tenant_id: "tenant", organization_id: "org" }), credentials: "same-origin", cache: "no-store", redirect: "error", signal,
+  });
+});
+it("refuses account-only sessions before fetching", async () => {
+  vi.mocked(getEdgeAuthSnapshot).mockReturnValue({ ...auth, tokenKind: "oidc" });
+  const call = vi.fn(); vi.stubGlobal("fetch", call);
+  await expect(readAssignedConductor(new AbortController().signal)).rejects.toThrow(); expect(call).not.toHaveBeenCalled();
+});
+it.each([{ accessToken: "renewed" }, { tenantId: "other" }, { organizationId: "other" }, { tokenKind: "oidc" as const }])("discards a result after authority changes: %j", async change => {
+  vi.stubGlobal("fetch", vi.fn(async () => { vi.mocked(getEdgeAuthSnapshot).mockReturnValue({ ...auth, ...change }); return Response.json(policy); }));
+  await expect(readAssignedConductor(new AbortController().signal)).rejects.toThrow("authority changed");
+});
+it("does not expose upstream error messages", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("server-private", { status: 403 })));
+  await expect(readAssignedConductor(new AbortController().signal)).rejects.toThrow("Could not read assigned");
+});
+it("bounds the response and cancels its stream", async () => {
+  const cancel = vi.fn(); vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("x".repeat(65537))); }, cancel }))));
+  await expect(readAssignedConductor(new AbortController().signal)).rejects.toThrow(); expect(cancel).toHaveBeenCalled();
+});

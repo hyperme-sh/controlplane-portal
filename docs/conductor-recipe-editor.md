@@ -10,6 +10,42 @@ The feature names follow Conductor's `internal/capabilities/capabilities.go` con
 chat, streaming, tools, structured_output, image, embeddings and ocr. Runtime
 validation remains authoritative. No browser setting can override it.
 
+## Assigned configuration read
+
+The AI page can explicitly read `/v1/config/policy` through Portal's authenticated
+`POST /api/conductor/configuration`. It displays a snapshot without editing or
+reloading Conductor. This path is disabled by default. No deployment settings or
+credentials are provisioned by this change.
+
+Deployment configuration, when separately authorized:
+
+- `PORTAL_CONDUCTOR_READ_ENABLED=true` enables the server route.
+- `NEXT_PUBLIC_CONDUCTOR_READ_ENABLED=true` displays the read button. This public
+  switch alone grants no access.
+- `PORTAL_CONDUCTOR_READ_BINDINGS` is a JSON array of at most 64 assignments. Each
+  has `subject`, `tenant_id`, `organization_id`, `endpoint`, and `token_env`.
+  The endpoint must be an HTTPS origin without credentials, path, query or fragment.
+  `token_env` names a server secret beginning `PORTAL_CONDUCTOR_PROXY_TOKEN_`.
+- `AUTH_URL` supplies the allowed HTTPS browser origin. The existing User service
+  address supplies the current organization authority check.
+
+An assignment explicitly grants one subject read access to one configured Conductor
+for the selected tenant and organization. Provision it only for a Conductor whose
+complete policy that subject may inspect. Membership alone does not grant this
+access. Duplicate matching assignments fail closed. Assignment and proxy secrets
+are never included in public runtime configuration or accepted from the browser.
+
+Each read requires an authenticated Portal session and a tenant-session bearer.
+Portal checks the existing User `/api/v1/authority/billing-context` contract for
+current membership, matching subject, scope, request ID and a fresh observation,
+then uses the separate server credential only with the assigned Conductor.
+The browser bearer goes only to User. Redirects are refused; bodies and deadlines
+are bounded; all responses are private and uncacheable. Revoked access fails on
+subsequent reads. Scope and session changes discard pending or displayed assigned
+snapshots. Failed reads preserve local imports and unsaved recipe edits.
+
+This read grant does not authorize recipe writes, reloads or model execution.
+
 ## Remaining #41 work
 
 Conductor currently exposes `/v1/config` and `/v1/config/reload` for its configured
@@ -18,8 +54,7 @@ They do not provide a tenant-scoped recipe write API, verified deployment catalo
 assembled-input preview or a portal task-usage query. The editor therefore does
 not claim runtime validation, tenant persistence or an executable preview.
 
-Before completing #41, the owning service contract must bind authenticated tenant
-and actor to a configured Conductor deployment, expose authorized recipe revisions
+Before completing #41, the owning service contract must expose authorized recipe revisions
 with conditional updates, return structured field refusals and verified model
 capabilities/locality, and expose authoritative input/reservation/usage results.
 No caller-supplied endpoint URL, shared proxy credential, browser-only tenant store
