@@ -1,16 +1,16 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { OperatorRoute } from "./operator-route";
-const state = vi.hoisted(() => ({ permissions: ["operator:console", "operator:program"], tenant: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" as string | null }));
+const state = vi.hoisted(() => ({ hasScope: true, permissions: ["operator:console", "operator:program"], tenant: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" as string | null }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({status: "authenticated"}) }));
 vi.mock("@/lib/use-marketplace-selection", () => ({useMarketplaceSelection: () => ({tenantId:state.tenant,error:null,ready:true})}));
 vi.mock("@/components/tenant-session-context", () => ({useTenantSession: () => ({
- switching:false,switchError:null,tokenKind:"tenant_session",
+ switching:false,switchError:null,tokenKind:state.hasScope ? "tenant_session" : "none",
  accessToken:"h."+btoa(JSON.stringify({permissions:state.permissions}))+".s",
 })}));
 vi.mock("@/app/operator/benchmarks/benchmark-review", () => ({BenchmarkReview: () => <p>Live benchmark review</p>}));
 vi.mock("@/app/operator/hosts/host-certification",()=>({HostCertification:()=> <p>Live host certification</p>}));
-afterEach(() => {cleanup(); state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
+afterEach(() => {cleanup(); state.hasScope=true; state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
 it("opens live benchmark review without a stub picker", () => {
  render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByText("Live benchmark review")).toBeInTheDocument();
@@ -64,4 +64,11 @@ it("recovers unknown feature URLs without reflecting supplied identifiers", () =
 it("connects a retired host feature bookmark to the supported host task", () => {
  render(<OperatorRoute screen="plugin" pluginId="hypermesh.hosts" />);
  expect(screen.getByRole("link", { name: "Manage host certification" })).toHaveAttribute("href", "/operator/hosts");
+});
+
+it("prompts for the network administration scope when no scope has been selected", () => {
+ state.hasScope=false;
+ render(<OperatorRoute screen="benchmarks" />);
+ expect(screen.getByRole("status")).toHaveTextContent("Choose Network administration in Scope");
+ expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
 });
