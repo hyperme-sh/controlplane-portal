@@ -242,7 +242,7 @@ def image(path, root):
             raise ValueError('Incomplete dependency notice inventory')
         if not package['notices'] and 'notice-text-missing' not in package['unresolved']:
             raise ValueError('Missing dependency notice not reported')
-        for notice in package['notices']:
+        for notice in package['notices'] + package.get('records', []):
             name = canonical(notice['retained'])
             if not name.startswith('packages/') or name in retained:
                 raise ValueError('Invalid retained dependency notice path')

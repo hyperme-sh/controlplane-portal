@@ -46,8 +46,10 @@ class PublicAudit(unittest.TestCase):
         dependency_notice = b'Fixture dependency notice'
         inventory = {'schema_version':1, 'publication_allowed':False, 'packages':[
             {'notices':[{'retained':'packages/fixture/LICENSE',
-                         'sha256':hashlib.sha256(dependency_notice).hexdigest()}], 'unresolved':[]}]}
-        return {'app/THIRD_PARTY_NOTICES/packages/fixture/LICENSE':dependency_notice,
+                         'sha256':hashlib.sha256(dependency_notice).hexdigest()}], 'records':[{'retained':'packages/fixture/source.json',
+                         'sha256':hashlib.sha256(b'upstream metadata').hexdigest()}], 'unresolved':[]}]}
+        return {'app/THIRD_PARTY_NOTICES/packages/fixture/source.json':b'upstream metadata',
+                'app/THIRD_PARTY_NOTICES/packages/fixture/LICENSE':dependency_notice,
                 'app/THIRD_PARTY_NOTICES/inventory.json':json.dumps(inventory).encode(),
                 **{'app/'+name:(self.root/name).read_bytes() for name in
                    ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
@@ -77,7 +79,7 @@ class PublicAudit(unittest.TestCase):
                 audit.image(self.image([data]),self.root)
 
     def test_dependency_notices_survive_final_layers(self):
-        for name in ('inventory.json','packages/fixture/LICENSE'):
+        for name in ('inventory.json','packages/fixture/LICENSE','packages/fixture/source.json'):
             data=self.payload();del data['app/THIRD_PARTY_NOTICES/'+name]
             with self.subTest(missing=name),self.assertRaises(ValueError):
                 audit.image(self.image([data]),self.root)

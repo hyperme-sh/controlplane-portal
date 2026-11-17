@@ -83,23 +83,38 @@ Collection does not establish license compatibility, source-offer obligations,
 history/image clearance or publication authority. OS/base-image notices remain
 at their system locations. Dependency versions and registry access are unchanged.
 
+Supplemental records in `vendor/runtime-notices/manifest.json` bind exact npm
+versions, resolved URLs, integrity values and installed file hashes to retained
+upstream texts. Collection is offline and fails on drift. Source metadata is
+retained separately from notices and cannot clear a missing-text finding.
+The image audit checks both categories against the final layers.
 
-### Version-bound upstream supplements
+For `@next/env@15.5.29`, the pinned Next.js source and decoded npm provenance
+statement identify the release commit; the retained MIT text covers Next.js.
+The bundled dotenv 16.3.1 and dotenv-expand 10.0.0 texts come from their
+integrity-checked npm archives. The decoded statement is source mapping, not
+an independent cryptographic verification of its signature.
 
-`licenses/dependency-supplements.json` binds @next/env 15.5.29 to its exact
-lockfile tarball integrity, installed file hashes and the upstream Next v15.5.29
-commit. The upstream MIT text is retained verbatim. The collector refuses changed
-package bytes, lock origins, versions or legal text; a supplement is never chosen
-only by a package name or an SPDX declaration.
+For `@img/sharp-libvips-linux-x64@1.3.4`, retain the packager's component
+table, exact build recipe/version list, libvips license, LGPLv3 and GPLv3 texts.
+The packager's Apache license applies to its scripts, not to the native bundle.
+This is not a complete corresponding-source delivery or source offer.
+Component copyright texts, exact sources and applied patches, applicable
+license conditions, and replacement/relinking arrangements remain unresolved
+under Infra #993. The recipe records a moving URL for its notice download;
+the retained table is an immutable source snapshot, not proof of the historical
+download. No recorded build script is executed by notice collection.
 
-Portal #156 remains open for client-only 0.0.1 (the published package lacks both
-a license text and an exact source revision) and the native sharp/libvips bundle.
-The installed native README lists many bundled licenses and versions.json lists
-component versions. Its npm gitHead is ebb95f8add54eee8bed840e3fb587e4cbec857d7 in
-lovell/sharp-libvips, but that repository's Apache license covers build tooling,
-not all bundled binary components. The pinned build script statically links
-libvips into libvips-cpp and fetches THIRD-PARTY-NOTICES.md from a moving main URL.
-Do not treat the build-tool license, a version list, or that moving notice link
-as complete binary clearance. Exact component source/build inputs, patches,
-license/copyright texts and recipient replacement requirements remain to review.
-No source archive or publication is authorized by this supplement.
+For `client-only@0.0.1`, the published archive contains only package.json,
+index.js and error.js. The pinned Next.js vendor copy matches those bytes but
+also supplies no package license/copyright text. Those source records are
+retained; both `notice-text-missing` and
+`upstream-copyright-and-license-text-unavailable` remain explicit.
+Next.js's root license is not assigned to this separately published package.
+An authoritative upstream notice or an independently reviewed dependency
+replacement is still needed before redistribution clearance.
+
+The existing version-bound Next root license supplement in
+`licenses/dependency-supplements.json` remains in use. Additional bundled
+texts and source records extend that supplement. Outstanding upstream and
+native clearance work is tracked in Portal #161 under Infra #993.

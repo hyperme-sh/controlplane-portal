@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "packages": [
+    {
+      "name": "@next/env",
+      "version": "15.5.29",
+      "resolved": "https://registry.npmjs.org/@next/env/-/env-15.5.29.tgz",
+      "integrity": "sha512-9SrTiTsgORa+KfhlXXAGC1eSs847E+d2MQTPUX+n7R5XA8g/B6ZitfL6GoYHNMLwG3Hzs1wjDH0/ME5WrGMqBQ==",
+      "anchors": [
+        {
+          "path": "package.json",
+          "sha256": "f8a5bf6ace88417029795a0a897066aa95288fc1155b2b74fc26ab7f2362a5d3"
+        },
+        {
+          "path": "dist/index.js",
+          "sha256": "44e84a28e712bca30781e892e3e64d3aecdc46bef9d23b5b7f39bfa1fcef6baa"
+        }
+      ],
+      "notices": [
+        {
+          "file": "next-env-15.5.29/dotenv-16.3.1-LICENSE",
+          "sha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced",
+          "source_url": "https://registry.npmjs.org/dotenv/-/dotenv-16.3.1.tgz",
+          "archive_integrity": "sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==",
+          "archive_member": "package/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "next-env-15.5.29/dotenv-expand-10.0.0-LICENSE",
+          "sha256": "3726b9470c3a6b54e1ebcc1d802d37089b5a5fc97273b52b2cee578a4421ec45",
+          "source_url": "https://registry.npmjs.org/dotenv-expand/-/dotenv-expand-10.0.0.tgz",
+          "archive_integrity": "sha512-GopVGCpVS1UKH75VKHGuQFqS1Gusej0z4FyQkPdwjil2gNIv+LNsqBlboOzpJFZKVT95GkCyWJbBSdFEFUWI2A==",
+          "archive_member": "package/LICENSE",
+          "kind": "notice"
+        }
+      ],
+      "records": [
+        {
+          "file": "next-env-15.5.29/package-source.json",
+          "sha256": "3613a1a09a96b012d8e722d219ed8a09343257bd1502a9c30ec888bb3cfd9598",
+          "source_url": "https://raw.githubusercontent.com/vercel/next.js/17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47/packages/next-env/package.json",
+          "kind": "source-metadata"
+        },
+        {
+          "file": "next-env-15.5.29/npm-provenance.json",
+          "sha256": "daf04dff40515bf856348c431c546d49d5f733d8a58e63aa71a0938051cd4c5c",
+          "source_url": "https://registry.npmjs.org/-/npm/v1/attestations/@next%2fenv@15.5.29",
+          "kind": "decoded-provenance-statement"
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.4.tgz",
+      "integrity": "sha512-GJ//SSXbnwSDes02umB3nDJLFcQzw8a18V8fyhqr6tV515tOEMdImjjxj1AoafMRz56F3PHgftnj1QEKSU1zkw==",
+      "anchors": [
+        {
+          "path": "package.json",
+          "sha256": "2c5f6f9abf74c1492622d5dc4e4da056ab0712fd71de61e03a687c88b8cdab4e"
+        },
+        {
+          "path": "versions.json",
+          "sha256": "e2611d5d854815a8b33c8a3d2ec649511a9596ccf16844e8eae7cf81e79881c4"
+        },
+        {
+          "path": "lib/libvips-cpp.so.8.18.7",
+          "sha256": "4aa73553408c3964071728f4a231a8e86918e39bc49f1fbae75355f7ea933ea9"
+        }
+      ],
+      "notices": [
+        {
+          "file": "sharp-libvips-1.3.4/THIRD-PARTY-NOTICES.md",
+          "sha256": "6f0d5086e3bcbee12bcdacf5878b31d1104002aeecaeb241d3fff466108082fe",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/THIRD-PARTY-NOTICES.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/libvips-8.18.7-LICENSE",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/libvips/libvips/v8.18.7/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/LGPL-3.0.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+          "source_url": "https://www.gnu.org/licenses/lgpl-3.0.txt",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "source_url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+          "kind": "notice"
+        }
+      ],
+      "records": [
+        {
+          "file": "sharp-libvips-1.3.4/versions.properties",
+          "sha256": "c0ad634f7c2ac8994f831dd0bcb5c60043db7ba4ddd9cc2dbc3703b15f4ec7e5",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-posix.sh",
+          "sha256": "333031b3b49bf1a16d0b9d6812d98f67c404218932ef8c0b389388524a524b36",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/build/posix.sh",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/README.md",
+          "sha256": "52f8b2931fa6d496c792a2ed808177414ac24f2f87b667bb13fbc21bf1d99758",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/README.md",
+          "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/build-scripts-LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/LICENSE",
+          "kind": "build-script-license-only"
+        }
+      ],
+      "unresolved": [
+        "bundled-component-source-and-notice-review-required",
+        "lgpl-source-and-replacement-obligations-unverified"
+      ]
+    },
+    {
+      "name": "client-only",
+      "version": "0.0.1",
+      "resolved": "https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz",
+      "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==",
+      "anchors": [
+        {
+          "path": "package.json",
+          "sha256": "4d6342705767832f299b9a59c28e4275bcf02db19472732f93f67d979441df8f"
+        },
+        {
+          "path": "index.js",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "error.js",
+          "sha256": "7d211552731db17e1ff8635eea0970ef57ecc91b04b95536b9fa5abbfafaec26"
+        }
+      ],
+      "notices": [],
+      "records": [
+        {
+          "file": "client-only-0.0.1/upstream-package.json",
+          "sha256": "4d6342705767832f299b9a59c28e4275bcf02db19472732f93f67d979441df8f",
+          "source_url": "https://raw.githubusercontent.com/vercel/next.js/17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47/packages/next/src/compiled/client-only/package.json",
+          "kind": "vendor-source-match"
+        },
+        {
+          "file": "client-only-0.0.1/upstream-index.js",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_url": "https://raw.githubusercontent.com/vercel/next.js/17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47/packages/next/src/compiled/client-only/index.js",
+          "kind": "vendor-source-match"
+        },
+        {
+          "file": "client-only-0.0.1/upstream-error.js",
+          "sha256": "7d211552731db17e1ff8635eea0970ef57ecc91b04b95536b9fa5abbfafaec26",
+          "source_url": "https://raw.githubusercontent.com/vercel/next.js/17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47/packages/next/src/compiled/client-only/error.js",
+          "kind": "vendor-source-match"
+        }
+      ],
+      "unresolved": [
+        "upstream-copyright-and-license-text-unavailable"
+      ]
+    }
+  ]
+}
