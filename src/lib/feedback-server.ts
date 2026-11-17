@@ -50,7 +50,7 @@ export async function feedbackRequest(request:Request, session:Session, fetcher:
     const data=await boundedJson(result.body,24576);
     if(input.action!=="submit")return reply(consentResult.parse({...data as object,scope}));
     const state=(data as {state?:unknown})?.state;
-    if(typeof state!=="string" || !["pending","duplicate","spam"].includes(state))return refuse();
+    if(typeof state!=="string" || !["pending","duplicate","spam","accepted","rejected","publishing","published","unknown"].includes(state))return refuse();
     return reply({state}); // Never return upstream text, identity or provider errors.
   } catch {return refuse();}
 }

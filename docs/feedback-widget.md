@@ -26,7 +26,12 @@ automatic anonymization guarantee is made. Failed sends retain one in-memory
 idempotency key and exact report for explicit retry. Withdrawal stops locally
 immediately, removes drafts and retry state, and synchronizes the intake revision.
 A late successful opt-in is withdrawn at its returned revision and cannot reopen
-local collection. Unknown remote outcomes remain visibly unconfirmed. Withdrawal
+local collection, including after unmount when withdrawal was explicitly requested.
+Unknown remote outcomes remain visibly unconfirmed. An unchanged off revision
+cannot fence a still-pending grant because intake treats unchanged decisions as
+no-ops. Users can refresh availability and make a new explicit opt-in decision;
+this does not falsely confirm the earlier withdrawal. Idempotent report retries
+also accept states progressed by human review. Withdrawal
 cannot recall a report already accepted before it. Access/deletion use the existing
 privacy contact route; the form does not claim deletion of remote copies.
 
@@ -35,3 +40,7 @@ composition for the existing OIDC and opaque Plane credential families, configur
 intake membership/destination and scheduled composed coverage. No configuration,
 identity, listener, collection or production activation is included. Unit tests use
 fake sessions and recording transports; they do not establish deployed acceptance.
+
+Static component rendering with synthetic text (not a deployed session):
+
+![Human-report form and local preview](feedback-preview.png)

@@ -37,9 +37,23 @@ describe("feedback consent and send state",()=>{
     const client=new FeedbackClient("tenant",transport,vi.fn());await client.load();await client.enable();
     transport.mockResolvedValueOnce(consent(false,0));await client.withdraw();
     expect(client.view.message).toContain("not confirmed");expect(transport).toHaveBeenCalledTimes(3);
-    await client.enable();expect(transport).toHaveBeenCalledTimes(3);
     transport.mockResolvedValueOnce(consent(true,1)).mockResolvedValueOnce(consent(false,2));await client.withdraw();
     expect(client.view.message).toContain("withdrawn");expect(transport.mock.lastCall?.[0]).toMatchObject({enabled:false,expected_revision:1});
+  });
+  it("finishes an explicit withdrawal after unmount without updating the old UI",async()=>{
+    const transport=vi.fn().mockResolvedValueOnce(consent()),changed=vi.fn();const client=new FeedbackClient("tenant",transport,changed);await client.load();
+    const pending=deferred();transport.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(consent(false,2));
+    const enabling=client.enable();await client.withdraw();client.dispose();const count=changed.mock.calls.length;pending.resolve(consent(true,1));await enabling;
+    expect(transport.mock.lastCall?.[0]).toMatchObject({enabled:false,expected_revision:1});expect(changed).toHaveBeenCalledTimes(count);
+  });
+  it("allows a new explicit opt-in after a failed request without claiming withdrawal",async()=>{
+    const transport=vi.fn().mockResolvedValueOnce(consent()).mockRejectedValueOnce(Error("not sent"));const client=new FeedbackClient("tenant",transport,vi.fn());await client.load();await client.enable();
+    transport.mockResolvedValueOnce(consent(false,0));await client.withdraw();expect(client.view.message).toContain("not confirmed");
+    transport.mockResolvedValueOnce(consent(true,1));await client.enable();expect(client.view.enabled).toBe(true);expect(transport.mock.lastCall?.[0]).toMatchObject({enabled:true,expected_revision:0});
+  });
+  it("accepts an idempotent retry after a reviewer has progressed the report",async()=>{
+    const {client,transport}=await enabled();client.prepare(draft);transport.mockRejectedValueOnce(Error("lost response"));await client.send(draft,true);const first=transport.mock.lastCall?.[0];
+    transport.mockResolvedValueOnce({state:"published"});await client.send(draft,true);expect(transport.mock.lastCall?.[0]).toEqual(first);expect(client.view.uncertain).toBe(false);expect(client.view.message).toContain("review has progressed");
   });
   it("disposal removes preview/retry state and ignores late completion",async()=>{
     const {client,transport,changed}=await enabled();client.prepare(draft);const pending=deferred();transport.mockReturnValueOnce(pending.promise);const send=client.send(draft,true);client.dispose();const count=changed.mock.calls.length;pending.resolve({state:"pending"});await send;expect(changed).toHaveBeenCalledTimes(count);expect(client.view.preview).toBeNull();expect(client.view.enabled).toBe(false);
