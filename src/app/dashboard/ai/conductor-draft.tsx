@@ -11,8 +11,8 @@ export function ConductorDraft({ getDraft, onLoad, editVersion, onReject }: {get
  const [known,setKnown]=useState(false),[revision,setRevision]=useState<string|null>(null),[loaded,setLoaded]=useState<string|null>(null);
  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const generation=useRef(0),active=useRef<AbortController|null>(null);
- useEffect(()=>{generation.current++;active.current?.abort();active.current=null;setKnown(false);setRevision(null);setLoaded(null);setMessage("");setBusy(false);
-  return()=>{generation.current++;active.current?.abort();};
+ useEffect(()=>{const invalidate=()=>{generation.current++;active.current?.abort();};invalidate();active.current=null;setKnown(false);setRevision(null);setLoaded(null);setMessage("");setBusy(false);
+  return invalidate;
  },[tenant.accessToken,tenant.tokenKind,tenant.switching,tenant.switchError]);
  async function perform(save:boolean) {
   if(active.current || save&&!known)return;
