@@ -273,6 +273,48 @@
           "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
           "source_url": "https://raw.githubusercontent.com/frida/proxy-libintl/33934de09af6a6627eb44e310a8079df009abdbb/COPYING",
           "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/COPYING",
+          "sha256": "65986a89240f59896ce42a3779bbe5ed486a0bca7df636a8eef030fd2e1a0984",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libxml2/Copyright",
+          "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626",
+          "source_url": "https://raw.githubusercontent.com/GNOME/libxml2/96498992efa48d52b0e8b83058bd88dbdaf153c1/Copyright",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/AUTHORS",
+          "sha256": "f251be89fd442bd9d701360730aea163cc8e2076ff03528f59267dc2c4f8b60a",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/COPYING",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pango/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/GNOME/pango/d360f14004e4a4824f2352f6e2722016f9a51dd6/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/AUTHORS",
+          "sha256": "14e765b9c1097d93f4b842a6ad23172b530cc00dfe7a5aae1b9afefdca54531b",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/073326620abe168bb8be07d9c52595a5d19d1ecb/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/COPYING.LIB",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/073326620abe168bb8be07d9c52595a5d19d1ecb/COPYING.LIB",
+          "kind": "notice"
         }
       ],
       "records": [
@@ -356,7 +398,7 @@
         },
         {
           "file": "sharp-libvips-1.3.4/components/provenance.json",
-          "sha256": "6b78e21f6ba0ffa1447f68dae8045a2051cea7c77c196b387cbf06b3a7d9febb",
+          "sha256": "bf3878a5817ac90b540dabacfa9637d4060bc9f36e70a6ff649b2560ac653fc5",
           "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
           "kind": "component-provenance-index"
         }
