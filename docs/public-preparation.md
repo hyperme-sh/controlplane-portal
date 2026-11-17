@@ -168,3 +168,15 @@ covers 30 root/project/documented legal files across 17 recipe-selected componen
 The same version, immutable-commit and copied-byte contracts apply. Remaining
 components, nested/inline material, historical build identity and complete
 source/replacement obligations are still open under #161.
+
+Eight more original legal/reference/author files are retained for GLib 2.90.0, libxml2
+2.15.4, libwebp 1.6.0, Pango 1.58.2 and librsvg 2.63.2. The index now covers
+38 root/project/documented legal files across 22 recipe-selected components,
+with immutable source commits, version-list matching and copied-byte checks.
+These tag-resolved source texts do not establish historical release-archive
+identity or complete nested/inline, source or replacement obligations. Remaining
+components and client-only's missing grant stay open in #161.
+
+GLib’s upstream `COPYING` is a link reference to `LICENSES/LGPL-2.1-or-later.txt`.
+Both the original reference bytes and its actual target text at the same commit
+are retained and registered; the offline contract refuses a missing target.
