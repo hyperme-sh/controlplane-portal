@@ -106,6 +106,8 @@ export async function collect(source, standalone) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   collect(process.argv[2] ?? ".", process.argv[3] ?? ".next/standalone").then(result => {
     console.log(JSON.stringify({ packages: result.packages.length,
-      unresolved: result.packages.filter(p => p.unresolved.length).length, publication_allowed: false }));
+      unresolved: result.packages.filter(p => p.unresolved.length).length,
+      unresolved_packages: result.packages.filter(p => p.unresolved.length).map(p => ({
+        path: p.path, name: p.name, version: p.version, reasons: p.unresolved })), publication_allowed: false }));
   }).catch(() => { console.error("Dependency notice collection failed; inspect the locked source boundary."); process.exitCode = 1; });
 }
