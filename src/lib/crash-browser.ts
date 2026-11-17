@@ -1,4 +1,5 @@
 import { crashReport, releaseTag, type ReleaseTag, type CrashKind, type UpstreamTag } from "./crash-contract";
+import { BROWSER_RENDER_CRASH } from "./browser-crash-client";
 import { PUBLIC_CONFIG_ELEMENT_ID, publicSetting } from "./public-runtime-config";
 
 let cachedRelease: ReleaseTag | undefined;
@@ -21,6 +22,7 @@ export function crashUpstream(error: unknown) {
 }
 export function reportBrowserCrash(kind: CrashKind, error?: unknown, upstream?: UpstreamTag) {
   if (typeof window === "undefined") return;
+  if (kind === "render-error") window.dispatchEvent(new Event(BROWSER_RENDER_CRASH));
   const peer = upstream ?? crashUpstream(error);
   const report = crashReport("browser", kind, browserReleaseTag(), peer);
   // No telemetry recursion: this deliberately does not use serviceFetch.
