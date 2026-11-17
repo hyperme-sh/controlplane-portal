@@ -315,6 +315,12 @@
           "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
           "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/073326620abe168bb8be07d9c52595a5d19d1ecb/COPYING.LIB",
           "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/LICENSES/LGPL-2.1-or-later.txt",
+          "sha256": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/LICENSES/LGPL-2.1-or-later.txt",
+          "kind": "notice"
         }
       ],
       "records": [
@@ -398,7 +404,7 @@
         },
         {
           "file": "sharp-libvips-1.3.4/components/provenance.json",
-          "sha256": "bf3878a5817ac90b540dabacfa9637d4060bc9f36e70a6ff649b2560ac653fc5",
+          "sha256": "63e6be0f716fe256d9f41c35e4eb844052a00d859a54109347edb31686888671",
           "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
           "kind": "component-provenance-index"
         }

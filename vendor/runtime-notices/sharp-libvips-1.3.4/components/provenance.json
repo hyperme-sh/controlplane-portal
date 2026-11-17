@@ -359,12 +359,18 @@
       "repository": "GNOME/glib",
       "tag": "2.90.0",
       "revision": "436d47a723da97fbe67057f6b51dcf49a244fd4a",
-      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "scope": "Root legal references and referenced text only; other nested component and inline notices unreviewed",
       "texts": [
         {
           "file": "sharp-libvips-1.3.4/components/glib/COPYING",
           "sha256": "65986a89240f59896ce42a3779bbe5ed486a0bca7df636a8eef030fd2e1a0984",
           "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/LICENSES/LGPL-2.1-or-later.txt",
+          "sha256": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/436d47a723da97fbe67057f6b51dcf49a244fd4a/LICENSES/LGPL-2.1-or-later.txt",
           "kind": "notice"
         }
       ]
