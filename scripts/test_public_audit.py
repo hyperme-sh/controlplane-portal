@@ -41,8 +41,6 @@ class PublicAudit(unittest.TestCase):
         path=self.root/'image.tar';path.write_bytes(tar_bytes(files));return path
 
     def payload(self):
-        stream=io.BytesIO()
-        with zipfile.ZipFile(stream,'w') as archive:archive.writestr('README.txt','qualified distribution fixture')
         dependency_notice = b'Fixture dependency notice'
         inventory = {'schema_version':1, 'publication_allowed':False, 'packages':[
             {'notices':[{'retained':'packages/fixture/LICENSE',
@@ -55,8 +53,7 @@ class PublicAudit(unittest.TestCase):
                    ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
                     'public/third-party/sdk-auth/provenance.json')}, 'app/server.js' :b'console.log("fixture")',
                 'app/.next/static/css/site.css':b'body { color: black; }',
-                'app/public/third-party/shadcn/LICENSE.txt':self.notice,
-                'qualified/tested-dist.zip':stream.getvalue()}
+                'app/public/third-party/shadcn/LICENSE.txt':self.notice}
 
     def test_dangling_source_link_requires_review(self):
         (self.root/'dangling').symlink_to('missing-private-file')
@@ -95,8 +92,7 @@ class PublicAudit(unittest.TestCase):
 
     def test_removed_notice_or_payload_fails_final_state(self):
         for second in [{'app/public/third-party/shadcn/.wh.LICENSE.txt':b''},
-                       {'.wh.app':b''},{'app/.next/static/.wh..wh..opq':b''},
-                       {'qualified/.wh.tested-dist.zip':b''}]:
+                       {'.wh.app':b''},{'app/.next/static/.wh..wh..opq':b''}]:
             with self.subTest(second=second),self.assertRaises(ValueError):
                 audit.image(self.image([self.payload(),second]),self.root)
 
@@ -108,8 +104,13 @@ class PublicAudit(unittest.TestCase):
         stream=io.BytesIO()
         with zipfile.ZipFile(stream,'w') as archive:
             archive.writestr('server.js',b'gh' + b'p_' + b'a'*36)
-        data=self.payload();data['qualified/tested-dist.zip']=stream.getvalue()
+        data=self.payload();data['app/nested.zip']=stream.getvalue()
         with self.assertRaisesRegex(ValueError,'credential'):audit.image(self.image([data]),self.root)
+
+    def test_embedded_distribution_refused_even_when_removed_later(self):
+        with self.assertRaisesRegex(ValueError, 'Build archives'):
+            audit.image(self.image([self.payload(), {'qualified/tested-dist.zip': b'archive'},
+                                    {'qualified/.wh.tested-dist.zip': b''}]), self.root)
 
     def test_config_secret_refused(self):
         with self.assertRaises(ValueError):audit.image(self.image([self.payload()],['AUTH_SECRET=private']),self.root)

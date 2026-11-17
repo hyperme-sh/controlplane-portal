@@ -38,8 +38,7 @@ jobs:
       - run: npm run test:owner-contracts
       - run: npm run test:experiment-fixture
       - run: npx playwright install chromium
-      - run: npm run build
-      - name: Package and qualify unchanged archive in test and production
+      - name: Package Portal on the Alpine runtime base
         run: bash scripts/package-standalone.sh
       - name: Verify registry handoff locally
         run: |

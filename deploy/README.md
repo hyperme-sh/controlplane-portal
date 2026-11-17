@@ -11,7 +11,7 @@ policy; preparation is not production release authority. Do not rebuild qualifie
 bytes or select running services by diagnostic digests.
 
 `Dockerfile.standalone` can wrap an already qualified Linux Node 24 distribution.
-Its Debian/glibc base matches the archive's platform. The root Dockerfile builds
+Its Alpine base matches the musl platform of the qualified distribution. The root Dockerfile builds
 from source and is not used to promote an existing qualified distribution.
 Runtime `AUTH_*` and public URL settings belong in the deployment configuration,
 never in the container or source. Shared acceptance belongs to the scheduled

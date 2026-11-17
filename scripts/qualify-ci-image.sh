@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "${1:?Pass the qualified distribution directory}"
+cd "${1:?Pass the distribution directory}"
 target=${2:?Pass the job-owned candidate image name}
-python3 -m zipfile -c tested-dist.zip controlplane-portal-standalone.tar.gz
+
+scratch=$(mktemp -d)
+probe=
+cleanup() {
+  if [[ -n "$probe" ]]; then docker rm -v "$probe" >/dev/null; fi
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
+
 docker build -f "$GITHUB_WORKSPACE/scripts/Dockerfile.qualified" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$target" .
-saved=$(mktemp)
-trap 'rm -f "$saved"' EXIT
-docker image save --output "$saved" "$target"
-python3 "$GITHUB_WORKSPACE/scripts/audit-public.py" image --image "$saved" --report public-image-inventory.json
-rm -f "$saved"
+docker image save --output "$scratch/image.tar" "$target"
+python3 "$GITHUB_WORKSPACE/scripts/audit-public.py" image --image "$scratch/image.tar" --report public-image-inventory.json
+rm -f "$scratch/image.tar"
+
 probe=$(docker create --network none "$target")
-roundtrip=$(mktemp)
-trap 'docker rm -v "$probe" >/dev/null; rm -f "$roundtrip"' EXIT
-docker cp "$probe:/qualified/tested-dist.zip" "$roundtrip"
-cmp tested-dist.zip "$roundtrip"
+mkdir "$scratch/expected" "$scratch/actual"
+tar -xzf controlplane-portal-standalone.tar.gz -C "$scratch/expected"
+docker cp "$probe:/app/." "$scratch/actual"
+diff -qr "$scratch/expected" "$scratch/actual"
 docker run --rm --network none --entrypoint node "$target" --check server.js
+
+image_id=$(docker image inspect "$target" --format '{{.Id}}')
+cd "$GITHUB_WORKSPACE"
+PORTAL_QUALIFICATION_IMAGE="$image_id" node scripts/check-runtime-config.mjs

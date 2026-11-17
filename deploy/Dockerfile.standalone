@@ -1,5 +1,6 @@
-# Debian/glibc matches the qualified Linux archive, including native dependencies.
-FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+# The distribution carries native Node modules built for Alpine/musl.
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 # Build context is an extracted, hash-verified qualified release archive.
