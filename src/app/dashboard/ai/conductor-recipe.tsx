@@ -121,7 +121,15 @@ export function ConductorRecipe() {
       const result = await validateAssignedRecipe(controller.signal, text);
       if (version !== loadVersion.current || controller.signal.aborted) return;
       if (result.valid) setValidation("Draft accepted by the assigned Conductor at validation time. Nothing was saved or reloaded; this is not an input estimate or remaining allowance.");
-      else { setError(validationMessage(result.field)); setErrorField(result.field === "recipe" ? "" : result.field); }
+      else {
+        const omitted = tiers.find(tier => !enabled[tier] && result.field.startsWith(`${tier}-`));
+        if (omitted) {
+          setError(`The assigned Conductor requires the ${omitted} tier. Include it and check its settings before validating again.`);
+          setErrorField("tier-selection");
+        } else {
+          setError(validationMessage(result.field)); setErrorField(result.field === "recipe" ? "" : result.field);
+        }
+      }
     } catch {
       if (version === loadVersion.current) setValidation("Runtime validation is unavailable. Your draft is unchanged.");
     } finally { clearTimeout(timer); if (version === loadVersion.current) setValidating(false); }

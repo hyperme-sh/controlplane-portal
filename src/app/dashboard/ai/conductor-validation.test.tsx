@@ -52,3 +52,20 @@ it('download cancels a pending validation without leaving the action busy', asyn
   await act(async()=>finish(accepted));expect(screen.queryByText(/Draft accepted/)).toBeNull();
  } finally {click.mockRestore();vi.unstubAllGlobals();}
 });
+it.each(['cheap', 'frontier'] as const)('routes an omitted %s tier refusal to the editable selection and preserves its draft', async tier => {
+ vi.mocked(validateAssignedRecipe).mockResolvedValue({ ...accepted, valid: false, field: `${tier}-model` });
+ render(view()); fill();
+ const field = within(screen.getByRole('group', { name: `${tier} tier` })).getByLabelText('Model ID');
+ const include = screen.getByLabelText(`Include ${tier} tier`);
+ fireEvent.click(include); expect(field).toBeDisabled();
+ fireEvent.click(screen.getByText('Validate with assigned Conductor'));
+ const alert = await screen.findByRole('alert');
+ expect(alert).toHaveTextContent(`requires the ${tier} tier`);
+ const selection = screen.getByRole('group', { name: 'Included tiers' });
+ expect(selection).toHaveAttribute('aria-invalid', 'true');
+ expect(selection.getAttribute('aria-describedby')).toContain(alert.id);
+ expect(field).not.toHaveAttribute('aria-invalid', 'true');
+ expect(include).toBeEnabled();
+ fireEvent.click(include); expect(screen.queryByRole('alert')).toBeNull();
+ expect(field).toBeEnabled(); expect(field).toHaveValue(`${tier}-model`);
+});
