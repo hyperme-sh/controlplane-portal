@@ -1154,6 +1154,42 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.queryByText(/server_public_key/i)).not.toBeInTheDocument();
   });
 
+  it("keeps an enrolled node paused before its first heartbeat", async () => {
+    const user = userEvent.setup();
+    const deviceId = "a6400000-0640-4000-8000-000000000002";
+    const node = {
+      tenant_id: "00000000-0000-0000-0000-000000000001",
+      class_id: "agx-large",
+      host_org_id: "f1be0000-1ab5-4000-8000-000000000001",
+      path_b_state: "uncertified",
+      sell_state: "paused",
+      enrolled: true,
+      last_heartbeat_at: null,
+      last_path_b_at: null,
+    };
+    let posted: unknown;
+    stubPortalControls(HOST_SESSION);
+    server.use(
+      http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () =>
+        HttpResponse.json([
+          { ...node, id: "a6400000-0640-4000-8000-000000000001", serial: "AGX-01", last_heartbeat_at: "2020-01-02T00:00:00Z" },
+          { ...node, id: deviceId, serial: "AGX-02" },
+        ])
+      ),
+      http.post(`${GW_BASE}/api/v1/hypermesh/jobs`, async ({ request }) => {
+        posted = await request.json();
+        return HttpResponse.json({ id: "b0b00000-0000-4000-8000-000000000002", kind: "sell_pause" }, { status: 201 });
+      })
+    );
+    nav.pathname = "/dashboard/hypermesh/host/node";
+    renderInShell(<HostNodePage />);
+    const picker = await screen.findByRole("combobox", { name: "Host device" });
+    expect(screen.queryByRole("button", { name: "Keep selling paused" })).not.toBeInTheDocument();
+    await user.selectOptions(picker, deviceId);
+    await user.click(await screen.findByRole("button", { name: "Keep selling paused" }));
+    await waitFor(() => expect(posted).toEqual({ device_id: deviceId, kind: "sell_pause" }));
+  });
+
   it("mints an enroll token without exposing WireGuard keys", async () => {
     const user = userEvent.setup();
     stubPortalControls(HOST_SESSION);
