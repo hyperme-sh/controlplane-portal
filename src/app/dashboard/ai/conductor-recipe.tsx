@@ -9,6 +9,7 @@ import { useTenantSession } from "@/components/tenant-session-context";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { validateAssignedRecipe } from "@/lib/conductor-client";
 import { validationMessage } from "@/lib/conductor-validation";
+import { ConductorDraft } from "./conductor-draft";
 import { ConductorModels } from "./conductor-models";
 import { ConductorEffective } from "./conductor-effective";
 
@@ -126,6 +127,19 @@ export function ConductorRecipe() {
       if (version === loadVersion.current) setValidation("Runtime validation is unavailable. Your draft is unchanged.");
     } finally { clearTimeout(timer); if (version === loadVersion.current) setValidating(false); }
   }
+  function applyImported(imported: Recipe) {
+          setEnabled({ cheap: !!imported.cheap, frontier: !!imported.frontier });
+          setRecipe({ ...imported,
+            cheap: imported.cheap ?? { model: "", max_output_tokens: 256 },
+            frontier: imported.frontier ?? { model: "", max_output_tokens: 1024 },
+          });
+          setWindows({
+            cheap: imported.cheap?.context_window_tokens?.toString() ?? "",
+            frontier: imported.frontier?.context_window_tokens?.toString() ?? "",
+          });
+          setCombinedLimit(imported.max_task_tokens?.toString() ?? "");
+          setTaskLimit(imported.max_task_output_tokens?.toString() ?? "");
+  }
   function download() {
     edited();
     try {
@@ -154,17 +168,7 @@ export function ConductorRecipe() {
           if (file.size > 65536) throw new Error("Recipe must be 64 KiB or smaller.");
           const imported = parseRecipe(await file.text());
           if (version !== loadVersion.current) return;
-          setEnabled({ cheap: !!imported.cheap, frontier: !!imported.frontier });
-          setRecipe({ ...imported,
-            cheap: imported.cheap ?? { model: "", max_output_tokens: 256 },
-            frontier: imported.frontier ?? { model: "", max_output_tokens: 1024 },
-          });
-          setWindows({
-            cheap: imported.cheap?.context_window_tokens?.toString() ?? "",
-            frontier: imported.frontier?.context_window_tokens?.toString() ?? "",
-          });
-          setCombinedLimit(imported.max_task_tokens?.toString() ?? "");
-          setTaskLimit(imported.max_task_output_tokens?.toString() ?? "");
+          applyImported(imported);
           setError("");
         } catch (err) {
           if (version !== loadVersion.current) return;
@@ -224,6 +228,7 @@ export function ConductorRecipe() {
       <p id="task-total-help" className="text-sm text-muted-foreground">
         Counts input and output across all steps in both tiers. Set <code>input_counter</code> to <code>vllm</code> on both tiers in your Conductor endpoints file.
       </p>
+      <ConductorDraft onReject={field => { setError(validationMessage(field)); setErrorField(field); }} getDraft={draftText} editVersion={() => loadVersion.current} onLoad={text => { const imported = parseRecipe(text); edited(); applyImported(imported); }} />
       <Button type="button" onClick={download}>Download recipe</Button>
       {publicSetting("NEXT_PUBLIC_CONDUCTOR_READ_ENABLED") === "true" && <Button type="button" onClick={validate} disabled={validating || tenant.tokenKind !== "tenant_session" || !tenant.accessToken || tenant.switching || Boolean(tenant.switchError)}>{validating ? "Validating draft…" : "Validate with assigned Conductor"}</Button>}
       {validation && <p role="status">{validation}</p>}

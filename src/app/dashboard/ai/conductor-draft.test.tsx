@@ -1,0 +1,19 @@
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {TenantSessionProvider,type TenantSessionValue} from '@/components/tenant-session-context';
+import {storedConductorDraft} from '@/lib/conductor-draft-client';
+import type {DraftResult} from '@/lib/conductor-drafts';
+import {ConductorDraft} from './conductor-draft';
+vi.mock('@/lib/conductor-draft-client',()=>({storedConductorDraft:vi.fn()}));
+const tenant:TenantSessionValue={tokenKind:'tenant_session',accessToken:'token',switching:false,switchError:null};
+const revision='00000000-0000-4000-8000-000000000003';
+const loaded:DraftResult={schema:'hypermesh.conductor.recipe-draft.v1',outcome:'loaded',revision,recipe:'saved'};
+const onLoad=vi.fn();let version=0;
+function view(value=tenant){return <TenantSessionProvider value={value}><ConductorDraft getDraft={()=>'edited'} onLoad={onLoad} editVersion={()=>version}/></TenantSessionProvider>;}
+beforeEach(()=>{vi.stubEnv('NEXT_PUBLIC_CONDUCTOR_DRAFT_ENABLED','true');vi.mocked(storedConductorDraft).mockResolvedValue(loaded);version=0;});
+afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.resetAllMocks();});
+it('requires an explicit read before save and explicit replacement after read',async()=>{render(view());expect(screen.getByText('Save editor draft')).toBeDisabled();expect(storedConductorDraft).not.toHaveBeenCalled();fireEvent.click(screen.getByText('Read saved draft'));await screen.findByText(/Saved draft read/);expect(onLoad).not.toHaveBeenCalled();fireEvent.click(screen.getByText('Use saved draft (replace edits)'));expect(onLoad).toHaveBeenCalledWith('saved');});
+it('preserves newer edits and uses the last-read revision',async()=>{render(view());fireEvent.click(screen.getByText('Read saved draft'));await screen.findByText(/Saved draft read/);let finish!:(value:DraftResult)=>void;vi.mocked(storedConductorDraft).mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));fireEvent.click(screen.getByText('Save editor draft'));expect(vi.mocked(storedConductorDraft).mock.calls[1][1]).toEqual({action:'save',expected_revision:revision,recipe:'edited'});version++;await act(async()=>finish({...loaded,outcome:'saved',recipe:null,revision:'00000000-0000-4000-8000-000000000004'}));expect(screen.getByRole('status')).toHaveTextContent('newer edits remain unsaved');expect(onLoad).not.toHaveBeenCalled();});
+it.each(['conflict','failure'])('preserves editor and requires read after %s',async mode=>{render(view());fireEvent.click(screen.getByText('Read saved draft'));await screen.findByText(/Saved draft read/);if(mode==='conflict')vi.mocked(storedConductorDraft).mockResolvedValue({...loaded,outcome:'conflict',revision:null,recipe:null});else vi.mocked(storedConductorDraft).mockRejectedValue(Error('private'));fireEvent.click(screen.getByText('Save editor draft'));await screen.findByText(mode==='conflict'?/Another save changed/:/outcome is unknown/);expect(onLoad).not.toHaveBeenCalled();expect(screen.getByText('Save editor draft')).toBeDisabled();expect(storedConductorDraft).toHaveBeenCalledTimes(2);});
+it('discards pending results and revisions on authority change',async()=>{let finish!:(value:DraftResult)=>void;vi.mocked(storedConductorDraft).mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));const page=render(view());fireEvent.click(screen.getByText('Read saved draft'));const signal=vi.mocked(storedConductorDraft).mock.calls[0][0];page.rerender(view({...tenant,accessToken:'renewed'}));expect(signal.aborted).toBe(true);await act(async()=>finish(loaded));expect(screen.queryByText(/Saved revision:/)).toBeNull();expect(screen.getByText('Save editor draft')).toBeDisabled();});
+it('defaults off',()=>{vi.stubEnv('NEXT_PUBLIC_CONDUCTOR_DRAFT_ENABLED','');render(view());expect(screen.queryByText('Read saved draft')).toBeNull();});

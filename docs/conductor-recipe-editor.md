@@ -59,13 +59,12 @@ This read grant does not authorize recipe writes, reloads or model execution.
 
 Conductor currently exposes `/v1/config` and `/v1/config/reload` for its configured
 local proxy. These return effective tier limits and reload an existing file.
-They do not provide a tenant-scoped recipe write API, verified deployment catalog,
-assembled-input preview or a portal task-usage query. The editor therefore does
-not claim runtime validation, tenant persistence or an executable preview.
+The separate draft API described below provides conditional tenant-scoped storage.
+Assigned model discovery and validation are described below. Assembled-input
+preview and a portal task-usage query still require owner contracts.
 
-Before completing #41, the owning service contract must expose authorized recipe revisions
-with conditional updates, return structured field refusals and verified model
-capabilities/locality, and expose authoritative input/reservation/usage results.
+Before completing #41, the owning service contract must expose authoritative
+input/reservation/usage results alongside the revision and validation contracts.
 No caller-supplied endpoint URL, shared proxy credential, browser-only tenant store
 or invented token count should stand in for that contract. Add portal unit and
 contract coverage for stale revisions, preserved edits and tenant refusal against
@@ -137,3 +136,34 @@ Edits, imports, downloads and authority changes invalidate pending results. A
 successful result applies only to that draft at validation time: it is neither a
 save nor a guarantee against subsequent configuration changes. Assembled input,
 remaining allowance and actual usage require separate runtime contracts.
+
+## Conductor-owned draft revisions
+
+The separate saved-organization-recipe section reads and saves the current
+Conductor-owned draft for the selected tenant and organization. It requires an
+explicit read before save and passes the last-read opaque revision (null when
+absent). A conflicting update requires another read; it never overwrites newer
+server state automatically. Reading does not change the editor. The explicit
+“Use saved draft (replace edits)” action parses the saved file before replacing
+fields. Save success does not discard edits made while a request was pending.
+A failed/ambiguous save requires another read and is never retried automatically.
+
+`PORTAL_CONDUCTOR_DRAFT_ENABLED` and `NEXT_PUBLIC_CONDUCTOR_DRAFT_ENABLED` default
+to false. `PORTAL_CONDUCTOR_DRAFT_BINDINGS` uses the existing explicit assignment
+shape (`subject`, `tenant_id`, `organization_id`, HTTPS origin `endpoint`,
+`token_env`) with a separate `PORTAL_CONDUCTOR_DRAFT_TOKEN_*` server secret.
+Its value must match that exact subject/scope's dedicated Conductor recipe token.
+Read/reload assignments and credentials confer no draft access. Portal rechecks
+fresh User authority before every read and save, forwards the session subject
+itself, and accepts no caller endpoint, path, subject or credential. The tenant
+bearer goes only to User, never Conductor. Responses and errors are bounded,
+private and uncacheable; scope changes discard pending results and revisions.
+
+The owner contract is Conductor `POST /v1/recipes/draft`, documented in its
+`docs/recipe-drafts.md`. Saves validate with its current loader but do not apply
+files, reload active limits, reserve tokens or execute a model. Revision IDs are
+store versions, not active recipe hashes. Assigned subjects in the same tenant
+and organization share that draft. Configuration, persistent owner directory
+and dedicated credentials must be provisioned separately; none are created here.
+Remaining #41 scope includes input/allowance previews, actual usage projection
+and scheduled composed validation. This draft flow does not claim those outcomes.
