@@ -46,8 +46,8 @@ test("report uses only fixed category with server-created event identity and tim
   const {scope}=await read();fetcher.mockClear();
   fetcher.mockImplementation(async(input)=>Response.json(new URL(input as string).hostname==="plane.example"?{version:1,grant}:{state:"submitted"}));
   const response=await browserCrashRequest(request({action:"report",scope,consent_revision:1,kind:"render-error"}),session(),fetcher);
-  expect(await response.json()).toEqual({state:"submitted"});
-  const command=JSON.parse(String(fetcher.mock.calls[1][1]?.body));expect(command.event_id).toMatch(/^[a-f0-9]{32}$/);expect(command.captured_at).toMatch(/Z$/);
+  const output=await response.json();expect(output.state).toBe("submitted");expect(output.event_id).toMatch(/^[a-f0-9]{32}$/);
+  const command=JSON.parse(String(fetcher.mock.calls[1][1]?.body));expect(command.event_id).toBe(output.event_id);expect(command.captured_at).toMatch(/Z$/);
   expect(Object.keys(command).sort()).toEqual(["action","captured_at","consent_revision","event_id","kind"]);
 });
 test("failed grants and malformed replies never leak upstream text",async()=>{

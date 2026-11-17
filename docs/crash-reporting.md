@@ -55,7 +55,7 @@ fields, destination, retention and withdrawal controls. No error object is read 
 the consented reporter. Only fixed error categories are collected after consent;
 there is no disk queue, offline delivery or automatic retry. A local withdrawal
 stops capture before server synchronization; failed synchronization is explicitly
-shown as unconfirmed. Session/tenant changes invalidate pending operations.
+shown as unconfirmed. Session/tenant changes invalidate pending operations. A minimal account/workspace-scoped local refusal marker prevents an unconfirmed withdrawal from re-enabling capture after reload; it contains no token or report contents.
 
 The same-origin `POST /api/diagnostics/browser-crashes` endpoint authenticates the
 Auth.js server session and derives the canonical account and tenant from its
@@ -86,7 +86,7 @@ or collection switch is enabled here. Plane #197 and Infra #1893 are prerequisit
 `nightly/browser-crash.mjs` is invoked only by the owning CI adapter. It reads the
 private `PORTAL_CRASH_BROWSER_FILE` containing `{version:1,origin,disabled_origin,cookies}`;
 `cookies` contains two isolated Auth.js account cookies. It exercises the real
-consent UI and listeners and emits only fixed case results with `event_id:null`.
+consent UI and listeners and emits only fixed case results with the successful server-created `event_id` (or null if unavailable).
 The adapter independently checks backend event count, account isolation and private
 marker exclusion. Synthetic issuer/session and enrollment substitutions must be
 reported as isolated protocol qualification; they are not public login or deployed

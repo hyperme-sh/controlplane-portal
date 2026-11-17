@@ -9,6 +9,12 @@ export function crashTransport(tenant: string): CrashTransport {
     return result.json();
   };
 }
+export type LocalCrashRefusal = { read: () => boolean; write: (stopped: boolean) => void };
+export function localCrashRefusal(subject: string, tenant: string, storage: Storage): LocalCrashRefusal {
+  const key = `portal.crash-refusal.v1:${encodeURIComponent(subject)}:${encodeURIComponent(tenant)}`;
+  return { read: () => storage.getItem(key) !== null,
+    write: stopped => { if (stopped) storage.setItem(key, "stopped"); else storage.removeItem(key); } };
+}
 export class BrowserCrashClient {
   private epoch = 0;
   private disposed = false;
@@ -18,7 +24,10 @@ export class BrowserCrashClient {
   private count = 0;
   private windowStart = 0;
   view: CrashView = { consent: null, enabled: false, busy: false, message: "" };
-  constructor(private transport: CrashTransport, private changed: (view: CrashView) => void, private current: () => boolean = () => true) {}
+  constructor(private transport: CrashTransport, private changed: (view: CrashView) => void,
+    private current: () => boolean = () => true, private refusal?: LocalCrashRefusal) {
+    try { this.stopped = refusal?.read() ?? false; } catch { this.stopped = true; }
+  }
   private publish(update: Partial<CrashView>) { this.view = { ...this.view, ...update }; if (!this.disposed) this.changed(this.view); }
   private valid(epoch: number) { return !this.disposed && this.current() && epoch === this.epoch; }
   private cancel() { this.epoch++; for (const request of this.pending) request.abort(); this.pending.clear(); this.sending = false; }
@@ -38,7 +47,8 @@ export class BrowserCrashClient {
   }
   async setConsent(enabled: boolean) {
     // Refusal is immediate, including when synchronization fails or was pending.
-    this.cancel(); this.stopped = !enabled; const epoch = this.epoch;
+    this.cancel(); this.stopped = true; const epoch = this.epoch;
+    if (!enabled) { try { this.refusal?.write(true); } catch { /* Stay stopped; server withdrawal still matters. */ } }
     if (!this.valid(epoch)) return;
     this.publish({ enabled: false, busy: true, message: "" });
     try {
@@ -48,6 +58,8 @@ export class BrowserCrashClient {
         expected_revision: fresh.revision, enabled }));
       if (!this.valid(epoch)) return;
       if (consent.scope !== fresh.scope || consent.enabled !== enabled || consent.revision <= fresh.revision) throw Error();
+      if (enabled) this.refusal?.write(false);
+      this.stopped = !enabled;
       this.publish({ consent, enabled, busy: false, message: enabled ? "Crash reporting enabled." : "Crash reporting stopped." });
     } catch { if (this.valid(epoch)) this.publish({ enabled: false, busy: false,
       message: enabled ? "Crash reporting could not be enabled." : "Stopped locally. Server withdrawal is unconfirmed; retry withdrawal." }); }
@@ -64,6 +76,10 @@ export class BrowserCrashClient {
       if (result?.state !== "submitted") this.publish({ enabled: false, message: "Crash delivery is unconfirmed. No automatic retry." });
     } catch { if (this.valid(epoch)) this.publish({ enabled: false, message: "Crash delivery is unconfirmed. No automatic retry." }); }
     finally { if (this.valid(epoch)) this.sending = false; }
+  }
+  synchronizeLocalRefusal() {
+    try { if (!this.refusal?.read()) return; } catch { /* Storage failure refuses collection. */ }
+    this.stopped = true; this.stopLocally();
   }
   stopLocally() { this.cancel(); this.publish({ enabled: false }); }
   dispose() { this.disposed = true; this.cancel(); this.view = { ...this.view, enabled: false }; }

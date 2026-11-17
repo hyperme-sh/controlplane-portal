@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 const names=['default-off-no-upload','declined-no-upload','consented-sanitized-crash','withdrawal-stops-upload','stale-consent-refused','account-isolation','session-change-refuses'];
 const cases=Object.fromEntries(names.map(name=>[name,'blocked']));
-let browser;
+let browser, eventId=null;
 try {
   if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='schedule'||process.env.NIGHTLY_SUITE!=='portal-browser-crash')throw Error();
   const fixture=JSON.parse(await readFile(process.env.PORTAL_CRASH_BROWSER_FILE,'utf8'));
@@ -48,7 +48,8 @@ try {
     old=(await call(first.page,{action:'read'})).body;
     const response=first.page.waitForResponse(response=>response.url().endsWith('/api/diagnostics/browser-crashes')&&response.request().postDataJSON()?.action==='report');
     await first.page.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'PROMPT-PRIVATE-MARKER FILE-CONTENTS-MARKER DISK-SERIAL-MARKER',error:new Error('PROMPT-PRIVATE-MARKER FILE-CONTENTS-MARKER DISK-SERIAL-MARKER')})));
-    const result=await response;if(result.status()!==200||(await result.json()).state!=='submitted')throw Error();
+    const result=await response;const body=await result.json();if(result.status()!==200||body.state!=='submitted'||!(/^[a-f0-9]{32}$/.test(body.event_id))||/^0+$/.test(body.event_id))throw Error();
+    eventId=body.event_id;
   });
   await step('withdrawal-stops-upload',async()=>{
     await region.getByRole('button',{name:'Stop crash reports / retry withdrawal',exact:true}).click();
@@ -75,5 +76,5 @@ try {
   });await first.context.close();
 } catch { /* Emit only fixed case classifications, never private fixture data. */ }
 finally { await browser?.close(); }
-console.log(JSON.stringify({version:1,cases,event_id:null}));
+console.log(JSON.stringify({version:1,cases,event_id:eventId}));
 if(Object.values(cases).some(value=>value!=='passed'))process.exitCode=1;

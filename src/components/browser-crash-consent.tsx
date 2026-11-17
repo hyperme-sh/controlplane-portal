@@ -2,11 +2,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTenant } from "@/lib/tenant-context";
-import { BrowserCrashClient, crashTransport, installConsentedCrashListeners, type CrashView } from "@/lib/browser-crash-client";
+import { BrowserCrashClient, crashTransport, installConsentedCrashListeners, localCrashRefusal, type CrashView } from "@/lib/browser-crash-client";
 const initial: CrashView = { consent: null, enabled: false, busy: false, message: "" };
 const Context = createContext<{ view: CrashView; setConsent: (enabled: boolean) => void } | null>(null);
 export function BrowserCrashProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession(); const { tenantId } = useTenant();
+  const subject = session?.accountSubject;
   const key = status === "authenticated" && session?.accountSubject && !session.authError && tenantId
     ? `${session.accountSubject}:${tenantId}:${session.accessToken}` : "";
   const current = useRef(key); current.current = key;
@@ -14,10 +15,13 @@ export function BrowserCrashProvider({ children }: { children: React.ReactNode }
   const [state, setState] = useState<{ key: string; view: CrashView }>({ key: "", view: initial });
   useEffect(() => {
     if (!key || !tenantId) return;
-    const instance = new BrowserCrashClient(crashTransport(tenantId), view => setState({ key, view }), () => current.current === key);
+    const instance = new BrowserCrashClient(crashTransport(tenantId), view => setState({ key, view }), () => current.current === key,
+      { read: () => localCrashRefusal(subject!, tenantId, window.localStorage).read(),
+        write: stopped => localCrashRefusal(subject!, tenantId, window.localStorage).write(stopped) });
+    const storage = () => instance.synchronizeLocalRefusal(); window.addEventListener("storage", storage);
     client.current = instance; const remove = installConsentedCrashListeners(instance); void instance.load();
-    return () => { remove(); instance.dispose(); if (client.current === instance) client.current = null; };
-  }, [key, tenantId]);
+    return () => { window.removeEventListener("storage", storage); remove(); instance.dispose(); if (client.current === instance) client.current = null; };
+  }, [key, tenantId, subject]);
   return <Context.Provider value={{ view: state.key === key ? state.view : initial,
     setConsent: enabled => { if (key) void client.current?.setConsent(enabled); } }}>{children}</Context.Provider>;
 }

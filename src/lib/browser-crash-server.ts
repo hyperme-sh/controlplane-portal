@@ -66,6 +66,6 @@ export async function browserCrashRequest(request: Request, session: Session, fe
     const data = await json(result.body, 2048);
     if (input.action !== "report") return reply(browserCrashConsent.parse({ ...data as object, scope }));
     const state = (data as { state?: unknown })?.state;
-    return state === "submitted" || state === "unknown" ? reply({ state }) : refuse();
+    return state === "submitted" || state === "unknown" ? reply({ state, event_id: command.event_id }) : refuse();
   } catch { return refuse(); }
 }

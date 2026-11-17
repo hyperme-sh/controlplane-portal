@@ -37,3 +37,17 @@ test("late failed send cannot alter a newer consent load",async()=>{
  let reject!:(v:unknown)=>void;const transport=vi.fn().mockResolvedValueOnce(consent(true,1)).mockImplementationOnce(()=>new Promise((_,r)=>reject=r)).mockResolvedValue(consent(true,2));
  const client=new BrowserCrashClient(transport,()=>{});await client.load();const send=client.capture("render-error");await client.load();reject(Error());await send;expect(client.view.enabled).toBe(true);expect(client.view.consent?.revision).toBe(2);
 });
+
+test("unconfirmed withdrawal survives client replacement",async()=>{
+ let stopped=false;const refusal={read:()=>stopped,write:(value:boolean)=>{stopped=value;}};
+ const transport=vi.fn().mockResolvedValue(consent(true,1));
+ const first=new BrowserCrashClient(transport,()=>{},()=>true,refusal);await first.load();
+ transport.mockRejectedValueOnce(Error());await first.setConsent(false);first.dispose();
+ const second=new BrowserCrashClient(transport,()=>{},()=>true,refusal);await second.load();expect(second.view.enabled).toBe(false);
+ await second.capture("render-error");expect(stopped).toBe(true);
+});
+test("unavailable local refusal storage cannot enable collection",async()=>{
+ const transport=vi.fn().mockResolvedValueOnce(consent()).mockResolvedValueOnce(consent(true,1));
+ const client=new BrowserCrashClient(transport,()=>{},()=>true,{read:()=>{throw Error();},write:()=>{throw Error();}});
+ await client.setConsent(true);expect(client.view.enabled).toBe(false);
+});
