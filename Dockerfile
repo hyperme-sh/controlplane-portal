@@ -18,7 +18,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Auth.js reads AUTH_SECRET during `next build`. Runtime secret is App Service KV.
 ENV AUTH_SECRET=build-placeholder-not-used-at-runtime
 ENV AUTH_TRUST_HOST=true
-RUN npm run build
+RUN npm run build && node scripts/dependency-notices.mjs . .next/standalone
 
 FROM base AS runner
 WORKDIR /app

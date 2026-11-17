@@ -43,7 +43,13 @@ class PublicAudit(unittest.TestCase):
     def payload(self):
         stream=io.BytesIO()
         with zipfile.ZipFile(stream,'w') as archive:archive.writestr('README.txt','qualified distribution fixture')
-        return {**{'app/'+name:(self.root/name).read_bytes() for name in
+        dependency_notice = b'Fixture dependency notice'
+        inventory = {'schema_version':1, 'publication_allowed':False, 'packages':[
+            {'notices':[{'retained':'packages/fixture/LICENSE',
+                         'sha256':hashlib.sha256(dependency_notice).hexdigest()}], 'unresolved':[]}]}
+        return {'app/THIRD_PARTY_NOTICES/packages/fixture/LICENSE':dependency_notice,
+                'app/THIRD_PARTY_NOTICES/inventory.json':json.dumps(inventory).encode(),
+                **{'app/'+name:(self.root/name).read_bytes() for name in
                    ('LICENSE','NOTICE','public/third-party/sdk-auth/LICENSE.txt',
                     'public/third-party/sdk-auth/provenance.json')}, 'app/server.js' :b'console.log("fixture")',
                 'app/.next/static/css/site.css':b'body { color: black; }',
@@ -69,6 +75,17 @@ class PublicAudit(unittest.TestCase):
             data=self.payload();del data['app/'+name]
             with self.subTest(missing=name),self.assertRaises(ValueError):
                 audit.image(self.image([data]),self.root)
+
+    def test_dependency_notices_survive_final_layers(self):
+        for name in ('inventory.json','packages/fixture/LICENSE'):
+            data=self.payload();del data['app/THIRD_PARTY_NOTICES/'+name]
+            with self.subTest(missing=name),self.assertRaises(ValueError):
+                audit.image(self.image([data]),self.root)
+            data=self.payload()
+            with self.subTest(whiteout=name),self.assertRaises(ValueError):
+                parent, _, leaf=name.rpartition('/')
+                whiteout='app/THIRD_PARTY_NOTICES/'+(parent+'/' if parent else '')+'.wh.'+leaf
+                audit.image(self.image([data,{whiteout:b''}]),self.root)
 
     def test_deleted_secret_still_fails(self):
         first={**self.payload(),'app/.env.production':b'private'}

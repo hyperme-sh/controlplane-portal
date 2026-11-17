@@ -1,0 +1,113 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+import { pathToFileURL } from "node:url";
+
+const digest = data => crypto.createHash("sha256").update(data).digest("hex");
+const noticeName = /^(?:licen[cs]e|notice|copying|copyright)(?:$|[._-])/i;
+const inside = (root, target) => target === root || target.startsWith(root + path.sep);
+
+export async function collect(source, standalone) {
+  source = await fs.realpath(source);
+  standalone = await fs.realpath(standalone);
+  const lock = JSON.parse(await fs.readFile(path.join(source, "package-lock.json"), "utf8"));
+  if (lock.lockfileVersion !== 3 || !lock.packages) throw new Error("Complete npm lock required");
+  const output = path.join(standalone, "THIRD_PARTY_NOTICES");
+  const previous = await fs.lstat(output).catch(e => { if (e.code !== "ENOENT") throw e; });
+  if (previous?.isSymbolicLink()) throw new Error("Notice output link refused");
+  const staging = await fs.mkdtemp(path.join(standalone, ".notices-"));
+  const packages = [];
+  let visited = 0, totalBytes = 0;
+  async function checked(file) {
+    if (!inside(source, await fs.realpath(file))) throw new Error("Dependency path escapes source");
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw new Error("Invalid dependency notice file");
+    return fs.readFile(file);
+  }
+  async function walk(dir, root, id, notices) {
+    for (const entry of (await fs.readdir(dir, { withFileTypes: true })).sort((a,b) => a.name.localeCompare(b.name))) {
+      if (++visited > 200000) throw new Error("Notice traversal budget exceeded");
+      if (entry.name === "node_modules" || entry.name === ".git") continue;
+      const file = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        if (noticeName.test(entry.name)) throw new Error("Notice link requires review");
+        continue;
+      }
+      if (entry.isDirectory()) await walk(file, root, id, notices);
+      else if (noticeName.test(entry.name)) {
+        const bytes = await checked(file);
+        if ((totalBytes += bytes.length) > 64 * 1024 * 1024) throw new Error("Notice byte budget exceeded");
+        const relative = path.relative(root, file).split(path.sep).join("/");
+        const target = `packages/${id}/${relative}`;
+        await fs.mkdir(path.dirname(path.join(staging, target)), { recursive: true });
+        await fs.writeFile(path.join(staging, target), bytes);
+        notices.push({ source: relative, retained: target, sha256: digest(bytes), bytes: bytes.length });
+      }
+    }
+  }
+  async function runtimePackages(directory, relative = "node_modules") {
+    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const rel = relative + "/" + entry.name;
+      const candidate = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) throw new Error("Runtime dependency link requires review");
+      if (!entry.isDirectory()) throw new Error("Unexpected runtime dependency entry");
+      if (entry.name.startsWith("@")) { await runtimePackages(candidate, rel); continue; }
+      if (!lock.packages[rel]) throw new Error("Runtime dependency missing from lock");
+      const nested = path.join(candidate, "node_modules");
+      const stat = await fs.lstat(nested).catch(e => { if (e.code !== "ENOENT") throw e; });
+      if (stat) {
+        if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Nested runtime dependency link refused");
+        await runtimePackages(nested, rel + "/node_modules");
+      }
+    }
+  }
+  try {
+    await runtimePackages(path.join(standalone, "node_modules"));
+    for (const [relative, locked] of Object.entries(lock.packages).sort(([a],[b]) => a.localeCompare(b))) {
+      if (!relative) continue;
+      if (relative.split("/").some(p => !p || p === "." || p === "..") || path.isAbsolute(relative)) throw new Error("Invalid lock path");
+      const runtime = await fs.lstat(path.join(standalone, relative)).catch(e => { if (e.code !== "ENOENT") throw e; });
+      if (!runtime) continue;
+      if (!runtime.isDirectory() || runtime.isSymbolicLink()) throw new Error("Invalid runtime dependency directory");
+      const root = path.join(source, relative);
+      if (!inside(source, await fs.realpath(root))) throw new Error("Dependency root escapes source");
+      const metadata = JSON.parse(await checked(path.join(root, "package.json")));
+      if (!metadata.name || metadata.version !== locked.version) throw new Error("Installed dependency differs from lock");
+      const runtimeMetadata = await fs.readFile(path.join(standalone, relative, "package.json"), "utf8")
+        .catch(e => { if (e.code !== "ENOENT") throw e; });
+      if (runtimeMetadata) {
+        const actual = JSON.parse(runtimeMetadata);
+        if (actual.name !== metadata.name || actual.version !== metadata.version) throw new Error("Runtime dependency differs from installed source");
+      }
+      const id = digest(relative);
+      const notices = [];
+      await walk(root, root, id, notices);
+      const license = typeof metadata.license === "string" ? metadata.license : "UNDECLARED";
+      const unresolved = [];
+      if (!runtimeMetadata) unresolved.push("runtime-package-metadata-missing");
+      if (license === "UNDECLARED") unresolved.push("license-declaration-missing");
+      if (!notices.length) unresolved.push("notice-text-missing");
+      packages.push({ path: relative, name: metadata.name, version: metadata.version, license,
+        resolved: locked.resolved ?? null, integrity: locked.integrity ?? null, notices, unresolved });
+    }
+    if (!packages.length) throw new Error("Empty runtime dependency inventory");
+    const inventory = { schema_version: 1, publication_allowed: false,
+      scope: "Locked packages retained in Next standalone; nested bundled notice files included. OS/base-image notices excluded.",
+      review_required: "Collection is not dependency redistribution clearance; missing texts and license obligations require owner review.",
+      packages };
+    await fs.writeFile(path.join(staging, "inventory.json"), JSON.stringify(inventory, null, 2) + "\n");
+    await fs.rm(output, { recursive: true, force: true });
+    await fs.rename(staging, output);
+    return inventory;
+  } finally { await fs.rm(staging, { recursive: true, force: true }); }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  collect(process.argv[2] ?? ".", process.argv[3] ?? ".next/standalone").then(result => {
+    console.log(JSON.stringify({ packages: result.packages.length,
+      unresolved: result.packages.filter(p => p.unresolved.length).length,
+      unresolved_packages: result.packages.filter(p => p.unresolved.length).map(p => ({
+        path: p.path, name: p.name, version: p.version, reasons: p.unresolved })), publication_allowed: false }));
+  }).catch(() => { console.error("Dependency notice collection failed; inspect the locked source boundary."); process.exitCode = 1; });
+}

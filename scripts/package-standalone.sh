@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RELEASE_ARTIFACT_DIR:?Set RELEASE_ARTIFACT_DIR to retain the qualified archive}"
 mkdir -p "$RELEASE_ARTIFACT_DIR"
+node scripts/dependency-notices.mjs . .next/standalone
 cp LICENSE NOTICE .next/standalone/
 mkdir -p .next/standalone/public
 cp -a public/. .next/standalone/public/

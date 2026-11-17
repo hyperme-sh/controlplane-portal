@@ -134,6 +134,7 @@ class Payload:
         self.license_hashes = set()
         self.stylesheet = False
         self.total = 0
+        self.notice_inventory = None
 
     def data(self, name, data, depth=0):
         self.total += len(data)
@@ -142,6 +143,8 @@ class Payload:
         scan_name(name)
         scan_bytes(data)
         self.files.add(name)
+        if name == 'app/THIRD_PARTY_NOTICES/inventory.json':
+            self.notice_inventory = (hashlib.sha256(data).hexdigest(), json.loads(data))
         if name.endswith('public/third-party/shadcn/LICENSE.txt'):
             self.license_hashes.add(hashlib.sha256(data).hexdigest())
         # Next compiles the vendored stylesheet into runtime CSS.
@@ -226,6 +229,26 @@ def image(path, root):
         expected_legal = hashlib.sha256((root/name).read_bytes()).hexdigest()
         if payload.final_files.get('app/' + name) != expected_legal:
             raise ValueError('Missing or changed Portal owner/SDK notice')
+    inventory_path = 'app/THIRD_PARTY_NOTICES/inventory.json'
+    if not payload.notice_inventory or payload.final_files.get(inventory_path) != payload.notice_inventory[0]:
+        raise ValueError('Missing dependency notice inventory')
+    inventory = payload.notice_inventory[1]
+    if (inventory.get('schema_version') != 1 or inventory.get('publication_allowed') is not False
+            or not isinstance(inventory.get('packages'), list) or not inventory['packages']):
+        raise ValueError('Invalid dependency notice inventory')
+    retained = set()
+    for package in inventory['packages']:
+        if not isinstance(package.get('notices'), list) or not isinstance(package.get('unresolved'), list):
+            raise ValueError('Incomplete dependency notice inventory')
+        if not package['notices'] and 'notice-text-missing' not in package['unresolved']:
+            raise ValueError('Missing dependency notice not reported')
+        for notice in package['notices']:
+            name = canonical(notice['retained'])
+            if not name.startswith('packages/') or name in retained:
+                raise ValueError('Invalid retained dependency notice path')
+            retained.add(name)
+            if payload.final_files.get('app/THIRD_PARTY_NOTICES/' + name) != notice['sha256']:
+                raise ValueError('Missing or changed dependency notice')
     return {'application_files':len(payload.files),'layers':len(manifest[0]['Layers']),
             'publication_allowed':False,'scope':'Application paths in every layer, nested distribution and image config'}
 
