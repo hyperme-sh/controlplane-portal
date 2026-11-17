@@ -93,6 +93,60 @@
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
           "source_url": "https://www.gnu.org/licenses/gpl-3.0.txt",
           "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/zlib-ng/LICENSE.md",
+          "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+          "source_url": "https://raw.githubusercontent.com/zlib-ng/zlib-ng/12731092979c6d07f42da27da673a9f6c7b13586/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/AUTHORS",
+          "sha256": "76ed8a61cb7e254cab424641ebbb4069d08bf820dfe00f6f7ab5485057ca003d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/LICENSE",
+          "sha256": "7264dede477abab4ac3fe8236beb8153845c04ccd33b18f281085087e219fc6d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/AUTHORS",
+          "sha256": "19bfe8f5ed100636cd24ab0c90a3f71c21d8b02d9ba00719447a0faab364d49f",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/COPYING",
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/highway/LICENSE",
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+          "source_url": "https://raw.githubusercontent.com/google/highway/2607d3b5b0113992fe84d3848859eae13b3b52c1/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE",
+          "sha256": "c9247b5cb07866938643cc238292434e6f2af8642e1fce10771c0e4cc7909316",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-APACHE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-MIT",
+          "sha256": "029624bf1488ed7b8c92727d267c95f588c9c12fa6932c207884c2641a7e9d37",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-MIT",
+          "kind": "notice"
         }
       ],
       "records": [
@@ -173,6 +227,12 @@
           "sha256": "8b841d2ec8feb964fa76859075e0e0c41b69136ba143cf0d26469d9bebc19231",
           "source_url": "https://github.com/GNOME/librsvg/commit/9106011db93d701728ac2c9da50c9ab2c1bb5dc6.patch",
           "kind": "source-build-record"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/provenance.json",
+          "sha256": "95285c3d2f1ffaf67f1cab3a16153f6c244667333f2333f2ced134024521ed43",
+          "source_url": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/versions.properties",
+          "kind": "component-provenance-index"
         }
       ],
       "unresolved": [

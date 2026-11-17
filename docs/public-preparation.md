@@ -134,3 +134,20 @@ recipe, so `mutable-libultrahdr-patch-build-input-unverified` remains explicit.
 Current URL contents would not establish those historical bytes. Full component
 sources, remaining copyrights/notices and replacement/relinking arrangements
 remain unresolved. Retaining these build inputs is not a complete source offer.
+
+### Native component legal texts
+
+Nine original root legal/copyright/author files are retained for zlib-ng 2.3.3,
+cgif 0.5.4, HarfBuzz 14.5.0, Highway 1.4.0 and libultrahdr 2.0.2. Their version
+tags are those selected by the pinned packager recipe; the provenance index
+records the resolved immutable source commits and each text's original path/hash.
+The generated index is a source record; legal texts accompany standalone output.
+Offline contracts bind these versions to the retained recipe version list and
+verify copied bytes while preserving every unresolved obligation.
+
+This is root-file coverage for five components, not complete native attribution.
+Nested and inline copyrights, other components, corresponding source/patch
+materials and replacement arrangements remain open under #161. Resolving tags
+now does not prove their contents at the historical binary build. The mutable
+libultrahdr patch and client-only grant remain unresolved. No binaries are rebuilt
+and no publication or license clearance is asserted.

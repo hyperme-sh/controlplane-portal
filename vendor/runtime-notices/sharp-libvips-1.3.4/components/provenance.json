@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "packager_revision": "ebb95f8add54eee8bed840e3fb587e4cbec857d7",
+  "scope": "Root legal texts from five recipe-selected component versions; no source/replacement or full component clearance",
+  "components": [
+    {
+      "component": "zlib-ng",
+      "version": "2.3.3",
+      "repository": "zlib-ng/zlib-ng",
+      "tag": "2.3.3",
+      "revision": "12731092979c6d07f42da27da673a9f6c7b13586",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/zlib-ng/LICENSE.md",
+          "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+          "source_url": "https://raw.githubusercontent.com/zlib-ng/zlib-ng/12731092979c6d07f42da27da673a9f6c7b13586/LICENSE.md",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "cgif",
+      "version": "0.5.4",
+      "repository": "dloebl/cgif",
+      "tag": "v0.5.4",
+      "revision": "2dfb49c22fbe3894e46731f7e3b6ffa84311e44e",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/AUTHORS",
+          "sha256": "76ed8a61cb7e254cab424641ebbb4069d08bf820dfe00f6f7ab5485057ca003d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/LICENSE",
+          "sha256": "7264dede477abab4ac3fe8236beb8153845c04ccd33b18f281085087e219fc6d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "harfbuzz",
+      "version": "14.5.0",
+      "repository": "harfbuzz/harfbuzz",
+      "tag": "14.5.0",
+      "revision": "863d3f7787c6df18d20e4535c5906bf3eb803bd5",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/AUTHORS",
+          "sha256": "19bfe8f5ed100636cd24ab0c90a3f71c21d8b02d9ba00719447a0faab364d49f",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/COPYING",
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/863d3f7787c6df18d20e4535c5906bf3eb803bd5/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "highway",
+      "version": "1.4.0",
+      "repository": "google/highway",
+      "tag": "1.4.0",
+      "revision": "2607d3b5b0113992fe84d3848859eae13b3b52c1",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/highway/LICENSE",
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+          "source_url": "https://raw.githubusercontent.com/google/highway/2607d3b5b0113992fe84d3848859eae13b3b52c1/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libultrahdr",
+      "version": "2.0.2",
+      "repository": "google/libultrahdr",
+      "tag": "v2.0.2",
+      "revision": "e5f5a022fe96fc4dc2ee35c19f733a50df807abe",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE",
+          "sha256": "c9247b5cb07866938643cc238292434e6f2af8642e1fce10771c0e4cc7909316",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-APACHE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-MIT",
+          "sha256": "029624bf1488ed7b8c92727d267c95f588c9c12fa6932c207884c2641a7e9d37",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-MIT",
+          "kind": "notice"
+        }
+      ]
+    }
+  ]
+}
