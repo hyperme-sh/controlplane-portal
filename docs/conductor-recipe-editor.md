@@ -71,6 +71,36 @@ or invented token count should stand in for that contract. Add portal unit and
 contract coverage for stale revisions, preserved edits and tenant refusal against
 that owner contract. The central scheduled batch owns composed validation.
 
+## Explicitly assigned server-file reload
+
+The separate reload action calls Conductor's existing `POST /v1/config/reload`.
+It rereads the file already configured on that server; browser drafts, endpoints,
+file paths and secrets are never accepted as request data. It does not implement
+a draft save or conditional revision update. Conductor's own validation remains
+authoritative; its 400 rejection retains the previous revision.
+
+Both `PORTAL_CONDUCTOR_RELOAD_ENABLED` and
+`NEXT_PUBLIC_CONDUCTOR_RELOAD_ENABLED` default to false.
+`PORTAL_CONDUCTOR_RELOAD_BINDINGS` defaults to an empty array and uses the same
+subject/tenant/organization/HTTPS-origin shape as read assignments, but its
+`token_env` must name a server-only `PORTAL_CONDUCTOR_RELOAD_TOKEN_*` secret.
+Read assignments and read credentials never grant reload permission.
+An explicit reload assignment authorizes mutation of that entire Conductor
+instance, not a tenant-specific file within a shared instance. Assign only
+subjects permitted to reload all its configured tiers; membership alone is
+insufficient. This change provisions no bindings or credentials.
+
+Each call checks same-origin JSON, the signed-in subject, an exact reload
+assignment and fresh User authority before sending one bodyless server request.
+Redirects, response sizes and deadlines are bounded. Cancellation or transport
+failure after submission can leave the outcome unknown; it does not roll back
+a reload. There are no automatic retries. Read the assigned configuration before
+another reload after an uncertain result. Successful replies display the returned
+recipe revisions at response time, without changing local drafts or pretending
+other configuration/model snapshots have refreshed. Scope/session changes discard
+results and abort pending reads; a mutation already received by Conductor may
+still complete.
+
 ## Assigned model discovery
 
 The same default-off assigned-read route accepts the closed `view: "models"`
