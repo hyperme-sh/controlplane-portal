@@ -79,9 +79,9 @@ export class BrowserCrashClient {
   }
   synchronizeLocalRefusal() {
     try { if (!this.refusal?.read()) return; } catch { /* Storage failure refuses collection. */ }
-    this.stopped = true; this.stopLocally();
+    this.stopped = true; this.stopLocally(); void this.load();
   }
-  stopLocally() { this.cancel(); this.publish({ enabled: false }); }
+  stopLocally() { this.cancel(); this.publish({ enabled: false, busy: false }); }
   dispose() { this.disposed = true; this.cancel(); this.view = { ...this.view, enabled: false }; }
 }
 export const BROWSER_RENDER_CRASH = "portal-consented-render-crash";

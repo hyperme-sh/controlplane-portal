@@ -51,3 +51,14 @@ test("unavailable local refusal storage cannot enable collection",async()=>{
  const client=new BrowserCrashClient(transport,()=>{},()=>true,{read:()=>{throw Error();},write:()=>{throw Error();}});
  await client.setConsent(true);expect(client.view.enabled).toBe(false);
 });
+
+test("cross-tab refusal settles a cancelled load and permits later explicit opt-in",async()=>{
+ let stopped=false,resolve!:(v:unknown)=>void;
+ const transport=vi.fn().mockImplementationOnce(()=>new Promise(r=>resolve=r)).mockResolvedValue(consent(false,2));
+ const client=new BrowserCrashClient(transport,()=>{},()=>true,{read:()=>stopped,write:value=>{stopped=value;}});
+ const initial=client.load();stopped=true;client.synchronizeLocalRefusal();
+ await vi.waitFor(()=>expect(client.view.busy).toBe(false));expect(client.view.consent?.revision).toBe(2);expect(client.view.enabled).toBe(false);
+ resolve(consent(true,1));await initial;expect(client.view.enabled).toBe(false);
+ transport.mockResolvedValueOnce(consent(false,2)).mockResolvedValueOnce(consent(true,3));
+ await client.setConsent(true);expect(client.view.enabled).toBe(true);expect(stopped).toBe(false);
+});
