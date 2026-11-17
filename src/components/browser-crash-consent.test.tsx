@@ -12,10 +12,10 @@ test("optional category starts off and withdrawal is explicit",async()=>{
   return Response.json({scope:"a".repeat(64),enabled,revision,notice:CRASH_NOTICE,purpose:CRASH_PURPOSE});
  });vi.stubGlobal("fetch",fetcher);
  render(<BrowserCrashProvider><BrowserCrashConsentPanel/></BrowserCrashProvider>);
- const enable=screen.getByRole("button",{name:"Enable crash reports",exact:true});
+ const enable=screen.getByRole("button",{name:"Enable crash reports"});
  await waitFor(()=>expect(enable).toBeEnabled());expect(screen.getByRole("status")).toHaveTextContent("Crash reporting is off.");
  fireEvent.click(enable);await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Crash reporting is on."));
- fireEvent.click(screen.getByRole("button",{name:"Stop crash reports / retry withdrawal",exact:true}));
+ fireEvent.click(screen.getByRole("button",{name:"Stop crash reports / retry withdrawal"}));
  expect(screen.getByRole("status")).toHaveTextContent("Crash reporting is off.");
  await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Crash reporting stopped."));
  expect(fetcher.mock.calls.every(([,init])=>!JSON.stringify(init).includes('machine'))).toBe(true);
