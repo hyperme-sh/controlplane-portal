@@ -1,7 +1,8 @@
 "use client";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { useEffect, useRef, useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { endPortalSession } from "@/lib/portal-signout";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { endConnectIssuerSession } from "@/lib/connect-access";
@@ -43,7 +44,7 @@ export default function SignOutPage() {
         // Non-hosts and disabled/unavailable embedded access still sign out.
         // Native grants keep their expiry fences; never claim token revocation.
       }
-      await signOut({ redirect: false });
+      await endPortalSession();
     })().then(() => {
       setTenantId(null);
       client.clear();

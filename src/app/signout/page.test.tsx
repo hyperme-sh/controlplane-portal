@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   authError: null as "SignInRequired" | "RefreshUnavailable" | null,
 }));
 vi.mock("next-auth/react", () => ({
-  signOut: mocks.signOut,
   useSession: () => ({
     data: mocks.sessionStatus === "authenticated"
       ? { accessToken: mocks.accessToken ?? undefined, authError: mocks.authError ?? undefined }
@@ -25,6 +24,7 @@ vi.mock("next-auth/react", () => ({
     status: mocks.sessionStatus,
   }),
 }));
+vi.mock("@/lib/portal-signout", () => ({ endPortalSession: mocks.signOut }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ clear: mocks.clear }) }));
 vi.mock("@/lib/tenant-context", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tenant-context")>("@/lib/tenant-context");
@@ -56,7 +56,7 @@ it("clears the portal session and account state before navigating to Keycloak lo
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).toHaveBeenCalledWith("original");
   expect(mocks.end.mock.invocationCallOrder[0]).toBeLessThan(mocks.signOut.mock.invocationCallOrder[0]);
-  expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+  expect(mocks.signOut).toHaveBeenCalledWith();
   expect(mocks.select).toHaveBeenCalledWith(null);
   expect(mocks.clear).toHaveBeenCalledTimes(1);
   expect(screen.queryByText("You’re signed out")).not.toBeInTheDocument();
@@ -103,7 +103,7 @@ it("continues logout when the original credential is already gone", async () => 
   render(<SignOutPage />);
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).not.toHaveBeenCalled();
-  expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+  expect(mocks.signOut).toHaveBeenCalledWith();
 });
 
 it("waits while an authenticated session has not exposed its access token", async () => {
@@ -135,7 +135,7 @@ it.each([false,true])("configured sign-out does not require a new scope even wit
   render(<SignOutPage />);
   await waitFor(()=>expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).toHaveBeenCalledWith("original");
-  expect(mocks.signOut).toHaveBeenCalledWith({redirect:false});
+  expect(mocks.signOut).toHaveBeenCalledWith();
 });
 
 
@@ -151,7 +151,7 @@ it.each([false, true])("clears local state during a refresh outage even with swi
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signed-out?provider=unavailable"));
   expect(mocks.end).not.toHaveBeenCalled();
   expect(mocks.signOut).toHaveBeenCalledTimes(1);
-  expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+  expect(mocks.signOut).toHaveBeenCalledWith();
   expect(mocks.select).toHaveBeenCalledWith(null);
   expect(mocks.clear).toHaveBeenCalledTimes(1);
   expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(mocks.clear.mock.invocationCallOrder[0]);
@@ -169,4 +169,20 @@ it("keeps the failure UI when local logout fails during a refresh outage", async
   expect(mocks.select).not.toHaveBeenCalled();
   expect(mocks.clear).not.toHaveBeenCalled();
   expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+it("does not clear local state or leave the page while cookie removal is pending", async () => {
+  let finish!: () => void;
+  mocks.signOut.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+  mocks.end.mockResolvedValueOnce({});
+  vi.stubGlobal("location", { assign: mocks.navigate });
+  render(<SignOutPage />);
+  await waitFor(() => expect(finish).toBeTypeOf("function"));
+  expect(mocks.clear).not.toHaveBeenCalled();
+  expect(mocks.select).not.toHaveBeenCalled();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  finish();
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  expect(mocks.select).toHaveBeenCalledWith(null);
+  expect(mocks.clear.mock.invocationCallOrder[0]).toBeLessThan(mocks.navigate.mock.invocationCallOrder[0]);
 });
