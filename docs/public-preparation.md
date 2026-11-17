@@ -180,3 +180,19 @@ components and client-only's missing grant stay open in #161.
 GLib’s upstream `COPYING` is a link reference to `LICENSES/LGPL-2.1-or-later.txt`.
 Both the original reference bytes and its actual target text at the same commit
 are retained and registered; the offline contract refuses a missing target.
+
+### Full recipe component root-text inventory
+
+The component index now includes all 28 version entries from the pinned recipe,
+with 51 original legal/reference/author files. The final five previously uncovered
+components (AOM, Cairo, Pixman, Fontconfig and libtiff) use the exact recipe archive
+URLs; their downloaded archive sizes/SHA-256 values and original member names are
+recorded. The already-retained libvips root license is now included in the same
+index and tied to its resolved immutable source commit.
+
+This completes only the recipe-component root-text inventory. These archive hashes
+identify the bytes inspected now, not the original binary builder's downloads.
+Nested/inline notices, build-time mutable inputs, corresponding source and
+replacement arrangements still require review. Full component coverage does not
+clear #161 or client-only's unavailable grant. No source archive is bundled or
+published; only legal files and their provenance accompany standalone output.
