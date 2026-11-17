@@ -159,3 +159,12 @@ The combined index now covers 20 root/project legal files across 11 recipe-selec
 components, each tied to its version, resolved source commit and exact bytes.
 Release-archive build identity, remaining components, nested/inline notices and
 source/replacement obligations are still unverified; #161 remains open.
+
+The next slice adds 10 original legal files from libarchive 3.8.9, Little CMS
+2.19.1, mozjpeg commit `0826579`, libpng 1.6.58, FreeType 2.14.3 and proxy-libintl
+0.5. FreeType's documented license files include both its FTL and GPL texts;
+retention does not select a licensing option for a recipient. The index now
+covers 30 root/project/documented legal files across 17 recipe-selected components.
+The same version, immutable-commit and copied-byte contracts apply. Remaining
+components, nested/inline material, historical build identity and complete
+source/replacement obligations are still open under #161.
