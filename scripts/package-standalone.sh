@@ -14,7 +14,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker build --target runner -t "$image" .
+revision=${GITHUB_SHA:-$(git rev-parse HEAD)}
+docker build --build-arg "GIT_SHA=$revision" --target runner -t "$image" .
 probe=$(docker create --network none "$image")
 mkdir "$scratch/app"
 docker cp "$probe:/app/." "$scratch/app"

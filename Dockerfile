@@ -15,6 +15,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG GIT_SHA
 # Auth.js reads AUTH_SECRET during `next build`. Runtime secret is App Service KV.
 ENV AUTH_SECRET=build-placeholder-not-used-at-runtime
 ENV AUTH_TRUST_HOST=true

@@ -124,10 +124,23 @@ try {
         });
         const page = await context.newPage();
         const errors = [];
+        const failedAssets = [];
+        page.on('requestfailed', (request) => {
+          const url = new URL(request.url());
+          if (url.origin === origin && url.pathname.startsWith('/_next/')) {
+            failedAssets.push(`${url.pathname}: ${request.failure()?.errorText}`);
+          }
+        });
+        page.on('response', (response) => {
+          const url = new URL(response.url());
+          if (url.origin === origin && url.pathname.startsWith('/_next/') && response.status() >= 400) {
+            failedAssets.push(`${url.pathname}: HTTP ${response.status()}`);
+          }
+        });
         page.on('console', (message) => {
           if (message.type() === 'error' && /hydration|hydrating|Minified React error/i.test(message.text())) errors.push(message.text());
         });
-        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('pageerror', (error) => errors.push(error.stack || error.message));
         const hydratedSession = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/session');
         const response = await page.goto(`${origin}/dashboard/hypermesh/renter/access`);
         assert.equal(response.status(), 200);
@@ -189,7 +202,7 @@ try {
           await page.getByRole('heading', { name: 'Isolated signed out' }).waitFor();
           assert(!(await context.cookies()).some(value => value.name === cookie && value.value), 'Accepted closure must clear the actual local Auth.js session cookie');
         }
-        assert.deepEqual(errors, [], 'Browser hydration must succeed');
+        assert.deepEqual(errors, [], `Browser hydration must succeed in ${channel}. Failed assets: ${failedAssets.join(', ')}`);
         assert.equal(await readBuildId(), buildId);
         console.log(`${channel}: unchanged build ${buildId.trim()}, runtime URLs rendered, secrets excluded`);
       } finally { await context.close(); }
