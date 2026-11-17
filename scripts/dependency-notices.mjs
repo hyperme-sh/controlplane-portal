@@ -12,6 +12,10 @@ export async function collect(source, standalone) {
   standalone = await fs.realpath(standalone);
   const lock = JSON.parse(await fs.readFile(path.join(source, "package-lock.json"), "utf8"));
   if (lock.lockfileVersion !== 3 || !lock.packages) throw new Error("Complete npm lock required");
+  const manifest = await fs.readFile(path.join(source, "licenses/dependency-supplements.json"), "utf8")
+    .catch(e => { if (e.code !== "ENOENT") throw e; });
+  const supplements = manifest ? JSON.parse(manifest) : { schema_version: 1, supplements: [] };
+  if (supplements.schema_version !== 1 || !Array.isArray(supplements.supplements)) throw new Error("Invalid notice supplements");
   const output = path.join(standalone, "THIRD_PARTY_NOTICES");
   const previous = await fs.lstat(output).catch(e => { if (e.code !== "ENOENT") throw e; });
   if (previous?.isSymbolicLink()) throw new Error("Notice output link refused");
@@ -83,6 +87,29 @@ export async function collect(source, standalone) {
       const id = digest(relative);
       const notices = [];
       await walk(root, root, id, notices);
+      const matches = supplements.supplements.filter(s => s.package === metadata.name);
+      if (matches.length > 1) throw new Error("Ambiguous notice supplements");
+      if (matches.length) {
+        const supplement = matches[0];
+        if (supplement.version !== metadata.version || supplement.integrity !== locked.integrity || supplement.resolved !== locked.resolved)
+          throw new Error("Notice supplement differs from locked package");
+        if (!/^[a-f0-9]{40}$/.test(supplement.source_revision) || !supplement.package_files || !Object.keys(supplement.package_files).length)
+          throw new Error("Incomplete notice provenance");
+        for (const [file, hash] of Object.entries(supplement.package_files)) {
+          const target = path.resolve(root, file);
+          if (!inside(root, target) || digest(await checked(target)) !== hash) throw new Error("Notice package bytes differ");
+        }
+        const legal = path.resolve(source, supplement.license_file);
+        if (!inside(path.join(source, "licenses"), legal)) throw new Error("Notice supplement path refused");
+        const bytes = await checked(legal);
+        if (digest(bytes) !== supplement.license_sha256) throw new Error("Notice supplement bytes differ");
+        if ((totalBytes += bytes.length) > 64 * 1024 * 1024) throw new Error("Notice byte budget exceeded");
+        const retained = `packages/${id}/UPSTREAM-LICENSE.txt`;
+        await fs.mkdir(path.dirname(path.join(staging, retained)), { recursive: true });
+        await fs.writeFile(path.join(staging, retained), bytes);
+        notices.push({ source: supplement.source_path, retained, sha256: digest(bytes), bytes: bytes.length,
+          repository: supplement.source_repository, revision: supplement.source_revision });
+      }
       const license = typeof metadata.license === "string" ? metadata.license : "UNDECLARED";
       const unresolved = [];
       if (!runtimeMetadata) unresolved.push("runtime-package-metadata-missing");

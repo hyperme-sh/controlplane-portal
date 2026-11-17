@@ -82,3 +82,24 @@ Missing text and undeclared licenses remain explicit unresolved entries.
 Collection does not establish license compatibility, source-offer obligations,
 history/image clearance or publication authority. OS/base-image notices remain
 at their system locations. Dependency versions and registry access are unchanged.
+
+
+### Version-bound upstream supplements
+
+`licenses/dependency-supplements.json` binds @next/env 15.5.29 to its exact
+lockfile tarball integrity, installed file hashes and the upstream Next v15.5.29
+commit. The upstream MIT text is retained verbatim. The collector refuses changed
+package bytes, lock origins, versions or legal text; a supplement is never chosen
+only by a package name or an SPDX declaration.
+
+Portal #156 remains open for client-only 0.0.1 (the published package lacks both
+a license text and an exact source revision) and the native sharp/libvips bundle.
+The installed native README lists many bundled licenses and versions.json lists
+component versions. Its npm gitHead is ebb95f8add54eee8bed840e3fb587e4cbec857d7 in
+lovell/sharp-libvips, but that repository's Apache license covers build tooling,
+not all bundled binary components. The pinned build script statically links
+libvips into libvips-cpp and fetches THIRD-PARTY-NOTICES.md from a moving main URL.
+Do not treat the build-tool license, a version list, or that moving notice link
+as complete binary clearance. Exact component source/build inputs, patches,
+license/copyright texts and recipient replacement requirements remain to review.
+No source archive or publication is authorized by this supplement.
