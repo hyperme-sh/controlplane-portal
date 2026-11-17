@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ConductorRecipe } from "./conductor-recipe";
 
@@ -67,4 +67,44 @@ it("loads required capabilities and preserves edits when a replacement is reject
   expect(cheap.getByRole("checkbox", { name: "tools" })).toBeChecked();
   expect(cheap.getByRole("checkbox", { name: "image" })).toBeChecked();
   expect(frontier.getByRole("checkbox", { name: "image" })).not.toBeChecked();
+});
+
+it("associates export errors with the field and preserves edits", () => {
+  render(<ConductorRecipe />);
+  const cheap = within(screen.getByRole("group", { name: "cheap tier" }));
+  const model = cheap.getByLabelText("Model ID");
+  fireEvent.click(screen.getByText("Download recipe"));
+  expect(model).toHaveAttribute("aria-invalid", "true");
+  expect(model).toHaveAccessibleDescription(/configured model ID/);
+  expect(screen.getByRole("alert")).toHaveAttribute("id", "cheap-model-error");
+  fireEvent.change(model, { target: { value: "my-edited-model" } });
+  expect(model).not.toHaveAttribute("aria-invalid");
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.change(screen.getByLabelText(/Maximum combined tokens per task/), { target: { value: "1.5" } });
+  fireEvent.click(screen.getByText("Download recipe"));
+  expect(screen.getByLabelText(/Maximum combined tokens per task/)).toHaveAccessibleDescription(/whole number/);
+  expect(model).toHaveValue("my-edited-model");
+});
+
+it("discards an older import after a later import or an edit", async () => {
+  render(<ConductorRecipe />);
+  const tier = { model: "newest", max_output_tokens: 16 };
+  const recipe = JSON.stringify({ schema: "hypermesh.conductor.recipe.v1", cheap: tier, frontier: tier });
+  let finishOld!: (text: string) => void;
+  const old = new Promise<string>(resolve => { finishOld = resolve; });
+  const input = screen.getByLabelText("Load recipe file");
+  fireEvent.change(input, { target: { files: [{ size: 100, text: () => old }] } });
+  fireEvent.change(input, { target: { files: [{ size: recipe.length, text: async () => recipe }] } });
+  const model = within(screen.getByRole("group", { name: "cheap tier" })).getByLabelText("Model ID");
+  await waitFor(() => expect(model).toHaveValue("newest"));
+  await act(async () => { finishOld("invalid older file"); });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(model).toHaveValue("newest");
+
+  let finishPending!: (text: string) => void;
+  const pending = new Promise<string>(resolve => { finishPending = resolve; });
+  fireEvent.change(input, { target: { files: [{ size: recipe.length, text: () => pending }] } });
+  fireEvent.change(model, { target: { value: "keep-my-edit" } });
+  await act(async () => { finishPending(recipe); });
+  expect(model).toHaveValue("keep-my-edit");
 });
