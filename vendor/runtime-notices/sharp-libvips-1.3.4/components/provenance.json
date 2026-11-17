@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "packager_revision": "ebb95f8add54eee8bed840e3fb587e4cbec857d7",
-  "scope": "Root/project legal texts from eleven recipe-selected component versions; no source/replacement or full component clearance",
+  "scope": "Root/project legal texts from seventeen recipe-selected component versions; no source/replacement or full component clearance",
   "components": [
     {
       "component": "zlib-ng",
@@ -229,6 +229,126 @@
           "file": "sharp-libvips-1.3.4/components/fribidi/COPYING",
           "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
           "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/b93119f5fdc7ea47672cc304c1455ffa6dfe7536/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libarchive",
+      "version": "3.8.9",
+      "repository": "libarchive/libarchive",
+      "tag": "v3.8.9",
+      "revision": "27cbc7827172698143e440801fc0ba39ccb4f1f5",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libarchive/COPYING",
+          "sha256": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229",
+          "source_url": "https://raw.githubusercontent.com/libarchive/libarchive/27cbc7827172698143e440801fc0ba39ccb4f1f5/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "lcms",
+      "version": "2.19.1",
+      "repository": "mm2/Little-CMS",
+      "tag": "lcms2.19.1",
+      "revision": "21c582a594fe5279f90c0b93437c398f93bf62b0",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/AUTHORS",
+          "sha256": "4847d97cd41e980794939b1d2694bd8f67b92856ec80e95c2fcfc34066f0df93",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/21c582a594fe5279f90c0b93437c398f93bf62b0/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/LICENSE",
+          "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/21c582a594fe5279f90c0b93437c398f93bf62b0/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "mozjpeg",
+      "version": "0826579",
+      "repository": "mozilla/mozjpeg",
+      "tag": "0826579",
+      "revision": "08265790774cd0714832c9e675522acbe5581437",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/mozjpeg/LICENSE.md",
+          "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+          "source_url": "https://raw.githubusercontent.com/mozilla/mozjpeg/08265790774cd0714832c9e675522acbe5581437/LICENSE.md",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libpng",
+      "version": "1.6.58",
+      "repository": "pnggroup/libpng",
+      "tag": "v1.6.58",
+      "revision": "3061454d980de7d53608f594194cfac722721d2a",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libpng/AUTHORS",
+          "sha256": "0c777e9f2a67bd4058ab91050eb7a56106c92ed038ba8fe5f54c83344f2d93ca",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/3061454d980de7d53608f594194cfac722721d2a/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libpng/LICENSE",
+          "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/3061454d980de7d53608f594194cfac722721d2a/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "freetype",
+      "version": "2.14.3",
+      "repository": "freetype/freetype",
+      "tag": "VER-2-14-3",
+      "revision": "0a0221a1347e2f1e07c395263540026e9a0aa7c7",
+      "scope": "Root and documented license files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/LICENSE.TXT",
+          "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/FTL.TXT",
+          "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/docs/FTL.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/GPLv2.TXT",
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/0a0221a1347e2f1e07c395263540026e9a0aa7c7/docs/GPLv2.TXT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "proxy-libintl",
+      "version": "0.5",
+      "repository": "frida/proxy-libintl",
+      "tag": "0.5",
+      "revision": "33934de09af6a6627eb44e310a8079df009abdbb",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/proxy-libintl/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/frida/proxy-libintl/33934de09af6a6627eb44e310a8079df009abdbb/COPYING",
           "kind": "notice"
         }
       ]
