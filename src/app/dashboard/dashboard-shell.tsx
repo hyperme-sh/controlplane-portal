@@ -124,7 +124,7 @@ function ShellFrame({
             onClick={() => setOpenPath(menuOpen ? null : pathname)}>Menu</button>
         </div>
         <div id="portal-navigation" className={cn("flex-col gap-5 pt-5 text-sm md:flex", menuOpen ? "flex" : "hidden")}>
-          {consoleScope ? <OperatorNavigation /> : null}
+          <OperatorNavigation overviewOnly={!consoleScope} />
           <AccountClosureNavigation />
           {nav.sections.map((section) => (
             <NavSection key={section.id} section={section} />

@@ -19,12 +19,18 @@ const retired = {
 
 export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pluginId?: string }) {
   const { status } = useSession();
-  const { switching, switchError, tokenKind, accessToken } = useTenantSession();
+  const { switching, switchError, tokenKind, accessToken, refresh } = useTenantSession();
   const { tenantId, error, ready } = useMarketplaceSelection(true);
   const sessionToken = tokenKind === "tenant_session" ? accessToken : null;
   const claims = permissionsFromJwt(sessionToken);
   if (status === "unauthenticated") return <main className="space-y-4 p-6"><h1>Network administration</h1><p>Sign in to continue.</p><Link href="/login">Sign in</Link></main>;
-  if (error || switchError) return <main className="space-y-4 p-6"><h1>Network administration</h1><p role="alert">Administration access could not be loaded.</p><Link href="/dashboard">Return to dashboard</Link></main>;
+  if (error || switchError) return <main className="space-y-4 p-6">
+    <h1>Network administration</h1>
+    <p role="alert">{error ?? switchError}</p>
+    {switchError && refresh && <button type="button" onClick={refresh}>Reload access</button>}
+    <NetworkAdministrationScopeAction />
+    <Link href="/dashboard">Return to dashboard</Link>
+  </main>;
   if (status !== "authenticated" || switching || !tenantId || !ready) {
     return <p role="status">Connecting to network administration…</p>;
   }
