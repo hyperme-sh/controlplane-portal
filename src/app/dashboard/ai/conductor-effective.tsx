@@ -90,6 +90,14 @@ export function ConductorEffective() {
         </table></div>
         <p className="text-sm text-muted-foreground">These are configured requirements, not verified model capabilities. Routing remains subject to request authorization and downstream policy; a listed tier is not permission to use an alternative model.</p>
       </section> : <p className="text-sm text-muted-foreground">This snapshot does not include routing rules, locality or capability requirements.</p>}
+      {snapshot.conditional_alternatives !== undefined && <section aria-label="Conditional model alternatives">
+        <h4 className="font-medium">Conditional model alternatives</h4>
+        {snapshot.conditional_alternatives.length ? <ul>
+          {snapshot.conditional_alternatives.map(({ from_tier, to_tier }) => <li key={from_tier}>
+            {snapshot.tiers[from_tier]?.model} may fall back to {snapshot.tiers[to_tier]?.model} after a provider refusal, subject to runtime policy approval.
+          </li>)}
+        </ul> : <p>No refusal fallback is configured for these models.</p>}
+      </section>}
       <p className="text-sm text-muted-foreground">Other runtime policies may impose lower limits. This snapshot does not report remaining allowance or usage.</p>
     </>}
     <Button type="button" variant="outline" onClick={() => { generation.current += 1; active.current?.abort(); setBusy(false); setSnapshot(null); setError(""); }}>Clear configuration snapshot</Button>

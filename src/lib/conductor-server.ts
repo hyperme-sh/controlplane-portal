@@ -76,7 +76,7 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refuse(403);
     signal.throwIfAborted();
     const response = await fetcher(new URL(view === "preview" ? "/v1/config/preview" : view === "validate" ? "/v1/config/validate" : view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {
-      method: view === "validate" || view === "preview" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "validate" || view === "preview" ? { "Content-Type": "application/json" } : {}) },
+      method: view === "validate" || view === "preview" ? "POST" : "GET", headers: { "X-Conductor-Token": token, Accept: "application/json", ...(view === "policy" ? { "X-Conductor-Policy-View": "conditional-alternatives.v1" } : {}), ...(view === "validate" || view === "preview" ? { "Content-Type": "application/json" } : {}) },
       ...(view === "preview" ? { body: previewBody } : view === "validate" ? { body: recipe } : {}), cache: "no-store", redirect: "error", signal,
     });
     if (view === "preview" && response.status === 422) {
