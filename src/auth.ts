@@ -8,6 +8,7 @@ import Keycloak from "next-auth/providers/keycloak";
 const keycloakIssuer =
   process.env.AUTH_KEYCLOAK_ISSUER ??
   "http://localhost:8081/realms/controlplane";
+const keycloakSecret = process.env.AUTH_KEYCLOAK_SECRET ?? "";
 
 /**
  * Server-mediated OIDC via Keycloak (public client: empty client secret + PKCE).
@@ -21,7 +22,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Keycloak({
       [customFetch]: nightlyProviderFetch,
       clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
-      clientSecret: process.env.AUTH_KEYCLOAK_SECRET ?? "",
+      clientSecret: keycloakSecret,
+      client: { token_endpoint_auth_method: keycloakSecret ? "client_secret_basic" : "none" },
       issuer: keycloakIssuer,
       authorization: `${keycloakIssuer.replace(/\/$/, "")}/protocol/openid-connect/auth`,
     }),
@@ -36,7 +38,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const renewed = enforceNativeAccountSubject(await maintainOidcToken(bound, account, {
         issuer: keycloakIssuer,
         clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
-        clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
+        clientSecret: keycloakSecret,
       }));
       if (typeof renewed.accessToken === 'string') {
         // This token came from the authenticated issuer transport or the encrypted cookie.
