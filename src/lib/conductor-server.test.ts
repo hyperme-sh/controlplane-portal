@@ -74,7 +74,7 @@ it("keeps both credentials isolated and returns only the bounded policy contract
   expect(call.mock.calls[0][0]).toBe("https://user.test/api/v1/authority/billing-context");
   expect(call.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer tenant-session", "X-Tenant-ID": scope.tenant_id, "Content-Type": "application/json" });
   expect(String(call.mock.calls[1][0])).toBe("https://conductor.test/v1/config/policy");
-  expect(call.mock.calls[1][1]?.headers).toEqual({ "X-Conductor-Token": secret, Accept: "application/json" });
+  expect(call.mock.calls[1][1]?.headers).toEqual({ "X-Conductor-Token": secret, Accept: "application/json", "X-Conductor-Policy-View": "conditional-alternatives.v1" });
   for (const [, init] of call.mock.calls) expect(init).toMatchObject({ cache: "no-store", redirect: "error" });
 });
 it("checks again after a successful read and denies revoked authority", async () => {

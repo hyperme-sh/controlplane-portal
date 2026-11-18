@@ -5,6 +5,7 @@ const capabilities = ['chat', 'streaming', 'tools', 'structured_output', 'image'
 type TierName = typeof effectiveTiers[number];
 export type EffectiveTier = { model: string; recipe_sha256: string; required_capabilities?: string[]; locality?: '' | 'local' | 'remote' } & Record<typeof effectiveLimits[number], number>;
 export type EffectiveConfiguration = { schema: 'hypermesh.conductor.effective.v1' | 'hypermesh.conductor.effective-policy.v1'; tiers: Partial<Record<TierName, EffectiveTier>>;
+  conditional_alternatives?: { from_tier: TierName; to_tier: TierName; condition: "upstream-refusal" }[];
   routing?: { default_class: string; class_tiers: Record<string, TierName>; escalate_when_peak_tokens_above: Record<string, string> } };
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -18,7 +19,7 @@ export function parseEffectiveConfiguration(text: string): EffectiveConfiguratio
   if (!record(value)) throw invalid();
   const policy = value.schema === 'hypermesh.conductor.effective-policy.v1';
   if ((!policy && value.schema !== 'hypermesh.conductor.effective.v1') ||
-      Object.keys(value).some(key => !(policy ? ['schema', 'tiers', 'routing'] : ['schema', 'tiers']).includes(key)) || !record(value.tiers) ||
+      Object.keys(value).some(key => !(policy ? ['schema', 'tiers', 'routing', 'conditional_alternatives'] : ['schema', 'tiers']).includes(key)) || !record(value.tiers) ||
       Object.keys(value.tiers).some(key => !effectiveTiers.includes(key as typeof effectiveTiers[number]))) throw invalid();
   for (const row of Object.values(value.tiers)) {
     if (!record(row) || Object.keys(row).some(key => !['model', 'recipe_sha256', ...effectiveLimits, ...(policy ? ['required_capabilities', 'locality'] : [])].includes(key)) ||
@@ -30,6 +31,25 @@ export function parseEffectiveConfiguration(text: string): EffectiveConfiguratio
         row.required_capabilities.some(name => typeof name !== 'string' || !capabilities.includes(name)))) throw invalid();
   }
   if (policy) {
+    if (Object.hasOwn(value, 'conditional_alternatives')) {
+      const alternatives = value.conditional_alternatives;
+      const tiers = value.tiers;
+      const sources = new Set<string>();
+      if (!Array.isArray(alternatives) || alternatives.length > effectiveTiers.length) throw invalid();
+      for (const row of alternatives) {
+        if (!record(row) || Object.keys(row).length !== 3 || row.condition !== 'upstream-refusal' ||
+            typeof row.from_tier !== 'string' || typeof row.to_tier !== 'string' ||
+            !effectiveTiers.includes(row.from_tier as TierName) || !effectiveTiers.includes(row.to_tier as TierName) ||
+            row.from_tier === row.to_tier || sources.has(row.from_tier) ||
+            !Object.hasOwn(tiers, row.from_tier) || !Object.hasOwn(tiers, row.to_tier)) throw invalid();
+        const from = tiers[row.from_tier] as EffectiveTier;
+        const to = tiers[row.to_tier] as EffectiveTier;
+        if (from.model === to.model ||
+            (from.max_task_tokens > 0 && from.max_task_tokens !== to.max_task_tokens) ||
+            (from.max_task_output_tokens > 0 && from.max_task_output_tokens !== to.max_task_output_tokens)) throw invalid();
+        sources.add(row.from_tier);
+      }
+    }
     const route = value.routing;
     const known = (name: string) => routingClasses.includes(name as typeof routingClasses[number]);
     if (!record(route) || Object.keys(route).some(key => !['default_class', 'class_tiers', 'escalate_when_peak_tokens_above'].includes(key)) ||

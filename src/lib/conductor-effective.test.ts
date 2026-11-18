@@ -41,3 +41,21 @@ it('accepts the policy view without widening the old contract', () => {
     expect(() => parseEffectiveConfiguration(JSON.stringify({ ...policy, tiers: { cheap: { ...policy.tiers.cheap, ...change } } }))).toThrow();
   }
 });
+
+it('accepts only conditional fallbacks between displayed distinct models with preserved task limits', () => {
+  const classes = ['parse', 'extract', 'index', 'classify', 'embed', 'summarize', 'status', 'plan', 'architecture', 'tradeoff', 'code', 'review'];
+  const cheap = { ...tier, locality: 'local', required_capabilities: [], max_task_output_tokens: 20 };
+  const frontier = { ...cheap, model: 'other-model' };
+  const alternative = { from_tier: 'cheap', to_tier: 'frontier', condition: 'upstream-refusal' };
+  const policy = { schema: 'hypermesh.conductor.effective-policy.v1', tiers: { cheap, frontier },
+    routing: { default_class: 'parse', class_tiers: Object.fromEntries(classes.map(name => [name, 'cheap'])), escalate_when_peak_tokens_above: {} },
+    conditional_alternatives: [alternative] };
+  expect(parseEffectiveConfiguration(JSON.stringify(policy))).toEqual(policy);
+  for (const invalid of [
+    { ...policy, conditional_alternatives: [alternative, alternative] },
+    { ...policy, conditional_alternatives: [{ ...alternative, condition: 'always' }] },
+    { ...policy, tiers: { cheap } },
+    { ...policy, tiers: { cheap, frontier: { ...frontier, model: cheap.model } } },
+    { ...policy, tiers: { cheap, frontier: { ...frontier, max_task_output_tokens: 21 } } },
+  ]) expect(() => parseEffectiveConfiguration(JSON.stringify(invalid))).toThrow();
+});
