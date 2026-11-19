@@ -45,3 +45,35 @@ test('refuses unrelated events, caller, owner, branch, suite, and local contexts
   for (const key of Object.keys(base)) assert.throws(() => requireAccountingContext({ ...base, [key]: undefined }));
   assert.throws(() => requireAccountingContext({}));
 });
+
+test('accepts only the first App attempt for the exact browser occurrence', () => {
+  const app = {
+    ...base,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: 'FyberLabs/infra/.github/workflows/external-scheduled.yml@refs/heads/main',
+    GITHUB_ACTOR: 'infra-action-scheduler[bot]',
+    GITHUB_TRIGGERING_ACTOR: 'infra-action-scheduler[bot]',
+    GITHUB_ACTOR_ID: '42',
+    GITHUB_RUN_ATTEMPT: '1',
+    CI_SCHEDULER_ENABLED: 'true',
+    CI_SCHEDULER_ACTOR_ID: '42',
+    CI_SCHEDULER_OCCURRENCE: 'browser-20261119T0737Z',
+  };
+  assert.doesNotThrow(() => requireAccountingContext(app));
+  for (const key of Object.keys(app)) {
+    assert.throws(() => requireAccountingContext({ ...app, [key]: undefined }), key);
+  }
+  for (const override of [
+    { GITHUB_ACTOR_ID: '43' },
+    { GITHUB_TRIGGERING_ACTOR: 'cchamilt' },
+    { GITHUB_RUN_ATTEMPT: '2' },
+    { CI_SCHEDULER_ENABLED: 'false' },
+    { CI_SCHEDULER_ACTOR_ID: '0', GITHUB_ACTOR_ID: '0' },
+    { CI_SCHEDULER_OCCURRENCE: 'integration-20261119T0707Z' },
+    { CI_SCHEDULER_OCCURRENCE: 'browser-20261119T0738Z' },
+    { GITHUB_WORKFLOW_REF: app.GITHUB_WORKFLOW_REF.replace('refs/heads/main', 'refs/heads/feature') },
+  ]) {
+    assert.throws(() => requireAccountingContext({ ...app, ...override }),
+      /Authorized accounting batch context required/);
+  }
+});
