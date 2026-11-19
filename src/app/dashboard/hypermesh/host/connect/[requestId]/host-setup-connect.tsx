@@ -69,7 +69,7 @@ export function HostSetupConnect({ requestId, verificationUrl }: { requestId: st
   if ((queryEnabled || switching) && !enabled) return <p role="status">Connecting your account…</p>;
   if (!enabled) return <div>
     <p>Use the host owner&apos;s account and select the host organization scope for the tenant used by the installer.</p>
-    {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector /> :
+    {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector id="host-installation-authority-scope" name="Host organization scope" /> :
       <Link href={hypermeshJoinTarget(next)}>Continue host setup</Link>}
     <p><a className="underline" href={verificationUrl} target="_blank" rel="noopener noreferrer">
       Open device sign-in

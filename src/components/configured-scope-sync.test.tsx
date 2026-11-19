@@ -49,7 +49,9 @@ describe("Configured current scope",()=> {
     view.unmount();
     view=setup();
     await waitFor(()=>expect(exchange).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue("network");
+    const selector = screen.getByRole("combobox",{name:"Current scope"});
+    expect(selector).toHaveValue("network");
+    expect(selector).toHaveAttribute("id", "current-authority-scope");
     view.unmount();
     ownOrganizations(false,[]);
     view=setup();
