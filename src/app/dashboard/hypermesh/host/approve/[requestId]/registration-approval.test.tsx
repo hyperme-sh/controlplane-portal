@@ -70,7 +70,7 @@ describe("host installation approval", () => {
   it("requires authentication before fetching or showing a request", () => {
     auth.enabled = false;
     setup();
-    expect(screen.getByText(/Sign in and select/)).toBeInTheDocument();
+    expect(screen.getByText(/select the host organization scope/)).toBeInTheDocument();
     expect(hypermeshFetch).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Continue host setup" })).toHaveAttribute(
       "href", "/dashboard/hypermesh/enroll?as=host&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fapprove%2Frequest",

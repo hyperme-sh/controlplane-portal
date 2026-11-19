@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
+import { CurrentScopeSelector, useConfiguredScopeSelection } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { hypermeshJoinTarget } from "@/lib/auth-guard";
@@ -17,9 +18,10 @@ const waitLimit = 10 * 60_000;
 export function HostSetupConnect({ requestId, verificationUrl }: { requestId: string; verificationUrl: string }) {
   const router = useRouter();
   const { tenantId } = useTenant();
-  const { data: session } = useSession();
+  const { data: session, status: signInStatus } = useSession();
   const queryEnabled = useEdgeQueryEnabled();
-  const { tokenKind } = useTenantSession();
+  const configuredScope = useConfiguredScopeSelection();
+  const { tokenKind, switching } = useTenantSession();
   const enabled = queryEnabled && tokenKind === "tenant_session";
   const popup = useRef<Window | null>(null);
   const [started, setStarted] = useState(false);
@@ -64,10 +66,11 @@ export function HostSetupConnect({ requestId, verificationUrl }: { requestId: st
     setStarted(true);
   }
 
-  if (queryEnabled && !enabled) return <p role="status">Connecting your account…</p>;
+  if ((queryEnabled || switching) && !enabled) return <p role="status">Connecting your account…</p>;
   if (!enabled) return <div>
-    <p>Use the host owner&apos;s account and select the tenant used by the installer.</p>
-    <Link href={hypermeshJoinTarget(next)}>Continue host setup</Link>
+    <p>Use the host owner&apos;s account and select the host organization scope for the tenant used by the installer.</p>
+    {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector /> :
+      <Link href={hypermeshJoinTarget(next)}>Continue host setup</Link>}
     <p><a className="underline" href={verificationUrl} target="_blank" rel="noopener noreferrer">
       Open device sign-in
     </a> to enter the code shown in the installer.</p>
