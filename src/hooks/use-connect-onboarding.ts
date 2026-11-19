@@ -10,7 +10,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
-export type ConnectOnboarding = { payout_location_enabled?: boolean; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+export type ConnectOnboarding = { live_transfers_enabled?: boolean; payout_location_enabled?: boolean; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
   const auth = getEdgeAuthSnapshot();
@@ -42,11 +42,13 @@ export function validateConnectLink(body: { url?: unknown; expires_at?: unknown 
   return url.href;
 }
 
-export function useOpenConnectOnboarding(original?: string) {
+export function useOpenConnectOnboarding(original?: string, native = false) {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
     const scope = getEdgeAuthSnapshot();
-    const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding-link${profile ? "" : "/refresh"}`, {
+    if (native && !profile) throw new Error("A saved profile is required for enrollment.");
+    const route = native ? "enrollment" : `onboarding-link${profile ? "" : "/refresh"}`;
+    const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${route}`, {
       method: "POST", headers: { ...headers(tenantId), ...(original ? { "X-Auth-Session-Token": original } : {}) }, cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
     });
     if (!response.ok) {
@@ -56,6 +58,10 @@ export function useOpenConnectOnboarding(original?: string) {
     const body = await response.json();
     const current = getEdgeAuthSnapshot();
     if (current.tenantId !== scope.tenantId || current.accessToken !== scope.accessToken || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your host session changed. Please retry payout setup.");
+    if (native) {
+      if (body.creation_status !== "bound" || body.live_transfers_enabled !== true) throw new Error("Native enrollment is unavailable.");
+      return null;
+    }
     return validateConnectLink(body);
   }});
 }
@@ -63,9 +69,9 @@ export function useOpenConnectOnboarding(original?: string) {
 export type ConnectProviderStatus = {
   payout_schedules?: { context_confirmed: boolean; platform_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown"; recipient_interval: "manual" | "daily" | "weekly" | "monthly" | "unknown"; observed_at: string } | null;
   bank_destination?: { checks_passed: boolean; reason: string; observed_at: string; bank_id: string | null } | null;
-  kyc_status: "complete" | "incomplete" | "unknown"; kyc_scope: "sandbox_current_requirements"; kyc_policy: "stripe-recipient-current-requirements-v1";
+  kyc_status: "complete" | "incomplete" | "unknown"; kyc_scope: "sandbox_current_requirements" | "live_current_requirements"; kyc_policy: "stripe-recipient-current-requirements-v1";
   capability_status: string; identity_eligible: boolean; requirements_status: string;
-  dashboard_available: boolean; observed_at: string; live_transfers_enabled: false;
+  dashboard_available: boolean; observed_at: string; live_transfers_enabled: boolean;
 };
 
 export function useConnectProviderAction() {

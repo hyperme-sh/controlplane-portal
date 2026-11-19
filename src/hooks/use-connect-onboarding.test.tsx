@@ -46,3 +46,32 @@ it("refuses dashboard response after session changes", async () => {
  server.use(http.post(`${BASE}/api/v1/payments/connect/dashboard-link`, () => { auth.accessToken = "changed"; return HttpResponse.json({ url: "https://stripe.com/express/a" }); }));
  const { result } = renderHook(useConnectProviderAction, { wrapper }); await expect(result.current.mutateAsync("dashboard-link")).rejects.toThrow("session changed");
 });
+
+it("uses native enrollment without a redirect or caller account selection", async () => {
+ const profile = { legal_type: "individual" as const, country: "US", state: "CA" };
+ server.use(http.post(`${BASE}/api/v1/payments/connect/enrollment`, async ({ request }) => {
+  expect(request.headers.get("Authorization")).toBe("Bearer browser-token");
+  expect(await request.json()).toEqual(profile);
+  return HttpResponse.json({ creation_status: "bound", live_transfers_enabled: true });
+ }));
+ const { result } = renderHook(() => useOpenConnectOnboarding("original", true), { wrapper });
+ expect(await result.current.mutateAsync(profile)).toBeNull();
+ await expect(result.current.mutateAsync(null)).rejects.toThrow("saved profile");
+});
+it.each([
+ { creation_status: "pending_creation", live_transfers_enabled: true },
+ { creation_status: "bound", live_transfers_enabled: false },
+ { creation_status: "bound" },
+])("refuses incomplete native enrollment %j", async body => {
+ server.use(http.post(`${BASE}/api/v1/payments/connect/enrollment`, () => HttpResponse.json(body)));
+ const { result } = renderHook(() => useOpenConnectOnboarding("original", true), { wrapper });
+ await expect(result.current.mutateAsync({ legal_type: "individual", country: "US", state: "CA" })).rejects.toThrow("unavailable");
+});
+it("refuses native enrollment after the tenant changes", async () => {
+ server.use(http.post(`${BASE}/api/v1/payments/connect/enrollment`, () => {
+  auth.tenantId = "other";
+  return HttpResponse.json({ creation_status: "bound", live_transfers_enabled: true });
+ }));
+ const { result } = renderHook(() => useOpenConnectOnboarding("original", true), { wrapper });
+ await expect(result.current.mutateAsync({ legal_type: "individual", country: "US", state: "CA" })).rejects.toThrow("session changed");
+});

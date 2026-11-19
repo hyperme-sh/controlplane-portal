@@ -23,6 +23,7 @@ import {
 import { useAccountingCapabilities } from "@/hooks/use-accounting";
 import { AccountingOverview } from "@/components/accounting-overview";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -39,12 +40,13 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
+  const hostedUnavailable = hostedReady && publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
   const quotaReady = Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
   const hosts = useHypermeshRenterHosts(
-    allowCheckout && certified ? catalogId : null,
+    allowCheckout && certified && !hostedUnavailable ? catalogId : null,
     undefined,
     protection,
   );
@@ -71,9 +73,9 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
         </p>
       )}
       <AccountingOverview />
-      {entry && <p>{entry.artifact_name} · {hostedReady ? "Review the owner’s USD quote before paying." : "Reserve one hour from organization quota."}</p>}
+      {entry && <p>{entry.artifact_name} · {hostedUnavailable ? "USD checkout is currently available for hardware reservations." : hostedReady ? "Review the owner’s USD quote before paying." : "Reserve one hour from organization quota."}</p>}
       {allowCheckout && !(quotaReady || hostedReady) && <p>Lease quota is unavailable for this organization.</p>}
-      {allowCheckout && sessionReady && entry && certified && (
+      {allowCheckout && sessionReady && entry && certified && !hostedUnavailable && (
         <>
           <ProtectionOptions
             value={protection}

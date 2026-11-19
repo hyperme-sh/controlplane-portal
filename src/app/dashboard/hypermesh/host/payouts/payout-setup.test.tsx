@@ -2,11 +2,11 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PayoutSetup } from "./payout-setup";
-const fixture = vi.hoisted(() => ({ authenticated: true, enabled: true, payout_location_enabled: false, access_policy: "express-probe/v1" as string | undefined, payout_method: "fiat_bank", admission: { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] } as { legal_types: string[]; countries: string[]; us_states: string[] } | undefined, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerData: null as object | null, providerMutate: vi.fn() }));
-vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ authenticated: fixture.authenticated, isPending: false, isError: false, data: { enabled: fixture.enabled, payout_location_enabled: fixture.payout_location_enabled, access_policy: fixture.access_policy, payout_method: fixture.payout_method, admission: fixture.admission, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ data: fixture.providerData, mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: () => ({ mutate: fixture.mutate, isPending: false, isError: false }) }));
+const fixture = vi.hoisted(() => ({ live_transfers_enabled: false, refetch: vi.fn(), open: vi.fn(), authenticated: true, enabled: true, payout_location_enabled: false, access_policy: "express-probe/v1" as string | undefined, payout_method: "fiat_bank", admission: { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] } as { legal_types: string[]; countries: string[]; us_states: string[] } | undefined, creation_status: "bound" as string | null, profile: { legal_type: "individual", country: "US", state: "CA" } as object | null, mutate: vi.fn(), providerData: null as object | null, providerMutate: vi.fn() }));
+vi.mock("@/hooks/use-connect-onboarding", () => ({ useConnectOnboarding: () => ({ refetch: fixture.refetch, authenticated: fixture.authenticated, isPending: false, isError: false, data: { live_transfers_enabled: fixture.live_transfers_enabled, enabled: fixture.enabled, payout_location_enabled: fixture.payout_location_enabled, access_policy: fixture.access_policy, payout_method: fixture.payout_method, admission: fixture.admission, creation_status: fixture.creation_status, profile: fixture.profile } }), useConnectProviderAction: () => ({ data: fixture.providerData, mutate: fixture.providerMutate, isPending: false, isError: false }), useOpenConnectOnboarding: (...args: unknown[]) => { fixture.open(...args); return { mutate: fixture.mutate, isPending: false, isError: false }; } }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accessToken: "original-browser-token" } }) }));
 afterEach(cleanup);
-beforeEach(() => { fixture.payout_location_enabled = false; fixture.authenticated = true; fixture.enabled = true; fixture.access_policy = "express-probe/v1"; fixture.payout_method = "fiat_bank"; fixture.admission = { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] }; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); fixture.providerData = null; });
+beforeEach(() => { fixture.live_transfers_enabled = false; fixture.refetch.mockReset(); fixture.open.mockReset(); fixture.payout_location_enabled = false; fixture.authenticated = true; fixture.enabled = true; fixture.access_policy = "express-probe/v1"; fixture.payout_method = "fiat_bank"; fixture.admission = { legal_types: ["individual", "sole_proprietor", "company"], countries: ["US"], us_states: ["CA", "NY", "HI"] }; fixture.creation_status = "bound"; fixture.profile = { legal_type: "individual", country: "US", state: "CA" }; fixture.mutate.mockReset(); fixture.providerMutate.mockReset(); fixture.providerData = null; });
 it("does not verify onboarding from a return", () => { render(<PayoutSetup callback="return" />); expect(screen.getByRole("status")).toHaveTextContent("have not been verified"); expect(fixture.mutate).not.toHaveBeenCalled(); });
 it("waits for authentication before refreshing exactly once", async () => {
  fixture.authenticated = false; const view = render(<PayoutSetup callback="refresh" />); expect(fixture.mutate).not.toHaveBeenCalled(); fixture.authenticated = true; view.rerender(<PayoutSetup callback="refresh" />); await waitFor(() => expect(fixture.mutate).toHaveBeenCalledTimes(1)); expect(fixture.mutate.mock.calls[0][0]).toBeNull(); view.rerender(<PayoutSetup callback="refresh" />); expect(fixture.mutate).toHaveBeenCalledTimes(1);
@@ -100,9 +100,38 @@ it.each([undefined, "unknown", "unrecognized-policy"])("refuses legacy fallback 
 });
 
 vi.mock("./payout-location", () => ({ PayoutLocation: () => <div>Postal location form</div> }));
-vi.mock("./embedded-payout-setup", () => ({ EmbeddedPayoutSetup: () => <div>Embedded payout form</div> }));
+vi.mock("./embedded-payout-setup", () => ({ EmbeddedPayoutSetup: ({ livemode }: { livemode?: boolean }) => <div data-live={String(livemode)}>Embedded payout form</div> }));
 it.each(["express-probe/v1", "embedded-api/v1"])("exposes enabled postal check for %s", policy => {
  fixture.access_policy = policy; fixture.payout_location_enabled = true;
  render(<PayoutSetup />);
  expect(screen.getByText("Postal location form")).toBeInTheDocument();
+});
+
+
+it("enrolls live accounts explicitly and enters embedded setup only after binding", async () => {
+ fixture.live_transfers_enabled = true;
+ fixture.access_policy = "embedded-api/v1";
+ fixture.creation_status = null;
+ fixture.profile = null;
+ const view = render(<PayoutSetup callback="refresh" />);
+ expect(fixture.mutate).not.toHaveBeenCalled();
+ expect(fixture.open).toHaveBeenLastCalledWith("original-browser-token", true);
+ expect(screen.queryByText("Embedded payout form")).not.toBeInTheDocument();
+ await userEvent.selectOptions(screen.getByLabelText("US state code"), "CA");
+ await userEvent.click(screen.getByRole("button", { name: "Set up Stripe account" }));
+ expect(fixture.mutate).toHaveBeenCalledTimes(1);
+ expect(fixture.mutate.mock.calls[0][0]).toEqual({ legal_type: "individual", country: "US", state: "CA" });
+ fixture.mutate.mock.calls[0][1].onSuccess(null);
+ expect(fixture.refetch).toHaveBeenCalledTimes(1);
+ fixture.creation_status = "bound";
+ view.rerender(<PayoutSetup callback="refresh" />);
+ expect(screen.getByText("Embedded payout form")).toHaveAttribute("data-live", "true");
+ expect(fixture.mutate).toHaveBeenCalledTimes(1);
+ expect(screen.queryByRole("button", { name: "Continue to Stripe" })).not.toBeInTheDocument();
+});
+
+it("does not refresh a sandbox link for a live account", () => {
+ fixture.live_transfers_enabled = true;
+ render(<PayoutSetup callback="refresh" />);
+ expect(fixture.mutate).not.toHaveBeenCalled();
 });

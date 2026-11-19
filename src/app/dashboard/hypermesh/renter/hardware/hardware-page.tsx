@@ -23,6 +23,8 @@ import {
   type ProtectionMode,
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
+import { BuyerUseSelect, type BuyerUse } from "@/components/hypermesh/buyer-use-select";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -41,6 +43,8 @@ export function RenterHardwarePage() {
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const [requestId,setRequestId]=useState<string|null>(null);
   const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
+  const buyerUseRequired = hostedReady && publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const [buyerUse, setBuyerUse] = useState<BuyerUse | "">("");
   const quotaReady=Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const choices = (classes.data ?? []).filter((row) => row.public_sku !== false);
   const [classId, setClassId] = useState("");
@@ -126,15 +130,25 @@ export function RenterHardwarePage() {
               onSelect={id => { if (createLease.isPending) return; setDeviceId(id); setRequestId(null); createLease.reset(); }}
             />
           )}
+          {buyerUseRequired && rows.length > 0 && (
+            <BuyerUseSelect value={buyerUse}
+              disabled={createLease.isPending || createLease.isSuccess}
+              onChange={(value) => {
+                setBuyerUse(value);
+                setRequestId(null);
+                createLease.reset();
+              }}
+            />
+          )}
           {rows.length > 0 && (
             <button
               type="button"
               className="hm-btn"
               disabled={
-                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !(quotaReady || hostedReady)
+                createLease.isPending || createLease.isSuccess || !deviceId || !sessionReady || !(quotaReady || hostedReady) || (buyerUseRequired && !buyerUse)
               }
               onClick={() => {
-                if (!deviceId || !selected || !(quotaReady || hostedReady)) return;
+                if (!deviceId || !selected || !(quotaReady || hostedReady) || (buyerUseRequired && !buyerUse)) return;
                 const id=requestId??crypto.randomUUID();setRequestId(id);
                 createLease.mutate({
                   request_id:id,
@@ -142,6 +156,7 @@ export function RenterHardwarePage() {
                   class_id: selected.id,
                   device_id: deviceId,
                   purpose: "renter",
+                  ...(buyerUseRequired && buyerUse ? { buyer_use: buyerUse } : {}),
                   ...(protection.length ? { protection_requirements: protection } : {}),
                 });
               }}

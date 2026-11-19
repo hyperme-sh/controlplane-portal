@@ -94,3 +94,25 @@ it("offers explicit reactivation for a disabled native policy", async () => {
  await userEvent.click(await screen.findByRole("button", { name: "Activate secure payout setup" }));
  expect(fixtures.request).toHaveBeenCalledWith(expect.anything(), "access-policy/activate", {});
 });
+
+it.each([
+ [false, "pk_test_fixture", true],
+ [false, "pk_live_fixture", false],
+ [true, "pk_test_fixture", false],
+ [true, "pk_live_fixture", true],
+] as const)("requires matching account mode %s and key %s", async (livemode, key, allowed) => {
+ fixtures.request.mockResolvedValue({ publishable_key: key, enabled: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0 });
+ render(<EmbeddedPayoutSetup livemode={livemode} />);
+ await screen.findByText(/No current verification requirements reported/);
+ const button = screen.getByRole("button", { name: "Update payout details" });
+ if (allowed) {
+  expect(button).toBeEnabled();
+  await userEvent.click(button);
+  await waitFor(() => expect(fixtures.initialize).toHaveBeenCalled());
+  expect(fixtures.initialize.mock.calls[0][0].publishableKey).toBe(key);
+ } else {
+  expect(button).toBeDisabled();
+  await userEvent.click(button);
+  expect(fixtures.initialize).not.toHaveBeenCalled();
+ }
+});
