@@ -83,9 +83,9 @@ it("waits for tenant-session exchange before fencing the issuer session", async 
   mocks.signOut.mockResolvedValue({});
   vi.stubGlobal("location", { assign: mocks.navigate });
   const view = render(<SignOutPage />);
-  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
+  await new Promise((resolve) => setTimeout(resolve, 30));
   expect(mocks.end).not.toHaveBeenCalled();
-  expect(mocks.signOut).toHaveBeenCalledWith();
+  expect(mocks.signOut).not.toHaveBeenCalled();
   mocks.tokenKind = "tenant_session";
   mocks.tenantAccess = "tenant-token";
   mocks.tenantId = window.localStorage.getItem("spanopticon.current_tenant_id");
