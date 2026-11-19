@@ -7,7 +7,7 @@ import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { loginContexts } from "@/lib/login-contexts";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { TenantSessionProvider } from "@/components/tenant-session-context";
@@ -31,7 +31,35 @@ function allows(options: Options, selection: Selection) {
   return selection.kind === "network" ? options.networkAdmin :
     options.organizations.some(org => org.id === selection.organization_id);
 }
+const scopePreferenceKey = "spanopticon.current_authority_scope";
+
+function restoreScope(account: string, options: Options): Choice | null {
+  // Only the preference is saved. Credentials are freshly exchanged after
+  // the owner service confirms that the account still has this scope.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(scopePreferenceKey) ?? "null");
+    if (saved?.account !== account || saved?.tenant !== options.tenant) return null;
+    const value: Selection | null = saved.value?.kind === "network" ? { kind: "network" } :
+      saved.value?.kind === "organization" && validTenantId(saved.value.organization_id)
+        ? { kind: "organization", organization_id: saved.value.organization_id } : null;
+    if (value && allows(options, value)) return { account, tenant: options.tenant, value };
+    sessionStorage.removeItem(scopePreferenceKey);
+  } catch { /* Browser storage may be unavailable. */ }
+  return null;
+}
+
+function storeScope(choice: Choice | null) {
+  try {
+    if (choice) sessionStorage.setItem(scopePreferenceKey, JSON.stringify(choice));
+    else sessionStorage.removeItem(scopePreferenceKey);
+  } catch { /* Scope selection still works without browser storage. */ }
+}
+
 const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
+
+export function useConfiguredScopeSelection() {
+  return useContext(ScopeContext) !== null;
+}
 
 export function useNetworkAdministrationAvailable() {
   return useContext(ScopeContext)?.options?.networkAdmin === true;
@@ -63,13 +91,14 @@ export function NetworkAdministrationScopeAction() {
 }
 
 export function CurrentScopeSelector() {
+  const id = useId();
   const scope = useContext(ScopeContext);
   if (!scope) return null;
   const { options, choice, select, error } = scope;
   const value = choice?.value.kind === "network" ? "network" : choice?.value.organization_id ?? "";
   return <div className="flex items-center gap-2 text-sm">
-    <label htmlFor="current-authority-scope">Scope</label>
-    <select id="current-authority-scope" aria-label="Current scope" value={value} disabled={!options}
+    <label htmlFor={id}>Scope</label>
+    <select id={id} aria-label="Current scope" value={value} disabled={!options}
       onChange={event => { if (event.target.value) select(event.target.value === "network" ? { kind: "network" } : { kind: "organization", organization_id: event.target.value }); }}>
       <option value="" disabled>{options ? "No available scope" : "Loading scopes…"}</option>
       {options?.networkAdmin && <option value="network">Network administration</option>}
@@ -152,13 +181,14 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (controller.signal.aborted) return;
         const next = { source, tenant: tenantId, networkAdmin: context.network_admin, networkId: context.network_id ?? null, organizations };
         setOptions(next);
+        const persisted = certificationAccountId && account ? restoreScope(account, next) : null;
         const fallback = defaultScope(next);
         setChoice(previous => previous?.account === account && previous.tenant === tenantId &&
-          allows(next, previous.value) ? previous : fallback && account ? { account, tenant: tenantId, value: fallback } : null);
+          allows(next, previous.value) ? previous : persisted ?? (fallback && account ? { account, tenant: tenantId, value: fallback } : null));
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
     })();
     return () => controller.abort();
-  }, [source, account, tenantId, discovery, loginTenantConfigured]);
+  }, [source, account, certificationAccountId, tenantId, discovery, loginTenantConfigured]);
 
   useEffect(() => {
     setIssued(null); setBusy(false);
@@ -220,8 +250,11 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     wasReady.current = Boolean(token);
   }, [token, scopedQueries]);
   useEffect(() => { if (token) void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
-  return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); setDiscovery(tick => tick + 1); }, select: value => {
+  return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); storeScope(null); setDiscovery(tick => tick + 1); }, select: value => {
     if (!error && value && JSON.stringify(value) === scopeKey) return;
-    setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(value && account && tenantId ? { account, tenant: tenantId, value } : null);
+    if (value && (!currentOptions || !allows(currentOptions, value))) return;
+    const next = value && account && tenantId ? { account, tenant: tenantId, value } : null;
+    if (certificationAccountId) storeScope(next);
+    setIssued(null); setError(null); setRefresh(tick => tick + 1); setChoice(next);
   } }}><QueryClientProvider key={scopedCache.scope} client={scopedQueries}><TenantSessionProvider value={{ accessToken: token, tokenKind: token ? "tenant_session" : tenantId ? "none" : source ? "oidc" : "none", switchError: error, switching: busy, refresh: () => { setIssued(null); setDiscovery(value => value + 1); } }}>{children}</TenantSessionProvider></QueryClientProvider></ScopeContext.Provider>;
 }

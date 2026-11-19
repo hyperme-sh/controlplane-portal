@@ -38,9 +38,49 @@ function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_na
 }
 
 beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
-afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
+afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();sessionStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it("re-establishes network administration on reload and refuses it after grant withdrawal",async()=> {
+    ownOrganizations(true);const exchange=vi.fn();
+    server.use(http.post(`${gateway}/auth/network-session`,()=>{exchange();return HttpResponse.json({access_token:"network-session",expires_in:300});}));
+    let view=setup();
+    await waitFor(()=>expect(exchange).toHaveBeenCalledTimes(1));
+    view.unmount();
+    view=setup();
+    await waitFor(()=>expect(exchange).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue("network");
+    view.unmount();
+    ownOrganizations(false,[]);
+    view=setup();
+    await screen.findByText("No organization access");
+    expect(screen.queryByRole("option",{name:"Network administration"})).not.toBeInTheDocument();
+    expect(exchange).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it("restores an authorized organization choice on reload without leaking it to another account",async()=> {
+    const secondOrg="00000000-0000-0000-0000-000000000012";
+    ownOrganizations(false,[{id:org,tenant_id:tenant,legal_name:"Local org"},{id:secondOrg,tenant_id:tenant,legal_name:"Second org"}]);
+    const exchange=vi.fn();
+    server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{exchange(await request.json());return HttpResponse.json({access_token:"organization-session",expires_in:300});}));
+    let view=setup();
+    await waitFor(()=>expect(exchange).toHaveBeenLastCalledWith({tenant_id:tenant,organization_id:org}));
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:secondOrg}});
+    await waitFor(()=>expect(exchange).toHaveBeenLastCalledWith({tenant_id:tenant,organization_id:secondOrg}));
+    view.unmount();
+    exchange.mockClear();
+    view=setup();
+    await waitFor(()=>expect(exchange).toHaveBeenCalledExactlyOnceWith({tenant_id:tenant,organization_id:secondOrg}));
+    expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue(secondOrg);
+    view.unmount();
+    identity.subject="local-second-person";
+    exchange.mockClear();
+    view=setup();
+    await waitFor(()=>expect(exchange).toHaveBeenCalledExactlyOnceWith({tenant_id:tenant,organization_id:org}));
+    view.unmount();
+  });
+
   it("uses the configured authorized landing instead of a stale valid tenant",async()=> {
     ownOrganizations();const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{exchange(await request.json());return HttpResponse.json({access_token:"landing-session",expires_in:300});}));

@@ -376,6 +376,7 @@ describe("Hypermesh get-started enrollment", () => {
     });
     localStorage.setItem(TENANT_STORAGE_KEY, HYPERMESH_MARKETPLACE_TENANT_ID);
     renderEnroll();
+    expect(screen.queryByRole("heading", { name: "API key" })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument());
     expect(nav.replace).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /Join as a host/i }));

@@ -325,7 +325,7 @@ export function HypermeshEnrollPage() {
         )}
       </section>
 
-      <section className="hm-panel" aria-labelledby="hm-enroll-key">
+      {!hostFirst && <section className="hm-panel" aria-labelledby="hm-enroll-key">
         <h2 id="hm-enroll-key">API key</h2>
         <p className="hm-muted mb-2 text-sm">
           After you join as a renter, mint a key for the CLI and your tools.
@@ -362,7 +362,7 @@ export function HypermeshEnrollPage() {
             Key mint needs the existing renter grant.
           </p>
         )}
-      </section>
+      </section>}
 
     </div>
   );
