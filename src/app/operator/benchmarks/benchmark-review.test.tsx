@@ -54,3 +54,22 @@ it("confirms a manual refresh and shows an alert on failure",async()=>{
  await user.click(screen.getByRole("button",{name:"Refresh benchmarks"}));
  expect(await screen.findByText("Could not refresh benchmarks. Try again.")).toHaveAttribute("role","alert");
 });
+
+it("reviews Metal samples with the pinned executable and native context", async () => {
+  const runtime = "a".repeat(64);
+  fetcher.mockResolvedValue({runs: [{
+    ...row,
+    manifest: {...row.manifest, class_id: "darwin-arm64-lab", image_digest: null,
+      measurement_protocol: "metal-llama-bench-depth-v1", runtime_sha256: runtime},
+    evidence: {native: {cleanup_complete: true, samples: [{
+      captured_at: "2026-11-18T22:00:00Z", device: "MTL0", average_ns: 800_000_000,
+      generated_tokens: 32, depth_tokens: 4064, elapsed_ms: 900,
+    }]}},
+  }], next_cursor: null});
+  const user = show();
+  await user.click(await screen.findByRole("button", {name: /Awaiting review/}));
+  expect(screen.getByRole("table", {name: "Independent native measurement samples"})).toBeInTheDocument();
+  expect(screen.getByText(runtime)).toBeInTheDocument();
+  expect(screen.getByText("MTL0")).toBeInTheDocument();
+  expect(screen.getByText("40.00")).toBeInTheDocument();
+});
