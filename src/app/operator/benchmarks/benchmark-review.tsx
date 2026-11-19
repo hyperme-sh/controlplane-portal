@@ -15,14 +15,19 @@ type Sample = {
   generated_tokens: number; context_elapsed_ms: number;
   cleanup_complete: boolean; tunnel_verified: boolean;
 };
+type NativeSample = {
+  captured_at: string; average_ns: number; elapsed_ms: number;
+  depth_tokens: number; generated_tokens: number; device: string;
+};
 type Run = {
   run_id: string; device_id: string; state: "planned" | "passed" | "failed";
   expires_at: string; measurement_expires_at?: string | null; automatic: boolean;
   decision: "pending" | "published" | "rejected";
   manifest_sha256: string; evidence_sha256: string | null;
   manifest: { host_name?: string; class_id: string; catalog_id: string; quant: string | null;
-    source_ref: string; file_hash: string; image_digest: string; context_tokens: number };
-  evidence: null | { samples: Sample[]; failure_code: string; software: Record<string, string> };
+    source_ref: string; file_hash: string; image_digest: string | null; context_tokens: number; measurement_protocol?: string; runtime_sha256?: string };
+  evidence: null | { samples: Sample[]; failure_code: string; software: Record<string, string> }
+    | { native: { samples: NativeSample[]; cleanup_complete: boolean } };
 };
 const root = "/api/v1/hypermesh/host-qualification/runs";
 
@@ -110,16 +115,24 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         <dt>Class / quantization / context</dt><dd>{selected.manifest.class_id} / {selected.manifest.quant ?? "Unspecified"} / {selected.manifest.context_tokens} tokens</dd>
         <dt>Model source</dt><dd>{selected.manifest.source_ref}</dd>
         <dt>Model SHA-256</dt><dd>{selected.manifest.file_hash}</dd>
-        <dt>Runtime</dt><dd>{selected.manifest.image_digest}</dd>
+        <dt>Runtime</dt><dd>{selected.manifest.measurement_protocol ?? selected.manifest.image_digest}</dd>
+        {selected.manifest.runtime_sha256 && <><dt>Runtime SHA-256</dt><dd>{selected.manifest.runtime_sha256}</dd></>}
       </dl>
-      {measurementsExpired(selected) && <p>These measurements are outside the publication window. Authorize a fresh attempt if the reference has not been published.</p>}
-      {selected.automatic && (measurementsExpired(selected) || selected.state === "failed" || (selected.state === "planned" && Date.parse(selected.expires_at) <= Date.now())) && <Button disabled={Boolean(busy) || refreshing} onClick={() => void decide("retry")}>{busy === "retry" ? "Authorizing…" : "Authorize a new measurement attempt"}</Button>}
+      {measurementsExpired(selected) && <p>These measurements are outside the publication window. {selected.manifest.measurement_protocol ? " Start a fresh first-reference plan on the host." : " Authorize a fresh attempt if the reference has not been published."}</p>}
+      {selected.automatic && !selected.manifest.measurement_protocol && (measurementsExpired(selected) || selected.state === "failed" || (selected.state === "planned" && Date.parse(selected.expires_at) <= Date.now())) && <Button disabled={Boolean(busy) || refreshing} onClick={() => void decide("retry")}>{busy === "retry" ? "Authorizing…" : "Authorize a new measurement attempt"}</Button>}
       {selected.evidence ? <>
+        {"native" in selected.evidence ? <div className="overflow-x-auto"><table>
+          <caption>Independent native measurement samples</caption>
+          <thead><tr><th>Sample</th><th>Device</th><th>Decode tokens/s</th><th>Context tokens</th><th>Sample ms</th></tr></thead>
+          <tbody>{selected.evidence.native.samples.map((sample, index) => <tr key={sample.captured_at}>
+            <td>{index + 1}</td><td>{sample.device}</td><td>{(sample.generated_tokens * 1e9 / sample.average_ns).toFixed(2)}</td>
+            <td>{sample.depth_tokens + sample.generated_tokens}</td><td>{sample.elapsed_ms}</td>
+          </tr>)}</tbody></table></div> : <>
         <p>Failure: {selected.evidence.failure_code || "None recorded"}</p>
         <div className="overflow-x-auto"><table><caption>Independent measurement samples</caption><thead><tr><th>Sample</th><th>Decode tokens/s</th><th>Temperature °C</th><th>Sample ms</th><th>Context test ms</th><th>Cleanup / tunnel</th></tr></thead>
         <tbody>{selected.evidence.samples.map((sample, index) => <tr key={sample.measurement_id}>
           <td title={sample.measurement_id}>{index + 1}</td><td>{sample.tokens_per_second}</td><td>{sample.thermal_c ?? "Unavailable"}</td><td>{sample.sample_ms}</td><td>{sample.context_elapsed_ms}</td><td>{sample.cleanup_complete ? "Clean" : "Incomplete"} / {sample.tunnel_verified ? "Verified" : "Unverified"}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></div></>}
         <details><summary>Complete recorded evidence</summary><pre className="overflow-x-auto">{JSON.stringify(selected, null, 2)}</pre></details>
         {selected.decision === "pending" && <>
           <label className="block"><input type="checkbox" checked={reviewed} disabled={Boolean(busy) || refreshing} onChange={event => setReviewed(event.target.checked)} /> I reviewed these exact model pins and measurement samples.</label>
