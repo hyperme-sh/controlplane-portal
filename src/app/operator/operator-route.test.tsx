@@ -14,6 +14,7 @@ afterEach(() => {cleanup(); state.hasScope=true; state.permissions=["operator:co
 it("opens live benchmark review without a stub picker", () => {
  render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByText("Live benchmark review")).toBeInTheDocument();
+ expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
 it("waits for configured network without offering invented tenants", () => {
@@ -38,6 +39,7 @@ it("makes the host workflow discoverable from the admin overview",()=>{
 });
 it("opens live host certification rather than the prototype",()=>{
  render(<OperatorRoute screen="hosts"/>);expect(screen.getByText("Live host certification")).toBeInTheDocument();
+ expect(screen.getByRole("link", {name:"Benchmark review"})).toHaveAttribute("href", "/operator/benchmarks");
 });
 
 it.each([
@@ -66,9 +68,9 @@ it("connects a retired host feature bookmark to the supported host task", () => 
  expect(screen.getByRole("link", { name: "Manage host certification" })).toHaveAttribute("href", "/operator/hosts");
 });
 
-it("prompts for the network administration scope when no scope has been selected", () => {
+it("explains the authority required when the tenant session is unavailable", () => {
  state.hasScope=false;
  render(<OperatorRoute screen="benchmarks" />);
- expect(screen.getByRole("status")).toHaveTextContent("Choose Network administration in Scope");
+ expect(screen.getByRole("status")).toHaveTextContent("This tenant requires network administration access");
  expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
 });

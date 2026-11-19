@@ -19,13 +19,10 @@ describe("auth-guard", () => {
     expect(isHypermeshHostDestination("/dashboard/hypermesh/renter?next=/host/foo")).toBe(false);
     expect(isHypermeshHostDestination("/dashboard/hypermesh/hostile")).toBe(false);
   });
-  it("retains the approval request through login and enrollment", () => {
-    const path = "/dashboard/hypermesh/host/approve/request-id";
+  it.each(["approve", "connect"])("returns signed-in owners directly to the %s handoff", (stage) => {
+    const path = `/dashboard/hypermesh/host/${stage}/request-id`;
     const login = new URL(loginCallbackUrl(path), "https://portal.test.hyperme.sh");
-    const join = new URL(login.searchParams.get("callbackUrl")!, login.origin);
-    expect(join.pathname).toBe("/dashboard/hypermesh/enroll");
-    expect(join.searchParams.get("as")).toBe("host");
-    expect(join.searchParams.get("next")).toBe(path);
+    expect(login.searchParams.get("callbackUrl")).toBe(path);
   });
   it("marks /dashboard and nested paths as protected", () => {
     expect(isProtectedDashboardPath("/dashboard")).toBe(true);

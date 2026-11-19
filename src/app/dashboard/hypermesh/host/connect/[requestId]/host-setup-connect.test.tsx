@@ -5,12 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { hypermeshFetch, PortalFetchError } from "@/lib/portal-fetch";
 import { HostSetupConnect } from "./host-setup-connect";
 
-const state = vi.hoisted(() => ({ enabled: true, tokenKind: "tenant_session", tenantId: "tenant", subject: "owner", replace: vi.fn() }));
+const state = vi.hoisted(() => ({ enabled: true, status: "unauthenticated", configuredScope: false, tokenKind: "tenant_session", tenantId: "tenant", subject: "owner", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: state.replace }) }));
 vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: state.tokenKind }) }));
+vi.mock("@/components/configured-scope-sync", () => ({ useConfiguredScopeSelection: () => state.configuredScope, CurrentScopeSelector: () => <span>Host organization selector</span> }));
 vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => state.enabled }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: state.tenantId }) }));
-vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accountSubject: state.subject } }) }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: state.status, data: { accountSubject: state.subject } }) }));
 vi.mock("@/lib/portal-fetch", async (original) => ({ ...await original<typeof import("@/lib/portal-fetch")>(), hypermeshFetch: vi.fn() }));
 
 const request = "f9fbdc96-2530-464b-9117-5fa906cfc93c";
@@ -21,7 +22,7 @@ function setup(requestId = request) {
   return render(<QueryClientProvider client={client}><HostSetupConnect requestId={requestId} verificationUrl={verificationUrl} /></QueryClientProvider>);
 }
 beforeEach(() => {
-  state.enabled = true; state.tokenKind = "tenant_session"; state.tenantId = "tenant"; state.subject = "owner";
+  state.configuredScope = false; state.status = "unauthenticated"; state.enabled = true; state.tokenKind = "tenant_session"; state.tenantId = "tenant"; state.subject = "owner";
   state.replace.mockReset(); vi.mocked(hypermeshFetch).mockReset();
   vi.mocked(hypermeshFetch).mockRejectedValue(new PortalFetchError("Not found", 404));
 });
@@ -58,6 +59,27 @@ it("preserves this installation through portal enrollment without fetching befor
   setup();
   expect(screen.getByRole("link", { name: "Continue host setup" })).toHaveAttribute("href",
     `/dashboard/hypermesh/enroll?as=host&next=${encodeURIComponent(`/dashboard/hypermesh/host/connect/${request}`)}`);
+  expect(hypermeshFetch).not.toHaveBeenCalled();
+});
+
+it("keeps a signed-in owner on the installation page while they select an organization", () => {
+  state.status = "authenticated";
+  state.configuredScope = true;
+  state.enabled = false;
+  state.tokenKind = "none";
+  setup();
+  expect(screen.getByText(/select the host organization scope/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Continue host setup" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open device sign-in" })).toHaveAttribute("href", verificationUrl);
+  expect(hypermeshFetch).not.toHaveBeenCalled();
+});
+
+it("keeps the enrollment link for a signed-in owner without configured scope selection", () => {
+  state.status = "authenticated";
+  state.enabled = false;
+  state.tokenKind = "none";
+  setup();
+  expect(screen.getByRole("link", { name: "Continue host setup" })).toBeInTheDocument();
   expect(hypermeshFetch).not.toHaveBeenCalled();
 });
 

@@ -141,6 +141,10 @@ try {
           if (message.type() === 'error' && /hydration|hydrating|Minified React error/i.test(message.text())) errors.push(message.text());
         });
         page.on('pageerror', (error) => errors.push(error.stack || error.message));
+        function defaultScopeExchange() {
+          return page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
+        }
+        const initialScope = channel === 'test' ? defaultScopeExchange() : null;
         const hydratedSession = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/session');
         const response = await page.goto(`${origin}/dashboard/hypermesh/renter/access`);
         assert.equal(response.status(), 200);
@@ -151,11 +155,9 @@ try {
         const config = JSON.parse(await page.locator('#portal-public-config').textContent());
         assert.equal(config.NEXT_PUBLIC_CPEDGE_URL, edge);
         assert.equal(config.NEXT_PUBLIC_AUTH_SCOPES_REQUIRED, channel === 'test' ? 'true' : 'false');
-        if (channel === 'test') {
-          try { await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached', timeout: 10000 }); } catch (error) { console.error('Scoped qualification UI:', await page.locator('body').innerText()); console.error('Browser errors:', errors); throw error; }
-          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
-          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
-          await exchange;
+        if (initialScope) {
+          await initialScope;
+          assert.equal(await page.getByRole('combobox', { name: 'Current scope' }).inputValue(), organization);
         }
         assert.equal(config.NEXT_PUBLIC_HYPERMESH_CHAT_URL, chat);
         assert(!('NEXT_PUBLIC_UNAPPROVED_SECRET' in config));
@@ -164,25 +166,18 @@ try {
         await page.locator(`a[href="${chat}"]`).waitFor();
         assert((await page.locator('body').innerText()).includes(`${chat}/v1/chat/completions`));
         if (channel === 'test') {
+          const settingsScope = defaultScopeExchange();
           await page.goto(`${origin}/dashboard/settings`);
-          await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached' });
-          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
-          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
-          await exchange;
+          await settingsScope;
           await page.getByText(profile, { exact: true }).waitFor();
           assert(profileReads > 0, 'Settings must use the persisted owner profile');
           await page.goto(`${origin}/dashboard/acl`);
           await page.getByRole('heading', { name: 'Feature unavailable' }).waitFor();
           assert.equal(legacyRequests, 0, 'Scoped pages must not send legacy owner requests');
         }
+        const receiptsScope = channel === 'test' ? defaultScopeExchange() : null;
         await page.goto(`${origin}/dashboard/aiuditor/receipts`);
-        // Full document navigation creates a new scoped-session provider.
-        if (channel === 'test') {
-          await page.getByRole('option', { name: 'Local qualification org' }).waitFor({ state: 'attached' });
-          const exchange = page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
-          await page.getByRole('combobox', { name: 'Current scope' }).selectOption(organization);
-          await exchange;
-        }
+        if (receiptsScope) await receiptsScope;
         if (channel === 'missing-router') {
           await page.getByRole('alert').filter({ hasText: 'IR records could not be loaded' }).waitFor();
           assert.equal(await page.getByRole('button', { name: 'Export JSON' }).count(), 0);

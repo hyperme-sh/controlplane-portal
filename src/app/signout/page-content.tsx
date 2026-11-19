@@ -30,8 +30,6 @@ export default function SignOutPage() {
     const original = session?.accessToken;
     // A failed refresh may leave the local session without a usable credential.
     // Neither a rejected refresh nor a provider outage should prevent local logout.
-    const refreshFailed = session?.authError === "SignInRequired" || session?.authError === "RefreshUnavailable";
-    if (sessionStatus === "authenticated" && !original && !refreshFailed) return;
     if (original && tenantExchangePending(tokenKind, switching, switchError)) return;
     started.current = true;
     const audit = original && tokenKind === "tenant_session" && tenantAccess && validTenantId(tenantId)

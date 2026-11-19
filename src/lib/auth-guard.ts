@@ -58,9 +58,13 @@ export function hypermeshJoinTarget(pathname: string, search = ""): string {
   return `/dashboard/hypermesh/enroll?as=${role}&next=${next}`;
 }
 
+function isHostInstallationHandoff(pathname: string): boolean {
+  return /^\/dashboard\/hypermesh\/host\/(connect|approve)\/[^/]+\/?$/.test(pathname);
+}
+
 export function loginCallbackUrl(pathname: string, search = ""): string {
   const query = search ? (search.startsWith("?") ? search : `?${search}`) : "";
-  const target = pathname.startsWith("/dashboard/hypermesh")
+  const target = pathname.startsWith("/dashboard/hypermesh") && !isHostInstallationHandoff(pathname)
     ? hypermeshJoinTarget(pathname, query)
     : `${pathname}${query}`;
   return `/login?callbackUrl=${encodeURIComponent(safeCallbackUrl(target))}`;

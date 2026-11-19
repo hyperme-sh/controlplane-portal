@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
+import { CurrentScopeSelector, useConfiguredScopeSelection } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { hypermeshJoinTarget } from "@/lib/auth-guard";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
@@ -41,9 +42,10 @@ function ownerAccessMessage(error: unknown): string | null {
 export function HostRegistrationApproval({ requestId }: { requestId: string }) {
   const joinHref = hypermeshJoinTarget(`/dashboard/hypermesh/host/approve/${encodeURIComponent(requestId)}`);
   const { tenantId } = useTenant();
-  const { data: session } = useSession();
+  const { data: session, status: signInStatus } = useSession();
   const queryEnabled = useEdgeQueryEnabled();
-  const { tokenKind } = useTenantSession();
+  const configuredScope = useConfiguredScopeSelection();
+  const { tokenKind, switching } = useTenantSession();
   const enabled = queryEnabled && tokenKind === "tenant_session";
   const client = useQueryClient();
   const key = ["host-registration", tenantId, session?.user?.email, requestId];
@@ -65,14 +67,11 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
     onError: () => { void client.invalidateQueries({ queryKey: key }); },
   });
 
-  if (queryEnabled && !enabled) return <p role="status">Connecting your account…</p>;
+  if ((queryEnabled || switching) && !enabled) return <p role="status">Connecting your account…</p>;
   if (!enabled) {
     return <div>
-      <p>Sign in and select the same tenant used by the installer to review this host.</p>
-      <Link href={joinHref}>
-        Continue host setup
-      </Link>
-      <p>Your approval link is preserved while you join. You can be both a host and a renter.</p>
+      <p>Use the host owner&apos;s account and select the host organization scope for the tenant used by the installer.</p>
+      {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector id="host-installation-authority-scope" name="Host organization scope" /> : <Link href={joinHref}>Continue host setup</Link>}
     </div>;
   }
   if (portalFetchStatus(registration.error) === 401 || portalFetchStatus(decision.error) === 401) {
