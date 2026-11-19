@@ -71,7 +71,7 @@ export function HostRegistrationApproval({ requestId }: { requestId: string }) {
   if (!enabled) {
     return <div>
       <p>Use the host owner&apos;s account and select the host organization scope for the tenant used by the installer.</p>
-      {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector /> : <Link href={joinHref}>Continue host setup</Link>}
+      {signInStatus === "authenticated" && configuredScope ? <CurrentScopeSelector id="host-installation-authority-scope" name="Host organization scope" /> : <Link href={joinHref}>Continue host setup</Link>}
     </div>;
   }
   if (portalFetchStatus(registration.error) === 401 || portalFetchStatus(decision.error) === 401) {

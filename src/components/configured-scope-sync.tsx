@@ -7,7 +7,7 @@ import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { loginContexts } from "@/lib/login-contexts";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { TenantSessionProvider } from "@/components/tenant-session-context";
@@ -90,15 +90,14 @@ export function NetworkAdministrationScopeAction() {
   </button>;
 }
 
-export function CurrentScopeSelector() {
-  const id = useId();
+export function CurrentScopeSelector({ id = "current-authority-scope", name = "Current scope" }: { id?: string; name?: string } = {}) {
   const scope = useContext(ScopeContext);
   if (!scope) return null;
   const { options, choice, select, error } = scope;
   const value = choice?.value.kind === "network" ? "network" : choice?.value.organization_id ?? "";
   return <div className="flex items-center gap-2 text-sm">
     <label htmlFor={id}>Scope</label>
-    <select id={id} aria-label="Current scope" value={value} disabled={!options}
+    <select id={id} aria-label={name} value={value} disabled={!options}
       onChange={event => { if (event.target.value) select(event.target.value === "network" ? { kind: "network" } : { kind: "organization", organization_id: event.target.value }); }}>
       <option value="" disabled>{options ? "No available scope" : "Loading scopes…"}</option>
       {options?.networkAdmin && <option value="network">Network administration</option>}
