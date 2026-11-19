@@ -18,15 +18,25 @@ function tenantExchangePending(tokenKind: string, switching: boolean, switchErro
   return true;
 }
 
+const SESSION_READ_BUDGET_MS = 10_000;
+
 export default function SignOutPage() {
   const started = useRef(false);
   const [state, setState] = useState("pending");
+  const [sessionReadExpired, setSessionReadExpired] = useState(false);
   const client = useQueryClient();
   const { tenantId, setTenantId } = useTenant();
   const { accessToken: tenantAccess, tokenKind, switching, switchError } = useTenantSession();
   const { data: session, status: sessionStatus } = useSession();
   useEffect(() => {
-    if (sessionStatus === "loading" || started.current) return;
+    if (sessionStatus !== "loading" || started.current) return;
+    const timeout = window.setTimeout(() => setSessionReadExpired(true), SESSION_READ_BUDGET_MS);
+    return () => window.clearTimeout(timeout);
+  }, [sessionStatus]);
+  useEffect(() => {
+    // The session read may stall in provider refresh. Cookie removal uses its
+    // own CSRF-protected request and does not need the refreshed access token.
+    if (started.current || (sessionStatus === "loading" && !sessionReadExpired)) return;
     const original = session?.accessToken;
     // A failed refresh may leave the local session without a usable credential.
     // Neither a rejected refresh nor a provider outage should prevent local logout.
@@ -51,7 +61,7 @@ export default function SignOutPage() {
         ? "/signed-out?provider=unavailable"
         : "/signout/keycloak");
     }).catch(() => setState("failed"));
-  }, [client, setTenantId, tenantId, tenantAccess, tokenKind, switching, switchError, session, sessionStatus]);
+  }, [client, setTenantId, tenantId, tenantAccess, tokenKind, switching, switchError, session, sessionStatus, sessionReadExpired]);
   return <main className="mx-auto max-w-lg space-y-4 p-8">
     <h1 className="text-2xl font-semibold">Signing out</h1>
     {state === "pending" && <p role="status">Ending your portal and Keycloak sessions…</p>}

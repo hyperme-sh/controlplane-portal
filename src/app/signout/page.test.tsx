@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { act, render, screen, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import SignOutPage from "./page";
 const mocks = vi.hoisted(() => ({
@@ -114,6 +114,24 @@ it("clears an authenticated session that has no access token", async () => {
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).not.toHaveBeenCalled();
   expect(mocks.signOut).toHaveBeenCalledWith();
+});
+
+it("completes local and provider signout if session loading stalls", async () => {
+  vi.useFakeTimers();
+  try {
+    mocks.sessionStatus = "loading";
+    mocks.signOut.mockResolvedValue({});
+    vi.stubGlobal("location", { assign: mocks.navigate });
+    render(<SignOutPage />);
+    await act(() => vi.advanceTimersByTimeAsync(9_999));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.end).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("fences the issuer session when tenant exchange fails", async () => {
