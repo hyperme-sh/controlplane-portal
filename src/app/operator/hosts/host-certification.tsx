@@ -93,7 +93,7 @@ export function HostCertificationPage({tenantId, accountId, enabled, canRun}: {t
       if (!sameSession())return;
       const remaining={...intentRef.current.attempts};delete remaining[key];
       persist({attempts:remaining,continuation:{host:host.host_name??host.device_id,run:result.run_id}});
-      setMessage("Measurement run authorized. The host must execute and submit its samples before benchmark review is available.");
+      setMessage("Measurement run authorized. Use the command below on the host when it is ready to run.");
       await query.refetch();
     } catch(error) {if(sameSession())setMessage(error instanceof Error?error.message:"Measurement request failed. Retrying this model reuses the same run identity.");}
     finally {setBusy(null);}
@@ -129,7 +129,7 @@ export function HostCertificationPage({tenantId, accountId, enabled, canRun}: {t
         <dt>Heartbeat</dt><dd>{date(host.heartbeat_at)} ({host.heartbeat_fresh ? "fresh" : "stale or missing"})</dd>
         <dt>Benchmark review</dt><dd>{host.benchmark ? `${host.benchmark.decision} · ${host.benchmark.state} · ${host.benchmark.catalog_id}` : "No submitted benchmark for this host"}</dd>
       </dl>
-      {host.benchmark?.approved_at && <p>Benchmark approved {date(host.benchmark.approved_at)}. This approval alone does not issue a host certificate.</p>}
+      {host.benchmark?.decision === "approved" && host.benchmark.approved_at && <p>Benchmark approved {date(host.benchmark.approved_at)}. This approval alone does not issue a host certificate.</p>}
       {host.active_plan && <p className="break-all">Active {host.active_plan.purpose} run: {host.active_plan.run_id}, expires {date(host.active_plan.expires_at)}. Continue this existing run on the host.</p>}
       {host.latest_job && <p>Latest certification job: {host.latest_job.status}{host.latest_job.dispatch_reason ? ` — ${host.latest_job.dispatch_reason}` : ""}. {host.latest_job.status === "failed" && !host.latest_job.dispatch_reason ? "No detailed failure reason was retained for this job." : ""}</p>}
       <ul className="list-disc space-y-1 pl-5">{host.blockers.map(reason => <li key={reason}>{reason}</li>)}{host.measurement_blockers?.map(reason=><li key={reason}>Reference measurements: {reason}</li>)}</ul>

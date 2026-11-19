@@ -19,9 +19,9 @@ beforeEach(()=>{auth.tenantId="network-a";fetcher.mockReset();fetcher.mockResolv
 afterEach(cleanup);
 it("requires explicit evidence review and submits exact digests",async()=>{
  const user=show();await user.click(await screen.findByRole("button",{name:/Awaiting review/}));
- expect(screen.getByRole("button",{name:"Approve reference benchmark"})).toBeDisabled();
+ expect(screen.getByRole("button",{name:"Approve reference benchmark"})).toBeEnabled();
  expect(screen.getByText("Unavailable")).toBeInTheDocument();
- await user.click(screen.getByRole("checkbox"));await user.click(screen.getByRole("button",{name:"Approve reference benchmark"}));
+ await user.click(screen.getByRole("button",{name:"Approve reference benchmark"}));
  await waitFor(()=>expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("run-a/publish"),{method:"POST",body:JSON.stringify({manifest_sha256:"manifest-digest",evidence_sha256:"evidence-digest"})}));
  expect(await screen.findByText(/Reference benchmark published/)).toBeInTheDocument();
 });

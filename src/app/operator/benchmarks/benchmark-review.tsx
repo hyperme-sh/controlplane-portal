@@ -75,17 +75,17 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
     }
   }
   async function decide(action: ReviewAction) {
-    if (!selected || busy || refreshing || (action !== "retry" && (!selected.evidence_sha256 || !reviewed))) return;
+    if (!selected || busy || refreshing || (action !== "retry" && !selected.evidence_sha256) || (action === "reject" && !reviewed)) return;
     if (getEdgeAuthSnapshot().tenantId !== tenantId) {
       setMessage({text: "Network changed. Select the benchmark again after reconnecting.", error: true}); return;
     }
     setBusy(action); setMessage(null);
     try {
-      await hypermeshFetch(`${root}/${selected.run_id}/${action}`, {
+      const result = await hypermeshFetch<{run_id?: string}>(`${root}/${selected.run_id}/${action}`, {
         method: "POST", body: JSON.stringify(action === "retry" ? {manifest_sha256: selected.manifest_sha256} : { manifest_sha256: selected.manifest_sha256, evidence_sha256: selected.evidence_sha256 }),
       });
       setSelected(null); setReviewed(false);
-      setMessage({text: action === "retry" ? "New measurement attempt authorized. Run qualification again on the host." : action === "publish" ? "Reference benchmark published and host intake approved." : "Benchmark rejected."});
+      setMessage({text: action === "retry" ? `New measurement attempt authorized${result?.run_id ? ` (${result.run_id})` : ""}. Continue qualification on the host.` : action === "publish" ? "Reference benchmark published and host intake approved." : "Benchmark rejected."});
       await queue.refetch();
     } catch (error) { setMessage({text: error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry.", error: true}); }
     finally { setBusy(null); }
@@ -135,8 +135,8 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         </tr>)}</tbody></table></div></>}
         <details><summary>Complete recorded evidence</summary><pre className="overflow-x-auto">{JSON.stringify(selected, null, 2)}</pre></details>
         {selected.decision === "pending" && <>
-          <label className="block"><input type="checkbox" checked={reviewed} disabled={Boolean(busy) || refreshing} onChange={event => setReviewed(event.target.checked)} /> I reviewed these exact model pins and measurement samples.</label>
-          <Button disabled={!reviewed || Boolean(busy) || refreshing || selected.state !== "passed"} onClick={() => void decide("publish")}>{busy === "publish" ? "Publishing…" : measurementsExpired(selected) ? "Check for prior publication" : "Approve reference benchmark"}</Button>{" "}
+          <label className="block"><input type="checkbox" checked={reviewed} disabled={Boolean(busy) || refreshing} onChange={event => setReviewed(event.target.checked)} /> Confirm rejection of these measurements.</label>
+          <Button disabled={Boolean(busy) || refreshing || selected.state !== "passed"} onClick={() => void decide("publish")}>{busy === "publish" ? "Publishing…" : measurementsExpired(selected) ? "Check for prior publication" : "Approve reference benchmark"}</Button>{" "}
           <Button variant="outline" disabled={!reviewed || Boolean(busy) || refreshing} onClick={() => void decide("reject")}>{busy === "reject" ? "Rejecting…" : "Reject benchmark"}</Button>
         </>}
       </> : <p>The host has not submitted measurements yet.</p>}
