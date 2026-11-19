@@ -482,6 +482,7 @@ export function useCreateHypermeshLease(organizationId?: string | null) {
       device_id?: string;
       purpose?: "renter" | "ir" | "service";
       protection_requirements?: ProtectionMode[];
+      buyer_use?: "business" | "personal";
     }) => {
       const auth = getEdgeAuthSnapshot();
       if (!checkoutMayStart(auth) || (organizationId !== undefined &&

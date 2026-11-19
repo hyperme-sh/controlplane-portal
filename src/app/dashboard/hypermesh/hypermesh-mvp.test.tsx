@@ -1,6 +1,13 @@
 // These component tests isolate catalog/host rules; scope transport has separate contract tests.
 vi.mock("@/hooks/use-accounting", () => ({
-  useAccountingCapabilities: () => ({scope:{enabled:true},data:{units:["milliseconds"],operations:["reserve"]}}),
+  useAccountingCapabilities: () => ({
+    scope: { enabled: true },
+    data: {
+      units: ["milliseconds"],
+      operations: ["reserve"],
+      checkout: process.env.NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE === "true",
+    },
+  }),
   useAccountingBalances: () => ({capabilities:{scope:{enabled:false}}}),
 }));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -115,6 +122,7 @@ function renderInShell(ui: ReactNode) {
 describe("Hypermesh MVP shell and renter/host", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllEnvs();
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");
     localStorage.removeItem("hypermesh-last-role");
@@ -580,7 +588,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
     ).toHaveAttribute("href", "/dashboard/hypermesh/renter/hardware");
   });
 
-  it("starts Your Model checkout as a p1 hardware lease", async () => {
+  it.each([undefined, "business", "personal"])("starts a hardware lease with buyer use %s", async (buyerUse) => {
+    if (buyerUse) vi.stubEnv("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE", "true");
     const user = userEvent.setup();
     stubPortalControls(RENTER_SESSION);
     let posted: Record<string, unknown> | undefined;
@@ -629,13 +638,19 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(screen.getByRole("heading", { name: /^Your Model$/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /AGX Orin 64GB/i })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "agx-large a6400000" }));
-    await user.click(screen.getByRole("button", { name: /Reserve lease/i }));
+    const submit = screen.getByRole("button", { name: buyerUse ? /Review USD lease/i : /Reserve lease/i });
+    if (buyerUse) {
+      expect(submit).toBeDisabled();
+      await user.selectOptions(screen.getByLabelText("Intended use"), buyerUse);
+    }
+    await user.click(submit);
     await waitFor(() => {
       expect(posted?.kind).toBe("p1_hardware");
     });
     expect(posted?.class_id).toBe("agx-large");
     expect(posted?.device_id).toBe("a6400000-0640-4000-8000-000000000001");
     expect(posted?.catalog_id).toBeUndefined();
+    expect(posted?.buyer_use).toBe(buyerUse);
     expect(posted).not.toHaveProperty("renter_user_id");
     expect(posted?.purpose).toBe("renter");
   });

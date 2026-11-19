@@ -12,15 +12,18 @@ import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const status = useConnectOnboarding();
   const { data: session } = useSession();
-  const open = useOpenConnectOnboarding(session?.accessToken);
+  const native = status.data?.live_transfers_enabled === true;
+  const open = useOpenConnectOnboarding(session?.accessToken, native);
   const provider = useConnectProviderAction();
   const refreshed = useRef(false);
   const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");
   const [country, setCountry] = useState("US");
   const [state, setState] = useState("");
-  const launch = (profile: ConnectProfile | null) => open.mutate(profile, { onSuccess: url => window.location.assign(url) });
+  const launch = (profile: ConnectProfile | null) => open.mutate(profile, {
+    onSuccess: url => { if (url) window.location.assign(url); else void status.refetch(); },
+  });
   useEffect(() => {
-    if (callback === "refresh" && status.authenticated && status.data?.enabled && status.data.creation_status === "bound" && status.data.access_policy === "express-probe/v1" && !refreshed.current) {
+    if (!native && callback === "refresh" && status.authenticated && status.data?.enabled && status.data.creation_status === "bound" && status.data.access_policy === "express-probe/v1" && !refreshed.current) {
       refreshed.current = true;
       launch(null);
     }
@@ -29,7 +32,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isPending) return <p>Loading payout setup…</p>;
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
-  if (status.data.access_policy === "embedded-api/v1") return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
+  if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup livemode={native} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
   if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
   const admission = status.data.admission;
@@ -37,7 +40,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const needsReconciliation = status.data.creation_status === "reconciliation_required";
   return <section className="hm-panel space-y-4">
     <h1>Set up host payouts</h1>
-    <p>Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled.</p>
+    <p>{native ? "Create your Stripe account, then complete identity and bank details here." : "Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled."}</p>
     {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
     {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
     {status.data.payout_location_enabled && <PayoutLocation />}
@@ -46,10 +49,10 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
       <label className="block">Country code<select required value={country} onChange={event => { setCountry(event.target.value); setState(""); }}><option value="" disabled>Select country</option>{admission?.countries.map(code => <option key={code} value={code}>{code}</option>)}</select></label>
       {country === "US" && <label className="block">US state code<select required value={state} onChange={event => setState(event.target.value)}><option value="" disabled>Select state</option>{admission?.us_states.map(code => <option key={code} value={code}>{code}</option>)}</select></label>}
       <p>{status.data.payout_method === "fiat_bank" ? "Fiat bank payouts support US individuals, sole proprietors and companies in all states." : "USDC payouts support individuals and sole proprietors in supported countries; New York and Hawaii are excluded."} Choices follow your payout policy. Once submitted, your declared profile is retained.</p>
-      <button type="submit" disabled={open.isPending || !profileAllowed}>Continue to Stripe</button>
+      <button type="submit" disabled={open.isPending || !profileAllowed}>{native ? "Set up Stripe account" : "Continue to Stripe"}</button>
     </form>}
     {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
-    {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(status.data.creation_status === "bound" ? null : saved)}>Continue to Stripe</button>}
+    {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(!native && status.data.creation_status === "bound" ? null : saved)}>{native ? "Resume Stripe setup" : "Continue to Stripe"}</button>}
     {status.data.creation_status === "bound" && <div className="space-y-3">
       <button disabled={provider.isPending} onClick={() => provider.mutate("status")}>Check Stripe account status</button>
       <button disabled={provider.isPending} onClick={() => provider.mutate("dashboard-link", { onSuccess: result => { if ("url" in result) window.location.assign(result.url); } })}>Open Stripe Dashboard</button>
