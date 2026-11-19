@@ -7,6 +7,7 @@ import { NetworkAdministrationScopeAction } from "@/components/configured-scope-
 import { useTenantSession } from "@/components/tenant-session-context";
 import { type OperatorScreen } from "@/app/operator/operator-console";
 import { consoleAllowed, permissionsFromJwt, programAllowed, resolveAllowed } from "@/lib/operator/access";
+import { OperatorNavigation } from "@/components/operator-navigation";
 import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
 const retired = {
@@ -36,7 +37,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   }
   if (!sessionToken) return <main className="space-y-3 p-6">
     <h1>Network administration</h1>
-    <p role="status">Choose Network administration in Scope to manage host certification and reference benchmarks.</p>
+    <p role="status">This tenant requires network administration access to manage host certification and reference benchmarks.</p>
     <NetworkAdministrationScopeAction />
   </main>;
   if (!consoleAllowed(claims)) {
@@ -57,7 +58,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   }
   // Only routes backed by live owner contracts are linked from the overview.
   if (screen === "hosts") {
-    return <main className="space-y-4 p-6"><Link href="/operator">Network administration</Link>
+    return <main className="space-y-4 p-6"><OperatorNavigation />
       {programAllowed(claims) ? <HostCertification key={tenantId} canRun={resolveAllowed(claims)} /> :
         <p role="alert">This account does not have host certification administration access.</p>}</main>;
   }
@@ -72,7 +73,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
       <Link className="block" href="/dashboard">Return to dashboard</Link></main>;
   }
   return <main className="space-y-4 p-6">
-    <Link href="/operator">Network administration</Link>
+    <OperatorNavigation />
     {programAllowed(claims) ? <BenchmarkReview key={tenantId} /> :
       <p role="alert">This account does not have benchmark review access.</p>}
   </main>;

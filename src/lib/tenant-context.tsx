@@ -50,6 +50,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
   const setTenantId = useCallback((id: string | null) => {
     if (id !== null && !validTenantId(id)) return;
+    const landing = publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? null;
+    if (id === null && validTenantId(landing)) id = landing;
     setTenantState(id);
     if (typeof window !== "undefined") {
       if (id) window.localStorage.setItem(TENANT_STORAGE_KEY, id);

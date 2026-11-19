@@ -18,7 +18,9 @@ export function TenantLoginPicker() {
     },
   });
   if (isError || !session?.accessToken || !data?.length) return null;
-  return <select aria-label="Switch tenant" value={publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? ""}
+  const current = publicSetting("NEXT_PUBLIC_LOGIN_TENANT_ID") ?? "";
+  if (data.length === 1 && data[0].id === current) return <span>{data[0].name}</span>;
+  return <select aria-label="Switch tenant" value={current}
     onChange={event => {
       const selected = data.find(row => row.id === event.target.value);
       if (selected) window.location.assign(selected.url);

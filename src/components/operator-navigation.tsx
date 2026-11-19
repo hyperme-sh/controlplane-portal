@@ -12,12 +12,12 @@ export function OperatorNavigation({ overviewOnly = false }: { overviewOnly?: bo
   const { switching, switchError, tokenKind, accessToken } = useTenantSession();
   const claims = permissionsFromJwt(tokenKind === "tenant_session" ? accessToken : null);
   const authorized = !switching && !switchError && consoleAllowed(claims);
-  if (overviewOnly || !authorized) {
+  if (!authorized) {
     return available ? <Link className="block" href="/operator">Network administration</Link> : null;
   }
   return <nav aria-label="Network administration" className="space-y-2 border-t border-border pt-4">
     <h2 className="font-semibold">Network administration</h2>
-    <Link className="block" href="/operator">Administration overview</Link>
+    <Link className="block" href="/operator">{overviewOnly ? "Network administration" : "Administration overview"}</Link>
     {programAllowed(claims) && <>
       <Link className="block" href="/operator/hosts">Host certification</Link>
       <Link className="block" href="/operator/benchmarks">Benchmark review</Link>

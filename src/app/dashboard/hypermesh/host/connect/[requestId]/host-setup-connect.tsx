@@ -68,6 +68,9 @@ export function HostSetupConnect({ requestId, verificationUrl }: { requestId: st
   if (!enabled) return <div>
     <p>Use the host owner&apos;s account and select the tenant used by the installer.</p>
     <Link href={hypermeshJoinTarget(next)}>Continue host setup</Link>
+    <p><a className="underline" href={verificationUrl} target="_blank" rel="noopener noreferrer">
+      Open device sign-in
+    </a> to enter the code shown in the installer.</p>
   </div>;
   const status = portalFetchStatus(registration.error);
   if (status === 401) return <p role="status">Returning to sign-in…</p>;
@@ -79,7 +82,9 @@ export function HostSetupConnect({ requestId, verificationUrl }: { requestId: st
     <h1 className="text-2xl font-semibold">Connect your host</h1>
     <p>Keep this page open. Continue sign-in in a second window and enter the user code shown in the installer terminal. This page will continue automatically to review this installation.</p>
     <button className="hm-btn hm-btn-primary" onClick={signIn} disabled={started}>Continue device sign-in</button>
-    {blocked && <p>Your browser blocked the sign-in window. <a href={verificationUrl} target="_blank" rel="noopener noreferrer">Open device sign-in</a>, then return here.</p>}
+    {blocked && <p>Your browser blocked the sign-in window.</p>}
+    <p><a className="underline" href={verificationUrl} target="_blank" rel="noopener noreferrer"
+      onClick={() => setStarted(true)}>Open device sign-in</a> if the window does not open, then return here.</p>
     {started && <p role="status">Waiting for the installer to finish sign-in and prepare your host… Return here if the sign-in window says successful.</p>}
     <p>Keep the installer terminal running. It will also display a backup approval link after sign-in. You will review the host and choose whether to approve it.</p>
   </section>;
