@@ -15,8 +15,11 @@ else {
     fixture = await loadExperimentBrowserFixture(process.env.NIGHTLY_FLAGS_BROWSER_FIXTURE_FILE);
     const output = process.env.NIGHTLY_FLAGS_OBSERVATIONS_FILE;
     assert.ok(output && output.startsWith("/") && dirname(resolve(output)) === dirname(resolve(process.env.NIGHTLY_FLAGS_BROWSER_FIXTURE_FILE)));
+    reason = "browser-launch-failed";
     const { chromium } = await import("@playwright/test");
-    browser = await chromium.launch({ headless: true }); context = await browser.newContext();
+    browser = await chromium.launch({ headless: true });
+    reason = "browser-context-unavailable";
+    context = await browser.newContext();
     page = await context.newPage(); page.setDefaultTimeout(30000);
     const evaluations = [], events = [], pending = new Set();
     page.on("response", response => {
@@ -32,12 +35,16 @@ else {
       })(); pending.add(work); void work.catch(() => {}).finally(() => pending.delete(work));
     });
     async function until(check) { const end = Date.now() + 45000; while (!check()) { if (Date.now() >= end) throw Error("Product observation unavailable"); await page.waitForTimeout(100); } }
+    reason = "portal-navigation-failed";
     await page.goto(fixture.site_origin);
+    reason = "anonymous-consent-unavailable";
     await page.getByRole("button", { name: "Allow page experiments and product analytics", exact: true }).click();
+    reason = "anonymous-exposure-unavailable";
     await until(() => evaluations.length && events.some(e => e.event_type === "experiment.exposure.v1"));
     const original = evaluations.at(-1); assert.match(original.cohort, /^[a-f0-9]{64}$/); assert.equal(original.tenant, fixture.tenant);
     assert.equal(events.at(-1).assignment_hash, original.cohort);
     cases.push({ name: "anonymous-visible-exposure", status: "passed" });
+    reason = "experiment-browser-unavailable";
     const login = await context.newPage(); login.setDefaultTimeout(30000); await login.goto(fixture.login.url);
     for (const step of fixture.login.steps) {
       await login.waitForURL(url => url.origin === step.origin);
