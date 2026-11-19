@@ -27,12 +27,13 @@ it.each(["switching", "error", "oidc"])("hides stale claims during %s", (mode) =
  render(<OperatorNavigation />);expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 });
 
-it("offers the administration overview in a product workspace", () => {
+it("offers direct administration tasks in a product workspace", () => {
   eligibility.available = true;
   token(["operator:console", "operator:program"]);
   render(<OperatorNavigation overviewOnly />);
   expect(screen.getByRole("link", { name: "Network administration" })).toHaveAttribute("href", "/operator");
-  expect(screen.queryByRole("link", { name: "Host certification" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Host certification" })).toHaveAttribute("href", "/operator/hosts");
+  expect(screen.getByRole("link", { name: "Benchmark review" })).toHaveAttribute("href", "/operator/benchmarks");
 });
 
 it("keeps the overview reachable after a failed scope exchange", () => {

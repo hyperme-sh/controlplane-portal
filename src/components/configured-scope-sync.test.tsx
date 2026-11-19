@@ -14,6 +14,7 @@ const user=process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? process.env.NEXT_PUBLIC_C
 const tenant="00000000-0000-0000-0000-000000000001";
 const otherTenant="00000000-0000-0000-0000-000000000002";
 const org="00000000-0000-0000-0000-000000000011";
+const alternate="00000000-0000-0000-0000-000000000012";
 const identity=vi.hoisted(()=>({ token:"local-issuer",status:"authenticated",subject:"local-first-person" }));
 vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.token,accountSubject:identity.subject,user:{email:"local@example.invalid"} },status:identity.status }) }));
 function RefreshAccess() { const session=useTenantSession();return <button onClick={session.refresh}>Refresh current access</button>; }
@@ -46,8 +47,6 @@ describe("Configured current scope",()=> {
     const view=setup(undefined,otherTenant);
     await screen.findByRole("option",{name:"Local org"});
     expect(getEdgeAuthSnapshot().tenantId).toBe(tenant);
-    expect(exchange).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(exchange).toHaveBeenCalledExactlyOnceWith({tenant_id:tenant,organization_id:org}));
     view.unmount();
   });
@@ -95,13 +94,11 @@ describe("Configured current scope",()=> {
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();view.unmount();
   });
 
-  it("requires explicit own-org selection before exchange and never falls back to issuer",async()=> {
+  it("uses the sole authorized organization by default and never falls back to issuer",async()=> {
     ownOrganizations();const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{exchange(await request.json());expect(request.headers.get("Authorization")).toBe("Bearer local-issuer");return HttpResponse.json({access_token:"local-org-session",expires_in:300});}));
     const view=setup();
     await screen.findByRole("option",{name:"Local org"});
-    expect(exchange).not.toHaveBeenCalled();expect(getEdgeAuthSnapshot().accessToken).toBeNull();
-    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("local-org-session"));
     expect(exchange).toHaveBeenCalledExactlyOnceWith({tenant_id:tenant,organization_id:org});
     expect(screen.queryByRole("option",{name:"Network administration"})).not.toBeInTheDocument();
@@ -114,7 +111,6 @@ describe("Configured current scope",()=> {
     server.use(http.get(`${user}/api/v1/organizations`,()=>{orgLookup();return HttpResponse.json({items:[],total:0});}),http.post(`${gateway}/auth/network-session`,async({request})=>{expect(await request.json()).toEqual({tenant_id:tenant});return HttpResponse.json({access_token:"local-network-session",expires_in:300});}));
     const view=setup();await screen.findByRole("option",{name:"Network administration"});
     expect(orgLookup).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:"network"}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("local-network-session"));view.unmount();
   });
 
@@ -135,26 +131,40 @@ describe("Configured current scope",()=> {
   });
 
   it("clears account-bound scope immediately when issuer identity changes",async()=> {
-    ownOrganizations();server.use(http.post(`${gateway}/auth/scoped-session`,()=>HttpResponse.json({access_token:"local-first-session",expires_in:300})));
+    ownOrganizations();server.use(http.post(`${gateway}/auth/scoped-session`,({request})=>HttpResponse.json({
+      access_token:request.headers.get("Authorization")==="Bearer local-issuer" ? "local-first-session" : "local-second-session",expires_in:300,
+    })));
     const view=setup();await screen.findByRole("option",{name:"Local org"});
     fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("local-first-session"));
     identity.token="local-second-issuer";identity.subject="local-second-person";view.refresh();
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();
-    await waitFor(()=>expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue(""));view.unmount();
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("local-second-session"));view.unmount();
   });
 
-  it("revalidates the same explicit choice after normal same-account issuer rotation",async()=> {
+  it("revalidates the same default scope after normal same-account issuer rotation",async()=> {
     ownOrganizations();const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/scoped-session`,({request})=>{exchange(request.headers.get("Authorization"));return HttpResponse.json({access_token:request.headers.get("Authorization")==="Bearer local-issuer"?"first-session":"renewed-session",expires_in:300});}));
     const view=setup();await screen.findByRole("option",{name:"Local org"});
-    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("first-session"));
     identity.token="local-renewed-issuer";view.refresh();
     expect(getEdgeAuthSnapshot().accessToken).toBeNull();
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewed-session"));
     expect(screen.getByRole("combobox",{name:"Current scope"})).toHaveValue(org);
     expect(exchange).toHaveBeenCalledTimes(2);view.unmount();
+  });
+
+  it("uses a stable default when several organizations are authorized and allows switching", async()=> {
+    ownOrganizations(false,[{id:alternate,tenant_id:tenant,legal_name:"Other org"},{id:org,tenant_id:tenant,legal_name:"Local org"}]);
+    server.use(http.post(`${gateway}/auth/scoped-session`,async({request})=>{
+      const selected = (await request.json() as {organization_id:string}).organization_id;
+      return HttpResponse.json({access_token:selected,expires_in:300});
+    }));
+    const view=setup();
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe(org));
+    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:alternate}});
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe(alternate));
+    view.unmount();
   });
 
   it("isolates tenant-keyed cached protected records when the organization changes and refetch is refused",async()=> {
@@ -176,7 +186,6 @@ describe("Configured current scope",()=> {
     server.use(http.post(`${gateway}/auth/scoped-session`,()=>{exchanges++;return HttpResponse.json({access_token:`renewal-${exchanges}`,expires_in:exchanges===1?31:300});}));
     const view=setup(<input aria-label="Unsaved enrollment result" defaultValue=""/>);
     await screen.findByRole("option",{name:"Local org"});
-    fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:org}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewal-1"));
     fireEvent.change(screen.getByRole("textbox",{name:"Unsaved enrollment result"}),{target:{value:"keep this once-only result"}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("renewal-2"),{timeout:4000});
@@ -188,15 +197,20 @@ describe("Configured current scope",()=> {
     server.use(http.get(`${user}/api/v1/organizations`,()=>HttpResponse.json({items:granted?[{id:org,tenant_id:tenant,legal_name:"New own organization"}]:[],total:granted?1:0})));
     const view=setup(<RefreshAccess/>);await screen.findByText("No organization access");
     granted=true;fireEvent.click(screen.getByRole("button",{name:"Refresh current access"}));
+    server.use(http.post(`${gateway}/auth/scoped-session`,()=>HttpResponse.json({access_token:"new-org-session",expires_in:300})));
     await screen.findByRole("option",{name:"New own organization"});
-    expect(getEdgeAuthSnapshot().accessToken).toBeNull(); // Explicit choice still required.
+    await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("new-org-session"));
     view.unmount();
   });
 
   it("discovers and allows selection after the first 500 organizations",async()=> {
     ownOrganizations();const organizations=Array.from({length:501},(_,i)=>({id:`00000000-0000-0000-0000-${(i+100).toString(16).padStart(12,"0")}`,tenant_id:tenant,legal_name:`Own organization ${i+1}`}));
     const pages:number[]=[];
-    server.use(http.get(`${user}/api/v1/organizations`,({request})=>{const offset=Number(new URL(request.url).searchParams.get("offset"));pages.push(offset);return HttpResponse.json({items:organizations.slice(offset,offset+500),total:501});}),http.post(`${gateway}/auth/scoped-session`,async({request})=>{expect(await request.json()).toEqual({tenant_id:tenant,organization_id:organizations[500].id});return HttpResponse.json({access_token:"last-own-org-session",expires_in:300});}));
+    server.use(http.get(`${user}/api/v1/organizations`,({request})=>{const offset=Number(new URL(request.url).searchParams.get("offset"));pages.push(offset);return HttpResponse.json({items:organizations.slice(offset,offset+500),total:501});}),http.post(`${gateway}/auth/scoped-session`,async({request})=>{
+      const body = await request.json() as {tenant_id:string;organization_id:string};
+      expect(body.tenant_id).toBe(tenant);
+      return HttpResponse.json({access_token:body.organization_id===organizations[500].id ? "last-own-org-session":"default-org-session",expires_in:300});
+    }));
     const view=setup();await screen.findByRole("option",{name:"Own organization 501"});
     fireEvent.change(screen.getByRole("combobox",{name:"Current scope"}),{target:{value:organizations[500].id}});
     await waitFor(()=>expect(getEdgeAuthSnapshot().accessToken).toBe("last-own-org-session"));

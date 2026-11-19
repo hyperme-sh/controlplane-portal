@@ -3,6 +3,7 @@
 import { HostEnrollmentGuide } from "@/app/dashboard/hypermesh/host-enrollment-guide";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { HostEnrollmentApprovals } from "./enrollment-approvals";
 
 import { CopyId, certifiedLabel } from "@/app/dashboard/hypermesh/brand-axes";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
@@ -75,6 +76,7 @@ export function HostEnrollPage() {
         <h1>Enroll a box</h1>
       </header>
 
+      <HostEnrollmentApprovals canEnroll={canEnroll} />
       <HostEnrollmentGuide />
 
       <details className="hm-panel">
