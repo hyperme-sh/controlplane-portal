@@ -106,14 +106,14 @@ it("continues logout when the original credential is already gone", async () => 
   expect(mocks.signOut).toHaveBeenCalledWith();
 });
 
-it("waits while an authenticated session has not exposed its access token", async () => {
+it("clears an authenticated session that has no access token", async () => {
   mocks.accessToken = null;
   mocks.signOut.mockResolvedValue({});
   vi.stubGlobal("location", { assign: mocks.navigate });
   render(<SignOutPage />);
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/signout/keycloak"));
   expect(mocks.end).not.toHaveBeenCalled();
-  expect(mocks.signOut).not.toHaveBeenCalled();
+  expect(mocks.signOut).toHaveBeenCalledWith();
 });
 
 it("fences the issuer session when tenant exchange fails", async () => {
