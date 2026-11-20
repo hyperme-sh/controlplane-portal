@@ -127,7 +127,7 @@ export function HostCertificationPage({tenantId, accountId, enabled, canRun}: {t
         <dt>Certificate expires</dt><dd>{date(host.certificate_expires_at)}</dd>
         <dt>Inventory matches certificate</dt><dd>{host.inventory_matches ? "Yes" : "No"}</dd>
         <dt>Heartbeat</dt><dd>{date(host.heartbeat_at)} ({host.heartbeat_fresh ? "fresh" : "stale or missing"})</dd>
-        <dt>Benchmark review</dt><dd>{host.benchmark ? `${host.benchmark.decision} · ${host.benchmark.state} · ${host.benchmark.catalog_id}` : "No submitted benchmark for this host"}</dd>
+        <dt>Benchmark status</dt><dd>{host.benchmark ? `${host.benchmark.decision} · ${host.benchmark.state} · ${host.benchmark.catalog_id}` : "No benchmark for this host"}</dd>
       </dl>
       {host.benchmark?.decision === "approved" && host.benchmark.approved_at && <p>Benchmark approved {date(host.benchmark.approved_at)}. This approval alone does not issue a host certificate.</p>}
       {host.active_plan && <p className="break-all">Active {host.active_plan.purpose} run: {host.active_plan.run_id}, expires {date(host.active_plan.expires_at)}. Continue this existing run on the host.</p>}
