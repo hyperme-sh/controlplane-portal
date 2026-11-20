@@ -47,7 +47,7 @@ type ReviewAction = "publish" | "reject" | "retry";
 
 export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; enabled: boolean }) {
   const [cursor, setCursor] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Run | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState<ReviewAction | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -57,6 +57,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
     queryFn: () => hypermeshFetch<{ runs: Run[]; next_cursor: string | null }>(root + (cursor ? `?before=${encodeURIComponent(cursor)}` : "")),
     refetchInterval: 30_000,
   });
+  const selected = queue.data?.runs.find(run => run.run_id === selectedId) ?? null;
   async function refresh() {
     setRefreshing(true); setMessage(null);
     try {
@@ -66,7 +67,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
           current.evidence_sha256 !== selected.evidence_sha256 || current.decision !== selected.decision)) {
         setReviewed(false);
       }
-      setSelected(current ?? null);
+      setSelectedId(current?.run_id ?? null);
       setMessage({text: "Benchmark list refreshed."});
     } catch {
       setMessage({text: "Could not refresh benchmarks. Try again.", error: true});
@@ -84,7 +85,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
       const result = await hypermeshFetch<{run_id?: string}>(`${root}/${selected.run_id}/${action}`, {
         method: "POST", body: JSON.stringify(action === "retry" ? {manifest_sha256: selected.manifest_sha256} : { manifest_sha256: selected.manifest_sha256, evidence_sha256: selected.evidence_sha256 }),
       });
-      setSelected(null); setReviewed(false);
+      setSelectedId(null); setReviewed(false);
       setMessage({text: action === "retry" ? `New measurement attempt authorized${result?.run_id ? ` (${result.run_id})` : ""}. Continue qualification on the host.` : action === "publish" ? "Reference benchmark published and host intake approved." : "Benchmark rejected."});
       await queue.refetch();
     } catch (error) { setMessage({text: error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry.", error: true}); }
@@ -101,17 +102,18 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
 
     {queue.data?.runs.length === 0 && <p>No qualification runs in this network.</p>}
     <ul className="space-y-2">{queue.data?.runs.map(run => <li key={run.run_id}>
-      <Button variant="outline" disabled={Boolean(busy) || refreshing} onClick={() => {setSelected(run); setReviewed(false); setMessage(null);}}>
+      <Button variant="outline" disabled={Boolean(busy) || refreshing} onClick={() => {setSelectedId(run.run_id); setReviewed(false); setMessage(null);}}>
         {run.manifest.class_id} · {run.manifest.catalog_id} · {run.decision === "pending" ? run.state === "passed" ? measurementsExpired(run) ? "Measurements expired" : "Awaiting review" : run.state : run.decision}
       </Button><p className="text-sm">Host {run.manifest.host_name ?? run.device_id}</p>
     </li>)}</ul>
-    {queue.data?.next_cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(queue.data!.next_cursor); setSelected(null);}}>More benchmarks</Button>}
-    {cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(null); setSelected(null);}}>First page</Button>}
+    {queue.data?.next_cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(queue.data!.next_cursor); setSelectedId(null);}}>More benchmarks</Button>}
+    {cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(null); setSelectedId(null);}}>First page</Button>}
     {message && !selected && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
     {selected && <article className="space-y-3 rounded border p-4">
       <h2 className="text-lg font-semibold">Review {selected.manifest.catalog_id}</h2>
       <dl className="break-all">
         <dt>Run</dt><dd>{selected.run_id}</dd>
+        <dt>Measurement status</dt><dd>{selected.state === "planned" ? "Awaiting host measurements" : selected.state === "passed" ? "Measurements passed" : "Measurements failed"}</dd>
         <dt>Class / quantization / context</dt><dd>{selected.manifest.class_id} / {selected.manifest.quant ?? "Unspecified"} / {selected.manifest.context_tokens} tokens</dd>
         <dt>Model source</dt><dd>{selected.manifest.source_ref}</dd>
         <dt>Model SHA-256</dt><dd>{selected.manifest.file_hash}</dd>
