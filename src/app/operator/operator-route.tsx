@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { NetworkAdministrationScopeAction } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { type OperatorScreen } from "@/app/operator/operator-console";
-import { consoleAllowed, permissionsFromJwt, programAllowed, resolveAllowed } from "@/lib/operator/access";
+import { consoleAllowed, permissionsFromJwt, programAllowed } from "@/lib/operator/access";
 import { OperatorNavigation } from "@/components/operator-navigation";
 import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
@@ -59,7 +59,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   // Only routes backed by live owner contracts are linked from the overview.
   if (screen === "hosts") {
     return <main className="space-y-4 p-6"><OperatorNavigation />
-      {programAllowed(claims) ? <HostCertification key={tenantId} canRun={resolveAllowed(claims)} /> :
+      {programAllowed(claims) ? <HostCertification key={tenantId} /> :
         <p role="alert">This account does not have host certification administration access.</p>}</main>;
   }
   if (screen !== "benchmarks") {
