@@ -21,6 +21,8 @@ it("requires explicit evidence review and submits exact digests",async()=>{
  const user=show();await user.click(await screen.findByRole("button",{name:/Awaiting review/}));
  expect(screen.getByRole("button",{name:"Approve reference benchmark"})).toBeEnabled();
  expect(screen.getByText("Unavailable")).toBeInTheDocument();
+ fetcher.mockResolvedValueOnce({run_id:row.run_id,published:true});
+ fetcher.mockResolvedValueOnce({runs:[{...row,decision:"published"}],next_cursor:null});
  await user.click(screen.getByRole("button",{name:"Approve reference benchmark"}));
  await waitFor(()=>expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("run-a/publish"),{method:"POST",body:JSON.stringify({manifest_sha256:"manifest-digest",evidence_sha256:"evidence-digest"})}));
  expect(await screen.findByText(/Reference benchmark published/)).toBeInTheDocument();
@@ -72,4 +74,13 @@ it("reviews Metal samples with the pinned executable and native context", async 
   expect(screen.getByText(runtime)).toBeInTheDocument();
   expect(screen.getByText("MTL0")).toBeInTheDocument();
   expect(screen.getByText("40.00")).toBeInTheDocument();
+});
+
+
+it("does not confirm publication when the exact run is still pending after a receipt",async()=>{
+ const user=show();await user.click(await screen.findByRole("button",{name:/Awaiting review/}));
+ fetcher.mockResolvedValueOnce({run_id:row.run_id,published:true});
+ await user.click(screen.getByRole("button",{name:"Approve reference benchmark"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("the network has not confirmed it");
+ expect(screen.queryByText(/Reference benchmark published/)).toBeNull();
 });

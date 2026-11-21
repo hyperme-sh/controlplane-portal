@@ -86,12 +86,22 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
     }
     setBusy(action); setMessage(null);
     try {
-      const result = await hypermeshFetch<{run_id?: string}>(`${root}/${selected.run_id}/${action}`, {
+      const result = await hypermeshFetch<{run_id?: string; published?: boolean}>(`${root}/${selected.run_id}/${action}`, {
         method: "POST", body: JSON.stringify(action === "retry" ? {manifest_sha256: selected.manifest_sha256} : { manifest_sha256: selected.manifest_sha256, evidence_sha256: selected.evidence_sha256 }),
       });
+      if (action === "publish") {
+        if (result?.run_id !== selected.run_id || result.published !== true) {
+          throw new Error("Publication response did not confirm this run. Refresh benchmarks and check its status.");
+        }
+        const refreshed = await queue.refetch();
+        const confirmed = refreshed.data?.runs.find(run => run.run_id === selected.run_id);
+        if (refreshed.isError || confirmed?.decision !== "published") {
+          throw new Error("Publication was acknowledged but the network has not confirmed it for this run. Refresh benchmarks and check its status.");
+        }
+      }
       setSelectedId(null); setReviewed(false);
       setMessage({text: action === "retry" ? `New measurement attempt authorized${result?.run_id ? ` (${result.run_id})` : ""}. Continue qualification on the host.` : action === "publish" ? "Reference benchmark published and host intake approved." : "Benchmark rejected."});
-      await queue.refetch();
+      if (action !== "publish") await queue.refetch();
     } catch (error) { setMessage({text: error instanceof Error ? error.message : "Review could not be saved. Refresh the queue and retry.", error: true}); }
     finally { setBusy(null); }
   }
