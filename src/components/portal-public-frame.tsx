@@ -3,7 +3,7 @@ import Link from "next/link";
 import { publicSetting } from "@/lib/public-runtime-config";
 
 export function PortalPublicFrame({ children }: { children: ReactNode }) {
-  const brand = publicSetting("NEXT_PUBLIC_PORTAL_BRAND") || "Hypermesh";
+  const brand = publicSetting("NEXT_PUBLIC_PORTAL_BRAND") || "Hyperme.sh";
   return (
     <div className="portal-exit">
       <header className="flex flex-wrap items-baseline justify-between gap-4">
