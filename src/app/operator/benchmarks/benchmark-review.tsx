@@ -38,6 +38,10 @@ export function BenchmarkReview() {
   return <ReviewQueue key={tenantId} tenantId={tenantId} enabled={enabled} />;
 }
 
+function planExpired(run: Run) {
+  return run.state === "planned" && Date.parse(run.expires_at) <= Date.now();
+}
+
 function measurementsExpired(run: Run) {
   return run.decision === "pending" && run.state === "passed" &&
     Boolean(run.measurement_expires_at && Date.parse(run.measurement_expires_at) < Date.now());
@@ -103,7 +107,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
     {queue.data?.runs.length === 0 && <p>No qualification runs in this network.</p>}
     <ul className="space-y-2">{queue.data?.runs.map(run => <li key={run.run_id}>
       <Button variant="outline" disabled={Boolean(busy) || refreshing} onClick={() => {setSelectedId(run.run_id); setReviewed(false); setMessage(null);}}>
-        {run.manifest.class_id} · {run.manifest.catalog_id} · {run.decision === "pending" ? run.state === "passed" ? measurementsExpired(run) ? "Measurements expired" : "Awaiting review" : run.state : run.decision}
+        {run.manifest.class_id} · {run.manifest.catalog_id} · {run.decision === "pending" ? run.state === "passed" ? measurementsExpired(run) ? "Measurements expired" : "Awaiting review" : planExpired(run) ? "Plan expired" : run.state : run.decision}
       </Button><p className="text-sm">Host {run.manifest.host_name ?? run.device_id}</p>
     </li>)}</ul>
     {queue.data?.next_cursor && <Button disabled={Boolean(busy) || refreshing} onClick={() => {setCursor(queue.data!.next_cursor); setSelectedId(null);}}>More benchmarks</Button>}
@@ -113,7 +117,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
       <h2 className="text-lg font-semibold">Review {selected.manifest.catalog_id}</h2>
       <dl className="break-all">
         <dt>Run</dt><dd>{selected.run_id}</dd>
-        <dt>Measurement status</dt><dd>{selected.state === "planned" ? "Awaiting host measurements" : selected.state === "passed" ? "Measurements passed" : "Measurements failed"}</dd>
+        <dt>Measurement status</dt><dd>{selected.state === "planned" ? planExpired(selected) ? "Plan expired" : "Awaiting host measurements" : selected.state === "passed" ? "Measurements passed" : "Measurements failed"}</dd>
         <dt>Class / quantization / context</dt><dd>{selected.manifest.class_id} / {selected.manifest.quant ?? "Unspecified"} / {selected.manifest.context_tokens} tokens</dd>
         <dt>Model source</dt><dd>{selected.manifest.source_ref}</dd>
         <dt>Model SHA-256</dt><dd>{selected.manifest.file_hash}</dd>
@@ -121,7 +125,7 @@ export function ReviewQueue({ tenantId, enabled }: { tenantId: string | null; en
         {selected.manifest.runtime_sha256 && <><dt>Runtime SHA-256</dt><dd>{selected.manifest.runtime_sha256}</dd></>}
       </dl>
       {measurementsExpired(selected) && <p>These measurements are outside the publication window. {selected.manifest.measurement_protocol ? " Start a fresh first-reference plan on the host." : " Authorize a fresh attempt if the reference has not been published."}</p>}
-      {selected.automatic && !selected.manifest.measurement_protocol && (measurementsExpired(selected) || selected.state === "failed" || (selected.state === "planned" && Date.parse(selected.expires_at) <= Date.now())) && <Button disabled={Boolean(busy) || refreshing} onClick={() => void decide("retry")}>{busy === "retry" ? "Authorizing…" : "Authorize a new measurement attempt"}</Button>}
+      {!selected.manifest.measurement_protocol && (measurementsExpired(selected) || selected.state === "failed" || planExpired(selected)) && <Button disabled={Boolean(busy) || refreshing} onClick={() => void decide("retry")}>{busy === "retry" ? "Authorizing…" : "Authorize a new measurement attempt"}</Button>}
       {selected.evidence ? <>
         {"native" in selected.evidence ? <div className="overflow-x-auto"><table>
           <caption>Independent native measurement samples</caption>
