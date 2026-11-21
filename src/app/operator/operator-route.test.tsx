@@ -8,11 +8,13 @@ vi.mock("@/components/tenant-session-context", () => ({useTenantSession: () => (
  switching:false,switchError:null,tokenKind:state.hasScope ? "tenant_session" : "none",
  accessToken:"h."+btoa(JSON.stringify({permissions:state.permissions}))+".s",
 })}));
+vi.mock("@/app/operator/benchmarks/shape-review", () => ({ ShapeReview: () => <p>Live certification shapes</p> }));
 vi.mock("@/app/operator/benchmarks/benchmark-review", () => ({BenchmarkReview: () => <p>Live benchmark review</p>}));
 vi.mock("@/app/operator/hosts/host-certification",()=>({HostCertification:()=> <p>Live host certification</p>}));
 afterEach(() => {cleanup(); state.hasScope=true; state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
 it("opens live benchmark review without a stub picker", () => {
  render(<OperatorRoute screen="benchmarks" />);
+ expect(screen.getByText("Live certification shapes")).toBeInTheDocument();
  expect(screen.getByText("Live benchmark review")).toBeInTheDocument();
  expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
@@ -30,6 +32,7 @@ it("does not expose simulated admin controls", () => {
 it("does not grant operator access to an ordinary admin role", () => {
  state.permissions=["admin"]; render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByRole("alert")).toHaveTextContent("does not have network administration access");
+ expect(screen.queryByText("Live certification shapes")).not.toBeInTheDocument();
  expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
 });
 

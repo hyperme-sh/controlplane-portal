@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { HostCertification } from "@/app/operator/hosts/host-certification";
+import { ShapeReview } from "@/app/operator/benchmarks/shape-review";
 import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useSession } from "next-auth/react";
 import { NetworkAdministrationScopeAction } from "@/components/configured-scope-sync";
@@ -81,7 +82,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   }
   return <main className="space-y-4 p-6">
     <OperatorNavigation />
-    {programAllowed(claims) ? <BenchmarkReview key={tenantId} /> :
+    {programAllowed(claims) ? <div key={tenantId} className="space-y-8"><ShapeReview /><BenchmarkReview /></div> :
       <p role="alert">This account does not have benchmark review access.</p>}
   </main>;
 }
