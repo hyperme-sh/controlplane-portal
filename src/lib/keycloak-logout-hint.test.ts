@@ -4,7 +4,9 @@ import { consumeKeycloakLogoutHint, rememberKeycloakLogoutHint } from "./keycloa
 const { get, set } = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get, set }) }));
 
-beforeEach(() => vi.stubEnv("AUTH_SECRET", "test-only-secret-for-the-logout-hint"));
+beforeEach(() => {
+  vi.stubEnv("AUTH_SECRET", "test-only-secret-for-the-logout-hint");
+});
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetAllMocks();
