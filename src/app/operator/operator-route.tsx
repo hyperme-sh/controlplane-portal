@@ -7,6 +7,7 @@ import { NetworkAdministrationScopeAction } from "@/components/configured-scope-
 import { useTenantSession } from "@/components/tenant-session-context";
 import { type OperatorScreen } from "@/app/operator/operator-console";
 import { consoleAllowed, permissionsFromJwt, programAllowed } from "@/lib/operator/access";
+import { PortalPublicFrame } from "@/components/portal-public-frame";
 import { OperatorNavigation } from "@/components/operator-navigation";
 import { useMarketplaceSelection } from "@/lib/use-marketplace-selection";
 
@@ -24,7 +25,13 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   const { tenantId, error, ready } = useMarketplaceSelection(true);
   const sessionToken = tokenKind === "tenant_session" ? accessToken : null;
   const claims = permissionsFromJwt(sessionToken);
-  if (status === "unauthenticated") return <main className="space-y-4 p-6"><h1>Network administration</h1><p>Sign in to continue.</p><Link href="/login">Sign in</Link></main>;
+  if (status === "unauthenticated") {
+    return <PortalPublicFrame>
+      <h1>Network administration</h1>
+      <p>Sign in to continue.</p>
+      <Link className="portal-sign-in" href="/login">Sign in</Link>
+    </PortalPublicFrame>;
+  }
   if (error || switchError) return <main className="space-y-4 p-6">
     <h1>Network administration</h1>
     <p role="alert">{error ?? switchError}</p>
