@@ -4,6 +4,7 @@ import { accessTokenExpiresAtFromToken } from "@/lib/access-token-refresh";
 import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
 import NextAuth, { customFetch } from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
+import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
 
 const keycloakIssuer =
   process.env.AUTH_KEYCLOAK_ISSUER ??
@@ -28,11 +29,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       authorization: `${keycloakIssuer.replace(/\/$/, "")}/protocol/openid-connect/auth`,
     }),
   ],
+  events: {
+    async signOut(message) {
+      // Auth.js calls this after validating the sign-out request and clearing
+      // its session cookie. Keep the provider hint out of the client session.
+      if ("token" in message) {
+        await rememberKeycloakLogoutHint(message.token?.keycloakIdToken).catch(() => {});
+      }
+    },
+  },
   callbacks: {
     async jwt({ token, account, profile }) {
       // The profile is supplied only after Auth.js validates the native OIDC exchange.
       if (runtimeNightlyAuthority() && !nightlyContext()) throw Error('nightly-run-refused');
-      if (account) token = {...token, nightly_run: profile?.nightly_run};
+      if (account) token = {
+        ...token,
+        nightly_run: profile?.nightly_run,
+        keycloakIdToken: account.id_token,
+      };
       const bound = bindNativeAccountSubject(token, account, profile);
       await requireNightlyClaim(bound.nightly_run, typeof bound.accountSubject === 'string' ? bound.accountSubject : undefined);
       const renewed = enforceNativeAccountSubject(await maintainOidcToken(bound, account, {
