@@ -13,6 +13,7 @@ import { GET } from "@/app/login/route";
 afterEach(() => {
   signIn.mockReset();
   auth.mockReset();
+  vi.unstubAllEnvs();
 });
 
 function loginRequest(query: string) {
@@ -55,6 +56,21 @@ describe("GET /login", () => {
     expect(signIn).toHaveBeenCalledWith("keycloak", {
       redirectTo: "/dashboard",
     });
+  });
+
+  it("selects the synthetic provider only on the designated TEST portal and issuer", async () => {
+    auth.mockResolvedValue(null);
+    const query = "?provider=startup-nightly&callbackUrl=%2Fdashboard%2Fapi-keys";
+    const test = new Request("https://portal.test.hyperme.sh/login" + query);
+    vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.hyperme.sh/realms/controlplane");
+    expect((await GET(test))?.status).toBe(404);
+    expect(signIn).not.toHaveBeenCalled();
+    vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.test.hyperme.sh/realms/controlplane");
+    const production = new Request("https://portal.hyperme.sh/login" + query);
+    expect((await GET(production))?.status).toBe(404);
+    await GET(test);
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard/api-keys" },
+      { kc_idp_hint: "startup-nightly", prompt: "login" });
   });
 
   it("shows a retry instead of a second sign-in form", async () => {
