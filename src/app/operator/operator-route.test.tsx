@@ -9,13 +9,12 @@ vi.mock("@/components/tenant-session-context", () => ({useTenantSession: () => (
  accessToken:"h."+btoa(JSON.stringify({permissions:state.permissions}))+".s",
 })}));
 vi.mock("@/app/operator/benchmarks/shape-review", () => ({ ShapeReview: () => <p>Live certification shapes</p> }));
-vi.mock("@/app/operator/benchmarks/benchmark-review", () => ({BenchmarkReview: () => <p>Live benchmark review</p>}));
 vi.mock("@/app/operator/hosts/host-certification",()=>({HostCertification:()=> <p>Live host certification</p>}));
 afterEach(() => {cleanup(); state.hasScope=true; state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
 it("opens shape review without mounting individual benchmark actions", () => {
  render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByText("Live certification shapes")).toBeInTheDocument();
- expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
+ expect(screen.queryByRole("button", { name: /approve reference benchmark|authorize a new measurement attempt|reject benchmark/i })).not.toBeInTheDocument();
  expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
@@ -33,7 +32,6 @@ it("does not grant operator access to an ordinary admin role", () => {
  state.permissions=["admin"]; render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByRole("alert")).toHaveTextContent("does not have network administration access");
  expect(screen.queryByText("Live certification shapes")).not.toBeInTheDocument();
- expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
 });
 
 it("makes the host workflow discoverable from the admin overview",()=>{
@@ -75,5 +73,4 @@ it("explains the authority required when the tenant session is unavailable", () 
  state.hasScope=false;
  render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByRole("status")).toHaveTextContent("This tenant requires network administration access");
- expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
 });
