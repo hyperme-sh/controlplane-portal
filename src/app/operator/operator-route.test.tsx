@@ -12,10 +12,10 @@ vi.mock("@/app/operator/benchmarks/shape-review", () => ({ ShapeReview: () => <p
 vi.mock("@/app/operator/benchmarks/benchmark-review", () => ({BenchmarkReview: () => <p>Live benchmark review</p>}));
 vi.mock("@/app/operator/hosts/host-certification",()=>({HostCertification:()=> <p>Live host certification</p>}));
 afterEach(() => {cleanup(); state.hasScope=true; state.permissions=["operator:console","operator:program"]; state.tenant="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";});
-it("opens live benchmark review without a stub picker", () => {
+it("opens shape review without mounting individual benchmark actions", () => {
  render(<OperatorRoute screen="benchmarks" />);
  expect(screen.getByText("Live certification shapes")).toBeInTheDocument();
- expect(screen.getByText("Live benchmark review")).toBeInTheDocument();
+ expect(screen.queryByText("Live benchmark review")).not.toBeInTheDocument();
  expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
@@ -38,11 +38,11 @@ it("does not grant operator access to an ordinary admin role", () => {
 
 it("makes the host workflow discoverable from the admin overview",()=>{
  render(<OperatorRoute screen="home"/>);
- expect(screen.getByRole("link",{name:"Manage host certification"})).toHaveAttribute("href","/operator/hosts");
+ expect(screen.getByRole("link",{name:"View host certification"})).toHaveAttribute("href","/operator/hosts");
 });
 it("opens live host certification rather than the prototype",()=>{
  render(<OperatorRoute screen="hosts"/>);expect(screen.getByText("Live host certification")).toBeInTheDocument();
- expect(screen.getByRole("link", {name:"Benchmark review"})).toHaveAttribute("href", "/operator/benchmarks");
+ expect(screen.getByRole("link", {name:"Hardware shapes"})).toHaveAttribute("href", "/operator/benchmarks");
 });
 
 it.each([
@@ -59,7 +59,7 @@ it.each(["audit", "directory", "networks", "subject", "features", "plugin"] as c
  state.permissions = ["admin"];
  render(<OperatorRoute screen={route} pluginId="hypermesh.hosts" />);
  expect(screen.getByRole("alert")).toHaveTextContent("does not have network administration access");
- expect(screen.queryByRole("link", { name: "Manage host certification" })).not.toBeInTheDocument();
+ expect(screen.queryByRole("link", { name: "View host certification" })).not.toBeInTheDocument();
 });
 it("recovers unknown feature URLs without reflecting supplied identifiers", () => {
  render(<OperatorRoute screen="plugin" pluginId="private-resource-name" />);
@@ -68,7 +68,7 @@ it("recovers unknown feature URLs without reflecting supplied identifiers", () =
 });
 it("connects a retired host feature bookmark to the supported host task", () => {
  render(<OperatorRoute screen="plugin" pluginId="hypermesh.hosts" />);
- expect(screen.getByRole("link", { name: "Manage host certification" })).toHaveAttribute("href", "/operator/hosts");
+ expect(screen.getByRole("link", { name: "View host certification" })).toHaveAttribute("href", "/operator/hosts");
 });
 
 it("explains the authority required when the tenant session is unavailable", () => {

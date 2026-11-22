@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { HostCertification } from "@/app/operator/hosts/host-certification";
 import { ShapeReview } from "@/app/operator/benchmarks/shape-review";
-import { BenchmarkReview } from "@/app/operator/benchmarks/benchmark-review";
 import { useSession } from "next-auth/react";
 import { NetworkAdministrationScopeAction } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
@@ -45,7 +44,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
   }
   if (!sessionToken) return <main className="space-y-3 p-6">
     <h1>Network administration</h1>
-    <p role="status">This tenant requires network administration access to manage host certification and reference benchmarks.</p>
+    <p role="status">This tenant requires network administration access to view host certification and review hardware shapes.</p>
     <NetworkAdministrationScopeAction />
   </main>;
   if (!consoleAllowed(claims)) {
@@ -59,7 +58,7 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
     return <main className="space-y-4 p-6">
       <h1>{destination?.title ?? "Feature page unavailable"}</h1>
       <p>{destination?.detail ?? "This feature address is not a supported administration task."}</p>
-      {screen === "plugin" && pluginId === "hypermesh.hosts" && programAllowed(claims) && <Link className="block" href="/operator/hosts">Manage host certification</Link>}
+      {screen === "plugin" && pluginId === "hypermesh.hosts" && programAllowed(claims) && <Link className="block" href="/operator/hosts">View host certification</Link>}
       <Link className="block" href="/operator">Available administration tasks</Link>
       <Link className="block" href="/dashboard">Return to dashboard</Link>
     </main>;
@@ -74,15 +73,15 @@ export function OperatorRoute({ screen, pluginId }: { screen: OperatorScreen; pl
     return <main className="space-y-4 p-6"><h1 className="text-xl font-semibold">Network administration</h1>
       {programAllowed(claims) && <section className="space-y-3 rounded border p-4">
         <h2 className="font-semibold">Hosts and certification</h2>
-        <p>Inspect each host’s certificate, heartbeat, inventory and latest job. Review benchmark references separately; an approved benchmark is not a current host certificate.</p>
-        <Link className="block underline" href="/operator/hosts">Manage host certification</Link>
-        <Link className="block underline" href="/operator/benchmarks">Review reference benchmarks</Link>
+        <p>View host status and review CPU, GPU, and memory combinations.</p>
+        <Link className="block underline" href="/operator/hosts">View host certification</Link>
+        <Link className="block underline" href="/operator/benchmarks">Review hardware shapes</Link>
       </section>}
       <Link className="block" href="/dashboard">Return to dashboard</Link></main>;
   }
   return <main className="space-y-4 p-6">
     <OperatorNavigation />
-    {programAllowed(claims) ? <div key={tenantId} className="space-y-8"><ShapeReview /><BenchmarkReview /></div> :
-      <p role="alert">This account does not have benchmark review access.</p>}
+    {programAllowed(claims) ? <ShapeReview key={tenantId} /> :
+      <p role="alert">This account does not have hardware shape review access.</p>}
   </main>;
 }
