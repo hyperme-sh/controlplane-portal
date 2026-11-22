@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "distribution": "Next.js standalone Node server",
+  "entrypoint": "node server.js",
+  "port": 8080,
+  "required_runtime_configuration": [
+    "AUTH_SECRET",
+    "AUTH_KEYCLOAK_ID",
+    "AUTH_KEYCLOAK_ISSUER"
+  ],
+  "oidc_callback": "/api/auth/callback/keycloak",
+  "qualified_source": "b9032b5d7f72d784e0c57028dbbae98f3c253a8e",
+  "qualified_runtime_digest": "sha256:6e92dc7a71402bba4988a56e19ee4350fbaef0d46a068b3d4f19d6b23a36a739"
+}

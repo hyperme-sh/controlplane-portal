@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "line": "0.1",
+  "purpose": "stable-release",
+  "components": {
+    "controlplane-portal": {
+      "version": "0.1.0",
+      "contract": "contract.json",
+      "contract_sha256": "5bd16275f2a4b2d539f7bcc7145442c772cd674aec052b3a0b6fafe25059bd4b",
+      "artifact": {
+        "kind": "package",
+        "uri": "urn:sha256:1453c080bc51a0833a37647328a06970e34f8b02e21f540e94d870f729ea77b9",
+        "sha256": "1453c080bc51a0833a37647328a06970e34f8b02e21f540e94d870f729ea77b9"
+      }
+    }
+  }
+}
