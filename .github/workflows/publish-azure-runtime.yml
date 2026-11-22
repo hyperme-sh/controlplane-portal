@@ -16,7 +16,7 @@ concurrency:
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
-    environment: portal-isolated-azure-release
+    environment: portal-azure-release
     runs-on:
       group: shared-local
       labels: [self-hosted, linux, x64, debrunner]
