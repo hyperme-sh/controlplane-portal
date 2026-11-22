@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
 import { useTenant } from "@/lib/tenant-context";
 
 type Shape = {
@@ -17,6 +17,16 @@ type Shape = {
 
 const endpoint = "/api/v1/hypermesh/host-qualification/shapes";
 const gibibytes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const bytes = new Intl.NumberFormat();
+
+function shapeApprovalError(error: unknown) {
+  switch (portalFetchStatus(error)) {
+    case 401: return "Your session expired. Sign in again, then refresh the shape list.";
+    case 403: return "The selected network requires network administration access to approve a shape.";
+    case 404: return "This shape was not found in the selected network. Refresh the shape list.";
+    default: return "Could not confirm the approval. Refresh the shape list and try again.";
+  }
+}
 
 export function ShapeReview() {
   const { tenantId } = useTenant();
@@ -25,7 +35,12 @@ export function ShapeReview() {
   const [error, setError] = useState<string | null>(null);
   const shapes = useQuery({
     queryKey: ["certification-shapes", tenantId],
-    queryFn: () => hypermeshFetch<{ shapes: Shape[] }>(endpoint),
+    queryFn: ({ signal }) => {
+      if (!tenantId || getEdgeAuthSnapshot().tenantId !== tenantId) {
+        throw new Error("Shape read requested after the network changed");
+      }
+      return hypermeshFetch<{ shapes: Shape[] }>(endpoint, { cache: "no-store", signal });
+    },
     enabled: enabled && Boolean(tenantId),
     refetchInterval: 30_000,
   });
@@ -43,13 +58,21 @@ export function ShapeReview() {
         `${endpoint}/${encodeURIComponent(signature)}/approval`,
         { method: "PUT" },
       );
-      if (approved.signature !== signature || !approved.approved_at) {
+      if (approved?.signature !== signature || !approved.approved_at) {
         setError("The approval could not be confirmed. Refresh the shape list.");
         return;
       }
-      await shapes.refetch({ throwOnError: true });
-    } catch {
-      setError("Could not confirm the approval. Refresh the shape list and try again.");
+      if (getEdgeAuthSnapshot().tenantId !== tenantId) {
+        setError("Network changed before approval could be confirmed. Reopen the original network to check the shape.");
+        return;
+      }
+      const refreshed = await shapes.refetch({ throwOnError: true });
+      const persisted = refreshed.data?.shapes.find(shape => shape.signature === signature);
+      if (persisted?.approved_at !== approved.approved_at) {
+        setError("The selected network did not report the approval on refresh. Check this exact shape before retrying.");
+      }
+    } catch (error) {
+      setError(shapeApprovalError(error));
     } finally {
       setPending(null);
     }
@@ -71,7 +94,7 @@ export function ShapeReview() {
         <dl className="grid grid-cols-[auto_1fr] gap-x-4">
           <dt>CPU</dt><dd>{shape.hardware.cpu}</dd>
           <dt>GPU</dt><dd>{shape.hardware.gpus.join(", ") || "None reported"}</dd>
-          <dt>Memory</dt><dd>{gibibytes.format(shape.hardware.memory_bytes / 2 ** 30)} GiB</dd>
+          <dt>Memory</dt><dd>{gibibytes.format(shape.hardware.memory_bytes / 2 ** 30)} GiB ({bytes.format(shape.hardware.memory_bytes)} bytes)</dd>
         </dl>
         {shape.approved_at ? <p>Approved</p> :
           <Button type="button" aria-label={`Approve shape ${shape.name}`} disabled={Boolean(pending)}

@@ -6,7 +6,7 @@ import { ShapeReview } from "./shape-review";
 
 const fetcher = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ tenantId: "test-network" }));
-vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: fetcher }));
+vi.mock("@/lib/portal-fetch", () => ({ hypermeshFetch: fetcher, portalFetchStatus: (error: { status?: number }) => error.status }));
 vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => auth }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "test-network" }) }));
 vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => true }));
@@ -48,4 +48,23 @@ it("does not submit an approval after the selected network changes", async () =>
   await user.click(button);
   expect(await screen.findByRole("alert")).toHaveTextContent("Reconnect to the selected network");
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+
+it("reports when an acknowledged approval is missing on the selected network", async () => {
+  fetcher.mockResolvedValueOnce({ shapes: [shape] }).mockResolvedValueOnce({
+    ...shape, approved_at: "2026-11-21T06:00:00Z",
+  });
+  const user = show();
+  await user.click(await screen.findByRole("button", { name: "Approve shape halo-shape" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("did not report the approval");
+  expect(screen.queryByText("Approved")).not.toBeInTheDocument();
+});
+
+it("explains a network-admin scope rejection without changing approval state", async () => {
+  fetcher.mockResolvedValueOnce({ shapes: [shape] }).mockRejectedValueOnce({ status: 403 });
+  const user = show();
+  await user.click(await screen.findByRole("button", { name: "Approve shape halo-shape" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("requires network administration access");
+  expect(screen.queryByText("Approved")).not.toBeInTheDocument();
 });
