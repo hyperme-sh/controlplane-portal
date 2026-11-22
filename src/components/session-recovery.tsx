@@ -34,8 +34,9 @@ export function SessionRecovery({ children }: { children?: ReactNode }) {
   const leadMs = typeof expiresAt === "number" && typeof session?.accessTokenRefreshAt === "number"
     ? Math.max(0, expiresAt - session.accessTokenRefreshAt) : 60_000;
   const tokenRejected = rejectedToken !== null && rejectedToken === presentedToken;
-  const needsLogin = tokenRejected || status === "unauthenticated" || session?.authError === "SignInRequired";
-  const refreshBlocked = session?.authError === "RefreshUnavailable" && !session?.accessToken;
+  const refreshBlocked = session?.authError === "RefreshUnavailable" && !hasAccessToken;
+  const needsLogin = tokenRejected || status === "unauthenticated" || session?.authError === "SignInRequired" ||
+    (status === "authenticated" && !hasAccessToken && !refreshBlocked);
   const updateRef = useRef(update);
   updateRef.current = update;
   const refreshInFlight = useRef(false);

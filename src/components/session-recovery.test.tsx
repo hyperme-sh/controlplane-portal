@@ -210,6 +210,18 @@ it("reflows expired operator login and preserves benchmark destination", async (
   expect(mocks.signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/operator/benchmarks?run=review" });
 });
 
+it("redirects a tokenless session before rendering the operator console", async () => {
+  mocks.session = { data: {}, status: "authenticated" };
+  mocks.pathname = "/operator/benchmarks";
+  window.history.replaceState({}, "", mocks.pathname + "?run=review#measurements");
+  render(<SessionRecovery><p>Private benchmarks</p></SessionRecovery>);
+  expect(screen.queryByText("Private benchmarks")).not.toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(mocks.signIn).toHaveBeenCalledWith("keycloak", {
+    redirectTo: "/operator/benchmarks?run=review#measurements",
+  });
+});
+
 it("renders on the server without browser globals", () => {
   mocks.session.data = { accessToken: "fresh", accessTokenExpiresAt: Date.now() + 300_000 };
   const document = globalThis.document;

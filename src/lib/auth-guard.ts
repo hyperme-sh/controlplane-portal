@@ -7,7 +7,9 @@ export function isProtectedDashboardPath(pathname: string): boolean {
 }
 
 export function shouldRedirectToLogin(pathname: string, isLoggedIn: boolean): boolean {
-  return !isLoggedIn && isProtectedDashboardPath(pathname);
+  return !isLoggedIn && (
+    isProtectedDashboardPath(pathname) || pathname === "/operator" || pathname.startsWith("/operator/")
+  );
 }
 
 function hasCallbackControl(value: string): boolean {
