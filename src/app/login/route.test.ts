@@ -32,6 +32,11 @@ describe("GET /login", () => {
     await GET(loginRequest("?callbackUrl=%2Fdashboard%2Fhypermesh%2Fhost"));
     expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/dashboard/hypermesh/host" });
   });
+  it("starts the configured provider for a session without an access token", async () => {
+    auth.mockResolvedValue({ user: { email: "owner@example.com" } });
+    await GET(loginRequest("?callbackUrl=%2Foperator%2Fbenchmarks%3Frun%3Dreview"));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: "/operator/benchmarks?run=review" });
+  });
   it("starts provider sign-in for the enroll callback", async () => {
     auth.mockResolvedValue(null);
 

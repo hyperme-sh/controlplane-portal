@@ -36,6 +36,16 @@ describe("auth-guard", () => {
     expect(shouldRedirectToLogin("/dashboard/settings", false)).toBe(true);
   });
 
+  it("sends logged-out operators to sign-in with the exact benchmark destination", () => {
+    const path = "/operator/benchmarks";
+    expect(shouldRedirectToLogin(path, false)).toBe(true);
+    expect(shouldRedirectToLogin(path, true)).toBe(false);
+    expect(shouldRedirectToLogin("/operator-help", false)).toBe(false);
+    const login = new URL(loginCallbackUrl(path, "?run=review"), "https://portal.test.hyperme.sh");
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("callbackUrl")).toBe(path + "?run=review");
+  });
+
   it("does not redirect when logged in", () => {
     expect(shouldRedirectToLogin("/dashboard", true)).toBe(false);
   });
