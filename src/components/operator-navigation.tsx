@@ -20,7 +20,7 @@ export function OperatorNavigation({ overviewOnly = false }: { overviewOnly?: bo
     <Link className="block" href="/operator">{overviewOnly ? "Network administration" : "Administration overview"}</Link>
     {programAllowed(claims) && <>
       <Link className="block" href="/operator/hosts">Host certification</Link>
-      <Link className="block" href="/operator/benchmarks">Benchmark review</Link>
+      <Link className="block" href="/operator/benchmarks">Hardware shapes</Link>
     </>}
   </nav>;
 }

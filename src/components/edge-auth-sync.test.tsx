@@ -52,7 +52,7 @@ describe("EdgeAuthSync", () => {
     const view = renderSync(<OperatorNavigation />);
     expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
     await act(async () => { release(); });
-    expect(await screen.findByRole("link", { name: "Benchmark review" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Hardware shapes" })).toBeInTheDocument();
     authState.status = "unauthenticated";
     view.refresh();
     expect(screen.queryByRole("navigation", { name: "Network administration" })).not.toBeInTheDocument();
