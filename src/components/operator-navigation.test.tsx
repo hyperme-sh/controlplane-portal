@@ -11,13 +11,13 @@ afterEach(() => { cleanup(); eligibility.available = false; state.switching = fa
 it("shows operator and benchmark links", () => {
  token(["operator:console", "operator:program"]); render(<OperatorNavigation />);
  expect(screen.getByRole("link", {name:"Host certification"})).toHaveAttribute("href", "/operator/hosts");
- expect(screen.getByRole("link", {name:"Benchmark review"})).toHaveAttribute("href", "/operator/benchmarks");
+ expect(screen.getByRole("link", {name:"Hardware shapes"})).toHaveAttribute("href", "/operator/benchmarks");
  expect(screen.getByRole("link", {name:"Administration overview"})).toHaveAttribute("href", "/operator");
 });
 it("separates program access", () => {
  token(["operator:console"]); render(<OperatorNavigation />);
  expect(screen.getByRole("link", {name:"Administration overview"})).toBeInTheDocument();
- expect(screen.queryByText("Benchmark review")).not.toBeInTheDocument();
+ expect(screen.queryByText("Hardware shapes")).not.toBeInTheDocument();
 });
 it.each(["admin", "org:own", "host", "renter", "operator:program"])("does not elevate %s", (permission) => {
  token([permission]); render(<OperatorNavigation />); expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
@@ -33,7 +33,7 @@ it("offers direct administration tasks in a product workspace", () => {
   render(<OperatorNavigation overviewOnly />);
   expect(screen.getByRole("link", { name: "Network administration" })).toHaveAttribute("href", "/operator");
   expect(screen.getByRole("link", { name: "Host certification" })).toHaveAttribute("href", "/operator/hosts");
-  expect(screen.getByRole("link", { name: "Benchmark review" })).toHaveAttribute("href", "/operator/benchmarks");
+  expect(screen.getByRole("link", { name: "Hardware shapes" })).toHaveAttribute("href", "/operator/benchmarks");
 });
 
 it("keeps the overview reachable after a failed scope exchange", () => {
@@ -42,5 +42,5 @@ it("keeps the overview reachable after a failed scope exchange", () => {
   token(["operator:console", "operator:program"]);
   render(<OperatorNavigation />);
   expect(screen.getByRole("link", { name: "Network administration" })).toHaveAttribute("href", "/operator");
-  expect(screen.queryByRole("link", { name: "Benchmark review" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Hardware shapes" })).toBeNull();
 });
