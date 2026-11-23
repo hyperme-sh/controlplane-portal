@@ -10,6 +10,12 @@ import { hypermeshFetch } from "@/lib/portal-fetch";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { useTenant } from "@/lib/tenant-context";
 
+type CertificationLimits = {
+  decode_lower_tolerance: number;
+  max_relative_spread: number;
+  thermal_slack_c: number;
+};
+
 type BenchmarkSeries = {
   protocol: "sustained-decode-v3";
   shape_signature: string;
@@ -18,11 +24,8 @@ type BenchmarkSeries = {
   context_tokens: number;
   measurement_summary: { sample_count: number; median_tok_s: number; spread_tok_s: number };
   class_reference: { revision: string; decode_tok_s: number } | null;
-  current_limits?: {
-    decode_lower_tolerance: number;
-    max_relative_spread: number;
-    thermal_slack_c: number;
-  };
+  current_limits?: CertificationLimits;
+  assigned_limits?: (CertificationLimits & { revision: string; source: string }) | null;
 };
 
 type CertificationHost = {
@@ -105,7 +108,8 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
     return <p className="text-sm">No current v3 benchmark series reported.</p>;
   }
 
-  const { measurement_summary: measurement, class_reference: reference, current_limits: limits } = series;
+  const { measurement_summary: measurement, class_reference: reference, assigned_limits: assigned } = series;
+  const limits = assigned ?? series.current_limits;
   return <details className="rounded border p-3">
     <summary className="cursor-pointer font-medium">
       v3 benchmark · {job.status} · {rate.format(measurement.median_tok_s)} tok/s median
@@ -121,7 +125,10 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
         "No matched reference reported"}</dd>
     </dl>
     {limits && <div className="mt-3 border-t pt-2">
-      <p className="text-sm font-medium">Current certification limits</p>
+      <p className="text-sm font-medium">
+        {assigned ? "Certification limits at assignment" : "Current certification limits"}
+      </p>
+      {assigned && <p className="text-sm">Policy {assigned.revision} · {assigned.source}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt>Decode</dt><dd>At least {percent.format(1 - limits.decode_lower_tolerance)} of the class reference</dd>
         <dt>Spread</dt><dd>At most {percent.format(limits.max_relative_spread)} of the series median</dd>

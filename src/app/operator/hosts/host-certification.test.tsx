@@ -30,7 +30,7 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
   expect(fetcher).toHaveBeenCalledWith("/api/v1/hypermesh/host-qualification/hosts");
 });
 
-it.each([true, false])("shows current limits when the response includes them (%s)", async (withLimits) => {
+it.each(["assigned", "current", "absent"])("shows certification limits from %s policy", async (mode) => {
   fetcher.mockResolvedValue({
     next_cursor: null,
     hosts: [{
@@ -48,8 +48,12 @@ it.each([true, false])("shows current limits when the response includes them (%s
           context_tokens: 4096,
           measurement_summary: { sample_count: 3, median_tok_s: 13.75, spread_tok_s: 0.04 },
           class_reference: null,
-          ...(withLimits ? { current_limits: {
+          ...(mode !== "absent" ? { current_limits: {
             decode_lower_tolerance: 0.10, max_relative_spread: 0.20, thermal_slack_c: 15,
+          } } : {}),
+          ...(mode === "assigned" ? { assigned_limits: {
+            revision: "v3-default-v1", source: "default",
+            decode_lower_tolerance: 0.12, max_relative_spread: 0.20, thermal_slack_c: 15,
           } } : {}),
         },
       },
@@ -61,11 +65,15 @@ it.each([true, false])("shows current limits when the response includes them (%s
   expect(screen.getByText(/qwen-test · 4,096 context tokens/)).toBeInTheDocument();
   expect(screen.getByText("0.04 tok/s")).toBeInTheDocument();
   expect(screen.getByText("No matched reference reported")).toBeInTheDocument();
-  if (withLimits) {
-    expect(screen.getByText("At least 90% of the class reference")).toBeInTheDocument();
+  if (mode !== "absent") {
+    expect(screen.getByText(`At least ${mode === "assigned" ? 88 : 90}% of the class reference`)).toBeInTheDocument();
     expect(screen.getByText("At most 20% of the series median")).toBeInTheDocument();
     expect(screen.getByText(/Up to 15 °C/)).toBeInTheDocument();
   } else {
     expect(screen.queryByText("Current certification limits")).not.toBeInTheDocument();
+  }
+  if (mode === "assigned") {
+    expect(screen.getByText("Certification limits at assignment")).toBeInTheDocument();
+    expect(screen.getByText("Policy v3-default-v1 · default")).toBeInTheDocument();
   }
 });
