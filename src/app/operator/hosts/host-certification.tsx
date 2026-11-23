@@ -10,6 +10,16 @@ import { hypermeshFetch } from "@/lib/portal-fetch";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { useTenant } from "@/lib/tenant-context";
 
+type BenchmarkSeries = {
+  protocol: "sustained-decode-v3";
+  shape_signature: string;
+  catalog_id: string;
+  runtime_image_sha256: string;
+  context_tokens: number;
+  measurement_summary: { sample_count: number; median_tok_s: number; spread_tok_s: number };
+  class_reference: { revision: string; decode_tok_s: number } | null;
+};
+
 type CertificationHost = {
   device_id: string;
   host_name: string | null;
@@ -20,6 +30,11 @@ type CertificationHost = {
   certificate_expires_at: string | null;
   heartbeat_fresh: boolean;
   sell_state: string;
+  latest_job?: {
+    status: string;
+    completed_at: string | null;
+    series_calibration?: BenchmarkSeries | null;
+  } | null;
 };
 
 type Page = {
@@ -29,6 +44,7 @@ type Page = {
 };
 
 const root = "/api/v1/hypermesh/host-qualification/hosts";
+const rate = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : "Not recorded";
 
 export function HostCertification() {
@@ -61,11 +77,12 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
     {query.isError && <p role="alert">Could not load host certifications.</p>}
     {query.data?.hosts.length === 0 && <p>No enrolled hosts in this network.</p>}
     <ul className="divide-y">{query.data?.hosts.map(host =>
-      <li className="space-y-1 py-3" key={host.device_id}>
+      <li className="space-y-2 py-3" key={host.device_id}>
         <h2 className="font-semibold">{host.host_name ?? host.device_id}</h2>
         <p>{host.class_id} · {!host.heartbeat_fresh ? "Offline" : host.sell_state === "selling" ? "Selling" : "Paused"}</p>
         <p>{host.certificate_current ? "Current certificate" : `Certification ${host.certification_state}`}</p>
         <p className="text-sm">Accepted {date(host.certified_at)} · Expires {date(host.certificate_expires_at)}</p>
+        <HostBenchmark job={host.latest_job} />
       </li>
     )}</ul>
     <div className="flex gap-3">
@@ -74,4 +91,28 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
       {query.data?.next_cursor && <Button onClick={() => setCursor(query.data!.next_cursor)}>More hosts</Button>}
     </div>
   </section>;
+}
+
+function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
+  const series = job?.series_calibration;
+  if (!job || !series || series.protocol !== "sustained-decode-v3") {
+    return <p className="text-sm">No current v3 benchmark series reported.</p>;
+  }
+
+  const { measurement_summary: measurement, class_reference: reference } = series;
+  return <details className="rounded border p-3">
+    <summary className="cursor-pointer font-medium">
+      v3 benchmark · {job.status} · {rate.format(measurement.median_tok_s)} tok/s median
+    </summary>
+    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt>Completed</dt><dd>{date(job.completed_at)}</dd>
+      <dt>Workload</dt><dd>{series.catalog_id} · {series.context_tokens.toLocaleString()} context tokens</dd>
+      <dt>Shape signature</dt><dd className="break-all font-mono">{series.shape_signature}</dd>
+      <dt>Runtime digest</dt><dd className="break-all font-mono">{series.runtime_image_sha256}</dd>
+      <dt>Samples</dt><dd>{measurement.sample_count}</dd>
+      <dt>Spread</dt><dd>{rate.format(measurement.spread_tok_s)} tok/s</dd>
+      <dt>Class reference</dt><dd>{reference ? <>{rate.format(reference.decode_tok_s)} tok/s <code className="break-all">{reference.revision}</code></> :
+        "No matched reference reported"}</dd>
+    </dl>
+  </details>;
 }
