@@ -59,18 +59,23 @@ export function createTransferClient(person:PersonContext,session:TransferSessio
   object:string;owner:string;tenant:string;pair:{pub:string;priv:string;epub:string};
   request:(action:string,payload:Record<string,unknown>)=>Promise<unknown>;
  })=>Promise<T>){
-  const fixture=session.fixture,selected=source,localIdentity=identity;
-  guard();if(!fixture||!selected||!localIdentity||localIdentity.principal!==fixture.owner)throw Error('Unlock the fixture source first');
+  const fixture=session.fixture,selected=source,unlocked=active;
+  const localIdentity=selected?identity:unlocked&&{
+    principal:unlocked.principal,pub:unlocked.pub,epub:unlocked.epub,rotationSeq:unlocked.rotationSeq,
+  };
+  guard();if(!fixture||!localIdentity||localIdentity.principal!==fixture.owner)throw Error('Unlock the fixture source first');
   const object=fixture.objects[method];if(!isMediaObject(object))throw Error('Invalid fixture object');
   const state=await authority.keyringState(localIdentity);
-  const stillSelected=()=>{guard();if(source!==selected||identity!==localIdentity)throw Error('Identity changed');};
-  stillSelected();const handle=importKeyring(selected,localIdentity,state);
+  const stillSelected=()=>{guard();if(source!==selected||active!==unlocked)throw Error('Identity changed');};
+  stillSelected();
+  const handle=selected?importKeyring(selected,localIdentity,state):unlocked;
+  if(!handle)throw Error('Unlock the fixture source first');
   try{
    const {pub,priv,epub}=exportCurrentPair(handle,state);
    return await work({object,owner:fixture.owner,tenant:session.scope.tenant,pair:{pub,priv,epub},
     request:async(action,payload)=>{stillSelected();const result=await request('history-owner',{action,payload});stillSelected();return result;},
    });
-  }finally{closeKeyring(handle);}
+  }finally{if(selected)closeKeyring(handle);}
  }
  return {adapters,historyEnabled:session.history===true,fixture:session.fixture?.objects,
   publishHistory(method:'qr'|'file',plaintext:string){
