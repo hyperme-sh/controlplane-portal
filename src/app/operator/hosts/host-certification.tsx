@@ -17,12 +17,14 @@ type CertificationLimits = {
   thermal_slack_c: number;
 };
 
+type EditableLimits = Partial<CertificationLimits & { decode_upper_tolerance: number }>;
+type ThresholdMetric = keyof EditableLimits;
 type ThresholdSuggestion = {
   status: "insufficient_coverage" | "advisory";
   run_count: number;
   host_count: number;
   repeated_host_count: number;
-  changes: Partial<Record<keyof CertificationLimits, { active: number; suggested: number }>>;
+  changes: Partial<Record<ThresholdMetric, { active: number; suggested: number }>>;
   replay: { pass_to_fail: number; fail_to_pass: number } | null;
 };
 
@@ -40,6 +42,19 @@ type BenchmarkSeries = {
   assigned_limits?: (CertificationLimits & { revision: string; source: string }) | null;
 };
 
+type NativeCalibration = {
+  protocol: "metal-llama-bench-depth-v1" | "vulkan-llama-bench-depth-v1";
+  profile_key: string;
+  profile: { catalog_id: string; context_tokens: number; hardware_shape_signature: string };
+  reference_rate: number;
+  sample_count: number;
+  min_tok_s: number;
+  median_tok_s: number;
+  max_tok_s: number;
+  assigned_limits: EditableLimits & { revision: string; source: string };
+  suggestion?: ThresholdSuggestion;
+};
+
 type CertificationHost = {
   device_id: string;
   host_name: string | null;
@@ -54,6 +69,7 @@ type CertificationHost = {
     status: string;
     completed_at: string | null;
     series_calibration?: BenchmarkSeries | null;
+    native_calibration?: NativeCalibration | null;
   } | null;
 };
 
@@ -116,6 +132,8 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
 
 function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]; tenantId: string | null }) {
   const series = job?.series_calibration;
+  if (job?.native_calibration) return <NativeBenchmark calibration={job.native_calibration}
+    status={job.status} tenantId={tenantId} />;
   if (!job || !series || series.protocol !== "sustained-decode-v3") {
     return <p className="text-sm">No current v3 benchmark series reported.</p>;
   }
@@ -153,19 +171,45 @@ function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]
   </details>;
 }
 
-const thresholdLabels: Record<keyof CertificationLimits, string> = {
+function NativeBenchmark({ calibration, status, tenantId }: {
+  calibration: NativeCalibration; status: string; tenantId: string | null;
+}) {
+  const { profile, assigned_limits: assigned } = calibration;
+  const title = calibration.protocol === "metal-llama-bench-depth-v1" ? "Metal" : "Vulkan";
+  return <details className="rounded border p-3">
+    <summary className="cursor-pointer font-medium">
+      {title} benchmark · {status} · {rate.format(calibration.median_tok_s)} tok/s median
+    </summary>
+    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt>Workload</dt><dd>{profile.catalog_id} · {profile.context_tokens.toLocaleString()} context tokens</dd>
+      <dt>Shape signature</dt><dd className="break-all font-mono">{profile.hardware_shape_signature}</dd>
+      <dt>Samples</dt><dd>{calibration.sample_count} · {rate.format(calibration.min_tok_s)}–{rate.format(calibration.max_tok_s)} tok/s</dd>
+      <dt>Class reference</dt><dd>{rate.format(calibration.reference_rate)} tok/s</dd>
+      <dt>Assigned policy</dt><dd>{assigned.revision} · {assigned.source}</dd>
+      <dt>Decode band</dt><dd>{percent.format(1 - (assigned.decode_lower_tolerance ?? 0))}–{percent.format(1 + (assigned.decode_upper_tolerance ?? 0))} of the class reference</dd>
+    </dl>
+    {calibration.suggestion && <SuggestedLimits suggestion={calibration.suggestion} native />}
+    {tenantId && <ToleranceEditor key={calibration.profile_key} profile={calibration.profile_key} tenantId={tenantId} />}
+  </details>;
+}
+
+const thresholdLabels: Record<ThresholdMetric, string> = {
   decode_lower_tolerance: "Decode tolerance",
+  decode_upper_tolerance: "Upper decode tolerance",
   max_relative_spread: "Maximum spread",
   thermal_slack_c: "Thermal slack",
 };
 
-function SuggestedLimits({ suggestion }: { suggestion: ThresholdSuggestion }) {
+function SuggestedLimits({ suggestion, native = false }: { suggestion: ThresholdSuggestion; native?: boolean }) {
+  const keys: ThresholdMetric[] = native
+    ? ["decode_lower_tolerance", "decode_upper_tolerance"]
+    : ["decode_lower_tolerance", "max_relative_spread", "thermal_slack_c"];
   return <div className="mt-3 border-t pt-2 text-sm">
     <p className="font-medium">Threshold suggestions</p>
     <p>{suggestion.run_count} comparable runs · {suggestion.host_count} hosts · {suggestion.repeated_host_count} hosts with repeated runs</p>
     {suggestion.status === "insufficient_coverage" ? <p>Insufficient independent host coverage.</p> : <>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {(Object.keys(thresholdLabels) as (keyof CertificationLimits)[]).map((key) => {
+        {keys.map((key) => {
           const change = suggestion.changes[key];
           const format = (value: number) => key === "thermal_slack_c" ? `${rate.format(value)} °C` : percent.format(value);
           return <div className="contents" key={key}>
@@ -182,14 +226,15 @@ function SuggestedLimits({ suggestion }: { suggestion: ThresholdSuggestion }) {
 
 type EditablePolicy = {
   edit_revision: string;
-  defaults: CertificationLimits;
-  overridden_metrics: (keyof CertificationLimits)[];
+  defaults: EditableLimits;
+  overridden_metrics: ThresholdMetric[];
   reason: string | null;
-  policy: CertificationLimits & { revision: string; source: string };
+  policy: EditableLimits & { revision: string; source: string };
 };
 
 const toleranceFields = [
   ["decode_lower_tolerance", 0.9999],
+  ["decode_upper_tolerance", 0.9999],
   ["max_relative_spread", 1.9999],
   ["thermal_slack_c", 100],
 ] as const;
@@ -201,7 +246,7 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
   const endpoint = `/api/v1/hypermesh/host-qualification/profiles/${encodeURIComponent(profile)}/tolerances`;
 
   async function request(change?: {
-    tolerances: Partial<CertificationLimits> | null; expected_revision: string; reason: string;
+    tolerances: EditableLimits | null; expected_revision: string; reason: string;
   }) {
     if (pending || getEdgeAuthSnapshot().tenantId !== tenantId) return;
     setPending(true);
@@ -226,12 +271,13 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
     }
   }
 
+  const fields = toleranceFields.filter(([key]) => policy?.policy[key] !== undefined);
   return <div className="mt-3 border-t pt-2 text-sm">
     {policy ? <form key={policy.edit_revision} className="space-y-2" onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const reason = String(form.get("reason") ?? "").trim();
-      const selected = toleranceFields.filter(([key]) => form.has(`override-${key}`));
+      const selected = fields.filter(([key]) => form.has(`override-${key}`));
       if (!reason || !selected.length) {
         setMessage("Enter a reason and select at least one tolerance to override.");
         return;
@@ -241,7 +287,7 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
     }}>
       <p>Active policy {policy.policy.revision} · {policy.policy.source}</p>
       {policy.reason && <p>Last change reason {policy.reason}</p>}
-      {toleranceFields.map(([key, max]) => <div key={key}>
+      {fields.map(([key, max]) => <div key={key}>
         <label className="mr-2"><input type="checkbox" name={`override-${key}`}
           defaultChecked={policy.overridden_metrics.includes(key)} disabled={pending} /> Override {thresholdLabels[key].toLowerCase()}</label>
         <label>{thresholdLabels[key]} {key === "thermal_slack_c" ? "(°C)" : "(fraction)"}
