@@ -18,6 +18,11 @@ type BenchmarkSeries = {
   context_tokens: number;
   measurement_summary: { sample_count: number; median_tok_s: number; spread_tok_s: number };
   class_reference: { revision: string; decode_tok_s: number } | null;
+  current_limits?: {
+    decode_lower_tolerance: number;
+    max_relative_spread: number;
+    thermal_slack_c: number;
+  };
 };
 
 type CertificationHost = {
@@ -45,6 +50,7 @@ type Page = {
 
 const root = "/api/v1/hypermesh/host-qualification/hosts";
 const rate = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
+const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 2 });
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : "Not recorded";
 
 export function HostCertification() {
@@ -99,7 +105,7 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
     return <p className="text-sm">No current v3 benchmark series reported.</p>;
   }
 
-  const { measurement_summary: measurement, class_reference: reference } = series;
+  const { measurement_summary: measurement, class_reference: reference, current_limits: limits } = series;
   return <details className="rounded border p-3">
     <summary className="cursor-pointer font-medium">
       v3 benchmark · {job.status} · {rate.format(measurement.median_tok_s)} tok/s median
@@ -114,5 +120,13 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
       <dt>Class reference</dt><dd>{reference ? <>{rate.format(reference.decode_tok_s)} tok/s <code className="break-all">{reference.revision}</code></> :
         "No matched reference reported"}</dd>
     </dl>
+    {limits && <div className="mt-3 border-t pt-2">
+      <p className="text-sm font-medium">Current certification limits</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt>Decode</dt><dd>At least {percent.format(1 - limits.decode_lower_tolerance)} of the class reference</dd>
+        <dt>Spread</dt><dd>At most {percent.format(limits.max_relative_spread)} of the series median</dd>
+        <dt>Thermal slack</dt><dd>Up to {rate.format(limits.thermal_slack_c)} °C above the reference when both temperatures are reported</dd>
+      </dl>
+    </div>}
   </details>;
 }
