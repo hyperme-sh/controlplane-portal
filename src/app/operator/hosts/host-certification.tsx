@@ -6,7 +6,8 @@ import { certificationAccount, certificationScope } from "@/lib/operator/certifi
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { hypermeshFetch } from "@/lib/portal-fetch";
+import { hypermeshFetch, portalFetchStatus } from "@/lib/portal-fetch";
+import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { useTenant } from "@/lib/tenant-context";
 
@@ -35,6 +36,7 @@ type BenchmarkSeries = {
   class_reference: { revision: string; decode_tok_s: number } | null;
   current_limits?: CertificationLimits;
   suggestion?: ThresholdSuggestion;
+  profile_key?: string | null;
   assigned_limits?: (CertificationLimits & { revision: string; source: string }) | null;
 };
 
@@ -101,7 +103,7 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
         <p>{host.class_id} · {!host.heartbeat_fresh ? "Offline" : host.sell_state === "selling" ? "Selling" : "Paused"}</p>
         <p>{host.certificate_current ? "Current certificate" : `Certification ${host.certification_state}`}</p>
         <p className="text-sm">Accepted {date(host.certified_at)} · Expires {date(host.certificate_expires_at)}</p>
-        <HostBenchmark job={host.latest_job} />
+        <HostBenchmark job={host.latest_job} tenantId={tenantId} />
       </li>
     )}</ul>
     <div className="flex gap-3">
@@ -112,7 +114,7 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
   </section>;
 }
 
-function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
+function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]; tenantId: string | null }) {
   const series = job?.series_calibration;
   if (!job || !series || series.protocol !== "sustained-decode-v3") {
     return <p className="text-sm">No current v3 benchmark series reported.</p>;
@@ -146,6 +148,8 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
       </dl>
     </div>}
     {series.suggestion && <SuggestedLimits suggestion={series.suggestion} />}
+    {tenantId && series.profile_key && <ToleranceEditor
+      key={series.profile_key} profile={series.profile_key} tenantId={tenantId} />}
   </details>;
 }
 
@@ -173,5 +177,69 @@ function SuggestedLimits({ suggestion }: { suggestion: ThresholdSuggestion }) {
       {suggestion.replay && <p>Replay · {suggestion.replay.pass_to_fail} pass to fail · {suggestion.replay.fail_to_pass} fail to pass</p>}
       <p>Advisory only</p>
     </>}
+  </div>;
+}
+
+type EditablePolicy = {
+  edit_revision: string;
+  policy: CertificationLimits & { revision: string; source: string };
+};
+
+const toleranceFields = [
+  ["decode_lower_tolerance", 0.9999],
+  ["max_relative_spread", 1.9999],
+  ["thermal_slack_c", 100],
+] as const;
+
+function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: string }) {
+  const [policy, setPolicy] = useState<EditablePolicy | null>(null);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const endpoint = `/api/v1/hypermesh/host-qualification/profiles/${encodeURIComponent(profile)}/tolerances`;
+
+  async function request(change?: { tolerances: CertificationLimits | null; expected_revision: string }) {
+    if (pending || getEdgeAuthSnapshot().tenantId !== tenantId) return;
+    setPending(true);
+    setMessage(null);
+    try {
+      const result = await hypermeshFetch<EditablePolicy>(endpoint, change ? {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(change),
+      } : { cache: "no-store" });
+      if (getEdgeAuthSnapshot().tenantId !== tenantId) return;
+      setPolicy(result);
+      if (change) setMessage("Saved for future certification assignments.");
+    } catch (error) {
+      const status = portalFetchStatus(error);
+      if (status === 409) setPolicy(null);
+      setMessage(status === 403 ? "Network administrator access is required."
+        : status === 409 ? "The policy changed. Reload it before saving again."
+        : "Could not load or save tolerances for this profile.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <div className="mt-3 border-t pt-2 text-sm">
+    {policy ? <form key={policy.edit_revision} className="space-y-2" onSubmit={(event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const tolerances = Object.fromEntries(toleranceFields.map(([key]) => [key, Number(fields.get(key))])) as CertificationLimits;
+      void request({ tolerances, expected_revision: policy.edit_revision });
+    }}>
+      <p>Active policy {policy.policy.revision} · {policy.policy.source}</p>
+      {toleranceFields.map(([key, max]) => <label className="block" key={key}>
+        {thresholdLabels[key]} {key === "thermal_slack_c" ? "(°C)" : "(fraction)"}
+        <input className="ml-2 rounded border px-2" name={key} type="number" required min={0}
+          max={max} step="any" defaultValue={policy.policy[key]} disabled={pending} />
+      </label>)}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>Save tolerances</Button>
+        {policy.policy.source === "network" && <Button type="button" disabled={pending}
+          onClick={() => void request({ tolerances: null, expected_revision: policy.edit_revision })}>Reset to defaults</Button>}
+      </div>
+    </form> : <Button type="button" disabled={pending} onClick={() => void request()}>Load network tolerances</Button>}
+    {message && <p role="status">{message}</p>}
   </div>;
 }
