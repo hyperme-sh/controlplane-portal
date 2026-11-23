@@ -17,6 +17,12 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
       certificate_current: false, certification_state: "uncertified",
       heartbeat_fresh: true, sell_state: "paused",
       certified_at: null, certificate_expires_at: null,
+      recent_certification_jobs: [
+        { job_id: "pending", protocol: "sustained-decode-v3", catalog_id: "model", status: "pending",
+          completed_at: null, coverage: "pending" },
+        { job_id: "earlier", protocol: "sustained-decode-v3", catalog_id: "model", status: "passed",
+          completed_at: "2026-11-20T12:00:00Z", coverage: "incompatible_environment" },
+      ],
     }],
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -27,6 +33,8 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
   expect(screen.getByText("nx-volume · Paused")).toBeInTheDocument();
   expect(screen.getByText("Certification uncertified")).toBeInTheDocument();
   expect(screen.getByText("No current v3 benchmark series reported.")).toBeInTheDocument();
+  expect(screen.getByText(/Measurement pending/)).toBeInTheDocument();
+  expect(screen.getByText(/Previous host environment/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /authorize|run certification/i })).toBeNull();
   expect(fetcher).toHaveBeenCalledWith("/api/v1/hypermesh/host-qualification/hosts");
 });
@@ -123,4 +131,32 @@ it("saves overrides with the fetched revision and resets them by writing a null 
   expect(fetcher).toHaveBeenNthCalledWith(4, endpoint, expect.objectContaining({
     method: "PUT", body: JSON.stringify({ tolerances: null, expected_revision: "override", reason: "Exception ended" }),
   }));
+});
+
+it.each([
+  ["metal-llama-bench-depth-v1", "Metal"],
+  ["vulkan-llama-bench-depth-v1", "Vulkan"],
+])("shows native %s bounds without inventing unmeasured components", async (protocol, label) => {
+  fetcher.mockResolvedValue({ next_cursor: null, hosts: [{
+    device_id: "native", host_name: "Native host", class_id: "native",
+    certificate_current: true, certification_state: "green", heartbeat_fresh: true,
+    sell_state: "selling", certified_at: null, certificate_expires_at: null,
+    latest_job: { status: "passed", completed_at: null, native_calibration: {
+      protocol, profile_key: "a".repeat(64),
+      profile: { catalog_id: "native-model", context_tokens: 4096, hardware_shape_signature: "shape" },
+      reference_rate: 100, sample_count: 3, min_tok_s: 90, median_tok_s: 99, max_tok_s: 109,
+      assigned_limits: {
+        revision: "native-default-v1", source: "default", decode_lower_tolerance: 0.1, decode_upper_tolerance: 0.1,
+      },
+      suggestion: { status: "advisory", run_count: 4, host_count: 2, repeated_host_count: 2,
+        changes: { decode_upper_tolerance: { active: 0.1, suggested: 0.15 } },
+        replay: { pass_to_fail: 0, fail_to_pass: 1 } },
+    } },
+  }] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><HostCertificationPage tenantId="network-a" enabled /></QueryClientProvider>);
+  expect(await screen.findByText(`${label} benchmark · passed · 99 tok/s median`)).toBeInTheDocument();
+  expect(screen.getByText("90%–110% of the class reference")).toBeInTheDocument();
+  expect(screen.getByText("10% → 15%")).toBeInTheDocument();
+  expect(screen.queryByText("Thermal slack")).not.toBeInTheDocument();
 });
