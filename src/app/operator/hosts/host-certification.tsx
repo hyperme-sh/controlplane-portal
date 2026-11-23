@@ -231,13 +231,12 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const reason = String(form.get("reason") ?? "").trim();
-      const reset = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "reset";
       const selected = toleranceFields.filter(([key]) => form.has(`override-${key}`));
-      if (!reason || (!reset && !selected.length)) {
+      if (!reason || !selected.length) {
         setMessage("Enter a reason and select at least one tolerance to override.");
         return;
       }
-      const tolerances = reset ? null : Object.fromEntries(selected.map(([key]) => [key, Number(form.get(key))]));
+      const tolerances = Object.fromEntries(selected.map(([key]) => [key, Number(form.get(key))]));
       void request({ tolerances, expected_revision: policy.edit_revision, reason });
     }}>
       <p>Active policy {policy.policy.revision} · {policy.policy.source}</p>
@@ -254,7 +253,15 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
       <label className="block">Reason <input className="rounded border px-2" name="reason" required maxLength={512} disabled={pending} /></label>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>Save tolerances</Button>
-        {policy.policy.source === "network" && <Button type="submit" value="reset" formNoValidate disabled={pending}>Reset to defaults</Button>}
+        {policy.policy.source === "network" && <Button type="button" disabled={pending} onClick={(event) => {
+          const form = event.currentTarget.form;
+          const reason = form ? String(new FormData(form).get("reason") ?? "").trim() : "";
+          if (!reason) {
+            setMessage("Enter a reason to reset tolerances.");
+            return;
+          }
+          void request({ tolerances: null, expected_revision: policy.edit_revision, reason });
+        }}>Reset to defaults</Button>}
       </div>
     </form> : <Button type="button" disabled={pending} onClick={() => void request()}>Load network tolerances</Button>}
     {message && <p role="status">{message}</p>}
