@@ -2,6 +2,7 @@ import {nightlyContext,requireNightlySuite} from '../nightly-run';
 import {createHash} from 'node:crypto';
 import {transferConfig} from './config';
 import {matchesBrowserOrigin} from '../experiment-origin';
+import {fixtureOwnerRequest,historyFixture} from './media-owner-server';
 import {historyCiphertextLimit,isMediaObject,readMediaGrant} from './media';
 import {readBoundedIdentityJson} from './bounded-json';
 import {exact,sameScope,publicIdentity,publicBinding,publicRelayPayload} from './public';
@@ -20,7 +21,7 @@ export async function deviceTransferServer(request:Request,session:NativeSession
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json'||request.headers.has('content-encoding'))return reply(415,{error:'unavailable'});
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(12000)]);
   const value=await readBoundedIdentityJson(new Response(request.body),710000,signal);
-  if(!exact(value,'operation body')||typeof value.operation!=='string'||!['config','state','current','relay','history'].includes(value.operation))return reply(400,{error:'unavailable'});
+  if(!exact(value,'operation body')||typeof value.operation!=='string'||!['config','state','current','relay','history','history-owner'].includes(value.operation))return reply(400,{error:'unavailable'});
   const headers={Authorization:authorization,'X-Tenant-ID':tenant,Origin:config.origin,Accept:'application/json'};
   async function read(url:string,init:RequestInit,limit:number){const response=await fetcher(url,{...init,credentials:'omit',redirect:'error',cache:'no-store',signal});
    if(!response.ok||response.redirected||response.headers.get('content-type')?.split(';')[0]!=='application/json'){await response.body?.cancel();throw Error('Owner unavailable');}
@@ -33,8 +34,16 @@ export async function deviceTransferServer(request:Request,session:NativeSession
   if(Date.parse(session.expires)<=Date.now())return reply(401,{error:'sign-in-required'});
   const context=createHash('sha256').update(JSON.stringify([session.accountSubject,config.digest])).digest('hex');
   const media=run&&config.media?.subject===session.accountSubject&&person.scopes.includes('acl:media:read')?config.media:undefined;
-  if(value.operation==='config'){if(!exact(value.body,''))throw Error();return reply(200,{scope:config.scope,context,subject:session.accountSubject,history:!!media});}
+  const fixture=run&&media?.storageWriteKey&&person.scopes.includes('acl:media:write')
+   ?historyFixture(run.binding.run,run.binding.scope.identities.sea):undefined;
+  if(value.operation==='config'){if(!exact(value.body,''))throw Error();return reply(200,{scope:config.scope,context,subject:session.accountSubject,history:!!media,...(fixture?{fixture}:{} )});}
   if(request.headers.get('x-device-context')!==context)return reply(409,{error:'context-changed'});
+  if(value.operation==='history-owner'){
+   if(!fixture||!media?.storageWriteKey)return reply(403,{error:'unavailable'});
+   return reply(200,await fixtureOwnerRequest(value.body,fixture,{
+    edge:new URL(config.acl).origin,headers:authHeaders,tenant,signal,read,fetcher,storageWriteKey:media.storageWriteKey,
+   }));
+  }
   if(value.operation==='history'){
    if(!media||!run||!exact(value.body,'object')||!isMediaObject(value.body.object))return reply(403,{error:'unavailable'});
    const object=value.body.object,edge=new URL(config.acl).origin;

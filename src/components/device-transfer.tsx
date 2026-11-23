@@ -22,6 +22,7 @@ export function DeviceTransfer(){
 }
 function TransferAccount({person}:{person:PersonContext}){
  const [object,setObject]=useState(''),[history,setHistory]=useState('');
+ const [fixtureMethod,setFixtureMethod]=useState<'file'|'qr'>('file'),[fixtureText,setFixtureText]=useState('');
  const first=useRef(person),[client,setClient]=useState<ReturnType<typeof createTransferClient>>(),[saved,setSaved]=useState<StoredIdentity|null>(null),[mode,setMode]=useState<'receive'|'send'>('receive'),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{
   const abort=new AbortController();let value:ReturnType<typeof createTransferClient>|undefined;
@@ -37,6 +38,23 @@ function TransferAccount({person}:{person:PersonContext}){
     <button className="hm-btn" disabled={busy} onClick={()=>void work(async()=>{if(!await client.resume(saved))throw Error();return 'Saved acknowledgement confirmed. No second import was made.';})}>Retry saved acknowledgement</button>{' '}
     <button className="hm-btn" disabled={busy} onClick={()=>void work(async()=>{await client.activate(saved);return 'Identity unlocked for this signed-in account.';})}>Unlock for this account</button>
    </section>}
+   {client.fixture&&mode==='send'&&<form className="hm-panel space-y-3" onSubmit={event=>{
+    event.preventDefault();
+    void work(async()=>{const published=await client.publishHistory(fixtureMethod,fixtureText);
+     setObject(published);setFixtureText('');return 'Encrypted fixture item published.';});
+   }}>
+    <label>Fixture transfer method <select value={fixtureMethod} disabled={busy}
+      onChange={event=>setFixtureMethod(event.target.value==='qr'?'qr':'file')}>
+      <option value="file">Pairing file</option><option value="qr">QR</option>
+    </select></label>{' '}
+    <label>Fixture text <input value={fixtureText} required maxLength={1024} disabled={busy}
+      autoComplete="off" onChange={event=>setFixtureText(event.target.value)}/></label>{' '}
+    <button className="hm-btn" disabled={busy}>Publish encrypted fixture item</button>{' '}
+    <button className="hm-btn" type="button" disabled={busy} onClick={()=>void work(async()=>{
+     await client.retireHistory(fixtureMethod);return 'Encrypted fixture item retired.';
+    })}>Retire encrypted fixture item</button>
+    <output data-testid="device-transfer-fixture-object">{client.fixture[fixtureMethod]}</output>
+   </form>}
    {client.historyEnabled&&<form className="hm-panel space-y-3" onSubmit={event=>{
     event.preventDefault();
     void work(async()=>{const text=await client.readHistory(object);if(!person.current())throw Error();setHistory(text);return 'Encrypted item opened.';});
