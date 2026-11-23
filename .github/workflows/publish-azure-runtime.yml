@@ -5,7 +5,12 @@ on:
     inputs:
       version:
         description: Exact authorized stable release tag
-        required: true
+        type: string
+      candidate_run:
+        description: Successful main Portal validation run that published the candidate
+        type: string
+      candidate_digest:
+        description: Exact qualified OCI manifest digest for candidate publication
         type: string
 
 permissions: {}
@@ -24,20 +29,40 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
       id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION_TAG: ${{ inputs.version }}
+      CANDIDATE_RUN: ${{ inputs.candidate_run }}
+      CANDIDATE_DIGEST: ${{ inputs.candidate_digest }}
     steps:
       - name: Scope the Azure CLI configuration to this job
         shell: bash
         run: printf 'AZURE_CONFIG_DIR=%s/portal-release-azure\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - name: Bind the stable release to its original image and source
+      - name: Bind the stable release or candidate to its original image and source
         id: release
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "$CANDIDATE_RUN" || -n "$CANDIDATE_DIGEST" ]]; then
+            [[ -z "$VERSION_TAG" && "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$CANDIDATE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+            endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN"
+            run=$(gh api "$endpoint")
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .head_repository.full_name == $repo and .event == "push" and .head_branch == "main" and
+              .path == ".github/workflows/portal.yml" and .conclusion == "success"
+            ' <<<"$run" >/dev/null
+            revision=$(jq -er '.head_sha | select(test("^[a-f0-9]{40}$"))' <<<"$run")
+            attempt=$(jq -er '.run_attempt | select(type == "number" and . >= 1)' <<<"$run")
+            gh api "$endpoint/attempts/$attempt/jobs" |
+              jq -e --arg job "Qualified OCI $CANDIDATE_DIGEST" '
+                [.jobs[] | select(.name == $job and .conclusion == "success")] | length == 1
+              ' >/dev/null
+            printf 'digest=%s\ntag=ci-portal-%s-%s-%s\n' "$CANDIDATE_DIGEST" "$revision" "$CANDIDATE_RUN" "$attempt" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION_TAG")
           jq -e --arg tag "$VERSION_TAG" '.tag_name == $tag and .draft == false and .prerelease == false' <<<"$release" >/dev/null
@@ -55,6 +80,7 @@ jobs:
             (.digest | test("^sha256:[a-f0-9]{64}$"))
           ' "$runtime" >/dev/null
           echo "digest=$(jq -er .digest "$runtime")" >> "$GITHUB_OUTPUT"
+          echo "tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Sign in to Azure with the environment's federated identity
         env:
@@ -75,6 +101,7 @@ jobs:
       - name: Copy the qualified image without rebuilding and protect the tag
         env:
           DIGEST: ${{ steps.release.outputs.digest }}
+          VERSION_TAG: ${{ steps.release.outputs.tag }}
           ACR_TENANT: ${{ vars.AZURE_TENANT_ID }}
         shell: bash
         run: |
