@@ -182,6 +182,9 @@ function SuggestedLimits({ suggestion }: { suggestion: ThresholdSuggestion }) {
 
 type EditablePolicy = {
   edit_revision: string;
+  defaults: CertificationLimits;
+  overridden_metrics: (keyof CertificationLimits)[];
+  reason: string | null;
   policy: CertificationLimits & { revision: string; source: string };
 };
 
@@ -197,7 +200,9 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
   const [message, setMessage] = useState<string | null>(null);
   const endpoint = `/api/v1/hypermesh/host-qualification/profiles/${encodeURIComponent(profile)}/tolerances`;
 
-  async function request(change?: { tolerances: CertificationLimits | null; expected_revision: string }) {
+  async function request(change?: {
+    tolerances: Partial<CertificationLimits> | null; expected_revision: string; reason: string;
+  }) {
     if (pending || getEdgeAuthSnapshot().tenantId !== tenantId) return;
     setPending(true);
     setMessage(null);
@@ -224,20 +229,32 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
   return <div className="mt-3 border-t pt-2 text-sm">
     {policy ? <form key={policy.edit_revision} className="space-y-2" onSubmit={(event) => {
       event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      const tolerances = Object.fromEntries(toleranceFields.map(([key]) => [key, Number(fields.get(key))])) as CertificationLimits;
-      void request({ tolerances, expected_revision: policy.edit_revision });
+      const form = new FormData(event.currentTarget);
+      const reason = String(form.get("reason") ?? "").trim();
+      const reset = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "reset";
+      const selected = toleranceFields.filter(([key]) => form.has(`override-${key}`));
+      if (!reason || (!reset && !selected.length)) {
+        setMessage("Enter a reason and select at least one tolerance to override.");
+        return;
+      }
+      const tolerances = reset ? null : Object.fromEntries(selected.map(([key]) => [key, Number(form.get(key))]));
+      void request({ tolerances, expected_revision: policy.edit_revision, reason });
     }}>
       <p>Active policy {policy.policy.revision} · {policy.policy.source}</p>
-      {toleranceFields.map(([key, max]) => <label className="block" key={key}>
-        {thresholdLabels[key]} {key === "thermal_slack_c" ? "(°C)" : "(fraction)"}
-        <input className="ml-2 rounded border px-2" name={key} type="number" required min={0}
-          max={max} step="any" defaultValue={policy.policy[key]} disabled={pending} />
-      </label>)}
+      {policy.reason && <p>Last change reason {policy.reason}</p>}
+      {toleranceFields.map(([key, max]) => <div key={key}>
+        <label className="mr-2"><input type="checkbox" name={`override-${key}`}
+          defaultChecked={policy.overridden_metrics.includes(key)} disabled={pending} /> Override {thresholdLabels[key].toLowerCase()}</label>
+        <label>{thresholdLabels[key]} {key === "thermal_slack_c" ? "(°C)" : "(fraction)"}
+          <input className="ml-2 rounded border px-2" name={key} type="number" required min={0}
+            max={max} step="any" defaultValue={policy.policy[key]} disabled={pending} />
+        </label>
+        <span className="ml-2">Default {policy.defaults[key]}</span>
+      </div>)}
+      <label className="block">Reason <input className="rounded border px-2" name="reason" required maxLength={512} disabled={pending} /></label>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>Save tolerances</Button>
-        {policy.policy.source === "network" && <Button type="button" disabled={pending}
-          onClick={() => void request({ tolerances: null, expected_revision: policy.edit_revision })}>Reset to defaults</Button>}
+        {policy.policy.source === "network" && <Button type="submit" value="reset" disabled={pending}>Reset to defaults</Button>}
       </div>
     </form> : <Button type="button" disabled={pending} onClick={() => void request()}>Load network tolerances</Button>}
     {message && <p role="status">{message}</p>}

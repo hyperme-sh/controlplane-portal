@@ -91,6 +91,7 @@ it("saves overrides with the fetched revision and resets them by writing a null 
   const profile = "c".repeat(64);
   const limits = { decode_lower_tolerance: 0.1, max_relative_spread: 0.2, thermal_slack_c: 15 };
   const endpoint = `/api/v1/hypermesh/host-qualification/profiles/${profile}/tolerances`;
+  const metadata = { defaults: limits, overridden_metrics: [], reason: null };
   fetcher.mockResolvedValueOnce({ next_cursor: null, hosts: [{
     device_id: "host", host_name: "Test host", class_id: "nx-volume",
     certificate_current: true, certification_state: "green", heartbeat_fresh: true,
@@ -100,21 +101,25 @@ it("saves overrides with the fetched revision and resets them by writing a null 
       catalog_id: "model", context_tokens: 4096, runtime_image_sha256: "digest",
       class_reference: null, measurement_summary: { sample_count: 3, median_tok_s: 10, spread_tok_s: 0.2 },
     } },
-  }] }).mockResolvedValueOnce({ edit_revision: "default", policy: { ...limits, revision: "default", source: "default" } })
-    .mockResolvedValueOnce({ edit_revision: "override", policy: { ...limits, revision: "override", source: "network" } })
-    .mockResolvedValueOnce({ edit_revision: "clear", policy: { ...limits, revision: "default", source: "default" } });
+  }] }).mockResolvedValueOnce({ ...metadata, edit_revision: "default", policy: { ...limits, revision: "default", source: "default" } })
+    .mockResolvedValueOnce({ ...metadata, overridden_metrics: ["decode_lower_tolerance"], edit_revision: "override", policy: { ...limits, revision: "override", source: "network" } })
+    .mockResolvedValueOnce({ ...metadata, edit_revision: "clear", policy: { ...limits, revision: "default", source: "default" } });
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><HostCertificationPage tenantId="network-a" enabled /></QueryClientProvider>);
   fireEvent.click(await screen.findByText(/v3 benchmark · passed/));
   fireEvent.click(screen.getByRole("button", { name: "Load network tolerances", hidden: true }));
   fireEvent.change(await screen.findByLabelText("Decode tolerance (fraction)"), { target: { value: "0.15" } });
+  fireEvent.click(screen.getByLabelText("Override decode tolerance"));
+  fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Reviewed exception" } });
   fireEvent.click(screen.getByRole("button", { name: "Save tolerances", hidden: true }));
   expect(fetcher).toHaveBeenNthCalledWith(3, endpoint, expect.objectContaining({
-    method: "PUT", body: JSON.stringify({ tolerances: { ...limits, decode_lower_tolerance: 0.15 }, expected_revision: "default" }),
+    method: "PUT", body: JSON.stringify({ tolerances: { decode_lower_tolerance: 0.15 }, expected_revision: "default", reason: "Reviewed exception" }),
   }));
-  fireEvent.click(await screen.findByRole("button", { name: "Reset to defaults", hidden: true }));
+  const reset = await screen.findByRole("button", { name: "Reset to defaults", hidden: true });
+  fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Exception ended" } });
+  fireEvent.click(reset);
   expect(fetcher).toHaveBeenNthCalledWith(4, endpoint, expect.objectContaining({
-    method: "PUT", body: JSON.stringify({ tolerances: null, expected_revision: "override" }),
+    method: "PUT", body: JSON.stringify({ tolerances: null, expected_revision: "override", reason: "Exception ended" }),
   }));
 });
