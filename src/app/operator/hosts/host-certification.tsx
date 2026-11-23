@@ -16,6 +16,15 @@ type CertificationLimits = {
   thermal_slack_c: number;
 };
 
+type ThresholdSuggestion = {
+  status: "insufficient_coverage" | "advisory";
+  run_count: number;
+  host_count: number;
+  repeated_host_count: number;
+  changes: Partial<Record<keyof CertificationLimits, { active: number; suggested: number }>>;
+  replay: { pass_to_fail: number; fail_to_pass: number } | null;
+};
+
 type BenchmarkSeries = {
   protocol: "sustained-decode-v3";
   shape_signature: string;
@@ -25,6 +34,7 @@ type BenchmarkSeries = {
   measurement_summary: { sample_count: number; median_tok_s: number; spread_tok_s: number };
   class_reference: { revision: string; decode_tok_s: number } | null;
   current_limits?: CertificationLimits;
+  suggestion?: ThresholdSuggestion;
   assigned_limits?: (CertificationLimits & { revision: string; source: string }) | null;
 };
 
@@ -135,5 +145,33 @@ function HostBenchmark({ job }: { job: CertificationHost["latest_job"] }) {
         <dt>Thermal slack</dt><dd>Up to {rate.format(limits.thermal_slack_c)} °C above the reference when both temperatures are reported</dd>
       </dl>
     </div>}
+    {series.suggestion && <SuggestedLimits suggestion={series.suggestion} />}
   </details>;
+}
+
+const thresholdLabels: Record<keyof CertificationLimits, string> = {
+  decode_lower_tolerance: "Decode tolerance",
+  max_relative_spread: "Maximum spread",
+  thermal_slack_c: "Thermal slack",
+};
+
+function SuggestedLimits({ suggestion }: { suggestion: ThresholdSuggestion }) {
+  return <div className="mt-3 border-t pt-2 text-sm">
+    <p className="font-medium">Threshold suggestions</p>
+    <p>{suggestion.run_count} comparable runs · {suggestion.host_count} hosts · {suggestion.repeated_host_count} hosts with repeated runs</p>
+    {suggestion.status === "insufficient_coverage" ? <p>Insufficient independent host coverage.</p> : <>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        {(Object.keys(thresholdLabels) as (keyof CertificationLimits)[]).map((key) => {
+          const change = suggestion.changes[key];
+          const format = (value: number) => key === "thermal_slack_c" ? `${rate.format(value)} °C` : percent.format(value);
+          return <div className="contents" key={key}>
+            <dt>{thresholdLabels[key]}</dt>
+            <dd>{change ? `${format(change.active)} → ${format(change.suggested)}` : "Insufficient measurements"}</dd>
+          </div>;
+        })}
+      </dl>
+      {suggestion.replay && <p>Replay · {suggestion.replay.pass_to_fail} pass to fail · {suggestion.replay.fail_to_pass} fail to pass</p>}
+      <p>Advisory only</p>
+    </>}
+  </div>;
 }
