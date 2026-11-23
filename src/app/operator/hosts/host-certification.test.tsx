@@ -17,6 +17,12 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
       certificate_current: false, certification_state: "uncertified",
       heartbeat_fresh: true, sell_state: "paused",
       certified_at: null, certificate_expires_at: null,
+      recent_certification_jobs: [
+        { job_id: "pending", protocol: "sustained-decode-v3", catalog_id: "model", status: "pending",
+          completed_at: null, coverage: "pending" },
+        { job_id: "earlier", protocol: "sustained-decode-v3", catalog_id: "model", status: "passed",
+          completed_at: "2026-11-20T12:00:00Z", coverage: "incompatible_environment" },
+      ],
     }],
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -27,6 +33,8 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
   expect(screen.getByText("nx-volume · Paused")).toBeInTheDocument();
   expect(screen.getByText("Certification uncertified")).toBeInTheDocument();
   expect(screen.getByText("No current v3 benchmark series reported.")).toBeInTheDocument();
+  expect(screen.getByText(/Measurement pending/)).toBeInTheDocument();
+  expect(screen.getByText(/Previous host environment/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /authorize|run certification/i })).toBeNull();
   expect(fetcher).toHaveBeenCalledWith("/api/v1/hypermesh/host-qualification/hosts");
 });

@@ -55,6 +55,15 @@ type NativeCalibration = {
   suggestion?: ThresholdSuggestion;
 };
 
+type CertificationHistoryEntry = {
+  job_id: string;
+  protocol: string | null;
+  catalog_id: string | null;
+  status: string;
+  completed_at: string | null;
+  coverage: "pending" | "incompatible_environment" | "stale" | "current_environment";
+};
+
 type CertificationHost = {
   device_id: string;
   host_name: string | null;
@@ -65,6 +74,7 @@ type CertificationHost = {
   certificate_expires_at: string | null;
   heartbeat_fresh: boolean;
   sell_state: string;
+  recent_certification_jobs?: CertificationHistoryEntry[];
   latest_job?: {
     status: string;
     completed_at: string | null;
@@ -120,6 +130,7 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
         <p>{host.certificate_current ? "Current certificate" : `Certification ${host.certification_state}`}</p>
         <p className="text-sm">Accepted {date(host.certified_at)} · Expires {date(host.certificate_expires_at)}</p>
         <HostBenchmark job={host.latest_job} tenantId={tenantId} />
+        {host.recent_certification_jobs && <CertificationHistory entries={host.recent_certification_jobs} />}
       </li>
     )}</ul>
     <div className="flex gap-3">
@@ -128,6 +139,26 @@ export function HostCertificationPage({ tenantId, enabled, accountId }: { tenant
       {query.data?.next_cursor && <Button onClick={() => setCursor(query.data!.next_cursor)}>More hosts</Button>}
     </div>
   </section>;
+}
+
+const coverageLabels: Record<CertificationHistoryEntry["coverage"], string> = {
+  pending: "Measurement pending",
+  incompatible_environment: "Previous host environment",
+  stale: "Outside the calibration window",
+  current_environment: "Current host environment",
+};
+
+function CertificationHistory({ entries }: { entries: CertificationHistoryEntry[] }) {
+  if (!entries.length) return <p className="text-sm">No certification jobs recorded for this host.</p>;
+  return <details className="rounded border p-3 text-sm">
+    <summary className="cursor-pointer font-medium">Recent certification jobs</summary>
+    <ul className="divide-y">
+      {entries.map((entry) => <li className="py-2" key={entry.job_id}>
+        <p>{entry.protocol ?? "Certification"} · {entry.status} · {coverageLabels[entry.coverage]}</p>
+        <p>{entry.catalog_id && `${entry.catalog_id} · `}{date(entry.completed_at)}</p>
+      </li>)}
+    </ul>
+  </details>;
 }
 
 function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]; tenantId: string | null }) {
@@ -165,7 +196,8 @@ function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]
         <dt>Thermal slack</dt><dd>Up to {rate.format(limits.thermal_slack_c)} °C above the reference when both temperatures are reported</dd>
       </dl>
     </div>}
-    {series.suggestion && <SuggestedLimits suggestion={series.suggestion} />}
+    {series.suggestion ? <SuggestedLimits suggestion={series.suggestion} />
+      : <p className="mt-2 text-sm">Calibration is collecting comparable runs.</p>}
     {tenantId && series.profile_key && <ToleranceEditor
       key={series.profile_key} profile={series.profile_key} tenantId={tenantId} />}
   </details>;
@@ -188,7 +220,8 @@ function NativeBenchmark({ calibration, status, tenantId }: {
       <dt>Assigned policy</dt><dd>{assigned.revision} · {assigned.source}</dd>
       <dt>Decode band</dt><dd>{percent.format(1 - (assigned.decode_lower_tolerance ?? 0))}–{percent.format(1 + (assigned.decode_upper_tolerance ?? 0))} of the class reference</dd>
     </dl>
-    {calibration.suggestion && <SuggestedLimits suggestion={calibration.suggestion} native />}
+    {calibration.suggestion ? <SuggestedLimits suggestion={calibration.suggestion} native />
+      : <p className="mt-2 text-sm">Calibration is collecting comparable runs.</p>}
     {tenantId && <ToleranceEditor key={calibration.profile_key} profile={calibration.profile_key} tenantId={tenantId} />}
   </details>;
 }
