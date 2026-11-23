@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {decryptHistory} from './media';
 import {readFileSync} from 'node:fs';
 import {IDBFactory} from 'fake-indexeddb';
-import {historyState,wrapItemDekToReaders} from 'sociacl-ids';
+import {formatPrincipalKey,historyState,parsePrincipalId,wrapItemDekToReaders} from 'sociacl-ids';
 import {admitKeyring,exportKeyring,importKeyring,closeKeyring,validateKeyring,openKeyringContent,type KeyringState} from 'sociacl-ids/keyring';
 import {Sender,Receiver,reconcile,type Binding,type Identity,type Envelope,type Completion} from 'sea-device-link';
 import {createStorage,readStored,openStored} from './storage';
@@ -16,7 +16,8 @@ it('transfers a complete rotated SociACL keyring through SDK and portal storage,
  const authority={async validateKeyring(bytes:Uint8Array,id:Identity){validateKeyring(bytes,id,state);},async current(binding:Binding){state();return {revision:'synthetic-owner',validUntil:binding.expiresAt};}};
  const source=admitKeyring(v.fields,identity,state),bytes=exportKeyring(source,state);closeKeyring(source);expect(()=>admitKeyring({...v.fields,retired:[]},identity,state)).toThrow();
  const scope={sourceOrigin:'https://portal.example',destinationOrigin:'https://portal.example',application:'hyperme.sh',tenant:'fixture',audience:'fixture'};
- const object='media_p_'+'1'.repeat(128)+'_'+'2'.repeat(32),mediaContext={object,epoch:0,revisionId:'3'.repeat(64)};
+ const owner=parsePrincipalId(principal);if(!owner.ok)throw Error('Invalid fixture principal');
+ const object='media_'+formatPrincipalKey(owner.value)+'_'+'2'.repeat(32),mediaContext={object,epoch:0,revisionId:'3'.repeat(64)};
  const fixtureText='Encrypted before device transfer',mediaKey=new Uint8Array(32).fill(9),nonce=new Uint8Array(12).fill(4);
  const encryptKey=await crypto.subtle.importKey('raw',mediaKey,'AES-GCM',false,['encrypt']);
  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,
