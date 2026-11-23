@@ -48,6 +48,11 @@ it.each(["assigned", "current", "absent"])("shows certification limits from %s p
           context_tokens: 4096,
           measurement_summary: { sample_count: 3, median_tok_s: 13.75, spread_tok_s: 0.04 },
           class_reference: null,
+          ...(mode === "assigned" ? { suggestion: {
+            status: "advisory", run_count: 4, host_count: 2, repeated_host_count: 2,
+            changes: { decode_lower_tolerance: { active: 0.10, suggested: 0.15 } },
+            replay: { pass_to_fail: 0, fail_to_pass: 2 },
+          } } : {}),
           ...(mode !== "absent" ? { current_limits: {
             decode_lower_tolerance: 0.10, max_relative_spread: 0.20, thermal_slack_c: 15,
           } } : {}),
@@ -75,5 +80,8 @@ it.each(["assigned", "current", "absent"])("shows certification limits from %s p
   if (mode === "assigned") {
     expect(screen.getByText("Certification limits at assignment")).toBeInTheDocument();
     expect(screen.getByText("Policy v3-default-v1 · default")).toBeInTheDocument();
+    expect(screen.getByText("10% → 15%")).toBeInTheDocument();
+    expect(screen.getByText("Replay · 0 pass to fail · 2 fail to pass")).toBeInTheDocument();
+    expect(screen.getByText("Advisory only")).toBeInTheDocument();
   }
 });
