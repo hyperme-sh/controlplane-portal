@@ -2,15 +2,16 @@ import {createAuthority} from 'acl-sea-device-authority';
 import {createRelay} from 'auth-sea-relay';
 import {reconcile,type Identity,type Scope} from 'sea-device-link';
 import type {Adapters} from 'sea-device-link-ui';
-import {admitKeyring,importKeyring,exportKeyring,closeKeyring,openKeyringContent,type ImportedKeyring} from 'sociacl-ids/keyring';
+import {admitKeyring,importKeyring,exportKeyring,exportCurrentPair,closeKeyring,openKeyringContent,type ImportedKeyring} from 'sociacl-ids/keyring';
 import type {ItemWrapContext} from 'sociacl-ids';
 import {prepareProtection,type PreparedProtection} from './protection';
 import {createStorage,readStored,openStored,same,type StoredIdentity} from './storage';
+import {publishFixtureMedia,retireFixtureMedia} from './media-publish';
 import {decryptHistory,isMediaObject,readMediaGrant} from './media';
 import {exact} from './public';
 import {readBoundedIdentityJson} from './bounded-json';
 export type PersonContext={tenant:string;subject:string;token:string;current:()=>boolean};
-export type TransferSession={context:string;subject:string;scope:Scope;history?:boolean};
+export type TransferSession={context:string;subject:string;scope:Scope;history?:boolean;fixture?:{owner:string;objects:{qr:string;file:string}}};
 export async function transferRequest(person:PersonContext,operation:string,body:unknown,signal:AbortSignal,context?:string,fetcher:typeof fetch=fetch){
  if(!person.current())throw Error('Account changed');
  const r=await fetcher('/api/identity/device-transfer',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+person.token,'X-Tenant-ID':person.tenant,...(context?{'X-Device-Context':context}:{})},body:JSON.stringify({operation,body})});
@@ -54,7 +55,33 @@ export function createTransferClient(person:PersonContext,session:TransferSessio
    try{unchanged();return bytes;}catch(e){bytes.fill(0);throw e;}
   }finally{if(!unlocked)closeKeyring(handle);}
  }
- return {adapters,historyEnabled:session.history===true,
+ async function withFixtureOwner<T>(method:'qr'|'file',work:(input:{
+  object:string;owner:string;tenant:string;pair:{pub:string;priv:string;epub:string};
+  request:(action:string,payload:Record<string,unknown>)=>Promise<unknown>;
+ })=>Promise<T>){
+  const fixture=session.fixture,selected=source,unlocked=active;
+  const localIdentity=selected?identity:unlocked&&{
+    principal:unlocked.principal,pub:unlocked.pub,epub:unlocked.epub,rotationSeq:unlocked.rotationSeq,
+  };
+  guard();if(!fixture||!localIdentity||localIdentity.principal!==fixture.owner)throw Error('Unlock the fixture source first');
+  const object=fixture.objects[method];if(!isMediaObject(object))throw Error('Invalid fixture object');
+  const state=await authority.keyringState(localIdentity);
+  const stillSelected=()=>{guard();if(source!==selected||active!==unlocked)throw Error('Identity changed');};
+  stillSelected();
+  const handle=selected?importKeyring(selected,localIdentity,state):unlocked;
+  if(!handle)throw Error('Unlock the fixture source first');
+  try{
+   const {pub,priv,epub}=exportCurrentPair(handle,state);
+   return await work({object,owner:fixture.owner,tenant:session.scope.tenant,pair:{pub,priv,epub},
+    request:async(action,payload)=>{stillSelected();const result=await request('history-owner',{action,payload});stillSelected();return result;},
+   });
+  }finally{if(selected)closeKeyring(handle);}
+ }
+ return {adapters,historyEnabled:session.history===true,fixture:session.fixture?.objects,
+  publishHistory(method:'qr'|'file',plaintext:string){
+   return withFixtureOwner(method,input=>publishFixtureMedia({...input,plaintext}));
+  },
+  retireHistory(method:'qr'|'file'){return withFixtureOwner(method,retireFixtureMedia);},
   async selectSource(bytes:Uint8Array){guard();source?.fill(0);source=undefined;identity=undefined;if(bytes.length>524288)throw Error('Complete keyring required');
    const material=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes)),expected={principal:material.principal,pub:material.pub,epub:material.epub,rotationSeq:material.rotationSeq};
    const state=await authority.keyringState(expected);guard();const handle=admitKeyring(material,expected,state);try{source=exportKeyring(handle,state);identity=expected;}finally{closeKeyring(handle);}},
