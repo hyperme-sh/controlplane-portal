@@ -254,7 +254,7 @@ function ToleranceEditor({ profile, tenantId }: { profile: string; tenantId: str
       <label className="block">Reason <input className="rounded border px-2" name="reason" required maxLength={512} disabled={pending} /></label>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>Save tolerances</Button>
-        {policy.policy.source === "network" && <Button type="submit" value="reset" disabled={pending}>Reset to defaults</Button>}
+        {policy.policy.source === "network" && <Button type="submit" value="reset" formNoValidate disabled={pending}>Reset to defaults</Button>}
       </div>
     </form> : <Button type="button" disabled={pending} onClick={() => void request()}>Load network tolerances</Button>}
     {message && <p role="status">{message}</p>}

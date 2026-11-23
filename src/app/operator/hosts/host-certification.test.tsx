@@ -117,6 +117,7 @@ it("saves overrides with the fetched revision and resets them by writing a null 
     method: "PUT", body: JSON.stringify({ tolerances: { decode_lower_tolerance: 0.15 }, expected_revision: "default", reason: "Reviewed exception" }),
   }));
   const reset = await screen.findByRole("button", { name: "Reset to defaults", hidden: true });
+  fireEvent.change(screen.getByLabelText("Decode tolerance (fraction)"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Exception ended" } });
   fireEvent.click(reset);
   expect(fetcher).toHaveBeenNthCalledWith(4, endpoint, expect.objectContaining({
