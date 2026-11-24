@@ -10,7 +10,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
-export type ConnectOnboarding = { live_transfers_enabled?: boolean; payout_location_enabled?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+export type ConnectOnboarding = { live_transfers_enabled?: boolean; sandbox_native_enrollment?: boolean; payout_location_enabled?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
   const auth = getEdgeAuthSnapshot();
@@ -42,7 +42,7 @@ export function validateConnectLink(body: { url?: unknown; expires_at?: unknown 
   return url.href;
 }
 
-export function useOpenConnectOnboarding(original?: string, native = false) {
+export function useOpenConnectOnboarding(original?: string, native: boolean | "test" = false) {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
     const scope = getEdgeAuthSnapshot();
@@ -59,7 +59,7 @@ export function useOpenConnectOnboarding(original?: string, native = false) {
     const current = getEdgeAuthSnapshot();
     if (current.tenantId !== scope.tenantId || current.accessToken !== scope.accessToken || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your host session changed. Please retry payout setup.");
     if (native) {
-      if (body.creation_status !== "bound" || body.live_transfers_enabled !== true) throw new Error("Native enrollment is unavailable.");
+      if (body.creation_status !== "bound" || body.live_transfers_enabled !== (native === true)) throw new Error("Native enrollment is unavailable.");
       return null;
     }
     return validateConnectLink(body);

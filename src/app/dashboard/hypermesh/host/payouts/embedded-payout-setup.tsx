@@ -202,7 +202,7 @@ function PayoutReadiness({ value }: { value: Readiness }) {
   else if (value.approval_current !== true) payout = "Review and approve your current bank details.";
   else if (value.transfers_enabled !== true) payout = "Hypermesh has paused transfers for this environment.";
   else if (value.payouts_enabled !== true) payout = "Hypermesh bank payouts are unavailable in this environment.";
-  else payout = value.mode === "live" ? "Ready to receive USD payouts." : "Ready for USD payouts in TEST.";
+  else payout = value.mode === "live" ? "USD payout setup checks passed." : "USD payout setup checks passed in TEST.";
 
   return <dl aria-label="Payout readiness">
     <dt>Stripe identity</dt><dd>{value.identity === "verified" ? "Verified" : "Review your identity details with Stripe."}</dd>

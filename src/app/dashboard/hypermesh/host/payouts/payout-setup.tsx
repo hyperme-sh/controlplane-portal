@@ -12,8 +12,10 @@ import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const status = useConnectOnboarding();
   const { data: session } = useSession();
-  const native = status.data?.live_transfers_enabled === true;
-  const open = useOpenConnectOnboarding(session?.accessToken, native);
+  const live = status.data?.live_transfers_enabled === true;
+  const sandboxNative = status.data?.sandbox_native_enrollment === true;
+  const native = live || sandboxNative;
+  const open = useOpenConnectOnboarding(session?.accessToken, live || (sandboxNative && "test"));
   const provider = useConnectProviderAction();
   const refreshed = useRef(false);
   const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");
@@ -32,7 +34,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isPending) return <p>Loading payout setup…</p>;
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Host payout setup is unavailable. Contact support if you need to start receiving payouts.</p>;
-  if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup livemode={native} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
+  if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup livemode={live} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
   if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
   const admission = status.data.admission;
@@ -40,7 +42,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const needsReconciliation = status.data.creation_status === "reconciliation_required";
   return <section className="hm-panel space-y-4">
     <h1>Set up host payouts</h1>
-    <p>{native ? "Create your Stripe account, then complete identity and bank details here." : "Complete identity and payout details with Stripe. This is sandbox setup; live payouts remain disabled."}</p>
+    <p>{native ? "Create your Stripe account, then complete identity and bank details here." : "Complete identity and payout details with Stripe."}{!live && " This is sandbox setup."}</p>
     {callback === "return" && <p role="status">You returned from Stripe. Onboarding completion and payout eligibility have not been verified.</p>}
     {callback === "refresh" && <p role="status">Your previous link expired or was already used. A new link requires your authenticated host session.</p>}
     {status.data.payout_location_enabled && <PayoutLocation />}
