@@ -31,7 +31,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (!status.authenticated) return <p>Sign in and wait for your host session to be ready.</p>;
   if (status.isPending) return <p>Loading payout setup…</p>;
   if (status.isError) return <p role="alert">{status.error.message}</p>;
-  if (!status.data?.enabled) return <p>Sandbox payout setup is not enabled.</p>;
+  if (!status.data?.enabled) return <p>Host payout setup is unavailable. Contact support if you need to start receiving payouts.</p>;
   if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup livemode={native} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
   if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
@@ -51,7 +51,7 @@ export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
       <p>{status.data.payout_method === "fiat_bank" ? "Fiat bank payouts support US individuals, sole proprietors and companies in all states." : "USDC payouts support individuals and sole proprietors in supported countries; New York and Hawaii are excluded."} Choices follow your payout policy. Once submitted, your declared profile is retained.</p>
       <button type="submit" disabled={open.isPending || !profileAllowed}>{native ? "Set up Stripe account" : "Continue to Stripe"}</button>
     </form>}
-    {needsReconciliation && <p role="alert">This attempt requires reconciliation. Contact support before creating another account.</p>}
+    {needsReconciliation && <p role="alert">Contact support to recover this payout setup.{status.data.recovery_reference && <> Include reference <code>{status.data.recovery_reference}</code>.</>}</p>}
     {saved && !needsReconciliation && <button disabled={open.isPending} onClick={() => launch(!native && status.data.creation_status === "bound" ? null : saved)}>{native ? "Resume Stripe setup" : "Continue to Stripe"}</button>}
     {status.data.creation_status === "bound" && <div className="space-y-3">
       <button disabled={provider.isPending} onClick={() => provider.mutate("status")}>Check Stripe account status</button>

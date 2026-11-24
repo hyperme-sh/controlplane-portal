@@ -271,9 +271,13 @@ Portal response, with milliseconds displayed as hours plus any remainder.
 
 The optional `PORTAL_HOSTED_ACCOUNTING_MODULE_URL` is a deployment-owned HTTPS
 link. It appears only when the selected backend advertises checkout. The Portal
-does not accept a module URL from the accounting response or embed a payment
-provider. An advertised capability does not authorize a mutation: the serving
-owner validates the scoped credential and current membership on every action.
+reads the module URL from deployment configuration. The serving owner validates
+the scoped credential and current membership on every action.
+
+Host payout setup is available at **Host → Payouts** when the Payment owner
+enables it for the active host. It uses the owner's Stripe onboarding, verified
+bank approval, and payout readiness. Buyer Checkout and hosted settlement
+continue through the advertised accounting module.
 
 Organization consumers require billing #35, payment #76, AI #33, marketplace
 #32 and Plane #114. Marketplace access-unit HTTP support additionally requires

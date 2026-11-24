@@ -39,7 +39,7 @@ export async function endConnectIssuerSession(original: string, audit?: { tenant
   return response.json();
 }
 
-export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "account-session" | "access-session/end" | "access-policy/activate" | "access-bank" | "access-bank-approval", body?: { purpose: "onboarding" | "maintenance" } | {approval_id: string; bank_id: string} | Record<string, never>) {
+export async function connectAccessRequest(scope: ConnectScope, path: "access-status" | "native-readiness?summary=true" | "account-session" | "access-session/end" | "access-policy/activate" | "access-bank" | "access-bank-approval", body?: { purpose: "onboarding" | "maintenance"; grant_id?: string; reuse_stripe_details?: true } | {approval_id: string; bank_id: string} | Record<string, never>) {
   requireConnectScope(scope);
   const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${path}`, {
     method: body || path === "access-session/end" ? "POST" : "GET",

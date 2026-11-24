@@ -11,8 +11,8 @@ it("does not verify onboarding from a return", () => { render(<PayoutSetup callb
 it("waits for authentication before refreshing exactly once", async () => {
  fixture.authenticated = false; const view = render(<PayoutSetup callback="refresh" />); expect(fixture.mutate).not.toHaveBeenCalled(); fixture.authenticated = true; view.rerender(<PayoutSetup callback="refresh" />); await waitFor(() => expect(fixture.mutate).toHaveBeenCalledTimes(1)); expect(fixture.mutate.mock.calls[0][0]).toBeNull(); view.rerender(<PayoutSetup callback="refresh" />); expect(fixture.mutate).toHaveBeenCalledTimes(1);
 });
-it("does not refresh disabled sandbox setup", () => { fixture.enabled = false; render(<PayoutSetup callback="refresh" />); expect(screen.getByText("Sandbox payout setup is not enabled.")).toBeInTheDocument(); expect(fixture.mutate).not.toHaveBeenCalled(); });
-it("blocks reconciliation attempts", () => { fixture.creation_status = "reconciliation_required"; render(<PayoutSetup />); expect(screen.getByRole("alert")).toHaveTextContent("requires reconciliation"); expect(screen.queryByRole("button", { name: "Continue to Stripe" })).not.toBeInTheDocument(); });
+it("does not refresh disabled payout setup", () => { fixture.enabled = false; render(<PayoutSetup callback="refresh" />); expect(screen.getByText(/Host payout setup is unavailable/)).toBeInTheDocument(); expect(fixture.mutate).not.toHaveBeenCalled(); });
+it("blocks reconciliation attempts", () => { fixture.creation_status = "reconciliation_required"; render(<PayoutSetup />); expect(screen.getByRole("alert")).toHaveTextContent("Contact support to recover this payout setup"); expect(screen.queryByRole("button", { name: "Continue to Stripe" })).not.toBeInTheDocument(); });
 it("submits a profile on explicit form submission", async () => {
  fixture.profile = null; fixture.creation_status = null; render(<PayoutSetup />); await userEvent.selectOptions(screen.getByLabelText("US state code"), "CA"); await userEvent.click(screen.getByRole("button", { name: "Continue to Stripe" })); expect(fixture.mutate.mock.calls[0][0]).toEqual({ legal_type: "individual", country: "US", state: "CA" });
 });
