@@ -199,8 +199,8 @@ function PayoutReadiness({ value }: { value: Readiness }) {
   else if (value.identity !== "verified" || value.destination !== "verified") payout = "Complete Stripe identity and bank details.";
   else if (value.location_verified !== true) payout = "Verify your payout address.";
   else if (value.schedules_confirmed !== true) payout = "Payout scheduling needs support from Hypermesh.";
-  else if (value.approval_current !== true) payout = "Review and approve your current bank details.";
   else if (value.transfers_enabled !== true) payout = "Hypermesh has paused transfers for this environment.";
+  else if (value.approval_current !== true) payout = "Review and approve your current bank details.";
   else if (value.payouts_enabled !== true) payout = "Hypermesh bank payouts are unavailable in this environment.";
   else payout = value.mode === "live" ? "USD payout setup checks passed." : "USD payout setup checks passed in TEST.";
 
