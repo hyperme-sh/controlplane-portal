@@ -59,6 +59,41 @@ it("loads the runtime publishable key without a frontend build variable", async 
  expect(fixtures.initialize.mock.calls[0][0].publishableKey).toBe("pk_test_fixture");
 });
 
+it("resumes Stripe-authenticated onboarding with the original grant", async () => {
+ fixtures.request.mockImplementation(async (_scope, path) => {
+  if (path === "account-session") return { client_secret: "fixture", expires_at: new Date(Date.now() + 60000).toISOString() };
+  return {
+   publishable_key: "pk_test_fixture", enabled: true, maintenance_fenced: true, money_pending: false,
+   stripe_details_reuse_available: true,
+   pending_grant: { grant_id: "original-grant", purpose: "onboarding", reuse_stripe_details: true },
+  };
+ });
+ render(<EmbeddedPayoutSetup />);
+ await userEvent.click(await screen.findByRole("button", { name: "Resume Stripe setup" }));
+ await waitFor(() => expect(fixtures.callback).toBeDefined());
+ const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+ try {
+  document.dispatchEvent(new Event("visibilitychange"));
+  await expect(fixtures.callback!()).resolves.toBe("fixture");
+  expect(fixtures.request).toHaveBeenCalledWith(expect.anything(), "account-session", {
+   purpose: "onboarding", grant_id: "original-grant", reuse_stripe_details: true,
+  });
+ } finally {
+  visibility.mockRestore();
+ }
+});
+
+it("shows verified identity and bank while payouts are disabled", async () => {
+ fixtures.request.mockImplementation(async (_scope, path) => path === "native-readiness?summary=true"
+  ? { mode: "live", identity: "verified", destination: "verified", schedules_confirmed: true,
+      access_state: "active", approval_current: true, location_verified: true, transfers_enabled: true, payouts_enabled: false }
+  : { publishable_key: "pk_live_fixture", enabled: true, activation_available: true });
+ render(<EmbeddedPayoutSetup livemode />);
+ await userEvent.click(await screen.findByRole("button", { name: "Check payout readiness" }));
+ expect(await screen.findByText("Hypermesh bank payouts are unavailable in this environment.")).toBeInTheDocument();
+ expect(screen.getAllByText("Verified")).toHaveLength(2);
+});
+
 it("requires explicit activation and reviewed-bank approval without minting another session", async () => {
  let active = false;
  fixtures.request.mockImplementation(async (_scope, path) => {

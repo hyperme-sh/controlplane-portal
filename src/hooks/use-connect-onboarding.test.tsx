@@ -58,6 +58,13 @@ it("uses native enrollment without a redirect or caller account selection", asyn
  expect(await result.current.mutateAsync(profile)).toBeNull();
  await expect(result.current.mutateAsync(null)).rejects.toThrow("saved profile");
 });
+it("accepts the same native enrollment flow in TEST with live mode disabled", async () => {
+ const profile = { legal_type: "individual" as const, country: "US", state: "CA" };
+ server.use(http.post(`${BASE}/api/v1/payments/connect/enrollment`, () =>
+  HttpResponse.json({ creation_status: "bound", live_transfers_enabled: false })));
+ const { result } = renderHook(() => useOpenConnectOnboarding("original", "test"), { wrapper });
+ await expect(result.current.mutateAsync(profile)).resolves.toBeNull();
+});
 it.each([
  { creation_status: "pending_creation", live_transfers_enabled: true },
  { creation_status: "bound", live_transfers_enabled: false },

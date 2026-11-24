@@ -8,7 +8,21 @@ import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/c
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
 type Status = { policy?: string; activation_available?: boolean; bank_approval_required?: boolean; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
-  requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null };
+  requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null;
+  stripe_details_reuse_available?: boolean;
+  pending_grant?: { grant_id: string; purpose: string; reuse_stripe_details?: boolean } | null };
+
+type Readiness = {
+  mode: "live" | "test";
+  identity: "verified" | "action_required";
+  destination: "verified" | "action_required" | "pending_identity";
+  schedules_confirmed: boolean | null;
+  access_state: "inactive" | "active" | "paused";
+  approval_current: boolean;
+  location_verified: boolean;
+  transfers_enabled: boolean;
+  payouts_enabled: boolean;
+};
 
 export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }) {
   const { data: session } = useSession();
@@ -17,12 +31,15 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
   const original = session?.accessToken;
   const target = useRef<HTMLDivElement>(null);
   const openedFor = useRef<string | undefined>(undefined);
+  const sessionRequest = useRef<{ grant_id?: string; reuse_stripe_details?: true }>({});
   const observedScope = useRef<string | undefined>(undefined);
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState<string>();
   const [purpose, setPurpose] = useState<"onboarding" | "maintenance">();
   const [refresh, setRefresh] = useState(0);
   const [changingBankPolicy, setChangingBankPolicy] = useState(false);
+  const [readiness, setReadiness] = useState<{ context: string; value: Readiness }>();
+  const [checking, setChecking] = useState(false);
   const pendingApproval = useRef<{context:string; bank:string; id:string} | undefined>(undefined);
   const publishableKey = status?.publishable_key;
   const keyMatchesMode = publishableKey && (livemode ? /^pk_live_[A-Za-z0-9]+$/ : /^pk_test_[A-Za-z0-9]+$/).test(publishableKey);
@@ -31,9 +48,38 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
   const currentContext = useRef(context);
   currentContext.current = context;
 
+  function openDetails(next: "onboarding" | "maintenance", reuse = false, grantId?: string) {
+    setError(undefined);
+    setReadiness(undefined);
+    openedFor.current = context;
+    sessionRequest.current = {
+      ...(reuse ? { reuse_stripe_details: true } : {}),
+      ...(grantId ? { grant_id: grantId } : {}),
+    };
+    setPurpose(next);
+  }
+
+  async function checkReadiness() {
+    const opened = context;
+    setChecking(true);
+    setReadiness(undefined);
+    setError(undefined);
+    try {
+      const scope = connectScope(tenantId, original);
+      const value = await connectAccessRequest(scope, "native-readiness?summary=true") as Readiness;
+      requireConnectScope(scope);
+      if (value.mode !== (livemode ? "live" : "test")) throw new Error();
+      if (currentContext.current === opened) setReadiness({ context: opened, value });
+    } catch {
+      if (currentContext.current === opened) setError("Payout readiness could not be checked. Try again.");
+    } finally {
+      if (currentContext.current === opened) setChecking(false);
+    }
+  }
+
   async function changeBankPolicy(activate: boolean) {
     const opened = context;
-    setChangingBankPolicy(true); setError(undefined);
+    setChangingBankPolicy(true); setError(undefined); setReadiness(undefined);
     try {
       const scope = connectScope(tenantId, original);
       if (activate) {
@@ -71,10 +117,13 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
     return () => { cancelled = true; clearInterval(timer); };
   }, [tenantId, original, accessToken, tokenKind, refresh]);
 
+  useEffect(() => { setChecking(false); setReadiness(undefined); }, [context, refresh]);
+
   useEffect(() => {
     if (!purpose) return;
     if (!status?.enabled) { setPurpose(undefined); return; }
     if (openedFor.current !== context) { setPurpose(undefined); return; }
+    const options = sessionRequest.current;
     let stopped = false;
     let instance: StripeConnectInstance | undefined;
     const mount = target.current;
@@ -84,7 +133,10 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
       // The backend fence is authoritative; logout never releases it early.
       if (instance) void instance.logout().catch(() => undefined);
     };
-    const hidden = () => { if (document.visibilityState === "hidden") close(); };
+    const hidden = () => {
+      // Stripe's sign-in popup can hide the opener while onboarding is active.
+      if (!options.reuse_stripe_details && document.visibilityState === "hidden") close();
+    };
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", close);
     void (async () => {
@@ -96,7 +148,7 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
         requireConnectScope(scope);
         instance = loadConnectAndInitialize({ publishableKey, fetchClientSecret: async () => {
           if (stopped) throw new Error("Payout access closed.");
-          const result = await connectAccessRequest(scope, "account-session", { purpose });
+          const result = await connectAccessRequest(scope, "account-session", { purpose, ...options });
           if (stopped || typeof result.client_secret !== "string" || !result.client_secret || !(Date.parse(result.expires_at) > Date.now())) throw new Error("Payout access unavailable.");
           requireConnectScope(scope);
           if (expires) clearTimeout(expires);
@@ -112,6 +164,10 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
     return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", close); close(); };
   }, [purpose, tenantId, original, accessToken, tokenKind, context, publishableKey, keyMatchesMode, status?.enabled]);
 
+  const canOpen = status?.enabled && keyMatchesMode && !status.money_pending && !purpose && !checking;
+  const pending = status?.pending_grant;
+  const activeReadiness = readiness?.context === context ? readiness.value : undefined;
+
   return <section className="space-y-3">
     <p>Your payout details are managed here. The platform controls payout timing.</p>
     <a href="/auth/step-up">Verify identity to change payout details</a>
@@ -123,11 +179,34 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
     {status?.notice && !["clear", "provider_pending"].includes(status.notice.kind) && <p role="status">Payout verification needs attention ({status.notice.kind.replaceAll("_", " ")}).{status.notice.deadline ? ` Complete verification by ${new Date(status.notice.deadline).toLocaleString()}.` : " Open payout details to review the required action."}</p>}
     {status?.maintenance_fenced && <p role="status">An account change is active or awaiting reconciliation. New transfers and payouts remain paused until the server clears the maintenance fence.</p>}
     {status?.money_pending && <p role="status">A payment operation needs reconciliation before details can be changed.</p>}
-    <button disabled={!status?.enabled || !publishableKey || !keyMatchesMode || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("onboarding"); }}>Complete missing payout details</button>
-    <button disabled={!status?.enabled || !publishableKey || !keyMatchesMode || status.money_pending || status.maintenance_fenced || Boolean(purpose)} onClick={() => { setError(undefined); openedFor.current = context; setPurpose("maintenance"); }}>Update payout details</button>
+    <button disabled={!canOpen || status?.maintenance_fenced} onClick={() => openDetails("onboarding")}>Complete missing payout details</button>
+    {status?.stripe_details_reuse_available && <button disabled={!canOpen || status.maintenance_fenced} onClick={() => openDetails("onboarding", true)}>Use an existing Stripe account</button>}
+    {pending?.purpose === "onboarding" && <button disabled={!canOpen} onClick={() => openDetails("onboarding", pending.reuse_stripe_details, pending.grant_id)}>Resume Stripe setup</button>}
+    <button disabled={!canOpen || status?.maintenance_fenced} onClick={() => openDetails("maintenance")}>Update payout details</button>
     {purpose && <button onClick={() => { setPurpose(undefined); setRefresh(v => v + 1); }}>Close payout details</button>}
     <button onClick={() => setRefresh(v => v + 1)}>Refresh payout status</button>
+    {status?.activation_available && <button disabled={checking || !!purpose} onClick={() => void checkReadiness()}>{checking ? "Checking payout readiness…" : "Check payout readiness"}</button>}
+    {activeReadiness && <PayoutReadiness value={activeReadiness} />}
     {error && <p role="alert">{error}</p>}
     <div ref={target} />
   </section>;
+}
+
+function PayoutReadiness({ value }: { value: Readiness }) {
+  let payout = "Payout readiness could not be confirmed.";
+  if (value.access_state === "paused") payout = "Wait for account changes or payment reconciliation to finish.";
+  else if (value.access_state === "inactive") payout = "Activate secure payout setup.";
+  else if (value.identity !== "verified" || value.destination !== "verified") payout = "Complete Stripe identity and bank details.";
+  else if (value.location_verified !== true) payout = "Verify your payout address.";
+  else if (value.schedules_confirmed !== true) payout = "Payout scheduling needs support from Hypermesh.";
+  else if (value.transfers_enabled !== true) payout = "Hypermesh has paused transfers for this environment.";
+  else if (value.approval_current !== true) payout = "Review and approve your current bank details.";
+  else if (value.payouts_enabled !== true) payout = "Hypermesh bank payouts are unavailable in this environment.";
+  else payout = value.mode === "live" ? "USD payout setup checks passed." : "USD payout setup checks passed in TEST.";
+
+  return <dl aria-label="Payout readiness">
+    <dt>Stripe identity</dt><dd>{value.identity === "verified" ? "Verified" : "Review your identity details with Stripe."}</dd>
+    <dt>Bank destination</dt><dd>{value.destination === "verified" ? "Verified" : value.destination === "pending_identity" ? "Waiting for identity verification." : "Review your default USD bank details."}</dd>
+    <dt>Payouts</dt><dd>{payout}</dd>
+  </dl>;
 }
