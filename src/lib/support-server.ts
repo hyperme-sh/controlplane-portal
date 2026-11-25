@@ -10,6 +10,9 @@ type Session = {
   expires?: string;
 } | null;
 
+// A twenty-message Odoo page can contain 10,000 code points per message.
+const ownerResponseBytes = 3 * 1024 * 1024;
+
 const authorityContexts = z.object({
   tenants: z.array(z.object({ id: z.string(), network_admin: z.boolean() })).max(500),
 });
@@ -180,7 +183,7 @@ export async function supportRequestHandler(request: Request, session: Session, 
       void upstream.body?.cancel().catch(() => {});
       return Object.hasOwn(messages, upstream.status) ? refused(upstream.status, messages[upstream.status]) : refused();
     }
-    const result = await boundedJson(upstream.body, 2_097_152);
+    const result = await boundedJson(upstream.body, ownerResponseBytes);
     if (!sessionCurrent(session)) return refused(401, messages[401]);
     if (input.operation === "list") {
       const list = supportList.parse(result);

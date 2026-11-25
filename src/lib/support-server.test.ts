@@ -150,3 +150,33 @@ it("passes only a validated history cursor into a scoped case read", async () =>
   expect(upstream.mock.calls[1][0]).toBe(owner + "/v1/support/cases/case-1?before=older_message");
   expect((await response.json()).case.older_messages_cursor).toBe("next_message");
 });
+
+it("reads a full page of escaped inbound mail at Odoo's limits without extending Portal form limits", async () => {
+  const longSubject = "🔧".repeat(200);
+  const longMessage = "🧰".repeat(10_000);
+  const stored = {
+    case: {
+      ...summary,
+      subject: longSubject,
+      messages: Array.from({ length: 20 }, (_, index) => ({
+        id: `message-${index}`, actor: "customer", body: longMessage, created_at: summary.updated_at,
+      })),
+    },
+  };
+  // Convert each UTF-16 surrogate half the same way a JSON ASCII encoder does.
+  const raw = JSON.stringify(stored).replace(/[^\x00-\x7f]/g, char =>
+    "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+  expect(Buffer.byteLength(raw)).toBeGreaterThan(2_097_152);
+  const upstream = vi.fn<typeof fetch>().mockResolvedValueOnce(authority()).mockResolvedValueOnce(new Response(raw));
+  const read = await supportRequestHandler(request({ operation: "read", id: "case-1" }), session(), upstream);
+  expect(read.status).toBe(200);
+  const detail = (await read.json()).case;
+  expect(detail.subject).toBe(longSubject);
+  expect(detail.messages).toHaveLength(20);
+  expect(detail.messages[19].body.length).toBe(longMessage.length);
+
+  const create = { operation: "create", request_id: idempotency, subject: "Rental help", body: "Please help.", email_updates: false };
+  expect((await supportRequestHandler(request({ ...create, subject: "x".repeat(161) }), session(), upstream)).status).toBe(400);
+  expect((await supportRequestHandler(request({ ...create, body: "x".repeat(4_001) }), session(), upstream)).status).toBe(400);
+  expect(upstream).toHaveBeenCalledTimes(2);
+});
