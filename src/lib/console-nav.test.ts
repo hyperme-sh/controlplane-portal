@@ -256,7 +256,7 @@ describe("role gating", () => {
     expect(product.sections.map((s) => s.id)).toEqual(["hypermesh", "monitoring", "billing", "settings"]);
     expect(labels(product, "settings")).toEqual(["Hypermesh account"]);
     const consoleNav = build(ctx("/dashboard", { controls: BOTH }));
-    expect(labels(consoleNav, "home")).toEqual(["Dashboard", "Marketplace", "AI"]);
+    expect(labels(consoleNav, "home")).toEqual(["Dashboard", "Help", "Marketplace", "AI"]);
     expect(labels(consoleNav, "iam")).toEqual(["Users", "Groups", "Roles", "ACL", "Machines"]);
     expect(labels(consoleNav, "settings")).toEqual(["Console settings", "Register", "Hypermesh account"]);
   });
