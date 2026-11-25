@@ -307,3 +307,20 @@ owner legal decisions. Preparation does not authorize public publication.
 The independent [sea-device-link-ui package](packages/sea-device-link-ui/README.md)
 exports accessible sender/receiver flows against the shared SDK and injected owner
 adapters. It does not add portal routes; consumer integration is tracked in #131.
+
+## Portal Help
+
+`/dashboard/help` lists private cases for the selected workspace and lets a
+customer open, reply to, or reopen their own case. A current network admin for
+that workspace can use the operator queue to claim, reply to, and resolve
+cases. Requests recheck User authority before calling the case owner. Feature
+requests and bug reports continue through the separate moderated feedback page.
+
+Set server-side `SUPPORT_API_URL` to the HTTPS case API origin and
+`SUPPORT_API_TOKEN` to the Portal-specific bearer. Configure `AUTH_URL` with the
+browser-facing HTTPS Portal origin and the existing User authority at its
+trusted HTTPS origin. Issue #244 consumes the case API from FyberLabs/infra
+#3545. Cases stay with that owner, including threading and delivery status.
+Portal forwards the native sign-in address only when the customer asks for
+email updates and User verifies a token with a matching subject and verified
+address. Credentials and provider error bodies stay on the server.
