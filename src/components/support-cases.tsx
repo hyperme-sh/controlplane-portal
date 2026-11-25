@@ -116,7 +116,16 @@ function SupportQueue({ tenantId, subject, view, updateManagement, updateWriteSt
         setLoaded(true);
       } else {
         const detail = supportDetail.parse(result).case;
-        setSelected(detail);
+        if (operation.operation === "read" && operation.before) {
+          setSelected(previous => {
+            if (previous?.id !== detail.id) return previous;
+            const visible = new Set(previous.messages.map(message => message.id));
+            const earlier = detail.messages.filter(message => !visible.has(message.id));
+            return { ...detail, messages: [...earlier, ...previous.messages] };
+          });
+        } else {
+          setSelected(detail);
+        }
         if ("request_id" in operation) {
           setPending(null);
           updateWriteState(false);
@@ -254,6 +263,11 @@ function SupportQueue({ tenantId, subject, view, updateManagement, updateWriteSt
           </div>}
         </dl>}
       </div>
+      {selected.older_messages_cursor && <Button type="button" variant="outline" disabled={locked}
+        onClick={() => {
+          const before = selected.older_messages_cursor;
+          if (before) void run({ operation: "read", id: selected.id, before });
+        }}>Load earlier replies</Button>}
       <ol className="space-y-3">
         {selected.messages.map(message => <li key={message.id} className="rounded-md bg-muted p-3">
           <p className="flex flex-wrap gap-2 text-sm font-medium">

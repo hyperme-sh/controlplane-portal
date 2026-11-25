@@ -88,3 +88,24 @@ it("drops the case and pending response on workspace change", async () => {
   await waitFor(() => expect(upstream.mock.calls[1][1]?.signal?.aborted).toBe(true));
   expect(screen.queryByText("The expected instance is unavailable.")).not.toBeInTheDocument();
 });
+
+it("loads earlier replies once and preserves the recent messages", async () => {
+  const earlier = {
+    id: "message-0", actor: "operator", body: "An earlier response", created_at: "2026-11-25T15:00:00Z",
+  };
+  const upstream = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ cases: [supportCase], next_cursor: null, can_manage: false }))
+    .mockResolvedValueOnce(Response.json({ case: { ...supportCase, older_messages_cursor: "message-1" } }))
+    .mockResolvedValueOnce(Response.json({ case: {
+      ...supportCase, messages: [earlier, ...supportCase.messages], older_messages_cursor: null,
+    } }));
+  vi.stubGlobal("fetch", upstream);
+  render(<SupportCases />);
+  fireEvent.click(await screen.findByRole("button", { name: /Cannot connect to my rental/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Load earlier replies" }));
+  const first = await screen.findByText(earlier.body);
+  const recent = screen.getByText(supportCase.messages[0].body);
+  expect(first.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Load earlier replies" })).not.toBeInTheDocument();
+  expect(requests(upstream)[2]).toMatchObject({ operation: "read", id: "case-1", before: "message-1" });
+});

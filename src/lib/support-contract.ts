@@ -7,12 +7,17 @@ const cursor = z.string().regex(/^[\x21-\x7e]{1,512}$/);
 const timestamp = z.iso.datetime({ offset: true });
 const subject = z.string().trim().min(1).max(160);
 const body = z.string().trim().min(1).max(4_000);
+// Odoo stores inbound mail and measures its text limits in Unicode code points.
+const storedText = (limit: number) => z.string().min(1).max(limit * 2).refine(value =>
+  value.length <= limit || Array.from(value).length <= limit);
+const storedSubject = storedText(200);
+const storedMessage = storedText(10_000);
 const scope = { tenant_id: tenantId, view: z.enum(["customer", "operator"]) };
 const write = { ...scope, request_id: z.uuid() };
 
 export const supportRequest = z.discriminatedUnion("operation", [
   z.strictObject({ ...scope, operation: z.literal("list"), cursor: cursor.optional() }),
-  z.strictObject({ ...scope, operation: z.literal("read"), id }),
+  z.strictObject({ ...scope, operation: z.literal("read"), id, before: id.optional() }),
   z.strictObject({ ...write, operation: z.literal("create"), subject, body, email_updates: z.boolean() }),
   z.strictObject({ ...write, operation: z.literal("reply"), id, body }),
   z.strictObject({ ...write, operation: z.literal("action"), id, action: z.enum(["assign", "resolve", "reopen"]) }),
@@ -20,7 +25,7 @@ export const supportRequest = z.discriminatedUnion("operation", [
 
 const summary = z.object({
   id,
-  subject,
+  subject: storedSubject,
   status: z.enum(["open", "resolved"]),
   updated_at: timestamp,
   assignee_subject: z.string().max(512).nullable(),
@@ -38,10 +43,11 @@ export const portalSupportList = supportList.extend({ can_manage: z.boolean() })
 
 export const supportDetail = z.object({
   case: summary.extend({
+    older_messages_cursor: id.nullable().optional(),
     messages: z.array(z.object({
       id,
       actor: z.enum(["customer", "operator"]),
-      body,
+      body: storedMessage,
       created_at: timestamp,
     })).max(100),
   }),
