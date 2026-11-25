@@ -7,12 +7,12 @@ export const PLATFORM_NAV: readonly PlatformSection[] = [
     label: "Home",
     items: [
       { id: "dashboard", label: "Dashboard", href: "/dashboard", match: "exact", consoleOnly: true },
+      { id: "help", label: "Help", href: "/dashboard/help", consoleOnly: true },
       { id: "marketplace", label: "Marketplace", href: "/dashboard/marketplace", consoleOnly: true },
       { id: "ai", label: "AI", href: "/dashboard/ai", consoleOnly: true },
     ],
   },
   { id: "monitoring", label: "Monitoring", items: [] },
-  { id: "help", label: "Support", items: [{ id: "help", label: "Help", href: "/dashboard/help", consoleOnly: true }] },
   {
     id: "iam",
     label: "IAM & Admin",
