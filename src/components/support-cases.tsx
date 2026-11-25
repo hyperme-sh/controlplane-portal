@@ -52,7 +52,7 @@ export function SupportCases() {
     return <p>Sign in to view or open a private support case.</p>;
   if (!tenantId) return <p>Choose a workspace to use Support.</p>;
   return <SupportViews
-    key={JSON.stringify([session.accountSubject, tenantId, session.accessToken])}
+    key={JSON.stringify([session.accountSubject, tenantId.toLowerCase()])}
     tenantId={tenantId.toLowerCase()}
     subject={session.accountSubject}
   />;

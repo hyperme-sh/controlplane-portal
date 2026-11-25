@@ -5,10 +5,11 @@ import { SupportCases } from "./support-cases";
 const scope = vi.hoisted(() => ({
   tenantId: "a0b70e4f-2565-4c83-a72c-c3f46bd0a774",
   accountSubject: "portal-customer",
+  accessToken: "initial",
 }));
 
 vi.mock("next-auth/react", () => ({
-  useSession: () => ({ status: "authenticated", data: { accountSubject: scope.accountSubject, accessToken: "mock" } }),
+  useSession: () => ({ status: "authenticated", data: { accountSubject: scope.accountSubject, accessToken: scope.accessToken } }),
 }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: scope.tenantId }) }));
 
@@ -26,20 +27,25 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   scope.tenantId = "a0b70e4f-2565-4c83-a72c-c3f46bd0a774";
+  scope.accessToken = "initial";
 });
 
-it("lets a customer open a private case and retry the same unconfirmed update", async () => {
+it("preserves an unconfirmed case update and its retry key across credential refresh", async () => {
   const upstream = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json({ cases: [], next_cursor: null, can_manage: false }))
     .mockResolvedValueOnce(Response.json({ error: "upstream unavailable" }, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ case: supportCase }, { status: 201 }));
   vi.stubGlobal("fetch", upstream);
-  render(<SupportCases />);
+  const { rerender } = render(<SupportCases />);
   fireEvent.click(await screen.findByText("Open a support case"));
   fireEvent.change(screen.getByLabelText("Subject"), { target: { value: supportCase.subject } });
   fireEvent.change(screen.getByLabelText("What can we help with?"), { target: { value: "The expected instance is unavailable." } });
   fireEvent.click(screen.getByRole("button", { name: "Open case" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Retry same update" }));
+  await screen.findByRole("button", { name: "Retry same update" });
+  scope.accessToken = "renewed";
+  rerender(<SupportCases />);
+  expect(screen.getByLabelText("Subject")).toHaveValue(supportCase.subject);
+  fireEvent.click(screen.getByRole("button", { name: "Retry same update" }));
   await screen.findByRole("heading", { name: supportCase.subject });
   const [, original, retry] = requests(upstream);
   expect(retry).toEqual(original);
