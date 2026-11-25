@@ -135,3 +135,18 @@ describe("Portal Support contract", () => {
     expect((await supportRequestHandler(request(form), session(), upstream)).status).toBe(503);
   });
 });
+
+it("passes only a validated history cursor into a scoped case read", async () => {
+  const upstream = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(authority())
+    .mockResolvedValueOnce(Response.json({ case: {
+      ...summary, messages: [], older_messages_cursor: "next_message",
+    } }));
+  const operation = { operation: "read", id: "case-1" };
+  expect((await supportRequestHandler(request({ ...operation, before: "../other" }), session(), upstream)).status).toBe(400);
+
+  const response = await supportRequestHandler(request({ ...operation, before: "older_message" }), session(), upstream);
+  expect(response.status).toBe(200);
+  expect(upstream.mock.calls[1][0]).toBe(owner + "/v1/support/cases/case-1?before=older_message");
+  expect((await response.json()).case.older_messages_cursor).toBe("next_message");
+});

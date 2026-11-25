@@ -12,7 +12,7 @@ const write = { ...scope, request_id: z.uuid() };
 
 export const supportRequest = z.discriminatedUnion("operation", [
   z.strictObject({ ...scope, operation: z.literal("list"), cursor: cursor.optional() }),
-  z.strictObject({ ...scope, operation: z.literal("read"), id }),
+  z.strictObject({ ...scope, operation: z.literal("read"), id, before: id.optional() }),
   z.strictObject({ ...write, operation: z.literal("create"), subject, body, email_updates: z.boolean() }),
   z.strictObject({ ...write, operation: z.literal("reply"), id, body }),
   z.strictObject({ ...write, operation: z.literal("action"), id, action: z.enum(["assign", "resolve", "reopen"]) }),
@@ -38,6 +38,7 @@ export const portalSupportList = supportList.extend({ can_manage: z.boolean() })
 
 export const supportDetail = z.object({
   case: summary.extend({
+    older_messages_cursor: id.nullable().optional(),
     messages: z.array(z.object({
       id,
       actor: z.enum(["customer", "operator"]),

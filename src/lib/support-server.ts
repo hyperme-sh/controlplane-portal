@@ -86,8 +86,11 @@ function ownerRequest(input: SupportRequest, origin: string) {
       if (input.cursor) url.searchParams.set("cursor", input.cursor);
       return { url: url.href, method: "GET" };
     }
-    case "read":
-      return { url: origin + selected, method: "GET" };
+    case "read": {
+      const url = new URL(selected, origin);
+      if (input.before) url.searchParams.set("before", input.before);
+      return { url: url.href, method: "GET" };
+    }
     case "create":
       return { url: origin + base, method: "POST", body: { subject: input.subject, body: input.body } };
     case "reply":
