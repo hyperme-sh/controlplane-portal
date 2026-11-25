@@ -10,11 +10,13 @@ The caller provides these explicit bindings.
 
 - `tenant` and `foreignTenant` identify the customer workspace and a workspace
   the customer cannot access.
-- `customer`, `operator`, and `peer` each contain a Playwright `page` and its
-  expected native `subject`. Each page comes from a separate browser context
-  signed in through the existing TEST provider. The customer and peer are
-  distinct members. The operator has current network administration authority
-  for the same workspace.
+- `customer` and `operator` each contain a Playwright `page` and its expected
+  native `subject`. Each page comes from a separate browser context signed in
+  through the existing TEST provider. The operator has current network
+  administration authority for the same workspace.
+- Optional `peer` identifies a second native customer in the same workspace.
+  Without this binding, the same-workspace peer case-refusal result is blocked.
+  The foreign workspace refusal remains required.
 - `exerciseMail`, if supplied, accepts `{ caseId, label, outboundBody }`.
   It observes the actual outbound delivery to the approved fixture mailbox,
   submits its synthetic inbound reply through the support transport, and

@@ -75,14 +75,14 @@ async function refreshCases(page, view) {
 }
 
 /**
- * Infra supplies three native sign-ins in a declared TEST tenant and owns the
+ * Infra supplies native sign-ins in a declared TEST tenant and owns the
  * fixture cleanup and normal provider logout. The optional mail callback uses
  * only the project-controlled owner transport on the newly created case. It
  * returns the synthetic inbound reply text after observing outbound delivery.
  */
 export async function qualifyPortalSupport({ tenant, foreignTenant, customer, operator, peer, exerciseMail }) {
   requireValue(process.env.GITHUB_ACTIONS === "true", "Portal support qualification runs in CI");
-  const actors = [customer, operator, peer];
+  const actors = peer === undefined ? [customer, operator] : [customer, operator, peer];
   requireValue(typeof tenant === "string" && uuid.test(tenant) &&
     typeof foreignTenant === "string" && uuid.test(foreignTenant) && tenant !== foreignTenant &&
     actors.every(actor => actor?.page && subjectOf(actor.subject)) &&
@@ -93,7 +93,6 @@ export async function qualifyPortalSupport({ tenant, foreignTenant, customer, op
   await Promise.all(actors.map(verifyParticipant));
   const customerPage = customer.page;
   const operatorPage = operator.page;
-  const peerPage = peer.page;
   await openHelp(customerPage, tenant);
 
   const label = "TEST support " + globalThis.crypto.randomUUID();
@@ -110,8 +109,10 @@ export async function qualifyPortalSupport({ tenant, foreignTenant, customer, op
   const id = created.id;
   await detail(customerPage).getByText(initial, { exact: true }).waitFor({ timeout });
 
-  await openHelp(peerPage, tenant);
-  await probe(peerPage, { tenant_id: tenant, view: "customer", operation: "read", id }, 404);
+  if (peer) {
+    await openHelp(peer.page, tenant);
+    await probe(peer.page, { tenant_id: tenant, view: "customer", operation: "read", id }, 404);
+  }
   await probe(customerPage, { tenant_id: foreignTenant, view: "customer", operation: "list" }, 403);
   await probe(customerPage, { tenant_id: tenant, view: "operator", operation: "list" }, 403);
 
@@ -147,5 +148,10 @@ export async function qualifyPortalSupport({ tenant, foreignTenant, customer, op
   await refreshCases(operatorPage, "operator");
   await readCase(operatorPage, label, id, "operator");
   await caseAction(operatorPage, "Resolve case", "operator", id, "resolved");
-  return { version: 1, native_support_cases: "passed", email_round_trip: email };
+  return {
+    version: 1,
+    native_support_cases: "passed",
+    peer_case_refusal: peer ? "passed" : "blocked",
+    email_round_trip: email,
+  };
 }
