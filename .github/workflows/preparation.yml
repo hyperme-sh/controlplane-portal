@@ -38,6 +38,7 @@ jobs:
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
       - run: npm run test:experiment-fixture
+      - run: node --check scripts/support-browser-journey.mjs
       - run: npx playwright install chromium
       - name: Package Portal on the Alpine runtime base
         run: bash scripts/package-standalone.sh

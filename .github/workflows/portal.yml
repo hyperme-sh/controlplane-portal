@@ -46,6 +46,7 @@ jobs:
       - run: npm run test:dev-tools
       - run: npm run test:owner-contracts
       - run: npm run test:experiment-fixture
+      - run: node --check scripts/support-browser-journey.mjs
       # System browser libraries belong to runner provisioning, not concurrent jobs.
       - run: npx playwright install chromium
       - name: Package Portal on the Alpine runtime base
