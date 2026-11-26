@@ -44,9 +44,36 @@ it("uses fresh organization authority and keeps the accounting credential server
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(await response.json()).toEqual({scope, units:["tokens"], operations:["balance"], checkout:false, reference_entitlements:false});
   expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({Authorization:"Bearer tenant-session"});
-  expect(fetcher.mock.calls[1]?.[1]?.headers).toMatchObject({Authorization:"Bearer server-only"});
+  expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get("Authorization")).toBe("Bearer server-only");
+  expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).has("X-Portal-Accounting-Token")).toBe(false);
   expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body))).toEqual({scope});
   expect(fetcher.mock.calls.every(call=>call[1]?.redirect==="error")).toBe(true);
+});
+it("forwards the User-verified caller and the separate Portal credential to private Payment", async () => {
+  setup();
+  vi.stubEnv("PORTAL_ACCOUNTING_AUTHORITY", "payment-user");
+  const origin = "https://pano-payment-prod.internal.example.eastus2.azurecontainerapps.io";
+  const token = "portal-payment-accounting-contract-token";
+  vi.stubEnv("PORTAL_ACCOUNTING_URL", origin);
+  vi.stubEnv("PORTAL_ACCOUNTING_TOKEN", token);
+  const fetcher = authorizedFetcher({scope, units:["tokens"], operations:["balance"]});
+  expect((await accountingRead(request(), session, fetcher)).status).toBe(200);
+  const userHeaders = new Headers(fetcher.mock.calls[0]?.[1]?.headers);
+  const [target, paymentRequest] = fetcher.mock.calls[1] ?? [];
+  const paymentHeaders = new Headers(paymentRequest?.headers);
+  expect(userHeaders.has("X-Portal-Accounting-Token")).toBe(false);
+  expect(target).toBe(origin + "/api/v1/accounting/capabilities");
+  expect(paymentHeaders.get("Authorization")).toBe("Bearer tenant-session");
+  expect(paymentHeaders.get("X-Portal-Accounting-Token")).toBe(token);
+  expect(paymentRequest?.redirect).toBe("error");
+});
+it("refuses to send a caller bearer to an unbound accounting host", async () => {
+  setup();
+  vi.stubEnv("PORTAL_ACCOUNTING_AUTHORITY", "payment-user");
+  vi.stubEnv("PORTAL_ACCOUNTING_TOKEN", "portal-payment-accounting-contract-token");
+  const fetcher = authorizedFetcher({scope, units:["tokens"], operations:["balance"]});
+  expect((await accountingRead(request(), session, fetcher)).status).toBe(503);
+  expect(fetcher).not.toHaveBeenCalled();
 });
 it.each([
   {organization_id:"00000000-0000-4000-8000-000000000003"},
