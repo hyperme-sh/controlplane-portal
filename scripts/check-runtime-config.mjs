@@ -105,7 +105,14 @@ try {
             if (url.pathname === '/api/v1/me/portal-controls') return route.fulfill({ json: { org_admin: false, groups: [], can_invite_members: false, can_assign_group: false, can_mint_keys: false, can_checkout: false, can_see_host_status: false, can_see_leases: true, can_use_ir_door: false, can_export_ir_receipts: true } });
             if (channel !== 'test' && url.pathname === '/auth/switch-tenant') return route.fulfill({ json: { access_token: 'synthetic-tenant-session', expires_in: 300 } });
             if (url.pathname === '/api/v1/authority/contexts') return route.fulfill({ json: { tenants: [{ id: tenant, name: 'Local qualification', network_id: 'local-network', network_admin: false }] } });
-            if (url.pathname === '/api/v1/organizations') return route.fulfill({ json: { items: [{ id: organization, tenant_id: tenant, legal_name: 'Local qualification org' }], total: 1 } });
+            if (url.pathname === '/api/v1/authority/organizations') {
+              assert.equal(channel, 'test');
+              assert.equal(route.request().method(), 'GET');
+              assert.equal(route.request().headers().authorization, 'Bearer synthetic');
+              assert.equal(route.request().headers()['x-tenant-id'], undefined);
+              assert.deepEqual(Object.fromEntries(url.searchParams), { tenant_id: tenant, limit: '500', offset: '0' });
+              return route.fulfill({ json: { items: [{ id: organization, tenant_id: tenant, legal_name: 'Local qualification org' }], total: 1, limit: 500, offset: 0 } });
+            }
             if (url.pathname === '/auth/scoped-session') {
               assert.deepEqual(route.request().postDataJSON(), { tenant_id: tenant, organization_id: organization });
               return route.fulfill({ json: { access_token: 'synthetic-scoped-session', expires_in: 300 } });
