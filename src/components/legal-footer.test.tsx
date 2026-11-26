@@ -19,8 +19,9 @@ describe("public privacy navigation", () => {
     expect(screen.getByRole("link", { name: "legal@hyperme.sh" }).getAttribute("href")).toBe("mailto:legal@hyperme.sh");
     expect(container.querySelector("address")?.textContent).toContain("116 Agnes Rd, Ste 200");
     expect(container.querySelector("address")?.textContent).toContain("Knoxville, TN 37919");
+    expect(screen.getByText(/California requests.*within 10 business days/)).toBeTruthy();
     expect(screen.getByText(/We respond within 45 days/)).toBeTruthy();
-    expect(screen.getByText(/Virginia appeals within 60 days/)).toBeTruthy();
+    expect(screen.getByText(/Virginia appeals within 60 days and explain the outcome in writing/)).toBeTruthy();
     expect(screen.getByText(/Do not send passwords/)).toBeTruthy();
     expect(container.querySelector("form")).toBeNull();
   });

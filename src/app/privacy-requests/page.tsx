@@ -15,8 +15,9 @@ export default function PrivacyRequestsPage() {
     <section className="space-y-3">
       <h2>Verification and response</h2>
       <p>For access, correction and deletion, we verify your identity using existing account information. Sale or sharing opt-outs do not require identity verification.</p>
+      <p>For California requests to know, correct or delete, we acknowledge your request within 10 business days.</p>
       <p>We respond within 45 days. If we need more time, we may extend once by up to 45 days and tell you why. Some information may be retained where the law requires it, such as tax records. Requests by mail receive the same verification, timing and appeal process as email.</p>
-      <p>If we deny your request, you may appeal by replying to our decision. Virginia residents may also email with “Privacy appeal” in the subject or write to the address above, including the request date and why they disagree. We decide Virginia appeals within 60 days. See the <a href="https://hyperme.sh/privacy">Privacy Policy</a> for full rights and the Virginia Attorney General complaint link.</p>
+      <p>If we deny your request, you may appeal by replying to our decision. Virginia residents may also email with “Privacy appeal” in the subject or write to the address above, including the request date and why they disagree. We decide Virginia appeals within 60 days and explain the outcome in writing. See the <a href="https://hyperme.sh/privacy">Privacy Policy</a> for full rights and the Virginia Attorney General complaint link.</p>
     </section>
     <section className="space-y-3">
       <h2>Account controls</h2>
