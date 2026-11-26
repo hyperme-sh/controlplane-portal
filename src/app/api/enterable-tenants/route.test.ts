@@ -30,3 +30,15 @@ it("does not query the authority when disabled", async () => {
   expect((await GET(request())).status).toBe(404);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("returns same-origin scope destinations only for tenants the account can enter", async () => {
+  vi.stubEnv("NEXT_PUBLIC_TENANT_PICKER", "true");
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+  vi.stubEnv("PORTAL_TENANT_ROUTES", JSON.stringify({
+    cedar: {name: "Cedar", switchScope: true},
+    birch: {name: "Birch", switchScope: true},
+  }));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({tenants: [{id: "cedar"}, {id: "unregistered"}]})));
+  const response = await GET(request());
+  expect(await response.json()).toEqual([{id: "cedar", name: "Cedar", switchScope: true}]);
+});
