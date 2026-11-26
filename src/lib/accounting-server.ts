@@ -7,8 +7,7 @@ type Session = { accountSubject?: string; accessToken?: string; authError?: stri
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const refused = (status = 503) => reply({ error: "Accounting is unavailable for this scope" }, status);
 
-/** Caller scope is verified by the User billing authority on every read.
- * Only a deployment credential reaches the accounting service. */
+/** User checks the caller on every read. The private Payment owner can recheck it. */
 export async function accountingRead(request: Request, session: Session, fetcher: typeof fetch = fetch) {
   if (!session?.accountSubject || !session.accessToken || session.authError) return refused(401);
   if (process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
@@ -22,6 +21,12 @@ export async function accountingRead(request: Request, session: Session, fetcher
     if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return refused();
     const token = process.env.PORTAL_ACCOUNTING_TOKEN;
     if (!token || !/^[\x21-\x7e]+$/.test(token)) return refused();
+    const authorityMode = process.env.PORTAL_ACCOUNTING_AUTHORITY;
+    if (authorityMode !== undefined && authorityMode !== "payment-user") return refused();
+    const paymentUserAuthority = authorityMode === "payment-user";
+    if (paymentUserAuthority && (endpoint.pathname !== "/" || endpoint.port ||
+        !/^pano-payment-prod\.internal\.[a-z0-9-]+\.eastus2\.azurecontainerapps\.io$/.test(endpoint.hostname) ||
+        !/^[\x21-\x7e]{32,4096}$/.test(token))) return refused();
     const userOrigin = new URL(getUserServiceBaseUrl());
     if (userOrigin.protocol !== "https:" || userOrigin.username || userOrigin.password || userOrigin.search || userOrigin.hash) return refused();
     const requestId = randomUUID();
@@ -38,8 +43,13 @@ export async function accountingRead(request: Request, session: Session, fetcher
     const age = Date.now() - observed;
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refused(403);
     const scope = { tenant_id: body.tenant_id, subject_id: "org:" + body.organization_id };
+    const accountingHeaders = new Headers({
+      Authorization: paymentUserAuthority ? authorization : "Bearer " + token,
+      "Content-Type": "application/json",
+    });
+    if (paymentUserAuthority) accountingHeaders.set("X-Portal-Accounting-Token", token);
     const response = await fetcher(endpoint.href.replace(/\/$/, "") + "/api/v1/accounting/" + body.operation, {
-      method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      method: "POST", headers: accountingHeaders,
       body: JSON.stringify({ scope, ...(body.unit ? {unit: body.unit} : {}) }),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
