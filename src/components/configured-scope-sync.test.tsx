@@ -37,10 +37,54 @@ function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_na
   );
 }
 
-beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
+beforeEach(()=>{
+  vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);
+  vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");
+  identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";
+  server.use(http.get(`${user}/api/v1/authority/organizations`, () => new HttpResponse(null, {status: 404})));
+});
 afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();sessionStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it.each([true, false])("reads live organizations before exchanging scope when switching tenants (%s)", async allowed => {
+    ownOrganizations();
+    const legacy = vi.fn();
+    const requested = vi.fn();
+    const exchange = vi.fn();
+    server.use(
+      http.get(`${user}/api/v1/authority/organizations`, ({request}) => {
+        const selected = new URL(request.url).searchParams.get("tenant_id");
+        requested(selected);
+        expect(request.headers.get("Authorization")).toBe("Bearer local-issuer");
+        expect(request.headers.get("X-Tenant-ID")).toBeNull();
+        if (!allowed && selected === otherTenant) return new HttpResponse(null, {status: 403});
+        return HttpResponse.json({items: [{
+          id: selected === tenant ? org : alternate, tenant_id: selected, legal_name: "Current organization",
+        }], total: 1});
+      }),
+      http.get(`${user}/api/v1/organizations`, () => { legacy(); return new HttpResponse(null, {status: 403}); }),
+      http.post(`${gateway}/auth/scoped-session`, async ({request}) => {
+        const body = await request.json() as {tenant_id: string; organization_id: string};
+        exchange(body);
+        return HttpResponse.json({access_token: body.tenant_id, expires_in: 300});
+      }),
+    );
+    setup();
+    await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe(tenant));
+    expect(exchange).toHaveBeenCalledWith({tenant_id: tenant, organization_id: org});
+    fireEvent.click(screen.getByRole("button", {name: "Other tenant"}));
+    await waitFor(() => expect(requested).toHaveBeenLastCalledWith(otherTenant));
+    if (allowed) {
+      await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe(otherTenant));
+      expect(exchange).toHaveBeenLastCalledWith({tenant_id: otherTenant, organization_id: alternate});
+    } else {
+      await screen.findByText("Could not load current organizations");
+      expect(exchange).toHaveBeenCalledTimes(1);
+      expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    }
+    expect(legacy).not.toHaveBeenCalled();
+  });
+
   it("re-establishes network administration on reload and refuses it after grant withdrawal",async()=> {
     ownOrganizations(true);const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/network-session`,()=>{exchange();return HttpResponse.json({access_token:"network-session",expires_in:300});}));

@@ -162,8 +162,21 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!context.network_admin) {
           let offset = 0;
           let total = 0;
+          const nightly = session?.nightly_run;
+          let legacy = nightly !== undefined;
           do {
-            const response = await serviceFetch("user", nightlySessionUrl(`${getUserServiceBaseUrl()}/api/v1/organizations?limit=500&offset=${offset}`,session?.nightly_run), { headers: { ...headers, "X-Tenant-ID": tenantId }, signal: controller.signal, cache: "no-store" });
+            const base = getUserServiceBaseUrl();
+            const pageQuery = `limit=500&offset=${offset}`;
+            const options = { headers, signal: controller.signal, cache: "no-store" as const };
+            const nativeUrl = `${base}/api/v1/authority/organizations?tenant_id=${encodeURIComponent(tenantId)}&${pageQuery}`;
+            const legacyUrl = nightlySessionUrl(`${base}/api/v1/organizations?${pageQuery}`, nightly);
+            const legacyOptions = { ...options, headers: { ...headers, "X-Tenant-ID": tenantId } };
+            let response = await serviceFetch("user", legacy ? legacyUrl : nativeUrl, legacy ? legacyOptions : options);
+            // Existing User releases can still serve their original tenant-bound callers.
+            if (!legacy && offset === 0 && response.status === 404) {
+              legacy = true;
+              response = await serviceFetch("user", legacyUrl, legacyOptions);
+            }
             if (response.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
             if (!response.ok) throw new Error("Could not load current organizations");
             const list: unknown = await response.json();
