@@ -5,6 +5,7 @@ import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
 import NextAuth, { customFetch } from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
+import { testTenantSwitchOrganizations } from "@/lib/test-tenant-switch";
 
 const keycloakIssuer =
   process.env.AUTH_KEYCLOAK_ISSUER ??
@@ -68,6 +69,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       session.nightly_run = token.nightly_run;
       session.accountSubject = typeof token.accountSubject === "string" ? token.accountSubject : undefined;
+      const fixtureSubject = expectedTestTenantSwitchSubject();
+      if (fixtureSubject && fixtureSubject === session.accountSubject) {
+        session.testTenantSwitchOrganizations = testTenantSwitchOrganizations();
+      }
       session.authError = token.authError === "SignInRequired" || token.authError === "RefreshUnavailable" ? token.authError : undefined;
       session.accessTokenExpiresAt = accessTokenExpiresAtFromToken({ accessTokenExpiresAt: token.accessTokenExpiresAt });
       session.accessTokenRefreshAt = typeof token.accessTokenRefreshAt === "number" && Number.isFinite(token.accessTokenRefreshAt) ? token.accessTokenRefreshAt : undefined;
@@ -87,6 +92,7 @@ declare module "next-auth" {
     accessTokenExpiresAt?: number;
     accessTokenRefreshAt?: number;
     accountSubject?: string;
+    testTenantSwitchOrganizations?: Record<string, string>;
     authError?: "SignInRequired" | "RefreshUnavailable";
   }
 }

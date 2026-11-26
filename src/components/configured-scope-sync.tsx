@@ -118,6 +118,8 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
   const certificationAccountId = certificationAccount(session);
   const account = certificationAccountId ? `subject:${certificationAccountId}` : source;
   const { tenantId } = useTenant();
+  const fixtureScope = session?.testTenantSwitchOrganizations !== undefined;
+  const fixtureOrganization = tenantId ? session?.testTenantSwitchOrganizations?.[tenantId] : undefined;
   useEffect(() => {
     if (status === "unauthenticated") { clearCertificationIntents(); return; }
     const scope = certificationScope(tenantId, certificationAccountId);
@@ -156,10 +158,17 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!contexts.ok) throw new Error("Could not load current access");
         const body: unknown = await contexts.json();
         if (!body || typeof body !== "object" || !Array.isArray((body as { tenants?: unknown }).tenants)) throw new Error("Invalid access response");
-        const context = (body as { tenants: { id: string; network_admin: boolean; network_id?: string }[] }).tenants.find(item => item.id === tenantId);
+        const context = (body as { tenants: { id: string; name?: string; network_admin: boolean; network_id?: string }[] }).tenants.find(item => item.id === tenantId);
         if (!context || typeof context.network_admin !== "boolean") throw new Error("No access to the selected tenant");
         const organizations: Organization[] = [];
-        if (!context.network_admin) {
+        if (fixtureScope) {
+          // The declared ID is the requested scope. Gateway verifies current membership before minting it.
+          if (context.network_admin || !fixtureOrganization || !validTenantId(fixtureOrganization) ||
+              typeof context.name !== "string" || !context.name) {
+            throw new Error("No declared organization for the selected TEST tenant");
+          }
+          organizations.push({ id: fixtureOrganization, legal_name: context.name });
+        } else if (!context.network_admin) {
           let offset = 0;
           let total = 0;
           do {
@@ -187,7 +196,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load current access"); }
     })();
     return () => controller.abort();
-  }, [source, account, certificationAccountId, tenantId, discovery, loginTenantConfigured]);
+  }, [source, account, certificationAccountId, tenantId, discovery, loginTenantConfigured, fixtureScope, fixtureOrganization]);
 
   useEffect(() => {
     setIssued(null); setBusy(false);
@@ -197,7 +206,11 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
       try {
         const network = selection.kind === "network";
         const response = await serviceFetch("gateway", experimentSessionUrl(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`,session?.nightly_run), {
-          method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
+          method: "POST", headers: {
+            Authorization: `Bearer ${source}`,
+            "Content-Type": "application/json",
+            ...(!fixtureScope ? { "X-Tenant-ID": tenantId } : {}),
+          },
           body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
         });
         if (response.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
@@ -211,7 +224,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     return () => controller.abort();
     // scopeKey is the complete immutable selection; it avoids object-identity renewals.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, tenantId, scopeKey, refresh]);
+  }, [source, tenantId, scopeKey, refresh, fixtureScope]);
 
   useEffect(() => {
     if (!issued) return;

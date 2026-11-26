@@ -15,8 +15,14 @@ const tenant="00000000-0000-0000-0000-000000000001";
 const otherTenant="00000000-0000-0000-0000-000000000002";
 const org="00000000-0000-0000-0000-000000000011";
 const alternate="00000000-0000-0000-0000-000000000012";
-const identity=vi.hoisted(()=>({ token:"local-issuer",status:"authenticated",subject:"local-first-person" }));
-vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{ accessToken:identity.token,accountSubject:identity.subject,user:{email:"local@example.invalid"} },status:identity.status }) }));
+const identity=vi.hoisted(()=>({
+  token:"local-issuer",status:"authenticated",subject:"local-first-person",
+  fixtureOrganizations: undefined as Record<string, string> | undefined,
+}));
+vi.mock("next-auth/react",()=>({ useSession:()=>({ data:{
+  accessToken:identity.token, accountSubject:identity.subject, testTenantSwitchOrganizations:identity.fixtureOrganizations,
+  user:{email:"local@example.invalid"},
+}, status:identity.status }) }));
 function RefreshAccess() { const session=useTenantSession();return <button onClick={session.refresh}>Refresh current access</button>; }
 function Controls() { const {setTenantId}=useTenant();return <><CurrentScopeSelector/><button onClick={()=>setTenantId(otherTenant)}>Other tenant</button></>; }
 function Records() { const {tokenKind}=useTenantSession();const result=useQuery({queryKey:["protected-records",tenant],enabled:tokenKind==="tenant_session",queryFn:async()=>getEdgeAuthSnapshot().accessToken});return <p>{result.data ? `Record ${result.data}` : "No cached records"}</p>; }
@@ -37,10 +43,38 @@ function ownOrganizations(network=false,items=[{id:org,tenant_id:tenant,legal_na
   );
 }
 
-beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";});
+beforeEach(()=>{vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID",tenant);vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED","true");identity.token="local-issuer";identity.status="authenticated";identity.subject="local-first-person";identity.fixtureOrganizations=undefined;});
 afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();sessionStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it.each([true, false])("uses the fixture's explicit organization and keeps Gateway membership enforcement (%s)", async allowed => {
+    identity.fixtureOrganizations = {[tenant]: org, [otherTenant]: alternate};
+    ownOrganizations();
+    const list = vi.fn();
+    const exchange = vi.fn();
+    server.use(
+      http.get(`${user}/api/v1/organizations`, () => {list(); return new HttpResponse(null, {status: 403});}),
+      http.post(`${gateway}/auth/scoped-session`, async ({request}) => {
+        expect(request.headers.get("X-Tenant-ID")).toBeNull();
+        const body = await request.json() as {tenant_id: string, organization_id: string};
+        exchange(body);
+        if (!allowed && body.tenant_id === otherTenant) return new HttpResponse(null, {status: 403});
+        return HttpResponse.json({access_token: body.tenant_id, expires_in: 300});
+      }),
+    );
+    setup();
+    await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe(tenant));
+    expect(exchange).toHaveBeenCalledWith({tenant_id: tenant, organization_id: org});
+    fireEvent.click(screen.getByRole("button", {name: "Other tenant"}));
+    await waitFor(() => expect(exchange).toHaveBeenLastCalledWith({tenant_id: otherTenant, organization_id: alternate}));
+    expect(list).not.toHaveBeenCalled();
+    if (allowed) await waitFor(() => expect(getEdgeAuthSnapshot().accessToken).toBe(otherTenant));
+    else {
+      await screen.findByText("Current access was refused. Select your scope again.");
+      expect(getEdgeAuthSnapshot().accessToken).toBeNull();
+    }
+  });
+
   it("re-establishes network administration on reload and refuses it after grant withdrawal",async()=> {
     ownOrganizations(true);const exchange=vi.fn();
     server.use(http.post(`${gateway}/auth/network-session`,()=>{exchange();return HttpResponse.json({access_token:"network-session",expires_in:300});}));

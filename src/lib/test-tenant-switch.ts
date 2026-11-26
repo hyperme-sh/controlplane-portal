@@ -38,3 +38,16 @@ export function testTenantSwitchSessionSubject(request: Request): string | undef
   const write = request.method === "POST" && path === "/api/auth/signout";
   return read || write ? testTenantSwitchSubject(request) : undefined;
 }
+
+export function testTenantSwitchOrganizations(): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(process.env.PORTAL_TEST_TENANT_SWITCH_ORGANIZATIONS ?? "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const entries = Object.entries(value);
+    if (entries.length === 2 && entries.every(([tenant, org]) =>
+      subjectId.test(tenant) && typeof org === "string" && subjectId.test(org))) {
+      return Object.fromEntries(entries);
+    }
+  } catch { /* Invalid configuration leaves the fixture without a scope target. */ }
+  return {};
+}
