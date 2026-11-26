@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { LegalFooter } from "@/components/legal-footer";
+import { TenantVersionLabel } from "@/components/tenant-version-label";
+import { deployedTenantVersions } from "@/lib/deployment-versions";
 import { AppProviders } from "@/components/app-providers";
 
 const geistSans = Geist({
@@ -36,8 +38,13 @@ export default function RootLayout({
       >
         <script id={PUBLIC_CONFIG_ELEMENT_ID} type="application/json"
           dangerouslySetInnerHTML={{ __html: serializePublicConfig() }} />
-        <AppProviders>{children}</AppProviders>
-        <LegalFooter />
+        <AppProviders>
+          {children}
+          <LegalFooter tenantVersion={<TenantVersionLabel
+            versions={deployedTenantVersions()}
+            landingTenantId={serverPublicConfig().NEXT_PUBLIC_LOGIN_TENANT_ID}
+          />} />
+        </AppProviders>
       </body>
     </html>
   );

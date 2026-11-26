@@ -1,12 +1,16 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LegalFooter } from "./legal-footer";
+import { TenantVersionLabel } from "./tenant-version-label";
+import { TenantProvider, useTenant } from "@/lib/tenant-context";
+import { deployedTenantVersions } from "@/lib/deployment-versions";
 import PrivacyRequestsPage from "@/app/privacy-requests/page";
 import appPackage from "../../package.json";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+  window.localStorage.clear();
 });
 
 it("identifies the built Portal release in the footer", () => {
@@ -20,6 +24,45 @@ it("shows the Portal version when the compiled revision is unavailable", () => {
   vi.stubEnv("NEXT_PUBLIC_PORTAL_BUILD_REVISION", undefined);
   render(<LegalFooter />);
   expect(screen.getByText(`Version ${appPackage.version}`)).toBeTruthy();
+});
+
+it("keeps the deployed bundle tag fixed while the selected tenant changes", () => {
+  const first = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  const second = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+  const unversioned = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+  vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", first);
+  vi.stubEnv("SPANOPTICON_BUNDLE_TAG", "0.24.0-test.73");
+  vi.stubEnv("PORTAL_TENANT_VERSIONS", JSON.stringify({
+    [first]: "1.2.3",
+    [second]: "4.5.6",
+    [unversioned]: "test",
+  }));
+  function SelectTenant() {
+    const { setTenantId } = useTenant();
+    return <>
+      <button onClick={() => setTenantId(second)}>Select second</button>
+      <button onClick={() => setTenantId(unversioned)}>Select unversioned</button>
+    </>;
+  }
+
+  render(<TenantProvider>
+    <SelectTenant />
+    <LegalFooter tenantVersion={<TenantVersionLabel versions={deployedTenantVersions()} landingTenantId={first} />} />
+  </TenantProvider>);
+  expect(screen.getByText("Tenant version 1.2.3")).toBeTruthy();
+  expect(screen.getByText("Spanopticon bundle 0.24.0-test.73")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Select second" }));
+  expect(screen.getByText("Tenant version 4.5.6")).toBeTruthy();
+  expect(screen.queryByText("Tenant version 1.2.3")).toBeNull();
+  expect(screen.getByText("Spanopticon bundle 0.24.0-test.73")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Select unversioned" }));
+  expect(screen.queryByText(/^Tenant version /)).toBeNull();
+});
+
+it("reports an individual Portal deployment without a bundle tag", () => {
+  vi.stubEnv("SPANOPTICON_BUNDLE_TAG", "test");
+  render(<LegalFooter />);
+  expect(screen.getByText("Spanopticon bundle Not deployed")).toBeTruthy();
 });
 
 describe("public privacy navigation", () => {
