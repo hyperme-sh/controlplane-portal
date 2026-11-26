@@ -73,6 +73,44 @@ it('Edge verification reads actual encrypted cookie without renewal or provider 
   f.state.active=false;expect((await verifySession(request)).status).toBe(409);
 });
 
+it('admits only the ordinary TEST subject with the fixture flow cookie', async () => {
+  const f = registry();
+  const fixtureSubject = '10963c44-91a2-542b-aa27-c63d7bacd9cb';
+  vi.stubEnv('AUTH_KEYCLOAK_ISSUER', scope.issuer);
+  vi.stubEnv('PORTAL_TEST_TENANT_SWITCH_SUBJECT', fixtureSubject);
+  const { GET } = await import('@/app/api/auth/[...nextauth]/route');
+  const mode = '__Host-portal-test-tenant-switch=1';
+  async function cookie(accountSubject: string, mark?: { run: string, generation: string }) {
+    const accessToken = 'header.' + Buffer.from(JSON.stringify({sub: accountSubject})).toString('base64url') + '.signature';
+    return encode({secret, salt: cookieName, token: {
+      sub: accountSubject, accountSubject, accessToken, nightly_run: mark,
+      accessTokenExpiresAt: Date.now() + 300_000, accessTokenRefreshAt: Date.now() + 240_000,
+    }});
+  }
+  const good = await cookie(fixtureSubject);
+  const foreign = await cookie(subject);
+  const marked = await cookie(fixtureSubject, {run, generation});
+  const request = (path: string, value: string, marker?: string) =>
+    new NextRequest(origin + path, {headers: {cookie: [cookieName + '=' + value, marker].filter(Boolean).join('; ')}});
+  for (const verified of [
+    await GET(request('/api/auth/session', good, mode)),
+    await verifySession(request('/api/internal/nightly-session', good, mode)),
+  ]) {
+    expect(verified.status).toBe(200);
+    const session = await verified.json();
+    expect(session.accountSubject).toBe(fixtureSubject);
+    expect(session.nightly_run).toBeUndefined();
+  }
+  for (const value of [foreign, marked]) {
+    const denied = await GET(request('/api/auth/session', value, mode));
+    expect((await denied.json())?.accountSubject).toBeUndefined();
+    expect((await verifySession(request('/api/internal/nightly-session', value, mode))).status).toBe(409);
+  }
+  expect((await GET(request('/api/auth/session', good))).status).toBe(409);
+  expect((await verifySession(request('/api/internal/nightly-session', good, mode + '; ' + mode))).status).toBe(409);
+  expect(f.calls).toEqual([]);
+});
+
 it('native API proxy forwards the cookie grant only after encrypted-session verification',async()=>{
   const {nightlyApi}=await import('./nightly-api');
   const f=registry(),cookie=await nativeCookie(),authority=createNightlyAuthority(config,fetch);

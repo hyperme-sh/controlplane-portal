@@ -51,4 +51,4 @@ export const GET = withSessionCookiePolicy(async (request: NextRequest) => {
   const response = await discover(request, {params: Promise.resolve({})});
   if (!(response instanceof Response)) throw new Error("Missing authenticated discovery response");
   return response;
-});
+}, { allowTestTenantSwitch: true });

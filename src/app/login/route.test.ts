@@ -78,6 +78,31 @@ describe("GET /login", () => {
       { kc_idp_hint: "startup-nightly", prompt: "login" });
   });
 
+  it("starts the declared TEST fixture's native sign-in through a host-only flow cookie", async () => {
+    const url = "https://portal.test.hyperme.sh/login?flow=test-tenant-switch&callbackUrl=%2Foperator";
+    vi.stubEnv("AUTH_URL", "https://portal.test.hyperme.sh");
+    vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.test.hyperme.sh/realms/controlplane");
+    vi.stubEnv("PORTAL_NIGHTLY_RUN_CONFIG", "{}");
+    expect((await GET(new Request(url)))?.status).toBe(404);
+    vi.stubEnv("PORTAL_TEST_TENANT_SWITCH_SUBJECT", "10963c44-91a2-542b-aa27-c63d7bacd9cb");
+    expect((await GET(new Request(url, {
+      headers: { cookie: "__Host-nightly-run-grant=existing" },
+    })))?.status).toBe(404);
+    expect((await GET(new Request(url.replace("portal.test.", "portal."))))?.status).toBe(404);
+    expect(signIn).not.toHaveBeenCalled();
+
+    const target = "https://auth.test.hyperme.sh/realms/controlplane/protocol/openid-connect/auth";
+    signIn.mockResolvedValue(target);
+    const response = await GET(new Request(url));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirect: false, redirectTo: "/dashboard" },
+      { prompt: "login" });
+    expect(response?.headers.get("location")).toBe(target);
+    const cookie = response?.headers.get("set-cookie");
+    expect(cookie).toContain("__Host-portal-test-tenant-switch=1; Path=/;");
+    expect(cookie).toContain("Secure; HttpOnly; SameSite=lax");
+    expect(cookie).not.toMatch(/domain=/i);
+  });
+
   it("shows a retry instead of a second sign-in form", async () => {
     auth.mockResolvedValue(null);
 
