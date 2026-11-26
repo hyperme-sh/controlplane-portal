@@ -8,6 +8,8 @@ import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+type Destination = { id: string; name: string } & ({ url: string } | { switchScope: true });
+
 const reply = (value: unknown, status = 200) =>
     Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 
@@ -22,13 +24,19 @@ const discover = auth(async request => {
     if (!response.ok) return reply([], response.status === 401 || response.status === 403 ? response.status : 503);
     const { tenants } = await response.json();
     if (!Array.isArray(tenants)) return reply([], 503);
-    const options = [];
+    const options: Destination[] = [];
     for (const { id } of tenants) {
       if (typeof id !== "string" || !Object.hasOwn(routes, id)) continue;
-      const { name, url } = routes[id];
+      const { name, url, switchScope } = routes[id];
+      if (typeof name !== "string" || !name.trim()) return reply([], 503);
+      if (switchScope === true && url === undefined) {
+        options.push({ id, name, switchScope: true });
+        continue;
+      }
+      if (switchScope !== undefined || typeof url !== "string") return reply([], 503);
       const login = new URL(url);
-      if (typeof name !== "string" || !name.trim() || login.protocol !== "https:" ||
-          login.username || login.password || login.href !== login.origin + "/login") return reply([], 503);
+      if (login.protocol !== "https:" || login.username || login.password ||
+          login.href !== login.origin + "/login") return reply([], 503);
       options.push({ id, name, url: login.href });
     }
     return reply(options);

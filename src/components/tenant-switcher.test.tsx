@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TenantSwitcher } from "./tenant-switcher";
+import { TenantVersionLabel } from "./tenant-version-label";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { TenantProvider, TENANT_STORAGE_KEY } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -21,9 +22,11 @@ vi.mock("next-auth/react", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
-function renderSwitcher() {
+function renderSwitcher(footer?: React.ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -33,6 +36,7 @@ function renderSwitcher() {
       <AuthTransportProvider>
         <TenantProvider>
           <TenantSwitcher />
+          {footer}
         </TenantProvider>
       </AuthTransportProvider>
     </QueryClientProvider>
@@ -47,6 +51,31 @@ async function openTenantSelect() {
 }
 
 describe("TenantSwitcher", () => {
+  it("updates the selected tenant version within the existing Portal session", async () => {
+    const first = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001";
+    const second = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbb0002";
+    vi.stubEnv("NEXT_PUBLIC_TENANT_PICKER", "true");
+    vi.stubEnv("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED", "true");
+    vi.stubEnv("NEXT_PUBLIC_LOGIN_TENANT_ID", first);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([
+      {id: first, name: "Cedar", switchScope: true},
+      {id: second, name: "Birch", switchScope: true},
+    ])));
+
+    renderSwitcher(<TenantVersionLabel versions={{[first]: "1.2.3", [second]: "4.5.6"}} landingTenantId={first} />);
+    const picker = await screen.findByRole("combobox", {name: "Switch tenant"});
+    expect(picker).toHaveValue(first);
+    expect(screen.getByText("Tenant version 1.2.3")).toBeInTheDocument();
+
+    await userEvent.selectOptions(picker, second);
+    expect(picker).toHaveValue(second);
+    expect(screen.getByText("Tenant version 4.5.6")).toBeInTheDocument();
+
+    await userEvent.selectOptions(picker, first);
+    expect(picker).toHaveValue(first);
+    expect(screen.getByText("Tenant version 1.2.3")).toBeInTheDocument();
+  });
+
   it("lists tenants from GET /api/v1/tenants", async () => {
     localStorage.clear();
     const { unmount } = renderSwitcher();
