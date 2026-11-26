@@ -2,7 +2,7 @@ import {matchesRequestOrigin} from '@/lib/experiment-origin';
 import type { NextRequest, NextFetchEvent } from "next/server";
 import { withoutSessionCookies } from "@/lib/session-cookie-response";
 import { hypermeshPortalDestination } from "@/lib/hypermesh-navigation";
-import { testTenantSwitchSubject } from "@/lib/test-tenant-switch";
+import { testTenantSwitchDashboard, testTenantSwitchSubject } from "@/lib/test-tenant-switch";
 import NextAuth, { type NextAuthRequest } from "next-auth";
 
 // Middleware only verifies the Auth.js session cookie. Refresh happens in the
@@ -46,7 +46,7 @@ export default async function middleware(request: NextRequest, event: NextFetchE
       const data=new Uint8Array(size);let offset=0;for(const part of parts){data.set(part,offset);offset+=part.length;}
       const raw=new TextDecoder('utf-8',{fatal:true}).decode(data);
       const session=JSON.parse(raw);
-      const fixtureSubject = request.nextUrl.pathname === "/dashboard" ? testTenantSwitchSubject(request) : undefined;
+      const fixtureSubject = testTenantSwitchDashboard(request.nextUrl.pathname) ? testTenantSwitchSubject(request) : undefined;
       if (!session?.accountSubject || session.authError ||
           (fixtureSubject ? session.accountSubject !== fixtureSubject || session.nightly_run !== undefined : !session.nightly_run)) {
         throw Error();

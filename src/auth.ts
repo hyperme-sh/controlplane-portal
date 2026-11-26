@@ -33,7 +33,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signOut(message) {
       // Auth.js calls this after validating the sign-out request and clearing
       // its session cookie. Keep the provider hint out of the client session.
-      if ("token" in message) {
+      const fixtureSubject = expectedTestTenantSwitchSubject();
+      if ("token" in message && (!fixtureSubject ||
+          (message.token?.accountSubject === fixtureSubject && message.token.nightly_run === undefined))) {
         await rememberKeycloakLogoutHint(message.token?.keycloakIdToken).catch(() => {});
       }
     },
