@@ -8,6 +8,7 @@ type Config = {version:1;owner:'hypermesh'|'portal'|'s3rch';origin:string;authOr
 export type NightlyAuthority = {owner:string;admit(grant:string):Promise<NightlyBinding>;active(binding:Pick<NightlyBinding,'run'|'generation'>):Promise<void>;complete(binding:NightlyBinding):Promise<void>;control(request:Request):Promise<Response>;request(request:Request,work:()=>Promise<Response>):Promise<Response>};
 type Context = {binding:NightlyBinding;grant:string;authority:NightlyAuthority;closed:boolean};
 const current = new AsyncLocalStorage<Context>();
+const testTenantSwitch = new AsyncLocalStorage<string>();
 const hex = /^[a-f0-9]{64}$/, run = /^[0-9]{1,20}-[0-9]{1,20}-[a-z0-9-]{1,70}$/;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export const nightlyGrantCookie = '__Host-nightly-run-grant';
@@ -119,6 +120,12 @@ export function createNightlyAuthority(input:unknown,transport:typeof fetch=fetc
 }
 
 export function nightlyContext(){const c=current.getStore();requireValue(!c?.closed);return c;}
+export function inTestTenantSwitch<T>(subject: string, work: () => T): T {
+  return testTenantSwitch.run(subject, work);
+}
+export function expectedTestTenantSwitchSubject() {
+  return testTenantSwitch.getStore();
+}
 export function nightlyClaim(){const c=nightlyContext();return c?{run:c.binding.run,generation:c.binding.generation}:undefined;}
 export async function requireNightlyClaim(claim:unknown,subject?:string) {
   const c=nightlyContext();
