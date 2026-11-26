@@ -1,9 +1,26 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LegalFooter } from "./legal-footer";
 import PrivacyRequestsPage from "@/app/privacy-requests/page";
+import appPackage from "../../package.json";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+it("identifies the built Portal release in the footer", () => {
+  const revision = "0123456789abcdef0123456789abcdef01234567";
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_BUILD_REVISION", revision);
+  render(<LegalFooter />);
+  expect(screen.getByText(`Version ${appPackage.version} · Build ${revision.slice(0, 12)}`)).toBeTruthy();
+});
+
+it("shows the Portal version when the compiled revision is unavailable", () => {
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_BUILD_REVISION", undefined);
+  render(<LegalFooter />);
+  expect(screen.getByText(`Version ${appPackage.version}`)).toBeTruthy();
+});
 
 describe("public privacy navigation", () => {
   it("offers canonical policies and requests without a session provider", () => {
