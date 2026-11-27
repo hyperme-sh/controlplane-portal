@@ -15,7 +15,7 @@ function wrapper({children}:{children:ReactNode}) {
 }
 const row = {id:"lease",status:"offered",payment_status:"pending",payment_currency:"usd"};
 beforeEach(()=>{state.enabled=true;state.auth.accessToken="token";state.auth.organizationId="org";state.fetch.mockReset().mockResolvedValue(row);});
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 it("reads status and resumes the existing lease without caller URLs or a body",async()=>{
   const {result}=renderHook(()=>useLeaseCheckout("lease"),{wrapper});
   await waitFor(()=>expect(result.current.status.isSuccess).toBe(true));
@@ -27,6 +27,14 @@ it("does not fetch or start checkout when the capability is absent",async()=>{
   state.enabled=false;const {result}=renderHook(()=>useLeaseCheckout("lease"),{wrapper});
   await expect(result.current.pay.mutateAsync()).rejects.toThrow("authorized checkout organization");
   expect(state.fetch).not.toHaveBeenCalled();
+});
+it("uses the signed-in lease owner endpoints for reserved compute without quota capabilities", async () => {
+  vi.stubEnv("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE", "true");
+  state.enabled = false;
+  const {result} = renderHook(() => useLeaseCheckout("lease"), {wrapper});
+  await waitFor(() => expect(result.current.status.isSuccess).toBe(true));
+  await expect(result.current.pay.mutateAsync()).resolves.toEqual(row);
+  expect(state.fetch).toHaveBeenCalledWith("/api/v1/hypermesh/leases/lease/checkout", {method: "POST"});
 });
 it("rejects a checkout response after credentials change",async()=>{
   state.fetch.mockImplementation(async(_url,options)=>{if(options?.method==="POST")state.auth.accessToken="new-token";return row;});

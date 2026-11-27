@@ -39,13 +39,14 @@ export function RenterHardwarePage() {
   const classes = useHypermeshClasses();
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
   const hosts = useHypermeshRenterHosts(null, allowCheckout && sessionReady, protection);
-  const caps=useAccountingCapabilities();
+  const buyerUseRequired = publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const caps = useAccountingCapabilities(!buyerUseRequired);
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const [requestId,setRequestId]=useState<string|null>(null);
-  const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
-  const buyerUseRequired = hostedReady && publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const hostedReady = Boolean(caps.scope.enabled && (buyerUseRequired || caps.data?.checkout));
   const [buyerUse, setBuyerUse] = useState<BuyerUse | "">("");
-  const quotaReady=Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
+  const quotaReady = !buyerUseRequired && Boolean(caps.scope.enabled &&
+    caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const choices = (classes.data ?? []).filter((row) => row.public_sku !== false);
   const [classId, setClassId] = useState("");
   const selected = choices.find((row) => row.id === classId) ?? choices[0] ?? null;
@@ -71,7 +72,7 @@ export function RenterHardwarePage() {
           Rent a box hour. You load your own weights. Not Full Model checkout.
         </p>
       </header>
-      <AccountingOverview />
+      {!buyerUseRequired && <AccountingOverview />}
       <p><Link href="/dashboard/hypermesh/renter/models">Upload and manage private models</Link></p>
       {allowCheckout && switching && (
         <p className="hm-muted text-sm">Waiting for tenant session</p>

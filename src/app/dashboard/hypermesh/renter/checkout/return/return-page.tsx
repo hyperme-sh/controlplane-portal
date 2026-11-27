@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useAccountingCapabilities } from "@/hooks/use-accounting";
+import { useAccountingScope } from "@/hooks/use-accounting";
 import { useHypermeshLeases } from "@/hooks/use-hypermesh";
 import { checkoutStorageKey } from "@/lib/lease-checkout";
 import { LeasePaymentPanel } from "../lease-payment";
 
 export function CheckoutReturnPage() {
-  const caps = useAccountingCapabilities();
-  const {scope} = caps;
+  const scope = useAccountingScope();
   const key = scope.enabled ? checkoutStorageKey(scope.tenantId!, scope.organizationId!, scope.subject!) : null;
   const [stored, setStored] = useState<{key: string | null; id: string | null} | null>(null);
   useEffect(() => {

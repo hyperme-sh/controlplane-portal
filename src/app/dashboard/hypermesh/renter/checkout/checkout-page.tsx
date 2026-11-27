@@ -31,7 +31,8 @@ import {
 } from "@/lib/tenant-session";
 
 export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
-  const caps = useAccountingCapabilities();
+  const hostedUnavailable = publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const caps = useAccountingCapabilities(!hostedUnavailable);
   const [requestId, setRequestId] = useState<string | null>(null);
   const { data: controls } = usePortalControls();
   const { switching, switchError } = useTenantSession();
@@ -40,8 +41,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
-  const hostedUnavailable = hostedReady && publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
-  const quotaReady = Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
+  const quotaReady = !hostedUnavailable && Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
@@ -72,9 +72,9 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
           <Link href="/dashboard/hypermesh/enroll">Get started</Link>
         </p>
       )}
-      <AccountingOverview />
+      {!hostedUnavailable && <AccountingOverview />}
       {entry && <p>{entry.artifact_name} · {hostedUnavailable ? "USD checkout is currently available for hardware reservations." : hostedReady ? "Review the owner’s USD quote before paying." : "Reserve one hour from organization quota."}</p>}
-      {allowCheckout && !(quotaReady || hostedReady) && <p>Lease quota is unavailable for this organization.</p>}
+      {allowCheckout && !hostedUnavailable && !(quotaReady || hostedReady) && <p>Lease quota is unavailable for this organization.</p>}
       {allowCheckout && sessionReady && entry && certified && !hostedUnavailable && (
         <>
           <ProtectionOptions
