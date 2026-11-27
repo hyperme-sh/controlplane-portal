@@ -21,6 +21,9 @@ import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type HostStatus = {
   schedule_hold?: boolean;
+  reboot_required?: boolean;
+  certification_fresh?: boolean | null;
+  stale?: boolean;
   id: string;
   tenant_id: string;
   class_id: string;

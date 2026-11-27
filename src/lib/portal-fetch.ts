@@ -60,8 +60,14 @@ async function readJson<T>(res: Response, label: string, headers: Headers): Prom
     }
     let detail = `${label}: ${res.status}`;
     try {
-      const body = (await res.json()) as { detail?: string; error?: string };
-      detail = body.detail || body.error || detail;
+      const body = (await res.json()) as { detail?: unknown; error?: unknown };
+      if (typeof body.detail === "string" && body.detail) detail = body.detail;
+      else if (Array.isArray(body.detail)) {
+        const issues = body.detail.flatMap(issue => typeof issue?.msg === "string"
+          ? [issue.msg]
+          : []);
+        if (issues.length) detail = issues.slice(0, 4).join(" ");
+      } else if (typeof body.error === "string" && body.error) detail = body.error;
     } catch {
       /* keep status text */
     }
