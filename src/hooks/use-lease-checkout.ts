@@ -3,15 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccountingCapabilities } from "./use-accounting";
 import { hypermeshFetch } from "@/lib/portal-fetch";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { checkoutMayStart } from "@/lib/tenant-session";
 import { paymentPollDelay, type LeasePayment } from "@/lib/lease-checkout";
 
 export function useLeaseCheckout(leaseId: string | null) {
-  const caps = useAccountingCapabilities();
+  const reservedComputeCheckout = publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const caps = useAccountingCapabilities(!reservedComputeCheckout);
   const { scope } = caps;
   const qc = useQueryClient();
   const key = ["lease-payment", scope.tenantId, scope.organizationId, scope.subject, leaseId];
-  const enabled = Boolean(leaseId && scope.enabled && caps.data?.checkout);
+  const enabled = Boolean(leaseId && scope.enabled && (reservedComputeCheckout || caps.data?.checkout));
   const status = useQuery({
     queryKey: key, enabled, retry: false,
     queryFn: async ({signal}) => {

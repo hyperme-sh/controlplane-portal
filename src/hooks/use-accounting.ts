@@ -17,14 +17,14 @@ export function useAccountingScope() {
   return { tenantId, organizationId, subject: session?.accountSubject, enabled };
 }
 
-export function useAccountingCapabilities() {
+export function useAccountingCapabilities(enabled = true) {
   const scope = useAccountingScope();
   const query = useQuery({
     queryKey: ["accounting", scope.tenantId, scope.organizationId, scope.subject, "capabilities"],
-    enabled: scope.enabled, retry: false, staleTime: 0,
+    enabled: enabled && scope.enabled, retry: false, staleTime: 0,
     queryFn: ({signal}) => accountingClient.capabilities(scope.tenantId!, scope.organizationId!, signal),
   });
-  return { ...query, data: scope.enabled && query.isSuccess ? query.data : undefined, scope };
+  return { ...query, data: enabled && scope.enabled && query.isSuccess ? query.data : undefined, scope };
 }
 
 export function useAccountingBalances() {

@@ -1,12 +1,8 @@
 // These component tests isolate catalog/host rules; scope transport has separate contract tests.
 vi.mock("@/hooks/use-accounting", () => ({
-  useAccountingCapabilities: () => ({
+  useAccountingCapabilities: (enabled = true) => ({
     scope: { enabled: true },
-    data: {
-      units: ["milliseconds"],
-      operations: ["reserve"],
-      checkout: process.env.NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE === "true",
-    },
+    data: enabled ? {units: ["milliseconds"], operations: ["reserve"], checkout: false} : undefined,
   }),
   useAccountingBalances: () => ({capabilities:{scope:{enabled:false}}}),
 }));

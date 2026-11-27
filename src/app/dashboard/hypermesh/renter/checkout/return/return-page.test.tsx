@@ -8,7 +8,7 @@ vi.mock("@/lib/lease-checkout", async importOriginal => {
   const actual = await importOriginal<typeof import("@/lib/lease-checkout")>();
   return {...actual, openLeaseCheckout: (row: Parameters<typeof actual.openLeaseCheckout>[0], key: string, storage: Storage) => actual.openLeaseCheckout(row, key, storage, state.navigate)};
 });
-vi.mock("@/hooks/use-accounting",()=>({useAccountingCapabilities:()=>({scope:state.scope,data:{checkout:true}})}));
+vi.mock("@/hooks/use-accounting",()=>({useAccountingScope:()=>state.scope}));
 vi.mock("@/hooks/use-hypermesh",()=>({useHypermeshLeases:()=>({data:[state.row]})}));
 vi.mock("@/hooks/use-lease-checkout",()=>({useLeaseCheckout:()=>({scope:state.scope,enabled:true,status:{data:state.row,isError:state.error,refetch:state.refresh},pay:{mutateAsync:state.pay}})}));
 beforeEach(()=>{sessionStorage.clear();state.scope.subject="u";state.row.status="offered";state.row.payment_status="pending";state.error=false;state.refresh.mockClear();state.pay.mockReset();state.navigate.mockClear();});
