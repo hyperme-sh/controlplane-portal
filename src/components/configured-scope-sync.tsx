@@ -55,7 +55,7 @@ function storeScope(choice: Choice | null) {
   } catch { /* Scope selection still works without browser storage. */ }
 }
 
-const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
+const ScopeContext = createContext<{ options: Options | null; choice: Choice | null; identity: string; select: (value: Selection | null) => void; error: string | null; reload: () => void } | null>(null);
 
 export function useConfiguredScopeSelection() {
   return useContext(ScopeContext) !== null;
@@ -68,6 +68,10 @@ export function useNetworkAdministrationAvailable() {
 export function useSelectedNetworkAdministration() {
   const scope = useContext(ScopeContext);
   return scope?.options?.networkAdmin === true && scope.choice?.value.kind === "network";
+}
+
+export function useAuthorityScopeIdentity() {
+  return useContext(ScopeContext)?.identity;
 }
 
 export function useSelectedKeyScope() {
@@ -262,7 +266,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     wasReady.current = Boolean(token);
   }, [token, scopedQueries]);
   useEffect(() => { if (token) void scopedQueries.invalidateQueries(); }, [token, scopedQueries]);
-  return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); storeScope(null); setDiscovery(tick => tick + 1); }, select: value => {
+  return <ScopeContext.Provider value={{ options: currentOptions, choice: currentChoice, identity: cacheScope, error, reload: () => { setIssued(null); setOptions(null); setChoice(null); storeScope(null); setDiscovery(tick => tick + 1); }, select: value => {
     if (!error && value && JSON.stringify(value) === scopeKey) return;
     if (value && (!currentOptions || !allows(currentOptions, value))) return;
     const next = value && account && tenantId ? { account, tenant: tenantId, value } : null;

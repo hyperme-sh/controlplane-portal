@@ -210,7 +210,7 @@ describe("role gating", () => {
 
   it("shows host pages and host monitoring only to hosts", () => {
     const nav = build(ctx("/dashboard/hypermesh", { controls: HOST }));
-    expect(labels(nav, "hypermesh", "host")).toEqual(["Home", "Enroll", "Earnings", "Node", "Audit", "Performance"]);
+    expect(labels(nav, "hypermesh", "host")).toEqual(["Home", "Enroll", "Earnings", "Benchmarks and fleet", "Node", "Audit", "Performance"]);
     expect(labels(nav, "hypermesh", "rent")).toEqual([]);
     expect(labels(nav, "hypermesh", "hypermesh")).toEqual(["Overview", "Bots", "Rent compute"]);
     expect(labels(nav, "monitoring")).toEqual(["Host status", "Benchmark runs"]);

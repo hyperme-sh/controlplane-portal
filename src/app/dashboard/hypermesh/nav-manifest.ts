@@ -27,6 +27,7 @@ const HOST: readonly NavItem[] = [
   { id: "host-home", label: "Home", href: `${BASE}/host`, match: "exact" },
   { id: "host-enroll", label: "Enroll", href: `${BASE}/host/enroll` },
   { id: "earnings", label: "Earnings", href: `${BASE}/host/earnings` },
+  { id: "fleet", label: "Benchmarks and fleet", href: `${BASE}/fleet` },
   { id: "node", label: "Node", href: `${BASE}/host/node` },
   { id: "audit", label: "Audit", href: `${BASE}/host/audit` },
   { id: "performance", label: "Performance", href: `${BASE}/performance` },
