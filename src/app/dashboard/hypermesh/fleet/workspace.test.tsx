@@ -9,15 +9,16 @@ import { FleetWorkspace } from "./workspace";
 
 const auth = vi.hoisted(() => ({
   admin: false, selected: "organization-one", token: "user-session", switching: false,
-  host: true, subject: "current-subject", tenant: "current-tenant",
+  identity: undefined as string | undefined,
+  host: true as boolean | undefined, subject: "current-subject", tenant: "current-tenant",
 }));
 const plane = vi.hoisted(() => vi.fn());
-const refreshHosts = vi.hoisted(() => vi.fn());
 const ownedHook = vi.hoisted(() => vi.fn());
 
 vi.mock("@/components/configured-scope-sync", () => ({
   CurrentScopeSelector: () => null,
   NetworkAdministrationScopeAction: () => null,
+  useAuthorityScopeIdentity: () => auth.identity,
   useSelectedKeyScope: () => auth.selected,
   useSelectedNetworkAdministration: () => auth.admin,
 }));
@@ -28,11 +29,14 @@ vi.mock("@/components/tenant-session-context", () => ({
 }));
 vi.mock("@/hooks/use-query-enabled", () => ({ useEdgeQueryEnabled: () => true }));
 vi.mock("@/hooks/use-portal-controls", () => ({
-  usePortalControls: () => ({ data: { groups: auth.host ? ["host"] : [] } }),
+  usePortalControls: () => ({ data: auth.host === undefined ? undefined : { groups: auth.host ? ["host"] : [] } }),
 }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: auth.tenant }) }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { accountSubject: auth.subject } }) }));
-vi.mock("@/hooks/use-hypermesh", () => ({ useOwnedHosts: (enabled: boolean) => ownedHook(enabled) }));
+vi.mock("@/hooks/use-hypermesh", () => ({
+  hypermeshHostsQueryKey: (tenantId: string) => ["hypermesh", "hosts", tenantId],
+  useOwnedHosts: (enabled: boolean) => ownedHook(enabled),
+}));
 vi.mock("@/lib/edge-openapi", () => ({
   getEdgeAuthSnapshot: () => ({
     tenantId: auth.tenant, accessToken: auth.token, tokenKind: auth.token ? "tenant_session" : "none",
@@ -91,10 +95,9 @@ function payload(suffix: string, method: string, index = 0) {
 beforeEach(() => {
   Object.assign(auth, {
     admin: false, selected: "organization-one", token: "user-session", switching: false,
-    host: true, subject: "current-subject", tenant: "current-tenant",
+    identity: undefined, host: true, subject: "current-subject", tenant: "current-tenant",
   });
-  refreshHosts.mockReset().mockResolvedValue(undefined);
-  ownedHook.mockReset().mockImplementation((enabled: boolean) => ({ data: enabled ? [HOST] : undefined, refetch: refreshHosts }));
+  ownedHook.mockReset().mockImplementation((enabled: boolean) => ({ data: enabled ? [HOST] : undefined }));
   plane.mockReset().mockImplementation(async (path: string, init: RequestInit) => {
     const suffix = path.slice(FLEET_URL.length);
     if (suffix === "/admin/models" && init.method === "GET") return [MODEL_ROW];
@@ -174,6 +177,7 @@ describe("benchmark and fleet scope", () => {
   it("keeps the catalog in network scope and saves a new revision only after validation and preview", async () => {
     auth.admin = true;
     auth.selected = "network";
+    auth.identity = "selected-network";
     plane.mockImplementation(async (path: string, init: RequestInit) => {
       if (path.endsWith("/actions")) return [];
       if (path.endsWith("/models") && init.method === "GET") return [MODEL_ROW];
@@ -193,6 +197,19 @@ describe("benchmark and fleet scope", () => {
     const save = await within(catalog).findByRole("button", { name: "Save model revision" });
     expect(within(catalog).getByText(HOST.host_name)).toBeInTheDocument();
     expect(calls("/admin/models", "PUT")).toHaveLength(0);
+    auth.selected = "";
+    auth.admin = false;
+    auth.token = "";
+    auth.switching = true;
+    rerender();
+    expect(save).toBeDisabled();
+    expect(calls("/admin/models", "PUT")).toHaveLength(0);
+    auth.selected = "network";
+    auth.admin = true;
+    auth.token = "renewed-admin";
+    auth.switching = false;
+    rerender();
+    expect(save).toBeEnabled();
     await user.click(save);
     await waitFor(() => expect(calls("/admin/models", "PUT")).toHaveLength(1));
     const sent = payload("/admin/models", "PUT");
@@ -201,6 +218,7 @@ describe("benchmark and fleet scope", () => {
     expect(sent.file_hash).toBe(MODEL.file_hash);
     auth.admin = false;
     auth.selected = "organization-one";
+    auth.identity = "selected-organization-one";
     rerender();
     expect(screen.queryByRole("region", { name: "Benchmark catalog" })).toBeNull();
     expect(screen.queryByText(MODEL.title)).toBeNull();
@@ -221,9 +239,49 @@ describe("benchmark and fleet scope", () => {
     expect(payload("/leaser/actions/preview", "POST")).toEqual({ selector: { device_ids: [OWNED] }, action: { kind: "retire" } });
     await user.click(within(form).getByLabelText("I confirm retirement of these hosts."));
     await user.click(retire);
-    await waitFor(() => expect(refreshHosts).toHaveBeenCalled());
+    await waitFor(() => expect(calls("/leaser/actions", "PUT")).toHaveLength(1));
     expect(calls("/admin/models")).toHaveLength(0);
     expect(calls("/admin/actions", "PUT")).toHaveLength(0);
+  });
+
+  it("preserves a leaser preview across same-authority renewal and discards it on an organization change", async () => {
+    const user = userEvent.setup();
+    const { rerender } = show();
+    const form = screen.getByRole("region", { name: "New fleet action" });
+    await user.selectOptions(within(form).getByLabelText("Action"), "pause");
+    await user.click(within(form).getByRole("checkbox", { name: /Owned workstation/ }));
+    await user.click(within(form).getByRole("button", { name: "Preview targets" }));
+    await user.click(await within(form).findByLabelText("I confirm this action for the hosts shown."));
+    const apply = within(form).getByRole("button", { name: "Apply action" });
+    expect(apply).toBeEnabled();
+
+    auth.host = undefined;
+    auth.token = "";
+    auth.switching = true;
+    rerender();
+    expect(apply).toBeDisabled();
+    await user.click(apply);
+    expect(calls("/leaser/actions", "PUT")).toHaveLength(0);
+    expect(ownedHook).toHaveBeenLastCalledWith(false);
+
+    auth.token = "renewed-session";
+    auth.switching = false;
+    rerender();
+    expect(apply).toBeDisabled();
+    auth.host = true;
+    rerender();
+    expect(apply).toBeEnabled();
+    expect(calls("/leaser/actions/preview", "POST")).toHaveLength(1);
+    await user.click(apply);
+    await waitFor(() => expect(calls("/leaser/actions", "PUT")).toHaveLength(1));
+
+    await user.click(within(form).getByRole("button", { name: "Preview targets" }));
+    expect(await within(form).findByRole("button", { name: "Apply action" })).toBeDisabled();
+    auth.selected = "organization-two";
+    auth.host = undefined;
+    auth.token = "";
+    rerender();
+    expect(screen.queryByRole("region", { name: "Target preview" })).toBeNull();
   });
 
   it("requires a fresh preview after Plane rejects a changed target set", async () => {

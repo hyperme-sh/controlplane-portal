@@ -13,10 +13,10 @@ import { createFleetApi, type ActionDraft, type ActionState, type FleetApi, type
 import { dateLabel, Failure } from "./shared";
 import {
   CurrentScopeSelector, NetworkAdministrationScopeAction,
-  useSelectedKeyScope, useSelectedNetworkAdministration,
+  useAuthorityScopeIdentity, useSelectedKeyScope, useSelectedNetworkAdministration,
 } from "@/components/configured-scope-sync";
 import { useTenantSession } from "@/components/tenant-session-context";
-import { useOwnedHosts, type HostStatus } from "@/hooks/use-hypermesh";
+import { hypermeshHostsQueryKey, useOwnedHosts, type HostStatus } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { useEdgeQueryEnabled } from "@/hooks/use-query-enabled";
 import { portalGrantsFromControls } from "@/lib/portal-grants";
@@ -25,6 +25,13 @@ import { useTenant } from "@/lib/tenant-context";
 export function FleetWorkspace() {
   const { data: session } = useSession();
   const { tenantId } = useTenant();
+  const identity = useAuthorityScopeIdentity();
+  const selected = useSelectedKeyScope();
+  const authority = JSON.stringify([tenantId, session?.accountSubject ?? null, identity ?? selected ?? null]);
+  return <FleetScope key={authority} authority={authority} tenantId={tenantId} />;
+}
+
+function FleetScope({ authority, tenantId }: { authority: string; tenantId: string | null }) {
   const edgeReady = useEdgeQueryEnabled();
   const selected = useSelectedKeyScope();
   const networkAdmin = useSelectedNetworkAdministration();
@@ -33,8 +40,15 @@ export function FleetWorkspace() {
   const authorizedLeaser = selected !== "network" && portalGrantsFromControls(controls.data).host;
   const role: FleetRole | null = networkAdmin ? "admin" : authorizedLeaser ? "leaser" : null;
   const ready = edgeReady && tokenKind === "tenant_session" && Boolean(accessToken) && !switching && !switchError;
-  const api = useMemo(() => createFleetApi(tenantId, accessToken), [tenantId, accessToken]);
-  const authority = JSON.stringify([tenantId, session?.accountSubject ?? null, selected ?? null, role]);
+  // Auth renewal resets the control queries. Keep same-scope drafts until
+  // grants load again, and suspend the workspace while access is unconfirmed.
+  const [previousRole, setPreviousRole] = useState<FleetRole | null>(null);
+  const grantsKnown = ready && (networkAdmin || Boolean(controls.data));
+  if (grantsKnown && role !== previousRole) setPreviousRole(role);
+  const workspaceRole = grantsKnown ? role : previousRole;
+  const enabled = grantsKnown && Boolean(role);
+  const token = enabled ? accessToken : null;
+  const api = useMemo(() => createFleetApi(tenantId, token), [tenantId, token]);
 
   return <div className="space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
@@ -54,20 +68,24 @@ export function FleetWorkspace() {
       <NetworkAdministrationScopeAction />
       <Link className="hm-btn-link" href="/dashboard/hypermesh">Return to Hypermesh</Link>
     </div>}
-    {ready && role && <ScopedWorkspace api={api} key={authority} role={role} authority={authority} />}
+    {workspaceRole && <fieldset aria-label="Fleet workspace" disabled={!enabled}>
+      <ScopedWorkspace api={api} key={workspaceRole} role={workspaceRole} authority={authority} enabled={enabled} tenantId={tenantId} />
+    </fieldset>}
   </div>;
 }
 
-function ScopedWorkspace({ api, role, authority }: { api: FleetApi; role: FleetRole; authority: string }) {
+function ScopedWorkspace({ api, role, authority, enabled, tenantId }: {
+  api: FleetApi; role: FleetRole; authority: string; enabled: boolean; tenantId: string | null;
+}) {
   const queryClient = useQueryClient();
   const key = fleetQueryKey(authority);
   const history = useQuery({
-    queryKey: [...key, "history"], queryFn: ({ signal }) => api.history(role, signal), retry: false,
+    queryKey: [...key, "history"], queryFn: ({ signal }) => api.history(role, signal), enabled, retry: false,
   });
   const models = useQuery({
-    queryKey: [...key, "models"], queryFn: ({ signal }) => api.models(signal), enabled: role === "admin", retry: false,
+    queryKey: [...key, "models"], queryFn: ({ signal }) => api.models(signal), enabled: enabled && role === "admin", retry: false,
   });
-  const owned = useOwnedHosts(role === "leaser");
+  const owned = useOwnedHosts(enabled && role === "leaser");
   const hosts = (role === "leaser" ? owned.data ?? [] : []).filter(host => host.enrolled && !host.archived_at);
   const [selected, setSelected] = useState("");
   const [preset, setPreset] = useState<{ draft: ActionDraft; sequence: number }>();
@@ -84,7 +102,7 @@ function ScopedWorkspace({ api, role, authority }: { api: FleetApi; role: FleetR
     queryClient.setQueryData([...key, "action", action.request_id], action);
     setSelected(action.request_id);
     void queryClient.invalidateQueries({ queryKey: key });
-    if (role === "leaser") void owned.refetch();
+    if (role === "leaser") void queryClient.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
   }
 
   function actionRetry(draft: ActionDraft) {
@@ -112,11 +130,11 @@ function ScopedWorkspace({ api, role, authority }: { api: FleetApi; role: FleetR
           <h2 id="fleet-history-heading">Activity</h2>
           <button type="button" className="hm-btn" disabled={history.isFetching} onClick={() => {
             void queryClient.invalidateQueries({ queryKey: key });
-            if (role === "leaser") void owned.refetch();
+            if (role === "leaser") void queryClient.invalidateQueries({ queryKey: hypermeshHostsQueryKey(tenantId) });
           }}>Refresh fleet</button>
         </header>
         {history.isPending ? <p role="status">Loading activity…</p> : <Failure error={history.error} />}
-        {!history.isPending && !history.isError && <ActionHistory api={api} role={role} authority={authority}
+        {!history.isPending && !history.isError && <ActionHistory api={api} role={role} authority={authority} enabled={enabled}
           rows={history.data ?? []} selected={selected} select={setSelected} retry={actionRetry}
           hostName={id => {
             const host = hosts.find(row => row.id === id);

@@ -13,10 +13,11 @@ function stateLabel(value: string) {
   return value ? value[0].toUpperCase() + value.slice(1) : "Unknown";
 }
 
-export function ActionHistory({ api, role, authority, selected, select, hostName, rows, retry }: {
+export function ActionHistory({ api, role, authority, enabled, selected, select, hostName, rows, retry }: {
   api: FleetApi;
   role: FleetRole;
   authority: string;
+  enabled: boolean;
   selected: string;
   select: (id: string) => void;
   rows: HistoryRow[];
@@ -26,7 +27,7 @@ export function ActionHistory({ api, role, authority, selected, select, hostName
   const queryClient = useQueryClient();
   const key = fleetQueryKey(authority);
   const detail = useQuery({
-    queryKey: [...key, "action", selected], enabled: Boolean(selected),
+    queryKey: [...key, "action", selected], enabled: enabled && Boolean(selected),
     queryFn: ({ signal }) => api.detail(role, selected, signal),
     retry: false,
     refetchInterval: query => {
@@ -39,7 +40,7 @@ export function ActionHistory({ api, role, authority, selected, select, hostName
   });
   const action = detail.data;
   const runs = useQuery({
-    queryKey: [...key, "runs", selected], enabled: Boolean(selected && action?.kind === "benchmark"),
+    queryKey: [...key, "runs", selected], enabled: enabled && Boolean(selected && action?.kind === "benchmark"),
     queryFn: ({ signal }) => api.runs(role, selected, signal),
     retry: false,
     refetchInterval: 15_000,
