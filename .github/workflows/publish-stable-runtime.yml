@@ -12,8 +12,8 @@ on:
         required: true
         type: string
       digest:
-        description: Exact qualified OCI manifest digest
-        required: true
+        description: Optional expected OCI manifest digest (verification only)
+        required: false
         type: string
       admission_run:
         description: Successful release admission run for the version tag
@@ -50,7 +50,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           QUALIFICATION_RUN: ${{ inputs.qualification_run }}
           ADMISSION_RUN: ${{ inputs.admission_run }}
-          DIGEST: ${{ inputs.digest }}
+          EXPECTED_DIGEST: ${{ inputs.digest }}
           PATCH_ROUTE_CHECK: ${{ inputs.patch_route_check }}
         shell: bash
         run: |
@@ -92,10 +92,16 @@ jobs:
           fi
           qualified=$(verify_run "$QUALIFICATION_RUN" push main .github/workflows/portal.yml)
           qualification_attempt=$(jq -er .run_attempt <<<"$qualified")
-          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/attempts/$qualification_attempt/jobs?per_page=100" |
-            jq -es --arg name "Qualified OCI $DIGEST" 'any(.[].jobs[]; .name == $name and .conclusion == "success")' >/dev/null
-          digest=$DIGEST
+          digest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/attempts/$qualification_attempt/jobs?per_page=100" |
+            jq -ers '
+              [.[].jobs[] | select(.conclusion == "success")
+                | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
+              | select(length == 1) | .[0]
+            ')
+          if [[ -n "$EXPECTED_DIGEST" && "$EXPECTED_DIGEST" != "$digest" ]]; then
+            echo 'Supplied digest differs from the qualified Portal manifest' >&2
+            exit 1
+          fi
 
           export DOCKER_CONFIG
           DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/owner-stable-registry.XXXXXX")
