@@ -1,32 +1,42 @@
 // @vitest-environment node
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, expect, it, vi } from "vitest";
-import { encode } from "next-auth/jwt";
+import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
+import type { NextAuthRequest } from "next-auth";
 import middleware from "./middleware";
 
-const secret = "unit-test-session-secret-with-at-least-32-characters";
-const cookieName = "__Secure-authjs.session-token";
+const authenticate = vi.hoisted(() => vi.fn());
+vi.mock("next-auth", () => ({
+  default: () => ({
+    auth: (guard: (req: NextAuthRequest) => Response) => (req: NextAuthRequest) => {
+      req.auth = authenticate(req);
+      const response = guard(req);
+      response.headers.append("Set-Cookie", "__Secure-authjs.session-token=old; Secure; Path=/");
+      return response;
+    },
+  }),
+}));
+
 const dashboard = "https://portal.example/dashboard";
 const event = {} as NextFetchEvent;
 
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(() => authenticate.mockReset());
 
-it("verifies a normal signed-in dashboard request without forwarding or rotating its cookie", async () => {
-  vi.stubEnv("AUTH_SECRET", secret);
-  const cookie = await encode({ secret, salt: cookieName, token: { sub: "ordinary-user" } });
-  const request = new NextRequest(dashboard, { headers: { Cookie: cookieName + "=" + cookie } });
+it("uses the ordinary session check for a signed-in dashboard request", async () => {
+  authenticate.mockReturnValue({ user: { name: "Ordinary user" } });
+  const request = new NextRequest(dashboard);
   const response = await middleware(request, event);
 
+  expect(authenticate).toHaveBeenCalledExactlyOnceWith(request);
   expect(response?.headers.get("x-middleware-next")).toBe("1");
   expect(response?.headers.getSetCookie()).toEqual([]);
 });
 
 it("redirects an unsigned dashboard request to login", async () => {
-  vi.stubEnv("AUTH_SECRET", secret);
+  authenticate.mockReturnValue(null);
   const response = await middleware(new NextRequest(dashboard), event);
-  expect(new URL(response!.headers.get("location")!).pathname).toBe("/login");
+  expect(response?.headers.get("location")).toBe("https://portal.example/login?callbackUrl=%2Fdashboard");
 });
 
 it("ships no runtime reads of the removed admission setting", () => {
