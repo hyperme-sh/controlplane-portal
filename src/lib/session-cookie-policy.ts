@@ -1,5 +1,4 @@
-import { inTestTenantSwitch, runtimeNightlyAuthority } from './nightly-run';
-import { testTenantSwitchSessionSubject } from './test-tenant-switch';
+import { inTestTenantSwitch, testTenantSwitchSessionSubject } from './test-tenant-switch';
 import { withoutSessionCookies } from "./session-cookie-response";
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -20,13 +19,8 @@ export function withSessionCookiePolicy<T extends unknown[]>(
       const response=await handler(...args);
       return cookiePolicy.getStore()?.readOnly?withoutSessionCookies(response):response;
     });
-    try {
-      const authority=runtimeNightlyAuthority();
-      if(!authority)return work();
-      if(!(args[0] instanceof Request))return Promise.resolve(new Response(null,{status:409}));
-      const subject = allowTestTenantSwitch ? testTenantSwitchSessionSubject(args[0]) : undefined;
-      if (subject) return inTestTenantSwitch(subject, work);
-      return authority.request(args[0],work);
-    }catch{return Promise.resolve(new Response(null,{status:409}));}
+    const subject = allowTestTenantSwitch && args[0] instanceof Request
+      ? testTenantSwitchSessionSubject(args[0]) : undefined;
+    return subject ? inTestTenantSwitch(subject, work) : work();
   };
 }

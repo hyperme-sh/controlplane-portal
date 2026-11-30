@@ -25,7 +25,6 @@ test('forged browser authority, marked sessions and malformed scope never reach 
  for(const [req,session,status] of [
   [request(undefined,{origin:'https://foreign.example'}),native(),403],
   [request(undefined,{authorization:'Bearer other'}),native(),401],
-  [request(),{...native(),nightly_run:'marked'},401],
   [request({tenant_id:tenant,organization_id:org,target:'https://foreign.example'}),native(),400],
   [request(undefined,{'x-tenant-id':org}),native(),400],
   [request(),{...native(),accessTokenExpiresAt:0},401],

@@ -1,9 +1,8 @@
-import { nightlyContext, runtimeNightlyAuthority } from './nightly-run';
 import { auth, signIn } from "@/auth";
 import { loginHandoff } from "@/lib/auth-guard";
 import { NextResponse } from "next/server";
 
-async function nativeStartProviderAuth(
+export async function startProviderAuth(
   request: Request,
   authorizationParams?: Record<string, string>,
 ): Promise<Response | undefined> {
@@ -23,11 +22,6 @@ async function nativeStartProviderAuth(
       headers: { "content-type": "text/html; charset=utf-8" },
     });
   }
-  if(nightlyContext()) {
-    const target=await signIn('keycloak',{redirect:false,redirectTo:handoff.url},authorizationParams);
-    if(typeof target!=='string')throw Error('nightly-run-refused');
-    return NextResponse.redirect(target);
-  }
   if (authorizationParams) {
     await signIn("keycloak", { redirectTo: handoff.url }, authorizationParams);
     return;
@@ -46,13 +40,4 @@ function signInFailedHtml(callbackUrl: string, retryPath: "/login" | "/signup"):
     </main>
   </body>
 </html>`;
-}
-
-export async function startProviderAuth(request:Request,authorizationParams?:Record<string,string>):Promise<Response|undefined>{
-  const authority=runtimeNightlyAuthority();
-  if(!authority)return nativeStartProviderAuth(request,authorizationParams);
-  return authority.request(request,async()=>{
-    const response=await nativeStartProviderAuth(request,authorizationParams);
-    if(!response)throw Error('nightly-run-refused');return response;
-  });
 }

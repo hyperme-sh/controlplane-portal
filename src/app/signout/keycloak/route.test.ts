@@ -28,7 +28,6 @@ it("sends the session-bound ID token as a Keycloak logout hint", async () => {
 it("ends the fixture's provider session and clears the fixture cookie", async () => {
   vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.test.hyperme.sh/realms/controlplane");
   vi.stubEnv("AUTH_URL", "https://portal.test.hyperme.sh");
-  vi.stubEnv("PORTAL_NIGHTLY_RUN_CONFIG", "{}");
   vi.stubEnv("PORTAL_TEST_TENANT_SWITCH_SUBJECT", "10963c44-91a2-542b-aa27-c63d7bacd9cb");
   const request = new Request("https://portal.test.hyperme.sh/signout/keycloak", {
     headers: { cookie: "__Host-portal-test-tenant-switch=1" },
