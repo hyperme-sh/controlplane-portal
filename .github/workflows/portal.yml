@@ -53,9 +53,6 @@ jobs:
       - name: Package Portal on the Alpine runtime base
         run: bash scripts/package-standalone.sh
 
-      - name: Verify the registry copy tool is installed
-        run: skopeo --version
-
       - name: Qualify the runtime image
         run: |
           set -euo pipefail
