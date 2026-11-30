@@ -110,7 +110,7 @@ and published by the pinned shared publisher as `test-<commit>`. Publication has
 no deployment credentials and does not execute repository code.
 
 Stable OCI versions use the exact main-qualified runtime at the authorized source
-tag. The Portal publisher checks the built routes against its immutable stable
+tag. The Portal publisher checks the built routes against its published stable
 runtime for a same-major release. See the [owner release policy](docs/release-policy.md).
 The standalone archive requires Node 24 and the platform libraries of its Linux
 build host.
@@ -134,8 +134,7 @@ belongs under `releases/qualification`. Owning-package and artifact validation
 remain separate from stable release admission. Future test receipts must carry
 an explicit non-stable classification.
 
-Stable OCI baselines use the owner's immutable GitHub releases and their
-`runtime.json` assets. A development snapshot cannot serve as a stable baseline.
+Stable OCI baselines use the owner's published stable OCI version tags. A development snapshot cannot serve as a stable baseline.
 
 ## Coordinated version preparation
 

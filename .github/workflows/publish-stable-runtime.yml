@@ -98,6 +98,8 @@ jobs:
           if [[ "$prior" != null ]]; then
             baseline_revision=$(jq -er '.revision' <<< "$prior")
             baseline_digest=$(jq -er '.digest' <<< "$prior")
+            baseline_tag=$(jq -er '.version' <<< "$prior")
+            [[ "$(digest_of "$repository:$baseline_tag")" == "$baseline_digest" ]]
             docker buildx imagetools inspect "$repository@$baseline_digest" --format '{{json .Image}}' |
               jq -e --arg sha "$baseline_revision" '.config.Labels["org.opencontainers.image.revision"] == $sha' >/dev/null
             docker pull "$repository@$baseline_digest"
