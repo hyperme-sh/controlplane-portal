@@ -109,12 +109,11 @@ runtime settings. The qualified archive is retained as `tested-dist` for 90 days
 and published by the pinned shared publisher as `test-<commit>`. Publication has
 no deployment credentials and does not execute repository code.
 
-Stable `v*` tags promote the exact qualified bytes, with the existing coordinated
-0.24 release-admission check. The accepted baseline and candidate contract bundle
-must be valid before stable promotion can pass. Missing or expired validation
-artifacts fail promotion. No reviewer or branch-protection setting is required.
-The archive requires Node 24 and the platform libraries of its Linux build host;
-it is not an OCI image or evidence of live deployment or authentication acceptance.
+Stable OCI versions use the exact main-qualified runtime at the authorized source
+tag. The Portal publisher checks the built routes against its immutable stable
+runtime for a same-major release. See the [owner release policy](docs/release-policy.md).
+The standalone archive requires Node 24 and the platform libraries of its Linux
+build host.
 
 ## Contact verification onboarding
 
@@ -135,13 +134,8 @@ belongs under `releases/qualification`. Owning-package and artifact validation
 remain separate from stable release admission. Future test receipts must carry
 an explicit non-stable classification.
 
-`releases/accepted` and `SPANOPTICON_RELEASE_BASELINE_SHA` are reserved for an
-actual immutable stable GitHub release. The pinned shared guard verifies the live
-release channel, stable tag source and asset digests; a test snapshot cannot
-become accepted through a provenance label. No stable baseline is recorded until
-that release exists. Stable publication remains closed without a valid baseline;
-first stable bootstrap and coordinated release qualification remain separate.
-No stable version, approval prerequisite or deployment is introduced here.
+Stable OCI baselines use the owner's immutable GitHub releases and their
+`runtime.json` assets. A development snapshot cannot serve as a stable baseline.
 
 ## Coordinated version preparation
 
