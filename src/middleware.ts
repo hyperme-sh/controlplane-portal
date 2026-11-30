@@ -3,11 +3,11 @@ import { withoutSessionCookies } from "@/lib/session-cookie-response";
 import { hypermeshPortalDestination } from "@/lib/hypermesh-navigation";
 import NextAuth, { type NextAuthRequest } from "next-auth";
 
-// Middleware only verifies the Auth.js session cookie. Refresh happens in the
-// Node session endpoint, so Edge and Node do not race to rotate the same token.
 import { loginCallbackUrl, shouldRedirectToLogin } from "@/lib/auth-guard";
 import { NextResponse } from "next/server";
 
+// Middleware only verifies the Auth.js session cookie. Refresh happens in the
+// Node session endpoint, so Edge and Node do not race to rotate the same token.
 const { auth } = NextAuth({ trustHost: true, providers: [] });
 
 const guard: (request: NextAuthRequest, event: NextFetchEvent) => NextResponse = (req) => {

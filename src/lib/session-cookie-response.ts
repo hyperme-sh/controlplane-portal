@@ -1,5 +1,5 @@
 export function withoutSessionCookies(response: Response): Response {
-  const headers = new Headers(response.headers);
+  const headers = new Headers([...response.headers.entries()]);
   const cookies = headers.getSetCookie();
   headers.delete("set-cookie");
   for (const cookie of cookies) {
