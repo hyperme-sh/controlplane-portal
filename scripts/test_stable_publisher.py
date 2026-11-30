@@ -40,6 +40,7 @@ class PortalPublisher(unittest.TestCase):
                         env={**os.environ, "EXPECTED_DIGEST": expected, "CANDIDATE_DIGEST": expected,
                              "JOBS": json.dumps({"jobs": jobs}), "GITHUB_REPOSITORY": "hyperme-sh/controlplane-portal",
                              "QUALIFICATION_RUN": "12", "qualification_attempt": "3",
+                             "jobs_endpoint": "jobs",
                              "endpoint": "repos/hyperme-sh/controlplane-portal/actions/runs/12", "attempt": "3"},
                         capture_output=True, text=True, check=False,
                     )

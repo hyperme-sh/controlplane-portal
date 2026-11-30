@@ -12,6 +12,7 @@ jobs:
       packages: write
     outputs:
       digest: ${{ steps.registry.outputs.digest }}
+      qualified-tag: ${{ steps.registry.outputs.qualified-tag }}
     if: github.ref == 'refs/heads/main'
     runs-on:
       group: shared-local
@@ -86,7 +87,7 @@ jobs:
           docker pull "$target"
           test "$(docker image inspect "$target" --format '{{.Id}}')" = "$PORTAL_QUALIFIED_ID"
           test "$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')" = "$digest"
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          printf 'digest=%s\nqualified-tag=%s\n' "$digest" "${target##*:}" >> "$GITHUB_OUTPUT"
 
       - name: Remove the job-local runtime image
         if: always()
@@ -119,6 +120,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DIGEST: ${{ needs.portal.outputs.digest }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          QUALIFIED_TAG: ${{ needs.portal.outputs.qualified-tag }}
         run: |
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEFAULT_BRANCH" --jq .sha)
@@ -132,7 +134,8 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           authfile="$DOCKER_CONFIG/config.json"
           printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
-          qualified="$repo:ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$QUALIFIED_TAG" =~ ^ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-[1-9][0-9]*$ ]]
+          qualified="$repo:$QUALIFIED_TAG"
           snapshot="$DOCKER_CONFIG/qualified"
           mkdir "$snapshot"
           skopeo copy --authfile "$authfile" --all --preserve-digests "docker://$qualified" "dir:$snapshot"
