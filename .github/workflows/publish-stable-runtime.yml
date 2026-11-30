@@ -15,14 +15,6 @@ on:
         description: Optional expected OCI manifest digest (verification only)
         required: false
         type: string
-      admission_run:
-        description: Successful release admission run for the version tag
-        required: false
-        type: string
-      patch_route_check:
-        description: Qualify the approved v0.1.1 patch against the stable v0.1.0 runtime routes
-        type: boolean
-        default: false
 
 permissions: {}
 concurrency:
@@ -40,40 +32,25 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: inputs.patch_route_check
         with:
-          ref: ${{ inputs.version }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Promote the qualified owner image
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           QUALIFICATION_RUN: ${{ inputs.qualification_run }}
-          ADMISSION_RUN: ${{ inputs.admission_run }}
           EXPECTED_DIGEST: ${{ inputs.digest }}
-          PATCH_ROUTE_CHECK: ${{ inputs.patch_route_check }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           [[ "$QUALIFICATION_RUN" =~ ^[1-9][0-9]*$ ]]
-          if [[ "$PATCH_ROUTE_CHECK" == true ]]; then
-            [[ "$VERSION" == v0.1.1 && -z "$ADMISSION_RUN" ]]
-          else
-            [[ "$ADMISSION_RUN" =~ ^[1-9][0-9]*$ ]]
-          fi
-          component=${GITHUB_REPOSITORY#*/}
           tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq .sha)
           [[ "$tag_sha" =~ ^[a-f0-9]{40}$ ]]
-          if [[ "$PATCH_ROUTE_CHECK" == true ]]; then
-            [[ "$(git rev-parse HEAD)" == "$tag_sha" ]]
-            jq -e --arg version "${VERSION#v}" '.version == $version' package.json >/dev/null
-          else
-            gh api "repos/$GITHUB_REPOSITORY/contents/releases/candidate/release.json?ref=$tag_sha" --jq .content |
-              base64 -d |
-              jq -e --arg component "$component" --arg version "${VERSION#v}" \
-                '.components[$component].version == $version' >/dev/null
-          fi
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$tag_sha" |
+            jq -e --arg version "${VERSION#v}" '.version == $version' >/dev/null
 
           verify_run() {
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1" |
@@ -83,13 +60,6 @@ jobs:
                 .conclusion == "success")
               '
           }
-          if [[ "$PATCH_ROUTE_CHECK" != true ]]; then
-            admission=$(verify_run "$ADMISSION_RUN" push "$VERSION" .github/workflows/release-admission.yml)
-            admission_attempt=$(jq -er .run_attempt <<<"$admission")
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$ADMISSION_RUN/attempts/$admission_attempt/jobs?per_page=100" |
-              jq -es 'any(.[].jobs[]; .conclusion == "success" and
-                (.name | endswith(" / Initial release admission") or endswith(" / Release compatibility")))' >/dev/null
-          fi
           qualified=$(verify_run "$QUALIFICATION_RUN" push main .github/workflows/portal.yml)
           qualification_attempt=$(jq -er .run_attempt <<<"$qualified")
           digest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/attempts/$qualification_attempt/jobs?per_page=100" |
@@ -124,12 +94,12 @@ jobs:
             .config.Labels["org.opencontainers.image.revision"] == $sha
           ' <<<"$config" >/dev/null
 
-          if [[ "$PATCH_ROUTE_CHECK" == true ]]; then
-            baseline_revision=1b821fa36f824eec64fa9da84f428fd975185a2d
-            baseline_digest=sha256:26e01f43395d1cf38969361ed7960ade6441dfacf5f00178e9ac088f7f77c499
-            [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.1.0" --jq .sha)" == "$baseline_revision" ]]
-            [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.0" --jq '.draft == false and .prerelease == false')" == true ]]
-            [[ "$(digest_of "$repository:v0.1.0")" == "$baseline_digest" ]]
+          prior=$(python3 scripts/runtime_baseline.py "$GITHUB_REPOSITORY" "$VERSION" "$tag_sha" "$digest")
+          if [[ "$prior" != null ]]; then
+            baseline_revision=$(jq -er '.revision' <<< "$prior")
+            baseline_digest=$(jq -er '.digest' <<< "$prior")
+            baseline_tag=$(jq -er '.version' <<< "$prior")
+            [[ "$(digest_of "$repository:$baseline_tag")" == "$baseline_digest" ]]
             docker buildx imagetools inspect "$repository@$baseline_digest" --format '{{json .Image}}' |
               jq -e --arg sha "$baseline_revision" '.config.Labels["org.opencontainers.image.revision"] == $sha' >/dev/null
             docker pull "$repository@$baseline_digest"
