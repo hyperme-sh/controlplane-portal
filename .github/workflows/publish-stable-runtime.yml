@@ -60,11 +60,18 @@ jobs:
                 .conclusion == "success")
               '
           }
-          qualified=$(verify_run "$QUALIFICATION_RUN" push main .github/workflows/portal.yml)
-          qualification_attempt=$(jq -er .run_attempt <<<"$qualified")
-          digest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/attempts/$qualification_attempt/jobs?per_page=100" |
+          verify_run "$QUALIFICATION_RUN" push main .github/workflows/portal.yml >/dev/null
+          jobs_endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/jobs?filter=all&per_page=100"
+          qualification_attempt=$(gh api --paginate "$jobs_endpoint" | jq -ers '
+            [.[].jobs[] | select(.name == "portal")] | max_by([.run_attempt, .id])
+            | select(.conclusion == "success") | .run_attempt | select(type == "number" and . > 0)
+          ')
+          qualified_tag="ci-portal-$tag_sha-$QUALIFICATION_RUN-$qualification_attempt"
+          digest=$(gh api --paginate "$jobs_endpoint" |
             jq -ers '
-              [.[].jobs[] | select(.conclusion == "success")
+              [.[].jobs[] | select(.name | test("^Qualified OCI sha256:[a-f0-9]{64}$"))] as $jobs
+              | ($jobs | map(.run_attempt // 1) | max) as $latest
+              | [$jobs[] | select((.run_attempt // 1) == $latest and .conclusion == "success")
                 | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
               | select(length == 1) | .[0]
             ')
@@ -75,37 +82,57 @@ jobs:
 
           export DOCKER_CONFIG
           DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/owner-stable-registry.XXXXXX")
+          candidate_local="owner-qualification:current-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          previous_local=
           previous_container=
           candidate_container=
           cleanup() {
             [[ -z "$previous_container" ]] || docker rm -v "$previous_container" >/dev/null || true
             [[ -z "$candidate_container" ]] || docker rm -v "$candidate_container" >/dev/null || true
+            docker image rm "$candidate_local" >/dev/null 2>&1 || true
+            [[ -z "$previous_local" ]] || docker image rm "$previous_local" >/dev/null 2>&1 || true
             rm -rf -- "$DOCKER_CONFIG"
           }
           trap cleanup EXIT
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          authfile="$DOCKER_CONFIG/config.json"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
           repository="ghcr.io/${GITHUB_REPOSITORY,,}/runtime"
           digest_of() {
-            docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -er .digest
+            docker buildx imagetools inspect "$1" --format '{{ .Manifest.Digest }}'
           }
-          source="$repository@$digest"
-          config=$(docker buildx imagetools inspect "$source" --format '{{json .Image}}')
+          snapshot_image() {
+            local ref="$1" expected="$2" snapshot="$3"
+            mkdir "$snapshot"
+            skopeo copy --authfile "$authfile" --all --preserve-digests "docker://$ref" "dir:$snapshot"
+            printf '%s  %s\n' "${expected#sha256:}" "$snapshot/manifest.json" | sha256sum --check --status
+          }
+          load_image() {
+            skopeo copy "dir:$1" "docker-daemon:$2"
+          }
+          qualified_snapshot="$DOCKER_CONFIG/qualified"
+          snapshot_image "$repository:$qualified_tag" "$digest" "$qualified_snapshot"
+          load_image "$qualified_snapshot" "$candidate_local"
+          config=$(docker image inspect "$candidate_local" --format '{{json .Config}}')
           jq -e --arg sha "$tag_sha" '
-            .config.Labels["org.opencontainers.image.revision"] == $sha
+            .Labels["org.opencontainers.image.revision"] == $sha
           ' <<<"$config" >/dev/null
 
           prior=$(python3 scripts/runtime_baseline.py "$GITHUB_REPOSITORY" "$VERSION" "$tag_sha" "$digest")
+          previous_tag=
+          previous_revision=
           if [[ "$prior" != null ]]; then
-            baseline_revision=$(jq -er '.revision' <<< "$prior")
-            baseline_digest=$(jq -er '.digest' <<< "$prior")
-            baseline_tag=$(jq -er '.version' <<< "$prior")
-            [[ "$(digest_of "$repository:$baseline_tag")" == "$baseline_digest" ]]
-            docker buildx imagetools inspect "$repository@$baseline_digest" --format '{{json .Image}}' |
-              jq -e --arg sha "$baseline_revision" '.config.Labels["org.opencontainers.image.revision"] == $sha' >/dev/null
-            docker pull "$repository@$baseline_digest"
-            docker pull "$source"
-            previous_container=$(docker create --network none "$repository@$baseline_digest")
-            candidate_container=$(docker create --network none "$source")
+            previous_tag=$(jq -er '.version' <<< "$prior")
+            previous_revision=$(jq -er '.revision' <<< "$prior")
+            previous_digest=$(jq -er '.digest' <<< "$prior")
+            [[ "$previous_tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            [[ "$previous_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            previous_snapshot="$DOCKER_CONFIG/previous"
+            previous_local="owner-qualification:previous-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            snapshot_image "$repository:$previous_tag" "$previous_digest" "$previous_snapshot"
+            load_image "$previous_snapshot" "$previous_local"
+            [[ "$(docker image inspect "$previous_local" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" == "$previous_revision" ]]
+            previous_container=$(docker create --pull never --network none "$previous_local")
+            candidate_container=$(docker create --pull never --network none "$candidate_local")
             docker cp "$previous_container:/app/.next/server/app-paths-manifest.json" "$DOCKER_CONFIG/previous.json"
             docker cp "$candidate_container:/app/.next/server/app-paths-manifest.json" "$DOCKER_CONFIG/candidate.json"
             python3 scripts/check-portal-patch-routes.py "$DOCKER_CONFIG/previous.json" "$DOCKER_CONFIG/candidate.json"
@@ -116,7 +143,8 @@ jobs:
             test "$(digest_of "$target")" = "$digest"
           elif [[ "$(cat "$DOCKER_CONFIG/lookup.err")" == "no such manifest: $target" ||
                     "$(cat "$DOCKER_CONFIG/lookup.err")" == "manifest unknown" ]]; then
-            docker buildx imagetools create --prefer-index=false --tag "$target" "$source"
+            skopeo copy --authfile "$authfile" --all --preserve-digests \
+              "dir:$qualified_snapshot" "docker://$target"
           else
             cat "$DOCKER_CONFIG/lookup.err" >&2
             exit 1

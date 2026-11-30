@@ -12,6 +12,7 @@ jobs:
       packages: write
     outputs:
       digest: ${{ steps.registry.outputs.digest }}
+      qualified-tag: ${{ steps.registry.outputs.qualified-tag }}
     if: github.ref == 'refs/heads/main'
     runs-on:
       group: shared-local
@@ -80,9 +81,10 @@ jobs:
           docker push "$target"
           digest=$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          docker pull "$repo@$digest"
-          test "$(docker image inspect "$target" --format '{{.Id}}')" = "$(docker image inspect "$repo@$digest" --format '{{.Id}}')"
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          docker pull "$target"
+          test "$(docker image inspect "$target" --format '{{.Id}}')" = "$PORTAL_QUALIFIED_ID"
+          test "$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')" = "$digest"
+          printf 'digest=%s\nqualified-tag=%s\n' "$digest" "${target##*:}" >> "$GITHUB_OUTPUT"
 
       - name: Remove the job-local runtime image
         if: always()
@@ -115,6 +117,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DIGEST: ${{ needs.portal.outputs.digest }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          QUALIFIED_TAG: ${{ needs.portal.outputs.qualified-tag }}
         run: |
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEFAULT_BRANCH" --jq .sha)
@@ -125,8 +128,16 @@ jobs:
           repo="ghcr.io/${GITHUB_REPOSITORY,,}/runtime"
           export DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/test-channel.XXXXXX")
           trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create --prefer-index=false --tag "$repo:test" "$repo@$DIGEST"
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          authfile="$DOCKER_CONFIG/config.json"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          [[ "$QUALIFIED_TAG" =~ ^ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-[1-9][0-9]*$ ]]
+          qualified="$repo:$QUALIFIED_TAG"
+          snapshot="$DOCKER_CONFIG/qualified"
+          mkdir "$snapshot"
+          skopeo copy --authfile "$authfile" --all --preserve-digests "docker://$qualified" "dir:$snapshot"
+          printf '%s  %s\n' "${DIGEST#sha256:}" "$snapshot/manifest.json" | sha256sum --check --status
+          skopeo copy --authfile "$authfile" --all --preserve-digests "dir:$snapshot" "docker://$repo:test"
           actual=$(docker buildx imagetools inspect "$repo:test" --format '{{.Manifest.Digest}}')
           test "$actual" = "$DIGEST"
           echo "$repo:test -> $actual ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
