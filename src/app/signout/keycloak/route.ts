@@ -1,4 +1,3 @@
-import { withNightlyRequest } from '@/lib/nightly-run';
 import { NextResponse } from "next/server";
 import { consumeKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
 import { testTenantSwitchCookie, testTenantSwitchCookieOptions, testTenantSwitchSubject } from "@/lib/test-tenant-switch";
@@ -22,7 +21,6 @@ async function keycloakLogout(request: Request, fixture = false) {
 }
 
 /** Browser navigation is necessary to clear the identity provider's SSO cookie. */
-const nightlyLogout = withNightlyRequest((request: Request) => keycloakLogout(request));
 export async function GET(request: Request) {
-  return testTenantSwitchSubject(request) ? keycloakLogout(request, true) : nightlyLogout(request);
+  return testTenantSwitchSubject(request) ? keycloakLogout(request, true) : keycloakLogout(request);
 }

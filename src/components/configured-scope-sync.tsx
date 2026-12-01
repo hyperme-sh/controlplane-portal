@@ -1,6 +1,5 @@
 "use client";
 import {experimentSessionUrl} from "@/lib/experiment-session-url";
-import {nightlySessionUrl} from "@/lib/nightly-session-url";
 import { serviceFetch } from "@/lib/service-connectivity";
 import { usePortalAccountRetired } from "@/lib/portal-account-retirement";
 
@@ -155,7 +154,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     void (async () => {
       try {
         const headers = { Authorization: `Bearer ${source}` };
-        const contexts = await loginContexts(source, controller.signal, session?.nightly_run);
+        const contexts = await loginContexts(source, controller.signal);
         if (contexts.status === 401 && !controller.signal.aborted) window.dispatchEvent(new Event("portal:reauthenticate"));
         if (!contexts.ok) throw new Error("Could not load current access");
         const body: unknown = await contexts.json();
@@ -166,14 +165,13 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
         if (!context.network_admin) {
           let offset = 0;
           let total = 0;
-          const nightly = session?.nightly_run;
-          let legacy = nightly !== undefined;
+          let legacy = false;
           do {
             const base = getUserServiceBaseUrl();
             const pageQuery = `limit=500&offset=${offset}`;
             const options = { headers, signal: controller.signal, cache: "no-store" as const };
             const nativeUrl = `${base}/api/v1/authority/organizations?tenant_id=${encodeURIComponent(tenantId)}&${pageQuery}`;
-            const legacyUrl = nightlySessionUrl(`${base}/api/v1/organizations?${pageQuery}`, nightly);
+            const legacyUrl = `${base}/api/v1/organizations?${pageQuery}`;
             const legacyOptions = { ...options, headers: { ...headers, "X-Tenant-ID": tenantId } };
             let response = await serviceFetch("user", legacy ? legacyUrl : nativeUrl, legacy ? legacyOptions : options);
             // Existing User releases can still serve their original tenant-bound callers.
@@ -213,7 +211,7 @@ export function ConfiguredScopeSync({ children }: { children?: ReactNode }) {
     void (async () => {
       try {
         const network = selection.kind === "network";
-        const response = await serviceFetch("gateway", experimentSessionUrl(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`,session?.nightly_run), {
+        const response = await serviceFetch("gateway", experimentSessionUrl(`${getGatewayBaseUrl()}/auth/${network ? "network-session" : "scoped-session"}`), {
           method: "POST", headers: { Authorization: `Bearer ${source}`, "Content-Type": "application/json", "X-Tenant-ID": tenantId },
           body: JSON.stringify({ tenant_id: tenantId, ...(network ? {} : { organization_id: selection.organization_id }) }), signal: controller.signal, cache: "no-store",
         });

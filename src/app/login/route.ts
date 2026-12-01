@@ -19,12 +19,5 @@ export async function GET(request: Request) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
-  if (url.searchParams.get("provider") === "startup-nightly") {
-    if (url.origin !== "https://portal.test.hyperme.sh" ||
-        process.env.AUTH_KEYCLOAK_ISSUER !== "https://auth.test.hyperme.sh/realms/controlplane") {
-      return new Response(null, { status: 404 });
-    }
-    return startProviderAuth(request, { kc_idp_hint: "startup-nightly", prompt: "login" });
-  }
   return startProviderAuth(request);
 }

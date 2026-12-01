@@ -80,11 +80,3 @@ describe("first-login context discovery", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
-
-it('marked sessions include same-origin cookies and never provision a missing fixture',async()=>{
-  const response=contexts([]);fetcher.mockResolvedValueOnce(response);
-  expect(await loginContexts('issuer',undefined,{run:'original'})).toBe(response);
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(String(fetcher.mock.calls[0][0])).toMatch(/^\/api\/internal\/nightly-api\?path=/);
-  expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
-});

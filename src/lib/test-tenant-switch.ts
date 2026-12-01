@@ -1,5 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { matchesRequestOrigin } from "./experiment-origin";
-import { hypermeshPortalDestination } from "./hypermesh-navigation";
 
 export const testTenantSwitchCookie = "__Host-portal-test-tenant-switch";
 export const testTenantSwitchCookieOptions = {
@@ -9,21 +9,14 @@ export const testTenantSwitchFlow = "test-tenant-switch";
 const portalOrigin = new URL("https://portal.test.hyperme.sh");
 const issuer = "https://auth.test.hyperme.sh/realms/controlplane";
 const subjectId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-const dashboardDestination = hypermeshPortalDestination(portalOrigin.hostname, "/dashboard");
-
-export function testTenantSwitchDashboard(path: string): boolean {
-  const normalized = path.replace(/\/$/, "");
-  return normalized === "/dashboard" || normalized === dashboardDestination;
-}
 
 export function testTenantSwitchSubject(request: Request, start = false): string | undefined {
   const subject = process.env.PORTAL_TEST_TENANT_SWITCH_SUBJECT;
-  if (!subject || !subjectId.test(subject) || process.env.PORTAL_NIGHTLY_RUN_CONFIG === undefined ||
+  if (!subject || !subjectId.test(subject) ||
       process.env.AUTH_URL !== portalOrigin.origin || process.env.AUTH_KEYCLOAK_ISSUER !== issuer ||
-      !matchesRequestOrigin(request, portalOrigin) || request.headers.has("x-nightly-run-grant")) return;
+      !matchesRequestOrigin(request, portalOrigin)) return;
 
   const cookies = (request.headers.get("cookie") ?? "").split(";").map(item => item.trim());
-  if (cookies.some(item => item.startsWith("__Host-nightly-run-grant="))) return;
   if (!start) {
     const mode = cookies.filter(item => item.startsWith(testTenantSwitchCookie + "="));
     if (mode.length !== 1 || mode[0] !== testTenantSwitchCookie + "=1") return;
@@ -37,4 +30,14 @@ export function testTenantSwitchSessionSubject(request: Request): string | undef
     "/api/auth/csrf", "/api/enterable-tenants"].includes(path);
   const write = request.method === "POST" && path === "/api/auth/signout";
   return read || write ? testTenantSwitchSubject(request) : undefined;
+}
+
+const fixtureSubject = new AsyncLocalStorage<string>();
+
+export function inTestTenantSwitch<T>(subject: string, work: () => T): T {
+  return fixtureSubject.run(subject, work);
+}
+
+export function expectedTestTenantSwitchSubject(): string | undefined {
+  return fixtureSubject.getStore();
 }

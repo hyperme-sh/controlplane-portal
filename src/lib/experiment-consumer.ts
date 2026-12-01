@@ -1,6 +1,5 @@
 import { createExperimentState } from "./experiment-state";
 import { createPortalMeasurements } from "./experiment-measurements";
-import { nightlyClaim, requireNightlyScope, requireNightlySuite } from './nightly-run';
 import { matchesBrowserOrigin } from "./experiment-origin";
 import { createHmac, createPublicKey, randomUUID } from "node:crypto";
 import { decodeJwt } from "jose";
@@ -60,7 +59,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
       if (connection === null) continue;
       const client = await createManualExperimentClient(connection);
       sinks[name] = { supportedEventTypes: v2 ? ["experiment.exposure.v1", "experiment.conversion.v2"] : ["experiment.exposure.v1"],
-        send: event => client.trackEvent({ name: event.event_type, properties: {...event.payload,...(nightlyClaim()?{nightly_run:nightlyClaim()!.run,nightly_generation:nightlyClaim()!.generation}:{})}, eventId: event.event_id }) };
+        send: event => client.trackEvent({ name: event.event_type, properties: event.payload, eventId: event.event_id }) };
     }
     const provider = await createCachedExperimentProvider({ records: records.cache, publicKey: createPublicKey(b.publicKey), domain: `portal-${b.tenant.replaceAll("-", "")}` });
     const outbox = (consent: { id: string; retentionUntil: number }, authenticated = () => true) => createExperimentOutbox({ measurementValidity: measurements?.accepted, store: records.outbox,
@@ -79,7 +78,7 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
     async sessionScope(input: { tenant:string; cookies:string; session:ExperimentNativeSession; signal?:AbortSignal;
         operation:"portal-scoped-session"|"portal-network-session"; body:string }, direct:()=>Promise<Response>):Promise<Response> {
       if(env.PORTAL_SESSION_MEASUREMENTS_ENABLED !== "1" || env.PORTAL_MEASUREMENTS_ENABLED !== "1" ||
-         env.PORTAL_EXPERIMENTS_ENABLED !== "1" || !input.session || input.session.nightly_run !== undefined) return direct();
+         env.PORTAL_EXPERIMENTS_ENABLED !== "1" || !input.session) return direct();
       if(!bindings.some(binding=>binding.tenant===input.tenant)) return direct();
       // Optional measurement admission must not prevent a native exchange.
       const prepare=async()=>{
@@ -140,8 +139,6 @@ export function createPortalExperimentConsumer(env: Record<string, string | unde
               body.action === "consent" ? fields(body,["action","tenant","allowed"]) && typeof body.allowed === "boolean" :
               body.action === "exposure" || body.action === "conversion" ? fields(body,["action","tenant","display","eventId"]) : false)) return reply({ error: "Invalid experiment request" }, 400);
         const tenant = body.tenant === null ? defaultTenant : body.tenant;
-        requireNightlySuite('flags-portal-browser');
-        if(typeof tenant==='string')requireNightlyScope(tenant,site);
         const cookies = request.headers.get("cookie") ?? "", token = experimentCookie(cookies, experimentConsentCookie);
         let oldTenant: string | null = null;
         try { const candidate = token ? decodeJwt(token).tenant : null; if (typeof candidate === "string" && bindings.some(b => b.tenant === candidate)) oldTenant = candidate; } catch { /* Invalid cookies can still be cleared. */ }

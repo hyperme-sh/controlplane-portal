@@ -26,7 +26,7 @@ export function createPortalSessionExchange(env:Record<string,string|undefined>,
         Number.isFinite(session.accessTokenExpiresAt)&&session.accessTokenExpiresAt!>Date.now()&&
         typeof session.expires==='string'&&Date.parse(session.expires)>Date.now()&&!request.signal.aborted;
       // Marked CI sessions retain their separately fenced native route.
-      if(!current()||session!.nightly_run!==undefined)return refused(401);
+      if(!current())return refused(401);
       if(request.headers.get('authorization')!==`Bearer ${session!.accessToken}`)return refused(401);
       const body=await boundedExperimentJson(new Response(request.body)) as Record<string,unknown>;
       if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).sort().join()!==(kind==='scoped'?'organization_id,tenant_id':'tenant_id')||

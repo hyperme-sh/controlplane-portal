@@ -83,6 +83,12 @@ use spanopticon. Browser storage uses the new namespace; pre-rename credentials
 and tenant selection are erased rather than promoted into a new authenticated
 session. Users must select their tenant again after the migration.
 
+TEST and production use the same sign-in and sign-up flow. Open `/signup` to
+create an account with the configured Keycloak realm. After sign-in, Portal
+uses the Auth.js session to open the dashboard and discover the user's tenant
+access. Device transfer continues to check the signed-in person and tenant.
+The former run-only encrypted-history fixture is unavailable in Portal.
+
 ## Native host owner setup
 
 The request-specific browser handoff, explicit installation review and experimental
