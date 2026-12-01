@@ -323,3 +323,9 @@ trusted HTTPS origin. Issue #244 consumes the case API from FyberLabs/infra
 Portal forwards the native sign-in address only when the customer asks for
 email updates and User verifies a token with a matching subject and verified
 address. Credentials and provider error bodies stay on the server.
+
+## Container image selection
+
+Container builds and CI select images by version or channel tag. CI checks
+Dockerfiles, Compose files, and workflow image declarations for digest selectors.
+A resolved digest may be recorded as provenance.
