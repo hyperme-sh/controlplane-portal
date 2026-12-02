@@ -4,11 +4,11 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { expect, it, vi, beforeEach } from "vitest";
 import { server } from "@/test/setup";
-import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, validateConnectLink } from "./use-connect-onboarding";
+import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderAction, useHostPayoutTerms, validateConnectLink } from "./use-connect-onboarding";
 const auth = vi.hoisted(() => ({ mode: "oidc", tokenKind: "tenant_session", accessToken: "browser-token", apiKey: null, tenantId: "tenant-test" }));
 vi.mock("@/lib/edge-openapi", () => ({ getEdgeAuthSnapshot: () => ({ ...auth }) }));
 vi.mock("@/lib/tenant-context", () => ({ useTenant: () => ({ tenantId: "tenant-test" }) }));
-vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: auth.tokenKind }) }));
+vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: auth.tokenKind, accessToken: auth.accessToken }) }));
 vi.mock("./use-query-enabled", () => ({ useEdgeQueryEnabled: () => true }));
 const BASE = process.env.NEXT_PUBLIC_PAYMENT_SERVICE_URL ?? "http://127.0.0.1:8003";
 function wrapper({ children }: { children: ReactNode }) { return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{children}</QueryClientProvider>; }
@@ -81,4 +81,28 @@ it("refuses native enrollment after the tenant changes", async () => {
  }));
  const { result } = renderHook(() => useOpenConnectOnboarding("original", true), { wrapper });
  await expect(result.current.mutateAsync({ legal_type: "individual", country: "US", state: "CA" })).rejects.toThrow("session changed");
+});
+
+it("accepts only the displayed version and recipient binding through the owner session", async () => {
+ const path = `${BASE}/api/v1/payments/connect/onboarding/payout-terms`;
+ const terms = { terms_version: "host-payout-v1", terms_text: "Account authorization terms",
+  recipient_binding: "binding", recipient_account_id: "acct_bound", accepted: false, skip_cycle: null };
+ let accepted = false;
+ const posted = vi.fn();
+ server.use(
+  http.get(path, ({ request }) => {
+   expect(request.headers.get("Authorization")).toBe("Bearer browser-token");
+   return HttpResponse.json({ ...terms, accepted });
+  }),
+  http.post(path, async ({ request }) => {
+   posted(await request.json());
+   accepted = true;
+   return HttpResponse.json({ ...terms, accepted });
+  }),
+ );
+ const { result } = renderHook(() => useHostPayoutTerms("host-terms"), { wrapper });
+ await waitFor(() => expect(result.current.terms.data).toEqual(terms));
+ expect(posted).not.toHaveBeenCalled();
+ await result.current.save.mutateAsync({ terms });
+ expect(posted).toHaveBeenCalledWith({ terms_version: "host-payout-v1", recipient_binding: "binding", accept: true });
 });

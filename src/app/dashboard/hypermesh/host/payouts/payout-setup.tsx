@@ -9,6 +9,7 @@ import { PayoutLocation } from "./payout-location";
 
 import { usesInternalQuota } from "@/lib/public-runtime-config";
 import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
+import { PayoutTerms } from "./payout-terms";
 
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (usesInternalQuota()) return <p>This installation uses operator-granted quota.</p>;
@@ -40,7 +41,7 @@ function HostedPayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   if (status.isPending) return <p>Loading payout setup…</p>;
   if (status.isError) return <p role="alert">{status.error.message}</p>;
   if (!status.data?.enabled) return <p>Host payout setup is unavailable. Contact support if you need to start receiving payouts.</p>;
-  if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}<EmbeddedPayoutSetup livemode={live} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
+  if (status.data.access_policy === "embedded-api/v1" && (!native || status.data.creation_status === "bound")) return <section className="hm-panel"><h1>Host payout details</h1>{status.data.payout_location_enabled && <PayoutLocation />}{status.data.payout_terms_available && <PayoutTerms />}<EmbeddedPayoutSetup livemode={live} /><Link href="/dashboard/hypermesh/host">Back to host</Link></section>;
   if (status.data.creation_status === "bound" && status.data.access_policy !== "express-probe/v1") return <p role="alert">Payout access policy needs reconciliation. Contact support.</p>;
   const saved = status.data.profile;
   const admission = status.data.admission;
