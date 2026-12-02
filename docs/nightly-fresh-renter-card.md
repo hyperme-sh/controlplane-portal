@@ -56,3 +56,37 @@ interruption during signup can leave the account's existence unknown, and a lost
 closure response can leave it unavailable for sign-in. Keep the case deferred
 until the owning service can reconcile those outcomes. A pending checkpoint
 stops only this scheduled scenario.
+
+## Disposable cleanup qualification
+
+[Portal #291](https://github.com/hyperme-sh/controlplane-portal/issues/291) provides
+`node nightly/fresh-renter-card.mjs --qualify-cleanup` for Infra #4071. Set
+`NIGHTLY_SUITE=portal-disposable-renter-cleanup` in the same original, first-attempt
+Infra schedule with the Portal checkout identity. The mode requires the private
+checkpoint socket. It uses ordinary TEST signup and the existing age action, with
+no lab, billing, card, Gateway or lease inputs.
+
+The scheduled parent supplies the owner bridge on the existing private socket.
+It provisions a suite-scoped checkpoint and authenticates the scheduled caller
+outside the browser. The additional JSON-line operations are:
+
+| Request | Required exact response | Owner responsibility |
+| --- | --- | --- |
+| `{ "action": "prepare_cleanup" }` | `{ "status": "ready" }` | Confirm the scheduled cleanup dependencies and the identity-owner marker policy are ready before Portal submits registration. |
+| `{ "action": "mark_signup", "expected": "<checkpoint revision>", "binding": { ... } }` | `{ "status": "marker_verified" }` | Verify the current checkpoint revision and its subject against the authenticated run. Pass the binding through the [Keycloak owner contract](https://github.com/hyperme-sh/controlplane-keycloak/pull/58) and acknowledge only after the marker is verified. |
+
+`binding` contains only `schema_version: 1`, `run_id`, `started_at_ms`, `subject`
+and `session`. Portal obtains the subject and opaque session ID from the signed
+native TEST access token issued to `controlplane-frontend` for that signup. The
+owner independently checks the signup and active session within five minutes.
+The browser and Portal runner receive no administrative or worker credentials.
+
+Qualification repeats the existing self-service request with the same signup
+token to read progress. A pass requires User to report closure and profile
+deletion for that exact signup. An accepted or closed request alone does not
+qualify. The runner bounds the wait by the signed token expiry and clears its
+checkpoint only after confirmation. Failure or interruption keeps the private
+checkpoint for owner reconciliation and prevents a second signup in that slot.
+The result reports `phase: "complete"` and `cleanup.account: "profile_deleted"`
+on success. Tokens, subjects, session IDs and provider responses stay out of the
+result. This command leaves the card suite deferred under Infra #4050.
