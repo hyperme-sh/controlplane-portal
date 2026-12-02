@@ -49,4 +49,4 @@ jobs:
           image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
           bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
-      - run: node scripts/dependency-audit.mjs --allow-dev-picomatch-until-2026-11-24
+      - run: node scripts/dependency-audit.mjs
