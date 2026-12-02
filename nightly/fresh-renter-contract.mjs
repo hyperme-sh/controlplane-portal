@@ -39,6 +39,17 @@ export function readInputs(env, address) {
   };
 }
 
+export function supportsTestModelCheckout(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) return false;
+  const normalize = value => typeof value === "string" ? value.replace(/\/$/, "") : null;
+  const edgeUrl = normalize(config.NEXT_PUBLIC_CPEDGE_URL);
+  const paymentUrl = normalize(config.NEXT_PUBLIC_PAYMENT_SERVICE_URL || edgeUrl);
+  return config.NEXT_PUBLIC_PORTAL_INSTALL_MODE !== "internal"
+    && config.NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE !== "true"
+    && normalize(config.NEXT_PUBLIC_KEYCLOAK_ISSUER) === issuer
+    && edgeUrl === edge && paymentUrl === edge;
+}
+
 export function acceptsTestQuote(quote, billingId) {
   return uuid.test(billingId ?? "") && quote?.billing_record_id === billingId
     && quote.currency === "usd" && quote.status === "pending"

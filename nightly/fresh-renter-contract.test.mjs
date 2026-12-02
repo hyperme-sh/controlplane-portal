@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runFreshRenterCard } from "./fresh-renter-card.mjs";
-import { acceptsTestQuote, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite } from "./fresh-renter-contract.mjs";
+import { acceptsTestQuote, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite, supportsTestModelCheckout, edge, issuer } from "./fresh-renter-contract.mjs";
 
 const deviceId = "10000000-0000-4000-8000-000000000000";
 const billingId = "20000000-0000-4000-8000-000000000000";
@@ -47,6 +47,25 @@ test("accepts one approved lab device, catalog model, Gateway revision and synth
   assert.throws(() => readInputs({ ...env, PORTAL_FRESH_RENTER_CATALOG_ID: "../other" }, address));
   assert.throws(() => readInputs({ ...env, PORTAL_FRESH_RENTER_GATEWAY_REVISION: "main" }, address));
   assert.throws(() => readInputs(env, { ...address, password: "unexpected" }));
+});
+
+test("requires the supported TEST model checkout configuration before signup", () => {
+  const config = {
+    NEXT_PUBLIC_KEYCLOAK_ISSUER: issuer,
+    NEXT_PUBLIC_CPEDGE_URL: edge,
+    NEXT_PUBLIC_PAYMENT_SERVICE_URL: edge,
+    NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE: "false",
+  };
+  assert.equal(supportsTestModelCheckout(config), true);
+  assert.equal(supportsTestModelCheckout({ ...config, NEXT_PUBLIC_PAYMENT_SERVICE_URL: undefined }), true);
+  for (const flag of [
+    { NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE: "true" }, { NEXT_PUBLIC_PORTAL_INSTALL_MODE: "internal" },
+    { NEXT_PUBLIC_KEYCLOAK_ISSUER: "https://auth.hyperme.sh/realms/controlplane" },
+    { NEXT_PUBLIC_PAYMENT_SERVICE_URL: "https://api.hyperme.sh" }, { NEXT_PUBLIC_CPEDGE_URL: {} },
+  ]) {
+    assert.equal(supportsTestModelCheckout({ ...config, ...flag }), false);
+  }
+  assert.equal(supportsTestModelCheckout({}), false);
 });
 
 test("rejects live quotes, unrelated intents, zero totals and wrong billing records", () => {

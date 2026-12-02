@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   acceptsTestQuote, edge, gateway, hasModelOutput, issuer, matchesLease, paidLease,
-  portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, uuid,
+  portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, supportsTestModelCheckout, uuid,
 } from "./fresh-renter-contract.mjs";
 
 const enroll = "/dashboard/hypermesh/enroll?as=renter";
@@ -31,6 +31,13 @@ async function acceptAge(page) {
   const accept = page.getByRole("button", { name: "Accept", exact: true });
   await testRealmForm(page, accept, "required-action");
   await accept.click();
+}
+
+async function verifyPortalSetup(page) {
+  const response = await page.goto(portal + "/terms");
+  requireValue(response?.ok() && page.url() === portal + "/terms", "TEST Portal configuration unavailable");
+  const json = await page.locator("script#portal-public-config[type='application/json']").textContent();
+  requireValue(supportsTestModelCheckout(JSON.parse(json)), "TEST Portal does not offer certified model card checkout");
 }
 
 async function register(page, identity, run) {
@@ -229,6 +236,7 @@ export async function runFreshRenterCard(env) {
       const origin = new URL(request.url()).origin;
       return topLevel && ![portal, new URL(issuer).origin].includes(origin) ? route.abort() : route.continue();
     });
+    await verifyPortalSetup(page);
     await gatewayRevision(page.request, inputs.gatewayRevision);
     phase = "signup";
     await register(page, identity, state);
