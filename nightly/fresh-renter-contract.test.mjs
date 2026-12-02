@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { runFreshRenterCard } from "./fresh-renter-card.mjs";
+import { recoverFreshRenterCard, runFreshRenterCard } from "./fresh-renter-card.mjs";
 import { acceptsTestQuote, freshScopeHeaders, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite, supportsTestModelCheckout, edge, issuer } from "./fresh-renter-contract.mjs";
+
+import { locateRenterOffer, recoveryStore, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
 
 const deviceId = "10000000-0000-4000-8000-000000000000";
 const billingId = "20000000-0000-4000-8000-000000000000";
@@ -125,4 +130,81 @@ test("retries a newly active lease only while the Gateway has not admitted it", 
   assert.equal(retryableAdmission(409, { error: { code: "instance_not_ready", retryable: false } }), false);
   assert.equal(retryableAdmission(403, { error: { code: "tenant_mismatch" } }), false);
   assert.equal(retryableAdmission(503, {}), false);
+});
+
+test("the scheduled recovery command refuses a manual call before touching its directory", async () => {
+  const result = await recoverFreshRenterCard({ ...env, GITHUB_EVENT_NAME: "workflow_dispatch",
+    PORTAL_FRESH_RENTER_RECOVERY_DIR: "private-path-must-not-be-emitted" });
+  assert.deepEqual(result, { schema_version: 1, suite, environment: "test", status: "failed", phase: "recovery",
+    cleanup: { lease: "not_started", account: "not_started" } });
+});
+
+const recoveredState = {
+  version: 1, runId: "123", accountSubject: "test-subject", closureAccepted: false,
+  identity: { email: "nightly-renter-" + deviceId + "@test.hyperme.sh", password: "a".repeat(43) + "Aa1-" },
+  offer: { tenantId: deviceId, organizationId: billingId, deviceId, catalogId, id: null },
+};
+
+test("an interrupted process leaves a private, exclusive checkpoint for its successor", async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "portal-renter-contract-")));
+  try {
+    const first = await recoveryStore(directory);
+    await first.save(recoveredState, { initial: true });
+    await assert.rejects(first.save({ ...recoveredState, runId: "124" }, { initial: true }), { code: "EEXIST" });
+    await first.close();
+    const saved = join(directory, "portal-fresh-renter.json");
+    assert.equal((await stat(saved)).mode & 0o777, 0o600);
+    const staleDraft = saved + "." + leaseId;
+    await writeFile(staleDraft, "interrupted draft", { mode: 0o600 });
+    const next = await recoveryStore(directory);
+    await assert.rejects(stat(staleDraft), { code: "ENOENT" });
+    assert.deepEqual(await next.read(), recoveredState);
+    await next.clear();
+    assert.equal(await next.read(), null);
+    await next.close();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("offer recovery uses the saved device, catalog, tenant and organization", () => {
+  const claim = Buffer.from(JSON.stringify({ tenant_id: deviceId, organization_id: billingId,
+    scope_kind: "organization", purpose: "organization" })).toString("base64url");
+  assert.deepEqual(renterOffer({ "x-tenant-id": deviceId, authorization: "Bearer token." + claim + ".sig" },
+    { kind: "p2_loaded_model", purpose: "renter", catalog_id: catalogId, device_id: deviceId }, { deviceId, catalogId }),
+  recoveredState.offer);
+  const lease = { id: leaseId, tenant_id: deviceId, renter_organization_id: billingId,
+    device_id: deviceId, catalog_id: catalogId, kind: "p2_loaded_model" };
+  const other = { ...lease, renter_organization_id: leaseId };
+  assert.equal(locateRenterOffer([other, lease], recoveredState.offer), leaseId);
+  assert.throws(() => locateRenterOffer([other], recoveredState.offer, { allowMissing: true }));
+  assert.throws(() => locateRenterOffer([lease, lease], recoveredState.offer));
+  assert.throws(() => locateRenterOffer([], recoveredState.offer));
+  assert.equal(locateRenterOffer([], recoveredState.offer, { allowMissing: true }), null);
+  assert.throws(() => locateRenterOffer([], { ...recoveredState.offer, id: leaseId }, { allowMissing: true }));
+});
+
+test("failed lease cleanup keeps the renter usable and retries account closure independently", async () => {
+  const state = structuredClone(recoveredState);
+  const cleanup = { lease: "not_started", account: "not_started" };
+  const calls = [];
+  const store = { save: async value => calls.push(value.offer === null ? "lease saved" : "offer saved"),
+    clear: async () => calls.push("clear") };
+  await assert.rejects(settleRenter(store, state, cleanup, {
+    finishLease: async () => { throw new Error("lease unavailable"); },
+    closeAccount: async () => assert.fail("closing this account would lose the only renter authority"),
+  }), /lease unavailable/);
+  assert.deepEqual(calls, []);
+  await assert.rejects(settleRenter(store, state, cleanup, {
+    finishLease: async () => calls.push("finish"),
+    closeAccount: async () => { throw new Error("closure unavailable"); },
+  }), /closure unavailable/);
+  assert.deepEqual(calls, ["finish", "lease saved"]);
+  await settleRenter(store, state, cleanup, {
+    finishLease: async () => assert.fail("lease was already settled"),
+    closeAccount: async () => calls.push("close"),
+  });
+  assert.equal(state.closureAccepted, true);
+  assert.equal(cleanup.account, "closure_accepted");
+  assert.deepEqual(calls, ["finish", "lease saved", "close", "lease saved", "clear"]);
 });
