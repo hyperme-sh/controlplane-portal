@@ -4,7 +4,8 @@ import {
   acceptsTestQuote, edge, freshScopeHeaders, gateway, hasModelOutput, issuer, matchesLease, paidLease,
   portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, supportsTestModelCheckout, uuid,
 } from "./fresh-renter-contract.mjs";
-import { locateRenterOffer, recoveryRun, recoveryStore, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
+import { locateRenterOffer, recoveryRun, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
+import { openRecoveryStore } from "./fresh-renter-checkpoint-client.mjs";
 
 const enroll = "/dashboard/hypermesh/enroll?as=renter";
 const leasePath = "/api/v1/hypermesh/leases";
@@ -296,7 +297,7 @@ export async function recoverFreshRenterCard(env) {
   try {
     requireSchedule(env);
     requireValue(recoveryRun.test(env.GITHUB_RUN_ID ?? ""), "Scheduled run identifier required");
-    store = await recoveryStore(env.PORTAL_FRESH_RENTER_RECOVERY_DIR);
+    store = await openRecoveryStore(env);
     const state = await store.read();
     if (state) {
       let page;
@@ -328,7 +329,7 @@ export async function runFreshRenterCard(env) {
   try {
     requireSchedule(env);
     requireValue(recoveryRun.test(env.GITHUB_RUN_ID ?? ""), "Scheduled run identifier required");
-    store = await recoveryStore(env.PORTAL_FRESH_RENTER_RECOVERY_DIR);
+    store = await openRecoveryStore(env);
     requireValue(!await store.read(), "TEST renter recovery is pending");
     const address = JSON.parse(await readFile(env.PORTAL_FRESH_RENTER_ADDRESS_FILE, "utf8"));
     const inputs = readInputs(env, address);

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { recoverFreshRenterCard, runFreshRenterCard } from "./fresh-renter-card.mjs";
 import { acceptsTestQuote, freshScopeHeaders, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite, supportsTestModelCheckout, edge, issuer } from "./fresh-renter-contract.mjs";
 
+import { openRecoveryStore } from "./fresh-renter-checkpoint-client.mjs";
 import { locateRenterOffer, recoveryStore, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
 
 const deviceId = "10000000-0000-4000-8000-000000000000";
@@ -207,4 +209,39 @@ test("failed lease cleanup keeps the renter usable and retries account closure i
   assert.equal(state.closureAccepted, true);
   assert.equal(cleanup.account, "closure_accepted");
   assert.deepEqual(calls, ["finish", "lease saved", "close", "lease saved", "clear"]);
+});
+
+test("the private checkpoint client uses compare-and-swap and submits no caller identity", async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "portal-checkpoint-contract-")));
+  const path = join(directory, "checkpoint.sock");
+  const revisions = ["1".repeat(64), "2".repeat(64), "3".repeat(64)];
+  const operations = [];
+  const replies = [
+    { revision: null, state: null }, { revision: revisions[0] },
+    { revision: revisions[1] }, { revision: revisions[2] },
+  ];
+  const server = createServer(socket => socket.setEncoding("utf8").once("data", raw => {
+    operations.push(JSON.parse(raw));
+    socket.end(JSON.stringify(replies.shift()) + "\n");
+  }));
+  try {
+    await new Promise((resolve, reject) => server.once("error", reject).listen(path, resolve));
+    await chmod(path, 0o600);
+    const env = { PORTAL_FRESH_RENTER_RECOVERY_SOCKET: path };
+    await assert.rejects(openRecoveryStore({ ...env, PORTAL_FRESH_RENTER_RECOVERY_DIR: directory }));
+    const store = await openRecoveryStore(env);
+    assert.equal(await store.read(), null);
+    await assert.rejects(store.save(recoveredState));
+    await store.save(recoveredState, { initial: true });
+    const closed = { ...recoveredState, offer: null, closureAccepted: true };
+    await store.save(closed);
+    await store.clear();
+    assert.deepEqual(operations, [
+      { action: "read" }, { action: "write", expected: null, state: recoveredState },
+      { action: "write", expected: revisions[0], state: closed }, { action: "clear", expected: revisions[1] },
+    ]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
 });
