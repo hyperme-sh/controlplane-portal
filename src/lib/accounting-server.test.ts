@@ -102,7 +102,7 @@ it("never exposes another scope's balance", async () => {
 it("reads organization quota from Plane without contacting hosted Payment", async () => {
   setup();
   vi.stubEnv("NEXT_PUBLIC_PORTAL_INSTALL_MODE", "internal");
-  vi.stubEnv("PORTAL_INTERNAL_PLANE_URL", "http://plane:8000");
+  vi.stubEnv("PORTAL_INTERNAL_PLANE_URL", "https://plane.example");
   const fetcher = authorizedFetcher({
     scope, units: ["milliseconds"], operations: ["balance", "reserve"],
     checkout: true, hosted_module: "https://unused.test",
@@ -115,7 +115,16 @@ it("reads organization quota from Plane without contacting hosted Payment", asyn
   });
   expect(fetcher).toHaveBeenCalledTimes(2);
   const [target, options] = fetcher.mock.calls[1] ?? [];
-  expect(String(target)).toBe(`http://plane:8000/api/v1/hypermesh/accounting/organizations/${org}/capabilities`);
+  expect(String(target)).toBe(`https://plane.example/api/v1/hypermesh/accounting/organizations/${org}/capabilities`);
   expect(options?.headers).toEqual({Authorization: "Bearer tenant-session", "X-Tenant-ID": tenant});
   expect(options?.redirect).toBe("error");
+});
+
+it("refuses a plaintext Plane origin before forwarding credentials", async () => {
+  setup();
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_INSTALL_MODE", "internal");
+  vi.stubEnv("PORTAL_INTERNAL_PLANE_URL", "http://plane.example");
+  const fetcher = vi.fn();
+  expect((await accountingRead(request(), session, fetcher)).status).toBe(503);
+  expect(fetcher).not.toHaveBeenCalled();
 });

@@ -10,7 +10,8 @@ printf '%s' "${GH_TOKEN:?}" | docker login ghcr.io -u "${GITHUB_ACTOR:?}" --pass
 
 package='orgs/hyperme-sh/packages/container/controlplane-portal%2Fruntime/versions?per_page=100'
 gh api --paginate "$package" | jq -ecs '[.[][] | .name] | sort | unique' > "$audit_dir/inventory.json"
-token=$(curl --fail --silent --show-error --user "$GITHUB_ACTOR:$GH_TOKEN" \
+token=$(printf 'user = "%s:%s"\n' "$GITHUB_ACTOR" "$GH_TOKEN" |
+  curl --config - --fail --silent --show-error \
   'https://ghcr.io/token?service=ghcr.io&scope=repository:hyperme-sh/controlplane-portal/runtime:pull' | jq -er '.token')
 echo "::add-mask::$token"
 
@@ -19,8 +20,9 @@ audit_attestation() {
   jq -er '.config.digest, .layers[].digest' "$audit_dir/manifest.json" > "$audit_dir/blobs" || return 1
   while read -r blob; do
     [[ "$blob" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
-    curl --fail --silent --show-error --location --proto-redir '=https' --max-filesize 268435456 \
-      --oauth2-bearer "$token" "https://ghcr.io/v2/hyperme-sh/controlplane-portal/runtime/blobs/$blob" \
+    printf 'oauth2-bearer = "%s"\n' "$token" |
+      curl --config - --fail --silent --show-error --location --proto-redir '=https' --max-filesize 268435456 \
+      "https://ghcr.io/v2/hyperme-sh/controlplane-portal/runtime/blobs/$blob" \
       -o "$audit_dir/attestation/${blob#sha256:}" || return 1
     printf '%s  %s\n' "${blob#sha256:}" "$audit_dir/attestation/${blob#sha256:}" |
       sha256sum --check --status || return 1

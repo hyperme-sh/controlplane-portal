@@ -33,6 +33,9 @@ export async function accountingRead(request: Request, session: Session, fetcher
     const authorization = request.headers.get("Authorization");
     if (!authorization?.startsWith("Bearer ") || authorization.length > 16384) return refused(401);
     const hosted = internal ? null : hostedTransport();
+    const plane = internal ? new URL(process.env.PORTAL_INTERNAL_PLANE_URL ?? "") : null;
+    if (plane && (plane.protocol !== "https:" || plane.username || plane.password ||
+        plane.pathname !== "/" || plane.search || plane.hash)) return refused();
     const userOrigin = new URL(getUserServiceBaseUrl());
     if (userOrigin.protocol !== "https:" || userOrigin.username || userOrigin.password || userOrigin.search || userOrigin.hash) return refused();
     const requestId = randomUUID();
@@ -49,10 +52,7 @@ export async function accountingRead(request: Request, session: Session, fetcher
     const age = Date.now() - observed;
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refused(403);
     const scope = { tenant_id: body.tenant_id, subject_id: "org:" + body.organization_id };
-    if (internal) {
-      const plane = new URL(process.env.PORTAL_INTERNAL_PLANE_URL ?? "");
-      if (!["http:", "https:"].includes(plane.protocol) || plane.username || plane.password ||
-          plane.pathname !== "/" || plane.search || plane.hash) return refused();
+    if (plane) {
       if (body.operation === "balance" && body.unit !== "milliseconds") return refused(400);
       const path = `/api/v1/hypermesh/accounting/organizations/${body.organization_id}/${body.operation}`;
       const target = new URL(path, plane);
