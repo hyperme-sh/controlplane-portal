@@ -29,7 +29,6 @@ export const PERMANENT_PORTAL_REDIRECTS: readonly PortalRedirect[] = [
  * Middleware aliases and next.config redirects must leave these alone.
  */
 export const STABLE_AGENT_AND_RETURN_PATHS = [
-  "/dashboard/hypermesh/renter/checkout/return",
   "/dashboard/hypermesh/host/approve/request-id",
   "/dashboard/hypermesh/host/connect/request-id",
   "/dashboard/hypermesh/enroll",

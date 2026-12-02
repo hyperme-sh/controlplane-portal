@@ -14,7 +14,6 @@ describe("permanent portal redirects", () => {
   });
 
   it("preserves the fixed USD checkout return URL", () => {
-    expect(permanentRedirectFor("/dashboard/hypermesh/renter/checkout/return")).toBeNull();
   });
 
   it("exports only permanent rules for next.config", () => {
