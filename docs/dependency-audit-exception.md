@@ -1,20 +1,14 @@
-# Temporary development dependency audit exception
+# Retired development dependency audit exception
 
-The owner approved the exact GHSA-fc5q-39xc-vjpf picomatch finding on
-2026-11-17 until **2026-11-24 00:00 UTC**. This accepts the development/CI
-regular-expression denial-of-service risk temporarily; it is not a patch.
-Portal #192 tracks replacing affected dependencies with a verified fixed release
-and removing the exception.
+On 2026-11-17, the owner approved a temporary exception through
+**2026-11-24 00:00 UTC** for [GHSA-fc5q-39xc-vjpf][advisory] and its affected
+dependency paths when every affected lockfile entry was development-only.
+GitHub withdrew the advisory, and Portal [#192][issue] removed the expired
+exception.
 
-CI still executes npm audit. The wrapper permits only that exact high advisory
-(source 1247710, picomatch <=4.0.7) and its exclusively affected dependency
-paths, provided every affected package-lock node is explicitly development-only.
-Production occurrences, other high or critical advisories, critical package
-severity, missing nodes, malformed reports, audit process errors and expiry
-fail. Lower-severity findings retain the existing high-threshold policy.
+Both workflows run `npm audit` through the same gate. High and critical
+findings, malformed reports, and audit errors fail the gate. The audit remains
+mandatory before runtime publication.
 
-Activation uses the explicit workflow argument
-`--allow-dev-picomatch-until-2026-11-24`; there is no environment override or
-continue-on-error. Both workflows keep audit before publication. CI prints a
-fixed summary identifying any exception used. No runtime package version or
-activation setting changes.
+[advisory]: https://github.com/advisories/GHSA-fc5q-39xc-vjpf
+[issue]: https://github.com/hyperme-sh/controlplane-portal/issues/192
