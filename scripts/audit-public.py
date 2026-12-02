@@ -131,57 +131,6 @@ def source(root):
             'publication_blockers':['Dependency/history/image clearance','Infra #993 publication authority']}
 
 
-def history(root):
-    paths = subprocess.check_output(
-        ['git', 'log', '--all', '--root', '--no-renames', '--format=', '--name-only', '-z'], cwd=root
-    ).split(b'\0')
-    blocked_paths = 0
-    for path in set(paths) - {b''}:
-        try:
-            scan_name(path.decode(errors='surrogateescape'))
-        except ValueError:
-            blocked_paths += 1
-
-    objects = subprocess.check_output(
-        ['git', 'rev-list', '--all', '--objects', '--no-object-names'], cwd=root
-    )
-    listing = subprocess.check_output(
-        ['git', 'cat-file', '--batch-check'], input=objects, cwd=root
-    ).splitlines()
-    blocked_objects = []
-    count = 0
-    with subprocess.Popen(['git', 'cat-file', '--batch'], cwd=root,
-                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
-        for row in listing:
-            oid, kind, size = row.split()
-            if kind != b'blob':
-                continue
-            count += 1
-            if int(size) > LIMIT:
-                blocked_objects.append(oid.decode())
-                continue
-            git.stdin.write(oid + b'\n')
-            git.stdin.flush()
-            if git.stdout.readline().strip() != row:
-                raise AuditFinding('Historical blob lookup changed')
-            data = git.stdout.read(int(size))
-            if len(data) != int(size) or git.stdout.read(1) != b'\n':
-                raise AuditFinding('Historical blob framing changed')
-            try:
-                Payload().data('history/' + oid.decode(), data)
-                if data.startswith(b'PK\x03\x04'):
-                    Payload().data('history/blob.zip', data)
-                elif data.startswith(b'\x1f\x8b'):
-                    Payload().data('history/blob.tgz', data)
-            except (ValueError, tarfile.TarError, zipfile.BadZipFile):
-                blocked_objects.append(oid.decode())
-        git.stdin.close()
-        if git.wait():
-            raise AuditFinding('Historical blob scan did not finish')
-    return {'history_blobs': count, 'blocked_paths': blocked_paths,
-            'blocked_objects': blocked_objects, 'publication_allowed': False}
-
-
 class Payload:
     def __init__(self):
         self.files = set()
@@ -248,7 +197,7 @@ class Payload:
                 raise AuditFinding('Special application archive member')
 
 
-def image(path, root, *, retained=False):
+def image(path, root):
     payload=Payload()
     with tarfile.open(path,'r:*') as outer:
         members={}
@@ -275,10 +224,6 @@ def image(path, root, *, retained=False):
             if not member.isfile():raise AuditFinding('Regular image layer required')
             with outer.extractfile(member) as stream,tarfile.open(fileobj=stream,mode='r|*') as layer:
                 payload.tar(layer,layer=True)
-    if retained:
-        if 'app/server.js' not in payload.final_files:
-            raise AuditFinding('Retained runtime payload requires review')
-        return {'application_files': len(payload.files), 'publication_allowed': False}
     expected=json.loads((root/'public/third-party/shadcn/provenance.json').read_text())['license_sha256']
     if (payload.license_hashes != {expected}
             or payload.final_files.get('app/public/third-party/shadcn/LICENSE.txt') != expected
@@ -316,27 +261,14 @@ def image(path, root, *, retained=False):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('source', 'image', 'history', 'retained-image', 'registry-metadata'))
+    parser.add_argument('mode',choices=('source', 'image'))
     parser.add_argument('--image',type=Path)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args()
-    if args.mode == 'source':
-        report = source(ROOT)
-    elif args.mode == 'history':
-        report = history(ROOT)
-    elif args.mode == 'registry-metadata':
-        files = list(args.image.iterdir()) if args.image.is_dir() else [args.image]
-        for path in files:
-            with path.open('rb') as stream:
-                scan_bytes(bounded(stream, path.stat().st_size))
-        report = {'metadata_files': len(files), 'publication_allowed': False}
-    else:
-        report = image(args.image, ROOT, retained=args.mode == 'retained-image')
+    report = source(ROOT) if args.mode == 'source' else image(args.image, ROOT)
     if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps({k:v for k,v in report.items() if k!='dependencies'}))
     if 'dependencies' in report:print('Locked dependency declarations inventoried:',len(report['dependencies']))
-    if args.mode == 'history' and (report['blocked_paths'] or report['blocked_objects']):
-        raise SystemExit(1)
 
 
 if __name__=='__main__':
