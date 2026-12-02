@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runFreshRenterCard } from "./fresh-renter-card.mjs";
-import { acceptsTestQuote, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, suite } from "./fresh-renter-contract.mjs";
+import { acceptsTestQuote, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite } from "./fresh-renter-contract.mjs";
 
 const deviceId = "10000000-0000-4000-8000-000000000000";
 const billingId = "20000000-0000-4000-8000-000000000000";
@@ -80,4 +80,12 @@ test("requires returned assistant text from a completed chat response", () => {
   assert.equal(hasModelOutput({ ...body, choices: [{ ...choice, message: { ...choice.message, content: " " } }] }), false);
   assert.equal(hasModelOutput({ ...body, choices: [{ ...choice, finish_reason: "content_filter" }] }), false);
   assert.equal(hasModelOutput({ object: "chat.completion.chunk", choices: [choice] }), false);
+});
+
+test("retries a newly active lease only while the Gateway has not admitted it", () => {
+  assert.equal(retryableAdmission(403, { error: { code: "lease_not_owned" } }), true);
+  assert.equal(retryableAdmission(409, { error: { code: "instance_not_ready", retryable: true } }), true);
+  assert.equal(retryableAdmission(409, { error: { code: "instance_not_ready", retryable: false } }), false);
+  assert.equal(retryableAdmission(403, { error: { code: "tenant_mismatch" } }), false);
+  assert.equal(retryableAdmission(503, {}), false);
 });

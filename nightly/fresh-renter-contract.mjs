@@ -66,3 +66,8 @@ export function paidLease(row, leaseId, billingId) {
   return row?.id === leaseId && row.billing_record_id === billingId
     && row.status === "active" && row.payment_status === "paid" && row.payment_currency === "usd";
 }
+
+export function retryableAdmission(status, body) {
+  return (status === 409 && body?.error?.code === "instance_not_ready" && body.error.retryable === true)
+    || (status === 403 && body?.error?.code === "lease_not_owned");
+}

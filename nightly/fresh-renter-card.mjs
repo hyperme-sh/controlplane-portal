@@ -2,13 +2,14 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   acceptsTestQuote, edge, gateway, hasModelOutput, issuer, matchesLease, paidLease,
-  portal, readInputs, requireSchedule, requireValue, suite, uuid,
+  portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, uuid,
 } from "./fresh-renter-contract.mjs";
 
 const enroll = "/dashboard/hypermesh/enroll?as=renter";
 const leasePath = "/api/v1/hypermesh/leases";
 const apiOptions = { maxRedirects: 0, timeout: 30_000 };
 const terminal = new Set(["ended", "failed", "refunded"]);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function onTestRealm(url, step) {
   const parsed = new URL(url);
@@ -20,6 +21,16 @@ async function testRealmForm(page, input, step) {
   requireValue(new URL(page.url()).href.startsWith(issuer + "/"), "Unexpected signup origin");
   const action = await input.evaluate(element => element.form?.method === "post" ? element.form.action : "");
   requireValue(action && onTestRealm(action, step), "Unexpected TEST signup form");
+}
+
+function atAgeAction(url) {
+  return onTestRealm(url, "required-action") && url.searchParams.get("execution") === "TERMS_AND_CONDITIONS";
+}
+
+async function acceptAge(page) {
+  const accept = page.getByRole("button", { name: "Accept", exact: true });
+  await testRealmForm(page, accept, "required-action");
+  await accept.click();
 }
 
 async function register(page, identity, run) {
@@ -40,11 +51,8 @@ async function register(page, identity, run) {
   await page.locator("#password-confirm").fill(identity.password);
   run.registrationSubmitted = true;
   await page.getByRole("button", { name: "Register", exact: true }).click();
-  await page.waitForURL(url => onTestRealm(url, "required-action")
-    && url.searchParams.get("execution") === "TERMS_AND_CONDITIONS");
-  const accept = page.getByRole("button", { name: "Accept", exact: true });
-  await testRealmForm(page, accept, "required-action");
-  await accept.click();
+  await page.waitForURL(atAgeAction);
+  await acceptAge(page);
   await page.waitForURL(url => url.origin === portal && url.pathname === "/dashboard/hypermesh/enroll");
   await renterSession(page, identity.email);
 }
@@ -118,7 +126,7 @@ async function waitForLease(api, lease, predicate) {
   do {
     const row = await leaseState(api, lease);
     if (predicate(row)) return row;
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    await delay(3000);
   } while (Date.now() < deadline);
   throw new Error("TEST lease did not reach its expected state");
 }
@@ -130,13 +138,19 @@ async function gatewayRevision(api, expected) {
 
 async function completeModel(api, lease, inputs) {
   await gatewayRevision(api, inputs.gatewayRevision);
-  const response = await api.post(gateway + "/v1/chat/completions", {
-    ...apiOptions,
-    headers: { Authorization: lease.headers.Authorization, "X-Hypermesh-Lease-Id": lease.id },
-    data: { model: inputs.catalogId, messages: [{ role: "user", content: "Say hello in one short sentence." }], max_tokens: 32, stream: false },
-    timeout: 90_000,
-  });
-  requireValue(response.ok() && hasModelOutput(await response.json()), "Gateway did not return model output for the paid TEST lease");
+  const deadline = Date.now() + 90_000;
+  const headers = { Authorization: lease.headers.Authorization, "X-Hypermesh-Lease-Id": lease.id };
+  const data = { model: inputs.catalogId, messages: [{ role: "user", content: "Say hello in one short sentence." }], max_tokens: 32, stream: false };
+  for (;;) {
+    const response = await api.post(gateway + "/v1/chat/completions", { ...apiOptions, headers, data, timeout: 90_000 });
+    if (response.ok()) {
+      requireValue(hasModelOutput(await response.json()), "Gateway did not return model output for the paid TEST lease");
+      break;
+    }
+    requireValue(Date.now() < deadline && retryableAdmission(response.status(), await response.json()),
+      "Gateway did not admit the paid TEST lease");
+    await delay(5000);
+  }
   await gatewayRevision(api, inputs.gatewayRevision);
 }
 
@@ -153,9 +167,32 @@ async function cleanLease(api, lease) {
   await waitForLease(api, lease, value => terminal.has(value.status));
 }
 
-async function cleanAccount(page, identity, run) {
-  if (!run.registrationSubmitted) return;
-  const session = await renterSession(page, identity.email);
+async function recoverRenterSession(page, identity) {
+  try {
+    return await renterSession(page, identity.email);
+  } catch {
+    const atAccount = url => url.origin === portal && url.pathname === "/dashboard/hypermesh/account";
+    await page.goto(portal + "/login?callbackUrl=%2Fdashboard%2Fhypermesh%2Faccount");
+    await page.waitForURL(url => atAccount(url) || atAgeAction(url)
+      || url.origin + url.pathname === issuer + "/protocol/openid-connect/auth"
+      || onTestRealm(url, "authenticate"));
+    const url = new URL(page.url());
+    if (!atAccount(url) && !atAgeAction(url)) {
+      const password = page.locator("#password");
+      await testRealmForm(page, password, "authenticate");
+      await page.locator("#username").fill(identity.email);
+      await password.fill(identity.password);
+      await page.locator("#kc-login").click();
+      await page.waitForURL(target => atAccount(target) || atAgeAction(target));
+    }
+    if (atAgeAction(new URL(page.url()))) await acceptAge(page);
+    await page.waitForURL(atAccount);
+    return renterSession(page, identity.email);
+  }
+}
+
+async function cleanAccount(page, identity) {
+  const session = await recoverRenterSession(page, identity);
   const response = await page.request.post(edge + "/api/v1/me/account-closure", {
     ...apiOptions, headers: { Authorization: "Bearer " + session.accessToken },
     data: { confirmation: "CLOSE MY ACCOUNT" },
@@ -223,7 +260,7 @@ export async function runFreshRenterCard(env) {
     }
     if (state.registrationSubmitted) {
       cleanup.account = "failed";
-      try { await cleanAccount(page, identity, state); cleanup.account = "closure_accepted"; } catch {}
+      try { await cleanAccount(page, identity); cleanup.account = "closure_accepted"; } catch {}
     }
     try { await browser?.close(); } catch { if (phase === "complete") phase = "browser_cleanup"; }
   }
