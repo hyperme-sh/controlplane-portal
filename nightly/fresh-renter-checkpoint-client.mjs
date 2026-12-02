@@ -31,8 +31,7 @@ function request(path, operation) {
         const line = Buffer.concat(chunks);
         requireValue(line.indexOf(10) === line.length - 1, "Invalid renter checkpoint response");
         const result = JSON.parse(line.toString("utf8"));
-        requireValue(result && !Array.isArray(result) && Object.hasOwn(result, "revision")
-          && isRevision(result.revision), "Invalid renter checkpoint response");
+        requireValue(result && typeof result === "object" && !Array.isArray(result), "Invalid renter owner response");
         socket.destroy();
         resolve(result);
       } catch {
@@ -59,7 +58,7 @@ export async function openRecoveryStore(env) {
   return {
     async read() {
       const result = await request(path, { action: "read" });
-      requireValue(Object.keys(result).length === 2 && Object.hasOwn(result, "state")
+      requireValue(Object.keys(result).length === 2 && isRevision(result.revision) && Object.hasOwn(result, "state")
         && (result.state === null || (result.revision && typeof result.state === "object" && !Array.isArray(result.state))),
       "Invalid renter checkpoint response");
       revision = result.revision;
@@ -69,16 +68,25 @@ export async function openRecoveryStore(env) {
     async save(state, { initial = false } = {}) {
       requireValue(revision !== undefined && initial === vacant, "Unexpected renter checkpoint write");
       const result = await request(path, { action: "write", expected: revision, state });
-      requireValue(result.revision && Object.keys(result).length === 1, "Invalid renter checkpoint revision");
+      requireValue(result.revision && isRevision(result.revision) && Object.keys(result).length === 1, "Invalid renter checkpoint revision");
       revision = result.revision;
       vacant = false;
     },
     async clear() {
       requireValue(revision && !vacant, "Unexpected renter checkpoint removal");
       const result = await request(path, { action: "clear", expected: revision });
-      requireValue(result.revision && Object.keys(result).length === 1, "Invalid renter checkpoint revision");
+      requireValue(result.revision && isRevision(result.revision) && Object.keys(result).length === 1, "Invalid renter checkpoint revision");
       revision = result.revision;
       vacant = true;
+    },
+    async prepareCleanup() {
+      const result = await request(path, { action: "prepare_cleanup" });
+      requireValue(Object.keys(result).length === 1 && result.status === "ready", "Private TEST closure is unavailable");
+    },
+    async markSignup(binding) {
+      requireValue(revision && !vacant, "Fresh renter checkpoint required");
+      const result = await request(path, { action: "mark_signup", expected: revision, binding });
+      requireValue(Object.keys(result).length === 1 && result.status === "marker_verified", "Disposable renter marker unverified");
     },
     async close() {},
   };

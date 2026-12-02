@@ -6,6 +6,7 @@ import {
 } from "./fresh-renter-contract.mjs";
 import { locateRenterOffer, recoveryRun, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
 import { openRecoveryStore } from "./fresh-renter-checkpoint-client.mjs";
+import { qualifyDisposableCleanup } from "./fresh-renter-cleanup.mjs";
 
 const enroll = "/dashboard/hypermesh/enroll?as=renter";
 const leasePath = "/api/v1/hypermesh/leases";
@@ -65,8 +66,10 @@ async function register(page, state, store) {
   await page.waitForURL(atAgeAction);
   await acceptAge(page);
   await page.waitForURL(url => url.origin === portal && url.pathname === "/dashboard/hypermesh/enroll");
-  state.accountSubject = (await renterSession(page, identity.email)).accountSubject;
+  const session = await renterSession(page, identity.email);
+  state.accountSubject = session.accountSubject;
   await store.save(state);
+  return session;
 }
 
 async function renterSession(page, email) {
@@ -244,6 +247,7 @@ async function cleanAccount(page, session) {
   const result = await response.json();
   requireValue(result.subject === session.accountSubject && result.source === "self_service"
     && ["closing", "closed", "deleting", "deleted"].includes(result.state), "TEST account closure unconfirmed");
+  return result;
 }
 
 async function renterBrowser() {
@@ -385,10 +389,15 @@ export async function runFreshRenterCard(env) {
   return result;
 }
 
+export function runDisposableCleanup(env) {
+  return qualifyDisposableCleanup(env, { renterBrowser, register, cleanAccount });
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const result = args.length === 0 ? await runFreshRenterCard(process.env)
-    : args.length === 1 && args[0] === "--recover" ? await recoverFreshRenterCard(process.env) : null;
+    : args.length === 1 && args[0] === "--recover" ? await recoverFreshRenterCard(process.env)
+      : args.length === 1 && args[0] === "--qualify-cleanup" ? await runDisposableCleanup(process.env) : null;
   if (result) process.stdout.write(JSON.stringify(result) + "\n");
   if (result?.status !== "passed") process.exitCode = 1;
 }

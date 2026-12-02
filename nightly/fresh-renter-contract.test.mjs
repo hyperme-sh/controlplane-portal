@@ -217,7 +217,7 @@ test("the private checkpoint client uses compare-and-swap and submits no caller 
   const revisions = ["1".repeat(64), "2".repeat(64), "3".repeat(64)];
   const operations = [];
   const replies = [
-    { revision: null, state: null }, { revision: revisions[0] },
+    { revision: null, state: null }, { status: "ready" }, { revision: revisions[0] }, { status: "marker_verified" },
     { revision: revisions[1] }, { revision: revisions[2] },
   ];
   const server = createServer(socket => socket.setEncoding("utf8").once("data", raw => {
@@ -231,13 +231,19 @@ test("the private checkpoint client uses compare-and-swap and submits no caller 
     await assert.rejects(openRecoveryStore({ ...env, PORTAL_FRESH_RENTER_RECOVERY_DIR: directory }));
     const store = await openRecoveryStore(env);
     assert.equal(await store.read(), null);
+    const signup = { schema_version: 1, run_id: "123", started_at_ms: 1800000000000,
+      subject: "9dfc960d-d648-45c6-98e3-d9f0974bf101", session: "Opaque_session-54SZ3cP8w" };
+    await assert.rejects(store.markSignup(signup));
+    await store.prepareCleanup();
     await assert.rejects(store.save(recoveredState));
     await store.save(recoveredState, { initial: true });
+    await store.markSignup(signup);
     const closed = { ...recoveredState, offer: null, closureAccepted: true };
     await store.save(closed);
     await store.clear();
     assert.deepEqual(operations, [
-      { action: "read" }, { action: "write", expected: null, state: recoveredState },
+      { action: "read" }, { action: "prepare_cleanup" }, { action: "write", expected: null, state: recoveredState },
+      { action: "mark_signup", expected: revisions[0], binding: signup },
       { action: "write", expected: revisions[0], state: closed }, { action: "clear", expected: revisions[1] },
     ]);
   } finally {

@@ -9,14 +9,14 @@ export function requireValue(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-export function requireSchedule(env) {
+export function requireSchedule(env, expectedSuite = suite) {
   requireValue(env.GITHUB_ACTIONS === "true"
     && env.GITHUB_EVENT_NAME === "schedule"
     && env.GITHUB_WORKFLOW_REF === "FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main"
     && env.GITHUB_RUN_ATTEMPT === "1"
     && env.GITHUB_REPOSITORY === "hyperme-sh/controlplane-portal"
     && env.GITHUB_REF === "refs/heads/main"
-    && env.NIGHTLY_SUITE === suite
+    && env.NIGHTLY_SUITE === expectedSuite
     && !env.DEBUG && !env.PWDEBUG && !env.NODE_DEBUG,
   "Scheduled TEST batch context required");
 }
