@@ -214,7 +214,9 @@ Build with the repository Dockerfile and its checked-in npm lockfile. Configure
 `NEXT_PUBLIC_CPEDGE_URL` and the operator's public Gateway origin in
 `NEXT_PUBLIC_HYPERMESH_GATEWAY_URL`. Use `NEXT_PUBLIC_PORTAL_INSTALL_MODE=internal`
 to run the console with the public owner services and Plane's quota ledger.
-Plane provisions quotas through its operator API. The hosted accounting bridge,
+Point `PORTAL_INTERNAL_PLANE_URL` at the operator-controlled Plane Core origin.
+Portal reads authorized organization quota there. Plane provisions quotas through
+its operator API. The hosted accounting bridge,
 Payment endpoints, Connect setup and contact verification are outside this mode.
 Keep `PORTAL_ACCOUNTING_ENABLED` and hosted provider settings unset.
 

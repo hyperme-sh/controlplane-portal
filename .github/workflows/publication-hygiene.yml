@@ -7,7 +7,7 @@ permissions:
 jobs:
   history:
     if: github.repository == 'hyperme-sh/controlplane-portal' && github.ref == 'refs/heads/main' && github.event.repository.private
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, debrunner]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -20,7 +20,7 @@ jobs:
           python3 scripts/audit-public.py history | tee -a "$GITHUB_STEP_SUMMARY"
   inventory:
     if: github.repository == 'hyperme-sh/controlplane-portal' && github.ref == 'refs/heads/main' && github.event.repository.private
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, debrunner]
     outputs:
       batches: ${{ steps.inventory.outputs.batches }}
       snapshot: ${{ steps.inventory.outputs.snapshot }}
@@ -37,7 +37,7 @@ jobs:
           printf 'Retained manifest inventory: %s entries\n' "$(jq length versions.json)" >> "$GITHUB_STEP_SUMMARY"
   images:
     needs: inventory
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, debrunner]
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -54,7 +54,7 @@ jobs:
         run: bash scripts/audit-retained-runtime.sh
   inventory-unchanged:
     needs: [inventory, images]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, debrunner]
     steps:
       - name: Compare the registry with the audited inventory
         env:

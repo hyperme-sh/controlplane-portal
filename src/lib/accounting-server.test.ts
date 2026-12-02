@@ -30,7 +30,7 @@ it("keeps upstream errors private", async () => {
 
 function authorizedFetcher(result: unknown, override: Record<string, unknown> = {}) {
   return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body));
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
     if (body.request_id) return Response.json({...body, subject:session.accountSubject, observed_at:new Date().toISOString(), ...override});
     return typeof result === "string" ? new Response(result) : Response.json(result);
   });
@@ -96,4 +96,26 @@ it("returns an exact organization quota without JSON number rounding", async () 
 it("never exposes another scope's balance", async () => {
   setup();const fetcher=authorizedFetcher({scope:{...scope,subject_id:"other"},units:["tokens"],operations:["balance"]});
   expect((await accountingRead(request(),session,fetcher)).status).toBe(503);
+});
+
+
+it("reads organization quota from Plane without contacting hosted Payment", async () => {
+  setup();
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_INSTALL_MODE", "internal");
+  vi.stubEnv("PORTAL_INTERNAL_PLANE_URL", "http://plane:8000");
+  const fetcher = authorizedFetcher({
+    scope, units: ["milliseconds"], operations: ["balance", "reserve"],
+    checkout: true, hosted_module: "https://unused.test",
+  });
+  const response = await accountingRead(request(), session, fetcher);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    scope, units: ["milliseconds"], operations: ["balance", "reserve"],
+    checkout: false, reference_entitlements: false,
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  const [target, options] = fetcher.mock.calls[1] ?? [];
+  expect(String(target)).toBe(`http://plane:8000/api/v1/hypermesh/accounting/organizations/${org}/capabilities`);
+  expect(options?.headers).toEqual({Authorization: "Bearer tenant-session", "X-Tenant-ID": tenant});
+  expect(options?.redirect).toBe("error");
 });

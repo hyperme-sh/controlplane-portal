@@ -11,7 +11,7 @@ printf '%s' "${GH_TOKEN:?}" | docker login ghcr.io -u "${GITHUB_ACTOR:?}" --pass
 package='orgs/hyperme-sh/packages/container/controlplane-portal%2Fruntime/versions?per_page=100'
 gh api --paginate "$package" | jq -ecs '[.[][] | .name] | sort | unique' > "$audit_dir/inventory.json"
 token=$(curl --fail --silent --show-error --user "$GITHUB_ACTOR:$GH_TOKEN" \
-  'https://ghcr.io/token?scope=repository:hyperme-sh/controlplane-portal/runtime:pull' | jq -er '.token')
+  'https://ghcr.io/token?service=ghcr.io&scope=repository:hyperme-sh/controlplane-portal/runtime:pull' | jq -er '.token')
 echo "::add-mask::$token"
 
 audit_attestation() {
