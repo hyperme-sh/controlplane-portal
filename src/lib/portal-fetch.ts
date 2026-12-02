@@ -2,7 +2,7 @@ import { serviceFetch } from "./service-connectivity";
 import { rejectedPresentedCredential } from "@/lib/credential-rejection";
 import { buildEdgeHeaders } from "@/lib/edge-headers";
 import { getEdgeAuthSnapshot, getGatewayBaseUrl } from "@/lib/edge-openapi";
-import { getApiKeysServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
+import { getApiKeysServiceBaseUrl, getPaymentServiceBaseUrl, getUserServiceBaseUrl } from "@/lib/service-urls";
 
 export class PortalFetchError extends Error {
   readonly status: number;
@@ -125,4 +125,13 @@ export async function hypermeshFetchAllowMissing<T>(
   });
   if (res.status === 404) return null;
   return readJson<T>(res, path, headers);
+}
+
+
+export async function paymentServiceFetch<T>(path: string, init: RequestInit): Promise<T> {
+  const headers = mergeAuth(init);
+  const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}${path}`, {
+    ...init, headers, cache: "no-store", redirect: "error",
+  });
+  return readJson<T>(response, path, headers);
 }

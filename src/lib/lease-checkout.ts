@@ -1,25 +1,35 @@
 import type { components } from "@/lib/schema/spanopticon-api";
 
-export const CHECKOUT_RETURN_PATH = "/dashboard/hypermesh/renter/checkout/return";
 type OwnerLeaseCheckout = components["schemas"]["hypermesh__LeaseCheckout"];
-export type LeasePayment = Pick<OwnerLeaseCheckout, "id" | "status"> & Partial<OwnerLeaseCheckout>;
-export function checkoutStorageKey(tenant: string, organization: string, subject: string) {
-  return `portal:lease-checkout:${JSON.stringify([tenant, organization, subject])}`;
+export type LeasePayment = Pick<OwnerLeaseCheckout, "id" | "status"> & Partial<Omit<OwnerLeaseCheckout, "checkout_url">>;
+
+export type CardBillingAddress = {
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: "US";
+};
+
+export type CardPayment = {
+  billing_record_id: string;
+  status: string;
+  currency: string;
+  amount_cents: number;
+  payment_intent_id?: string;
+  tax_cents?: number;
+  total_cents?: number;
+  platform_fee_cents?: number;
+  client_secret?: string;
+  publishable_key?: string;
+};
+
+export function leaseAcceptsCard(lease?: LeasePayment): lease is LeasePayment & { billing_record_id: string } {
+  return Boolean(lease?.billing_record_id && lease.payment_currency === "usd"
+    && lease.status === "offered" && lease.payment_status === "pending");
 }
-export function stripeCheckoutUrl(raw: string | null | undefined): string {
-  const url = new URL(raw ?? "");
-  if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password) {
-    throw new Error("The payment owner returned an unavailable checkout address.");
-  }
-  return url.href;
-}
-export function openLeaseCheckout(lease: LeasePayment, key: string, storage: Pick<Storage, "setItem">, navigate: (url: string) => void) {
-  if (lease.payment_currency !== "usd" || lease.status !== "offered" || lease.payment_status !== "pending") throw new Error("This lease is not awaiting USD payment.");
-  const url = stripeCheckoutUrl(lease.checkout_url);
-  // A failed storage write must not strand a returning renter without a lease.
-  storage.setItem(key, lease.id);
-  navigate(url);
-}
+
 export function paymentLabel(row: LeasePayment): string {
   if (row.status === "refunded" || row.payment_status === "refunded") return "Refunded";
   if (row.payment_status === "expired") return "Expired";
