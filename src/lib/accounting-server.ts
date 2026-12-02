@@ -1,6 +1,7 @@
 import { parseAccountingJson } from "./accounting-json";
 import { randomUUID } from "node:crypto";
 import { accountingRequestSchema, decodeAccounting } from "./accounting-contract";
+import { usesInternalQuota } from "./public-runtime-config";
 import { getUserServiceBaseUrl } from "./service-urls";
 
 type Session = { accountSubject?: string; accessToken?: string; authError?: string } | null;
@@ -24,7 +25,7 @@ function hostedTransport() {
 /** User checks the caller on every read. */
 export async function accountingRead(request: Request, session: Session, fetcher: typeof fetch = fetch) {
   if (!session?.accountSubject || !session.accessToken || session.authError) return refused(401);
-  const internal = process.env.NEXT_PUBLIC_PORTAL_INSTALL_MODE === "internal";
+  const internal = usesInternalQuota();
   if (!internal && process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
   try {
     const input = accountingRequestSchema.safeParse(await request.json());

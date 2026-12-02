@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PUBLIC_CONFIG_ELEMENT_ID, publicSetting, serializePublicConfig } from "./public-runtime-config";
+import { PUBLIC_CONFIG_ELEMENT_ID, publicSetting, serializePublicConfig, usesHostedBuyerCheckout } from "./public-runtime-config";
 import { getPaymentServiceBaseUrl, getUserServiceBaseUrl } from "./service-urls";
 import { chatCompletionsUrl } from "./hypermesh-chat";
 
@@ -27,12 +27,17 @@ describe("deployment public configuration", () => {
   it("blocks hosted Payment routing in the internal quota install", () => {
     const payment = "https://payment.example";
     const edge = "https://api.example";
-    const settings = { NEXT_PUBLIC_CPEDGE_URL: edge, NEXT_PUBLIC_PAYMENT_SERVICE_URL: payment };
+    const settings = {
+      NEXT_PUBLIC_CPEDGE_URL: edge, NEXT_PUBLIC_PAYMENT_SERVICE_URL: payment,
+      NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE: "true",
+    };
     install(JSON.stringify({ ...settings, NEXT_PUBLIC_PORTAL_INSTALL_MODE: "internal" }));
     expect(() => getPaymentServiceBaseUrl()).toThrow("Hosted payment is disabled");
     expect(getUserServiceBaseUrl()).toBe(edge);
+    expect(usesHostedBuyerCheckout()).toBe(false);
     install(JSON.stringify(settings));
     expect(getPaymentServiceBaseUrl()).toBe(payment);
+    expect(usesHostedBuyerCheckout()).toBe(true);
   });
 
   it("does not resurrect a build value when a deployment omits or clears it", () => {

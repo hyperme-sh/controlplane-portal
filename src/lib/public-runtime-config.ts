@@ -48,3 +48,7 @@ export function publicSetting(key: PublicConfigKey): string | undefined {
 export function usesInternalQuota(): boolean {
   return publicSetting("NEXT_PUBLIC_PORTAL_INSTALL_MODE") === "internal";
 }
+
+export function usesHostedBuyerCheckout(): boolean {
+  return !usesInternalQuota() && publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+}
