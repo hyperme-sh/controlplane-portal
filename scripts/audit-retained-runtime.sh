@@ -35,6 +35,7 @@ read -r -a versions <<< "${RETAINED:?}"
 for digest in "${versions[@]}"; do
   [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
   ref="$repository@$digest"
+  printf 'Inspecting retained manifest %s\n' "$digest"
   if ! docker buildx imagetools inspect --raw "$ref" > "$audit_dir/manifest.json"; then
     echo "Manifest unavailable: $digest" >> "$GITHUB_STEP_SUMMARY"
     failed=1

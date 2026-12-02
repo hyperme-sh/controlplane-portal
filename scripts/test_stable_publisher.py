@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from textwrap import dedent
 import unittest
 
@@ -47,3 +48,36 @@ class PortalPublisher(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, allowed, result.stderr)
                     if allowed:
                         self.assertEqual(result.stdout, DIGEST)
+
+
+    def test_route_gate_ignores_only_the_retired_nightly_handlers(self):
+        scripts = WORKFLOWS.parent.parent / "scripts"
+        with TemporaryDirectory() as scratch:
+            previous = Path(scratch) / "previous.json"
+            candidate = Path(scratch) / "candidate.json"
+            shared = {
+                "/api/health/route": "health.js",
+                "/api/auth/[...nextauth]/route": "auth.js",
+                "/dashboard/page": "dashboard.js",
+                "/api/internal/another-supported-route/route": "another.js",
+            }
+            previous.write_text(json.dumps({
+                **shared,
+                "/api/internal/nightly-api/route": "api.js",
+                "/api/internal/nightly-run/route": "run.js",
+                "/api/internal/nightly-session/route": "session.js",
+            }))
+
+            def compare(routes):
+                candidate.write_text(json.dumps(routes))
+                return subprocess.run(
+                    ["python3", str(scripts / "check-portal-patch-routes.py"), str(previous), str(candidate)],
+                    capture_output=True, text=True, check=False,
+                )
+
+            self.assertEqual(compare(shared).returncode, 0)
+            for route in ("/dashboard/page", "/api/internal/another-supported-route/route"):
+                with self.subTest(route=route):
+                    result = compare({key: value for key, value in shared.items() if key != route})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(route, result.stderr)
