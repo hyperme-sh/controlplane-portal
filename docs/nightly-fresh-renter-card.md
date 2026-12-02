@@ -14,6 +14,7 @@ The scheduled caller provides these owner-controlled inputs.
 | `PORTAL_FRESH_RENTER_CATALOG_ID` | A certified, leasable catalog model available on that host. |
 | `PORTAL_FRESH_RENTER_GATEWAY_REVISION` | The currently admitted TEST Gateway source revision whose owner contract is Ed25519-only. Read it from the deployment record for each scheduled run. The browser check uses it to verify `/version` before and after inference. |
 | `PORTAL_FRESH_RENTER_ADDRESS_FILE` | Runner-private JSON containing only `line1`, `city`, `state` and `postal_code` for a synthetic United States billing address. |
+| `PORTAL_FRESH_RENTER_RECOVERY_SOCKET` | Suite-owned private Unix socket to the Infra journal bridge. Use the socket or directory binding for one run. |
 | `PORTAL_FRESH_RENTER_RECOVERY_DIR` | Absolute runner-owned directory with mode `0700` on private storage that survives runner loss. The scheduler grants it only to this suite. |
 
 The runner uses the existing shared TEST Portal, Keycloak, API edge, chat Gateway and Stripe sandbox. It uses the [Stripe sandbox Visa](https://docs.stripe.com/testing#cards), with the TEST publishable key and PaymentIntent binding checked before card entry. Leave live Connect transfers and payouts disabled. Keep browser debugging, traces and screenshots disabled.
@@ -36,8 +37,8 @@ Under the same first-attempt scheduled context, run
 `node nightly/fresh-renter-card.mjs --recover` before starting the next scenario. It can also run in the
 original job's cleanup after the scenario process has exited. Serialize both
 commands in the existing shared TEST queue, with one writer for the recovery
-directory across runs. The recovery command needs the directory and scheduled
-run ID. Billing address, lab inputs and Gateway revision are unnecessary.
+directory across runs. The recovery command needs the private socket or directory binding and the
+scheduled run ID. Billing address, lab inputs and Gateway revision are unnecessary.
 
 Portal atomically records its generated renter before submitting registration
 and records the renter's lease scope before submitting the offer. A successor
