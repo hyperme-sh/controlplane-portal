@@ -14,6 +14,7 @@ The scheduled caller provides these owner-controlled inputs.
 | `PORTAL_FRESH_RENTER_CATALOG_ID` | A certified, leasable catalog model available on that host. |
 | `PORTAL_FRESH_RENTER_GATEWAY_REVISION` | The currently admitted TEST Gateway source revision whose owner contract is Ed25519-only. Read it from the deployment record for each scheduled run. The browser check uses it to verify `/version` before and after inference. |
 | `PORTAL_FRESH_RENTER_ADDRESS_FILE` | Runner-private JSON containing only `line1`, `city`, `state` and `postal_code` for a synthetic United States billing address. |
+| `PORTAL_FRESH_RENTER_RECOVERY_DIR` | Absolute runner-owned directory with mode `0700` on private storage that survives runner loss. The scheduler grants it only to this suite. |
 
 The runner uses the existing shared TEST Portal, Keycloak, API edge, chat Gateway and Stripe sandbox. It uses the [Stripe sandbox Visa](https://docs.stripe.com/testing#cards), with the TEST publishable key and PaymentIntent binding checked before card entry. Leave live Connect transfers and payouts disabled. Keep browser debugging, traces and screenshots disabled.
 
@@ -28,3 +29,29 @@ The executable returns one JSON line on standard output. Schema version 1 has `s
 A pass includes `payment: "test_card_paid"`, `lease: "active"`, `admission: "ed25519_only_gateway"`, `model_output: "nonempty"` and the observed `gateway_revision`. The output omits the generated account, address, card fields, credentials, payment identifiers, model text and raw service responses.
 
 Cleanup uses the scoped renter to withdraw an unpaid offer or complete an active lease, then requests self-service closure for the disposable native account. The scheduled TEST environment must serve the native User account-closure contract at `POST /api/v1/me/account-closure`, with the TEST authority and any required runtime controls configured by its owner. Portal requires the request to be accepted for its own subject. User owns subsequent profile deletion and financial record retention. Cleanup reports `lease: "finished"` and `account: "closure_accepted"` on pass. Either step can report `failed` or `not_started` on failure. Close the isolated browser context after cleanup. If TEST account closure or lease cleanup is unavailable, report the failed cleanup and resolve it with the owning service before the next scheduled attempt.
+
+## Interrupted runs
+
+Under the same first-attempt scheduled context, run
+`node nightly/fresh-renter-card.mjs --recover` before starting the next scenario. It can also run in the
+original job's cleanup after the scenario process has exited. Serialize both
+commands in the existing shared TEST queue, with one writer for the recovery
+directory across runs. The recovery command needs the directory and scheduled
+run ID. Billing address, lab inputs and Gateway revision are unnecessary.
+
+Portal atomically records its generated renter before submitting registration
+and records the renter's lease scope before submitting the offer. A successor
+signs in as that disposable renter and finishes the matching lease before
+requesting self-service account closure. It reuses the original account and
+does not open a new lease. A durable checkpoint is removed once the owner
+confirms cleanup. Keep the directory outside the workspace, runner scratch and
+report artifacts. Its private file contains only the generated TEST account
+credentials and recovery coordinates, with no payment details or bearer tokens.
+
+The recovery result uses the same bounded JSON fields with `phase: "recovery"`.
+An empty checkpoint or completed cleanup exits 0. Ambiguous ownership or an
+unconfirmed owner response exits 1 and retains the checkpoint. For example, an
+interruption during signup can leave the account's existence unknown, and a lost
+closure response can leave it unavailable for sign-in. Keep the case deferred
+until the owning service can reconcile those outcomes. A pending checkpoint
+stops only this scheduled scenario.

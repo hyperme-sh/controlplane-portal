@@ -4,6 +4,7 @@ import {
   acceptsTestQuote, edge, freshScopeHeaders, gateway, hasModelOutput, issuer, matchesLease, paidLease,
   portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, supportsTestModelCheckout, uuid,
 } from "./fresh-renter-contract.mjs";
+import { locateRenterOffer, recoveryRun, recoveryStore, renterOffer, settleRenter } from "./fresh-renter-recovery.mjs";
 
 const enroll = "/dashboard/hypermesh/enroll?as=renter";
 const leasePath = "/api/v1/hypermesh/leases";
@@ -41,7 +42,8 @@ async function verifyPortalSetup(page) {
   requireValue(supportsTestModelCheckout(JSON.parse(json)), "TEST Portal does not offer certified model card checkout");
 }
 
-async function register(page, identity, run) {
+async function register(page, state, store) {
+  const { identity } = state;
   await page.goto(portal + "/signup?callbackUrl=" + encodeURIComponent(enroll));
   const link = page.getByRole("link", { name: "Register", exact: true });
   await link.waitFor();
@@ -57,12 +59,13 @@ async function register(page, identity, run) {
   if (await username.isVisible()) await username.fill(identity.email);
   await page.locator("#password").fill(identity.password);
   await page.locator("#password-confirm").fill(identity.password);
-  run.registrationSubmitted = true;
+  await store.save(state, { initial: true });
   await page.getByRole("button", { name: "Register", exact: true }).click();
   await page.waitForURL(atAgeAction);
   await acceptAge(page);
   await page.waitForURL(url => url.origin === portal && url.pathname === "/dashboard/hypermesh/enroll");
-  run.accountSubject = (await renterSession(page, identity.email)).accountSubject;
+  state.accountSubject = (await renterSession(page, identity.email)).accountSubject;
+  await store.save(state);
 }
 
 async function renterSession(page, email) {
@@ -75,7 +78,7 @@ async function renterSession(page, email) {
   return session;
 }
 
-async function openLease(page, inputs, run) {
+async function openLease(page, inputs, state, store) {
   await page.getByRole("button", { name: "Join as a renter", exact: true }).click();
   await page.getByText("Tenant session ready.", { exact: true }).waitFor();
   await page.goto(portal + "/dashboard/hypermesh/renter/checkout/" + encodeURIComponent(inputs.catalogId));
@@ -84,38 +87,52 @@ async function openLease(page, inputs, run) {
     .filter({ has: page.getByRole("cell", { name: "selling", exact: true }) })
     .locator('input[type="radio"][value="' + inputs.deviceId + '"]');
   await host.check();
+  const url = edge + leasePath;
+  await page.route(url, async route => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    try {
+      // Persist the scoped offer before Plane can create it, even when no response reaches the browser.
+      requireValue(!state.offer, "TEST offer already submitted");
+      const request = route.request();
+      const offer = renterOffer(await request.allHeaders(), request.postDataJSON(), inputs);
+      requireValue(!state.offer, "TEST offer already submitted");
+      state.offer = offer;
+      await store.save(state);
+    } catch {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
   const [response] = await Promise.all([
-    page.waitForResponse(signal => signal.url() === edge + leasePath && signal.request().method() === "POST"),
+    page.waitForResponse(signal => signal.url() === url && signal.request().method() === "POST"),
     page.getByRole("button", { name: "Review USD lease", exact: true }).click(),
   ]);
-  requireValue(response.ok(), "TEST lease offer failed");
+  requireValue(response.ok() && state.offer, "TEST lease offer failed");
   const offer = await response.json();
-  const request = response.request();
-  const tenant = await request.headerValue("x-tenant-id");
-  requireValue(uuid.test(tenant ?? "") && offer.tenant_id === tenant && uuid.test(offer.renter_organization_id ?? ""),
-    "Missing scoped renter authority");
-  if (uuid.test(offer.id ?? "")) {
-    const scope = { tenant_id: tenant, organization_id: offer.renter_organization_id };
-    run.lease = {
-      id: offer.id,
-      headers: freshScopeHeaders(tenant, () => renewRenterScope(page, run, scope)),
-    };
-  }
-  requireValue(matchesLease(offer, run.lease?.id, inputs) && offer.status === "offered"
-    && uuid.test(offer.billing_record_id ?? ""), "TEST lease offer did not bind the selected lab model");
+  const id = locateRenterOffer([offer], state.offer);
+  state.offer.id = id;
+  await store.save(state);
+  requireValue(offer.status === "offered" && uuid.test(offer.billing_record_id ?? ""),
+    "TEST lease offer did not bind the selected lab model");
   return offer.billing_record_id;
 }
 
-async function renewRenterScope(page, run, scope) {
-  const session = await renterSession(page, run.email);
-  requireValue(session.accountSubject === run.accountSubject, "TEST renter account changed");
-  const response = await page.request.post(edge + "/auth/scoped-session", {
-    ...apiOptions,
-    headers: { Authorization: "Bearer " + session.accessToken, "X-Tenant-ID": scope.tenant_id },
-    data: scope,
-  });
-  requireValue(response.ok(), "Could not renew the TEST renter scope");
-  return response.json();
+function scopedLease(page, state, { tenantId, organizationId, id }) {
+  return { id, headers: freshScopeHeaders(tenantId, async () => {
+    const session = await renterSession(page, state.identity.email);
+    requireValue(session.accountSubject === state.accountSubject, "TEST renter account changed");
+    const response = await page.request.post(edge + "/auth/scoped-session", {
+      ...apiOptions,
+      headers: { Authorization: "Bearer " + session.accessToken, "X-Tenant-ID": tenantId },
+      data: { tenant_id: tenantId, organization_id: organizationId },
+    });
+    requireValue(response.ok(), "Could not renew the TEST renter scope");
+    return response.json();
+  }) };
 }
 
 async function pay(page, billingId, address) {
@@ -217,9 +234,7 @@ async function recoverRenterSession(page, identity) {
   }
 }
 
-async function cleanAccount(page, identity, run) {
-  const session = await recoverRenterSession(page, identity);
-  requireValue(!run.accountSubject || session.accountSubject === run.accountSubject, "TEST renter account changed");
+async function cleanAccount(page, session) {
   const response = await page.request.post(edge + "/api/v1/me/account-closure", {
     ...apiOptions, headers: { Authorization: "Bearer " + session.accessToken },
     data: { confirmation: "CLOSE MY ACCOUNT" },
@@ -230,50 +245,121 @@ async function cleanAccount(page, identity, run) {
     && ["closing", "closed", "deleting", "deleted"].includes(result.state), "TEST account closure unconfirmed");
 }
 
-export async function runFreshRenterCard(env) {
-  let phase = "setup";
-  let browser;
-  let context;
-  let page;
-  let identity;
-  const state = {};
-  const cleanup = { lease: "not_started", account: "not_started" };
-  const result = { schema_version: 1, suite, environment: "test", status: "failed", phase, cleanup };
+async function renterBrowser() {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ headless: true });
   try {
-    requireSchedule(env);
-    const address = JSON.parse(await readFile(env.PORTAL_FRESH_RENTER_ADDRESS_FILE, "utf8"));
-    const inputs = readInputs(env, address);
-    const { chromium } = await import("playwright");
-    identity = { email: "nightly-renter-" + randomUUID() + "@test.hyperme.sh", password: randomBytes(32).toString("base64url") + "Aa1-" };
-    state.email = identity.email;
-    browser = await chromium.launch({ headless: true });
-    context = await browser.newContext({ serviceWorkers: "block" });
-    page = await context.newPage();
+    const context = await browser.newContext({ serviceWorkers: "block" });
+    const page = await context.newPage();
     page.setDefaultTimeout(30_000);
-    // Reject navigations before credentials can reach an unrelated origin.
     await page.route("**/*", route => {
       const request = route.request();
       const topLevel = request.isNavigationRequest() && request.frame() === page.mainFrame();
       const origin = new URL(request.url()).origin;
       return topLevel && ![portal, new URL(issuer).origin].includes(origin) ? route.abort() : route.continue();
     });
+    return { browser, page };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+}
+
+async function recover(page, state, store, cleanup, { allowMissing = false } = {}) {
+  await settleRenter(store, state, cleanup, {
+    async finishLease(offer) {
+      const session = await recoverRenterSession(page, state.identity);
+      requireValue(session.accountSubject === state.accountSubject, "TEST renter account changed");
+      const lease = scopedLease(page, state, offer);
+      const response = await page.request.get(edge + leasePath, { ...apiOptions, headers: await lease.headers() });
+      requireValue(response.ok(), "TEST renter lease list unavailable");
+      lease.id = locateRenterOffer(await response.json(), offer, { allowMissing });
+      if (lease.id) await cleanLease(page.request, lease);
+    },
+    async closeAccount() {
+      const session = await recoverRenterSession(page, state.identity);
+      requireValue(!state.accountSubject || session.accountSubject === state.accountSubject, "TEST renter account changed");
+      if (!state.accountSubject) {
+        state.accountSubject = session.accountSubject;
+        await store.save(state);
+      }
+      await cleanAccount(page, session);
+    },
+  });
+}
+
+export async function recoverFreshRenterCard(env) {
+  const cleanup = { lease: "not_started", account: "not_started" };
+  const result = { schema_version: 1, suite, environment: "test", status: "failed", phase: "recovery", cleanup };
+  let browser;
+  let store;
+  try {
+    requireSchedule(env);
+    requireValue(recoveryRun.test(env.GITHUB_RUN_ID ?? ""), "Scheduled run identifier required");
+    store = await recoveryStore(env.PORTAL_FRESH_RENTER_RECOVERY_DIR);
+    const state = await store.read();
+    if (state) {
+      let page;
+      if (!state.closureAccepted) ({ browser, page } = await renterBrowser());
+      // With the predecessor job ended, an authoritative empty renter lease list
+      // can resolve an offer that was checkpointed but never reached Plane.
+      await recover(page, state, store, cleanup, { allowMissing: BigInt(env.GITHUB_RUN_ID) > BigInt(state.runId) });
+    }
+    result.status = "passed";
+  } catch {
+    // The private checkpoint remains available for the next scheduled attempt.
+  } finally {
+    try {
+      await browser?.close();
+    } catch { result.status = "failed"; }
+    try { await store?.close(); } catch { result.status = "failed"; }
+  }
+  return result;
+}
+
+export async function runFreshRenterCard(env) {
+  let phase = "setup";
+  let browser;
+  let page;
+  let store;
+  let state;
+  const cleanup = { lease: "not_started", account: "not_started" };
+  const result = { schema_version: 1, suite, environment: "test", status: "failed", phase, cleanup };
+  try {
+    requireSchedule(env);
+    requireValue(recoveryRun.test(env.GITHUB_RUN_ID ?? ""), "Scheduled run identifier required");
+    store = await recoveryStore(env.PORTAL_FRESH_RENTER_RECOVERY_DIR);
+    requireValue(!await store.read(), "TEST renter recovery is pending");
+    const address = JSON.parse(await readFile(env.PORTAL_FRESH_RENTER_ADDRESS_FILE, "utf8"));
+    const inputs = readInputs(env, address);
+    state = {
+      version: 1,
+      runId: env.GITHUB_RUN_ID,
+      identity: { email: "nightly-renter-" + randomUUID() + "@test.hyperme.sh",
+        password: randomBytes(32).toString("base64url") + "Aa1-" },
+      accountSubject: null,
+      offer: null,
+      closureAccepted: false,
+    };
+    ({ browser, page } = await renterBrowser());
     await verifyPortalSetup(page);
     await gatewayRevision(page.request, inputs.gatewayRevision);
     phase = "signup";
-    await register(page, identity, state);
+    await register(page, state, store);
     phase = "offer";
-    const billing = await openLease(page, inputs, state);
+    const billing = await openLease(page, inputs, state, store);
+    const lease = scopedLease(page, state, state.offer);
     phase = "payment";
     await pay(page, billing, inputs.address);
     phase = "lease";
-    await waitForLease(page.request, state.lease, row => matchesLease(row, state.lease.id, inputs) && row.status === "active");
-    const payment = await page.request.get(edge + leasePath + "/" + state.lease.id + "/payment", {
-      ...apiOptions, headers: await state.lease.headers(),
+    await waitForLease(page.request, lease, row => matchesLease(row, lease.id, inputs) && row.status === "active");
+    const payment = await page.request.get(edge + leasePath + "/" + lease.id + "/payment", {
+      ...apiOptions, headers: await lease.headers(),
     });
-    requireValue(payment.ok() && paidLease(await payment.json(), state.lease.id, billing),
+    requireValue(payment.ok() && paidLease(await payment.json(), lease.id, billing),
       "Plane did not confirm the Stripe TEST payment");
     phase = "model";
-    await completeModel(page.request, state.lease, inputs);
+    await completeModel(page.request, lease, inputs);
     result.payment = "test_card_paid";
     result.lease = "active";
     result.admission = "ed25519_only_gateway";
@@ -283,15 +369,14 @@ export async function runFreshRenterCard(env) {
   } catch {
     // Browser and provider errors can contain URLs, credentials and field values.
   } finally {
-    if (state.lease) {
-      cleanup.lease = "failed";
-      try { await cleanLease(page.request, state.lease); cleanup.lease = "finished"; } catch {}
-    }
-    if (state.registrationSubmitted) {
-      cleanup.account = "failed";
-      try { await cleanAccount(page, identity, state); cleanup.account = "closure_accepted"; } catch {}
+    try {
+      const saved = state && await store?.read();
+      if (saved && saved.identity.email === state.identity.email) await recover(page, saved, store, cleanup);
+    } catch {
+      // Failed or ambiguous cleanup retains the private checkpoint.
     }
     try { await browser?.close(); } catch { if (phase === "complete") phase = "browser_cleanup"; }
+    try { await store?.close(); } catch { if (phase === "complete") phase = "cleanup"; }
   }
   const cleanupOK = cleanup.lease === "finished" && cleanup.account === "closure_accepted";
   result.phase = phase === "complete" && !cleanupOK ? "cleanup" : phase;
@@ -300,7 +385,9 @@ export async function runFreshRenterCard(env) {
 }
 
 if (import.meta.main) {
-  const result = await runFreshRenterCard(process.env);
-  process.stdout.write(JSON.stringify(result) + "\n");
-  if (result.status !== "passed") process.exitCode = 1;
+  const args = process.argv.slice(2);
+  const result = args.length === 0 ? await runFreshRenterCard(process.env)
+    : args.length === 1 && args[0] === "--recover" ? await recoverFreshRenterCard(process.env) : null;
+  if (result) process.stdout.write(JSON.stringify(result) + "\n");
+  if (result?.status !== "passed") process.exitCode = 1;
 }
