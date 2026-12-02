@@ -23,7 +23,7 @@ import {
 import { useAccountingCapabilities } from "@/hooks/use-accounting";
 import { AccountingOverview } from "@/components/accounting-overview";
 import { usePortalControls } from "@/hooks/use-portal-controls";
-import { publicSetting } from "@/lib/public-runtime-config";
+import { usesHostedBuyerCheckout, usesInternalQuota } from "@/lib/public-runtime-config";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -31,7 +31,7 @@ import {
 } from "@/lib/tenant-session";
 
 export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
-  const hostedUnavailable = publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const hostedUnavailable = usesHostedBuyerCheckout();
   const caps = useAccountingCapabilities(!hostedUnavailable);
   const [requestId, setRequestId] = useState<string | null>(null);
   const { data: controls } = usePortalControls();
@@ -40,7 +40,7 @@ export function RenterCheckoutPage({ catalogId }: { catalogId: string }) {
   const allowCheckout = canStartRenterCheckout(controls);
   const catalog = useHypermeshCatalog();
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
-  const hostedReady = Boolean(caps.scope.enabled && caps.data?.checkout);
+  const hostedReady = !usesInternalQuota() && Boolean(caps.scope.enabled && caps.data?.checkout);
   const quotaReady = !hostedUnavailable && Boolean(caps.scope.enabled && caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));
   const entry = (catalog.data ?? []).find((row) => row.id === catalogId);
   const certified = Boolean(entry?.certified);

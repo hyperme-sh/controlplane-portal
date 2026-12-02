@@ -24,7 +24,7 @@ import {
 } from "@/hooks/use-hypermesh";
 import { usePortalControls } from "@/hooks/use-portal-controls";
 import { BuyerUseSelect, type BuyerUse } from "@/components/hypermesh/buyer-use-select";
-import { publicSetting } from "@/lib/public-runtime-config";
+import { usesHostedBuyerCheckout, usesInternalQuota } from "@/lib/public-runtime-config";
 import { getEdgeAuthSnapshot } from "@/lib/edge-openapi";
 import {
   CHECKOUT_NEEDS_TENANT_SESSION,
@@ -39,11 +39,11 @@ export function RenterHardwarePage() {
   const classes = useHypermeshClasses();
   const [protection, setProtection] = useState<ProtectionMode[]>([]);
   const hosts = useHypermeshRenterHosts(null, allowCheckout && sessionReady, protection);
-  const buyerUseRequired = publicSetting("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE") === "true";
+  const buyerUseRequired = usesHostedBuyerCheckout();
   const caps = useAccountingCapabilities(!buyerUseRequired);
   const createLease = useCreateHypermeshLease(caps.scope.organizationId);
   const [requestId,setRequestId]=useState<string|null>(null);
-  const hostedReady = Boolean(caps.scope.enabled && (buyerUseRequired || caps.data?.checkout));
+  const hostedReady = !usesInternalQuota() && Boolean(caps.scope.enabled && (buyerUseRequired || caps.data?.checkout));
   const [buyerUse, setBuyerUse] = useState<BuyerUse | "">("");
   const quotaReady = !buyerUseRequired && Boolean(caps.scope.enabled &&
     caps.data?.units.includes("milliseconds") && caps.data.operations.includes("reserve"));

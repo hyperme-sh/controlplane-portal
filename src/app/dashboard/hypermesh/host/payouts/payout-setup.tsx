@@ -7,10 +7,16 @@ import { useConnectOnboarding, useOpenConnectOnboarding, useConnectProviderActio
 
 import { PayoutLocation } from "./payout-location";
 
+import { usesInternalQuota } from "@/lib/public-runtime-config";
 import { EmbeddedPayoutSetup } from "./embedded-payout-setup";
 import { PayoutTerms } from "./payout-terms";
 
 export function PayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
+  if (usesInternalQuota()) return <p>This installation uses operator-granted quota.</p>;
+  return <HostedPayoutSetup callback={callback} />;
+}
+
+function HostedPayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const status = useConnectOnboarding();
   const { data: session } = useSession();
   const live = status.data?.live_transfers_enabled === true;

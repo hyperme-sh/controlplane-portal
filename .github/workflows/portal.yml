@@ -61,7 +61,7 @@ jobs:
           bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
           echo "PORTAL_QUALIFIED_ID=$(docker image inspect "$image" --format '{{.Id}}')" >> "$GITHUB_ENV"
 
-      - run: node scripts/dependency-audit.mjs --allow-dev-picomatch-until-2026-11-24
+      - run: node scripts/dependency-audit.mjs
 
       - name: Publish exact tested distribution to GHCR
         id: registry

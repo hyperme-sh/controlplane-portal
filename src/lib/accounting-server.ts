@@ -1,32 +1,42 @@
 import { parseAccountingJson } from "./accounting-json";
 import { randomUUID } from "node:crypto";
 import { accountingRequestSchema, decodeAccounting } from "./accounting-contract";
+import { usesInternalQuota } from "./public-runtime-config";
 import { getUserServiceBaseUrl } from "./service-urls";
 
 type Session = { accountSubject?: string; accessToken?: string; authError?: string } | null;
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const refused = (status = 503) => reply({ error: "Accounting is unavailable for this scope" }, status);
 
-/** User checks the caller on every read. The private Payment owner can recheck it. */
+function hostedTransport() {
+  const endpoint = new URL(process.env.PORTAL_ACCOUNTING_URL ?? "");
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new Error("Invalid accounting transport");
+  const token = process.env.PORTAL_ACCOUNTING_TOKEN;
+  if (!token || !/^[\x21-\x7e]+$/.test(token)) throw new Error("Invalid accounting transport");
+  const authorityMode = process.env.PORTAL_ACCOUNTING_AUTHORITY;
+  if (authorityMode !== undefined && authorityMode !== "payment-user") throw new Error("Invalid accounting transport");
+  const paymentUserAuthority = authorityMode === "payment-user";
+  if (paymentUserAuthority && (endpoint.pathname !== "/" || endpoint.port ||
+      !/^pano-payment-prod\.internal\.[a-z0-9-]+\.eastus2\.azurecontainerapps\.io$/.test(endpoint.hostname) ||
+      !/^[\x21-\x7e]{32,4096}$/.test(token))) throw new Error("Invalid accounting transport");
+  return { endpoint, token, paymentUserAuthority };
+}
+
+/** User checks the caller on every read. */
 export async function accountingRead(request: Request, session: Session, fetcher: typeof fetch = fetch) {
   if (!session?.accountSubject || !session.accessToken || session.authError) return refused(401);
-  if (process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
+  const internal = usesInternalQuota();
+  if (!internal && process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
   try {
     const input = accountingRequestSchema.safeParse(await request.json());
     if (!input.success) return refused(400);
     const body = input.data;
     const authorization = request.headers.get("Authorization");
     if (!authorization?.startsWith("Bearer ") || authorization.length > 16384) return refused(401);
-    const endpoint = new URL(process.env.PORTAL_ACCOUNTING_URL ?? "");
-    if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return refused();
-    const token = process.env.PORTAL_ACCOUNTING_TOKEN;
-    if (!token || !/^[\x21-\x7e]+$/.test(token)) return refused();
-    const authorityMode = process.env.PORTAL_ACCOUNTING_AUTHORITY;
-    if (authorityMode !== undefined && authorityMode !== "payment-user") return refused();
-    const paymentUserAuthority = authorityMode === "payment-user";
-    if (paymentUserAuthority && (endpoint.pathname !== "/" || endpoint.port ||
-        !/^pano-payment-prod\.internal\.[a-z0-9-]+\.eastus2\.azurecontainerapps\.io$/.test(endpoint.hostname) ||
-        !/^[\x21-\x7e]{32,4096}$/.test(token))) return refused();
+    const hosted = internal ? null : hostedTransport();
+    const plane = internal ? new URL(process.env.PORTAL_INTERNAL_PLANE_URL ?? "") : null;
+    if (plane && (plane.protocol !== "https:" || plane.username || plane.password ||
+        plane.pathname !== "/" || plane.search || plane.hash)) return refused();
     const userOrigin = new URL(getUserServiceBaseUrl());
     if (userOrigin.protocol !== "https:" || userOrigin.username || userOrigin.password || userOrigin.search || userOrigin.hash) return refused();
     const requestId = randomUUID();
@@ -43,6 +53,25 @@ export async function accountingRead(request: Request, session: Session, fetcher
     const age = Date.now() - observed;
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refused(403);
     const scope = { tenant_id: body.tenant_id, subject_id: "org:" + body.organization_id };
+    if (plane) {
+      if (body.operation === "balance" && body.unit !== "milliseconds") return refused(400);
+      const path = `/api/v1/hypermesh/accounting/organizations/${body.organization_id}/${body.operation}`;
+      const target = new URL(path, plane);
+      if (body.operation === "balance") target.searchParams.set("unit", "milliseconds");
+      const quota = await fetcher(target, {
+        headers: { Authorization: authorization, "X-Tenant-ID": body.tenant_id },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+      });
+      if (!quota.ok) return refused([401, 403, 404, 409].includes(quota.status) ? quota.status : 503);
+      const result = decodeAccounting(body.operation, parseAccountingJson(await quota.text()), scope, body);
+      if ("checkout" in result) {
+        result.checkout = false;
+        delete result.hosted_module;
+      }
+      return reply(result);
+    }
+    if (!hosted) return refused();
+    const { endpoint, token, paymentUserAuthority } = hosted;
     const accountingHeaders = new Headers({
       Authorization: paymentUserAuthority ? authorization : "Bearer " + token,
       "Content-Type": "application/json",

@@ -1,6 +1,6 @@
 {
   "name": "controlplane-portal",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -79,7 +79,7 @@
     "postcss": "$postcss",
     "brace-expansion@^1.0.0": "1.1.21",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     }
   },
   "license": "Apache-2.0"

@@ -4,6 +4,14 @@ from pathlib import Path
 import sys
 
 
+# Portal #276 retired these TEST admission handlers.
+RETIRED_NIGHTLY_ROUTES = {
+    "/api/internal/nightly-api/route",
+    "/api/internal/nightly-run/route",
+    "/api/internal/nightly-session/route",
+}
+
+
 def routes(path):
     manifest = json.loads(Path(path).read_text())
     if not isinstance(manifest, dict):
@@ -17,7 +25,7 @@ def routes(path):
 
 
 def main(previous, candidate):
-    missing = routes(previous) - routes(candidate)
+    missing = routes(previous) - routes(candidate) - RETIRED_NIGHTLY_ROUTES
     if missing:
         raise ValueError("Portal patch removes routes: " + ", ".join(sorted(missing)))
     print("Portal patch preserves the stable runtime routes")
