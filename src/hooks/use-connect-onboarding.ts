@@ -10,7 +10,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
-export type ConnectOnboarding = { live_transfers_enabled?: boolean; sandbox_native_enrollment?: boolean; payout_location_enabled?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+export type ConnectOnboarding = { live_transfers_enabled?: boolean; sandbox_native_enrollment?: boolean; payout_location_enabled?: boolean; payout_terms_available?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
   const auth = getEdgeAuthSnapshot();
@@ -33,6 +33,54 @@ export function useConnectOnboarding() {
     },
   });
   return { ...query, authenticated };
+}
+
+export type HostPayoutTerms = {
+  terms_version: string;
+  terms_text: string;
+  recipient_binding: string;
+  recipient_account_id: string;
+  accepted: boolean;
+  skip_cycle: string | null;
+};
+
+export function useHostPayoutTerms(instance: string) {
+  const { tenantId } = useTenant();
+  const { accessToken } = useTenantSession();
+
+  async function fetchTerms(input?: { terms: HostPayoutTerms; action?: "skip" | "resume" }): Promise<HostPayoutTerms> {
+    const saved = input?.terms;
+    const action = input?.action;
+    const route = action ? "payout-preference" : "payout-terms";
+    const scope = getEdgeAuthSnapshot();
+    if (!accessToken || scope.accessToken !== accessToken) throw new Error("Refresh your host session.");
+    const payload = saved && (action ? { recipient_binding: saved.recipient_binding, action } :
+      { terms_version: saved.terms_version, recipient_binding: saved.recipient_binding, accept: true });
+    const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/onboarding/${route}`, {
+      method: payload ? "POST" : "GET", headers: headers(tenantId), cache: "no-store", redirect: "error",
+      ...(payload && { body: JSON.stringify(payload) }),
+    });
+    if (!response.ok) throw new Error("Could not confirm the host payout terms. Refresh and try again.");
+    const body: HostPayoutTerms = await response.json();
+    const current = getEdgeAuthSnapshot();
+    if (current.tenantId !== scope.tenantId || current.accessToken !== scope.accessToken || current.tokenKind !== "tenant_session" || current.mode !== "oidc") throw new Error("Your host session changed. Refresh payout setup.");
+    if (!body || typeof body.terms_text !== "string" || !body.terms_text
+        || typeof body.accepted !== "boolean" || typeof body.terms_version !== "string"
+        || typeof body.recipient_binding !== "string" || typeof body.recipient_account_id !== "string"
+        || (body.skip_cycle !== null && (typeof body.skip_cycle !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.skip_cycle)))
+        || (saved && (!body.accepted || body.recipient_binding !== saved.recipient_binding || body.terms_version !== saved.terms_version))) {
+      throw new Error("Could not confirm the host payout terms.");
+    }
+    return body;
+  }
+
+  const terms = useQuery({ queryKey: ["payment", "host-payout-terms", tenantId, instance], gcTime: 0,
+    enabled: Boolean(accessToken), queryFn: () => fetchTerms(), retry: false });
+  const save = useMutation({
+    mutationFn: (input: { terms: HostPayoutTerms; action?: "skip" | "resume" }) => fetchTerms(input),
+    onSuccess: () => terms.refetch(),
+  });
+  return { terms, save };
 }
 
 export function validateConnectLink(body: { url?: unknown; expires_at?: unknown }): string {
