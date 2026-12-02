@@ -52,3 +52,12 @@ it("does not display status delivered after authorization changes",async()=>{
   await waitFor(()=>expect(result.current.status.isError).toBe(true));
   expect(result.current.status.data).toBeUndefined();
 });
+
+it("blocks Gateway checkout and status requests in an internal install", async () => {
+  vi.stubEnv("NEXT_PUBLIC_PORTAL_INSTALL_MODE", "internal");
+  vi.stubEnv("NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE", "true");
+  const {result} = renderHook(() => useLeaseCheckout("lease"), {wrapper});
+  expect(result.current.enabled).toBe(false);
+  await expect(result.current.pay.mutateAsync()).rejects.toThrow("authorized checkout organization");
+  expect(state.fetch).not.toHaveBeenCalled();
+});

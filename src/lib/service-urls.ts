@@ -1,5 +1,5 @@
 import { reportConnectivity, type ServiceName } from "./service-connectivity";
-import { type PublicConfigKey, publicSetting } from "@/lib/public-runtime-config";
+import { type PublicConfigKey, publicSetting, usesInternalQuota } from "@/lib/public-runtime-config";
 
 /** Browser calls use the public edge unless an explicit service URL is configured. */
 
@@ -8,6 +8,9 @@ function trimSlash(url: string): string {
 }
 
 export function publicApiUrl(service: ServiceName = "gateway", override?: PublicConfigKey): string {
+  if (service === "payment" && usesInternalQuota()) {
+    throw new Error("Hosted payment is disabled for this installation.");
+  }
   const url = (override && publicSetting(override)?.trim()) || publicSetting("NEXT_PUBLIC_CPEDGE_URL")?.trim();
   if (!url) {
     reportConnectivity(service, "missing-address");
