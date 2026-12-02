@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -59,6 +60,35 @@ class PublicAudit(unittest.TestCase):
         (self.root/'dangling').symlink_to('missing-private-file')
         with patch.object(audit.subprocess,'check_output',return_value=b'dangling\0'),self.assertRaises(ValueError):
             audit.source(self.root)
+
+    def test_history_finds_a_deleted_credential_without_returning_bytes(self):
+        def git(*args):
+            return subprocess.check_output(
+                ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', *args],
+                cwd=self.root,
+            ).strip()
+
+        git('init', '-q')
+        target = self.root / '.env'
+        target.write_bytes(b'gh' + b'p_' + b'z' * 36)
+        git('add', '-f', '.env')
+        git('commit', '-qm', 'fixture')
+        oid = git('rev-parse', 'HEAD:.env').decode()
+        git('rm', '-q', '.env')
+        git('commit', '-qm', 'remove')
+        report = audit.history(self.root)
+        self.assertEqual(report['blocked_objects'], [oid])
+        self.assertEqual(report['blocked_paths'], 1)
+
+    def test_retained_image_checks_historical_layers_without_current_notices(self):
+        self.assertEqual(
+            audit.image(self.image([{'app/server.js': b'fixture'}]), self.root, retained=True)
+            ['application_files'],
+            1,
+        )
+        with self.assertRaises(ValueError):
+            audit.image(self.image([{'app/server.js': b'fixture', 'app/.env': b'private'},
+                                    {'app/.wh..env': b''}]), self.root, retained=True)
 
     def test_valid_application_and_notice(self):
         report=audit.image(self.image([self.payload()]),self.root)

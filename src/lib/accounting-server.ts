@@ -10,7 +10,7 @@ const refused = (status = 503) => reply({ error: "Accounting is unavailable for 
 /** User checks the caller on every read. The private Payment owner can recheck it. */
 export async function accountingRead(request: Request, session: Session, fetcher: typeof fetch = fetch) {
   if (!session?.accountSubject || !session.accessToken || session.authError) return refused(401);
-  if (process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
+  if (process.env.NEXT_PUBLIC_PORTAL_INSTALL_MODE === "internal" || process.env.PORTAL_ACCOUNTING_ENABLED !== "true") return refused(503);
   try {
     const input = accountingRequestSchema.safeParse(await request.json());
     if (!input.success) return refused(400);

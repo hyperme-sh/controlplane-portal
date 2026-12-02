@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PUBLIC_CONFIG_ELEMENT_ID, publicSetting, serializePublicConfig } from "./public-runtime-config";
-import { getUserServiceBaseUrl } from "./service-urls";
+import { getPaymentServiceBaseUrl, getUserServiceBaseUrl } from "./service-urls";
 import { chatCompletionsUrl } from "./hypermesh-chat";
 
 afterEach(() => { document.getElementById(PUBLIC_CONFIG_ELEMENT_ID)?.remove(); vi.unstubAllEnvs(); });
@@ -24,6 +24,17 @@ describe("deployment public configuration", () => {
       expect(chatCompletionsUrl()).toBe(`https://chat.${stage}.example/v1/chat/completions`);
     }
   });
+  it("blocks hosted Payment routing in the internal quota install", () => {
+    const payment = "https://payment.example";
+    const edge = "https://api.example";
+    const settings = { NEXT_PUBLIC_CPEDGE_URL: edge, NEXT_PUBLIC_PAYMENT_SERVICE_URL: payment };
+    install(JSON.stringify({ ...settings, NEXT_PUBLIC_PORTAL_INSTALL_MODE: "internal" }));
+    expect(() => getPaymentServiceBaseUrl()).toThrow("Hosted payment is disabled");
+    expect(getUserServiceBaseUrl()).toBe(edge);
+    install(JSON.stringify(settings));
+    expect(getPaymentServiceBaseUrl()).toBe(payment);
+  });
+
   it("does not resurrect a build value when a deployment omits or clears it", () => {
     vi.stubEnv("NEXT_PUBLIC_SSO_PROVIDERS", "github");
     install("{}");
