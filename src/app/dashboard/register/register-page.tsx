@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccountMe } from "@/hooks/use-account-me";
+import { publicSetting, usesInternalQuota } from "@/lib/public-runtime-config";
 import { userServiceFetch } from "@/lib/portal-fetch";
 
 const PROVIDERS = [
@@ -123,7 +124,7 @@ export function RegisterPage() {
             {done && (
               <p className="text-sm">
                 Registration saved.{" "}
-                {process.env.NEXT_PUBLIC_VERIFICATION_ENABLED === "true" ? (
+                {!usesInternalQuota() && publicSetting("NEXT_PUBLIC_VERIFICATION_ENABLED") === "true" ? (
                   <Link href="/dashboard/register/verification">Verify contact details</Link>
                 ) : (
                   <Link href="/dashboard/hypermesh/enroll">Continue to Hypermesh</Link>

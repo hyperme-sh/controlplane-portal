@@ -206,3 +206,28 @@ any such component was included in the shipped native library. The inventory
 now has 66 files across the same 28 recipe components. Inline copyrights, actual
 build inclusion, historical archive identity and source/replacement obligations
 remain unresolved. No upstream source archive or executable is bundled.
+
+## Operator-managed installation
+
+Build with the repository Dockerfile and its checked-in npm lockfile. Configure
+`AUTH_SECRET`, `AUTH_KEYCLOAK_ISSUER`, `AUTH_KEYCLOAK_ID`,
+`NEXT_PUBLIC_CPEDGE_URL` and the operator's public Gateway origin in
+`NEXT_PUBLIC_HYPERMESH_GATEWAY_URL`. Use `NEXT_PUBLIC_PORTAL_INSTALL_MODE=internal`
+to run the console with the public owner services and Plane's quota ledger.
+Plane provisions quotas through its operator API. The hosted accounting bridge,
+Payment endpoints, Connect setup and contact verification are outside this mode.
+Keep `PORTAL_ACCOUNTING_ENABLED` and hosted provider settings unset.
+
+## Visibility audit
+
+Run **Portal visibility audit** on the private repository's default branch.
+Review its reachable branch and tag history report and all retained GHCR
+records, including untagged manifests, runtime layers and attached attestations.
+The scan checks known credential shapes, sensitive paths, application payloads
+and registry metadata. GitHub-managed refs and release attachments require
+separate owner inspection. Review any gaps or findings before changing
+visibility. Review the inventory again if retained records change.
+
+The workflow has read-only permissions. The organization owner chooses the
+public source ref and retained image scope, changes visibility, and verifies
+that the selected version tag pulls with an empty registry credential store.

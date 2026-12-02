@@ -1,0 +1,67 @@
+name: Portal visibility audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  history:
+    if: github.repository == 'hyperme-sh/controlplane-portal' && github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/audit-public.py source
+      - if: always()
+        run: |
+          set -o pipefail
+          python3 scripts/audit-public.py history | tee -a "$GITHUB_STEP_SUMMARY"
+  inventory:
+    if: github.repository == 'hyperme-sh/controlplane-portal' && github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    outputs:
+      batches: ${{ steps.inventory.outputs.batches }}
+      snapshot: ${{ steps.inventory.outputs.snapshot }}
+    steps:
+      - id: inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate 'orgs/hyperme-sh/packages/container/controlplane-portal%2Fruntime/versions?per_page=100' |
+            jq -ecs '[.[][] | .name] | sort | unique | select(length > 0 and all(.[]; test("^sha256:[a-f0-9]{64}$")))' > versions.json
+          echo "snapshot=$(sha256sum versions.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "batches=$(jq -c '[range(0;length;12) as $i | .[$i:$i+12] | join(" ")]' versions.json)" >> "$GITHUB_OUTPUT"
+          printf 'Retained manifest inventory: %s entries\n' "$(jq length versions.json)" >> "$GITHUB_STEP_SUMMARY"
+  images:
+    needs: inventory
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        batch: ${{ fromJSON(needs.inventory.outputs.batches) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Inspect retained content without running it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETAINED: ${{ matrix.batch }}
+        run: bash scripts/audit-retained-runtime.sh
+  inventory-unchanged:
+    needs: [inventory, images]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Compare the registry with the audited inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SNAPSHOT: ${{ needs.inventory.outputs.snapshot }}
+        run: |
+          set -euo pipefail
+          gh api --paginate 'orgs/hyperme-sh/packages/container/controlplane-portal%2Fruntime/versions?per_page=100' |
+            jq -ecs '[.[][] | .name] | sort | unique | select(length > 0 and all(.[]; test("^sha256:[a-f0-9]{64}$")))' > versions.json
+          test "$(sha256sum versions.json | cut -d' ' -f1)" = "$EXPECTED_SNAPSHOT"
