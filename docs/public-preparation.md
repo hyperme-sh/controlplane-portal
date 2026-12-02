@@ -219,17 +219,3 @@ Portal reads authorized organization quota there. Plane provisions quotas throug
 its operator API. The hosted accounting bridge,
 Payment endpoints, Connect setup and contact verification are outside this mode.
 Keep `PORTAL_ACCOUNTING_ENABLED` and hosted provider settings unset.
-
-## Visibility audit
-
-Run **Portal visibility audit** on the private repository's default branch.
-Review its reachable branch and tag history report and all retained GHCR
-records, including untagged manifests, runtime layers and attached attestations.
-The scan checks known credential shapes, sensitive paths, application payloads
-and registry metadata. GitHub-managed refs and release attachments require
-separate owner inspection. Review any gaps or findings before changing
-visibility. Review the inventory again if retained records change.
-
-The workflow has read-only permissions. The organization owner chooses the
-public source ref and retained image scope, changes visibility, and verifies
-that the selected version tag pulls with an empty registry credential store.
