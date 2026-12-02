@@ -19,7 +19,7 @@ audit_attestation() {
   jq -er '.config.digest, .layers[].digest' "$audit_dir/manifest.json" > "$audit_dir/blobs" || return 1
   while read -r blob; do
     [[ "$blob" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
-    curl --fail --silent --show-error --location --max-filesize 268435456 \
+    curl --fail --silent --show-error --location --proto-redir '=https' --max-filesize 268435456 \
       --oauth2-bearer "$token" "https://ghcr.io/v2/hyperme-sh/controlplane-portal/runtime/blobs/$blob" \
       -o "$audit_dir/attestation/${blob#sha256:}" || return 1
     printf '%s  %s\n' "${blob#sha256:}" "$audit_dir/attestation/${blob#sha256:}" |
@@ -62,13 +62,12 @@ for digest in "${versions[@]}"; do
     rm -rf -- "$audit_dir/attestation"
     continue
   fi
-  if ! docker pull "$ref" >/dev/null ||
-     ! docker image save "$ref" -o "$audit_dir/runtime.tar" ||
+  if ! skopeo copy --authfile "$DOCKER_CONFIG/config.json" \
+       "docker://$ref" "docker-archive:$audit_dir/runtime.tar" >/dev/null ||
      ! python3 scripts/audit-public.py retained-image --image "$audit_dir/runtime.tar"; then
     echo "Runtime requires owner inspection: $digest" >> "$GITHUB_STEP_SUMMARY"
     failed=1
   fi
   rm -f -- "$audit_dir/runtime.tar"
-  docker image rm "$ref" >/dev/null 2>&1 || true
 done
 exit "$failed"

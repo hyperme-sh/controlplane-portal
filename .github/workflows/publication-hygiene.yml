@@ -37,10 +37,11 @@ jobs:
           printf 'Retained manifest inventory: %s entries\n' "$(jq length versions.json)" >> "$GITHUB_STEP_SUMMARY"
   images:
     needs: inventory
+    timeout-minutes: 30
     runs-on: [self-hosted, linux, x64, debrunner]
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 3
       matrix:
         batch: ${{ fromJSON(needs.inventory.outputs.batches) }}
     steps:
