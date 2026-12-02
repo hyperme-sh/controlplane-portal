@@ -44,10 +44,27 @@ export function supportsTestModelCheckout(config) {
   const normalize = value => typeof value === "string" ? value.replace(/\/$/, "") : null;
   const edgeUrl = normalize(config.NEXT_PUBLIC_CPEDGE_URL);
   const paymentUrl = normalize(config.NEXT_PUBLIC_PAYMENT_SERVICE_URL || edgeUrl);
-  return config.NEXT_PUBLIC_PORTAL_INSTALL_MODE !== "internal"
+  return config.NEXT_PUBLIC_AUTH_SCOPES_REQUIRED === "true"
+    && config.NEXT_PUBLIC_PORTAL_INSTALL_MODE !== "internal"
     && config.NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE !== "true"
     && normalize(config.NEXT_PUBLIC_KEYCLOAK_ISSUER) === issuer
     && edgeUrl === edge && paymentUrl === edge;
+}
+
+export function freshScopeHeaders(tenant, exchange, now = Date.now) {
+  let token;
+  let renewAt = 0;
+  return async () => {
+    if (!token || now() >= renewAt) {
+      const issued = await exchange();
+      const expires = issued?.expires_in;
+      requireValue(typeof issued?.access_token === "string" && issued.access_token.length > 0
+        && Number.isFinite(expires) && expires > 0, "Invalid TEST renter scope renewal");
+      token = issued.access_token;
+      renewAt = now() + Math.max(0, expires * 1000 - 30_000);
+    }
+    return { Authorization: "Bearer " + token, "X-Tenant-ID": tenant };
+  };
 }
 
 export function acceptsTestQuote(quote, billingId) {

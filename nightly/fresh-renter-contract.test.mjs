@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runFreshRenterCard } from "./fresh-renter-card.mjs";
-import { acceptsTestQuote, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite, supportsTestModelCheckout, edge, issuer } from "./fresh-renter-contract.mjs";
+import { acceptsTestQuote, freshScopeHeaders, hasModelOutput, matchesLease, paidLease, readInputs, requireSchedule, retryableAdmission, suite, supportsTestModelCheckout, edge, issuer } from "./fresh-renter-contract.mjs";
 
 const deviceId = "10000000-0000-4000-8000-000000000000";
 const billingId = "20000000-0000-4000-8000-000000000000";
@@ -51,6 +51,7 @@ test("accepts one approved lab device, catalog model, Gateway revision and synth
 
 test("requires the supported TEST model checkout configuration before signup", () => {
   const config = {
+    NEXT_PUBLIC_AUTH_SCOPES_REQUIRED: "true",
     NEXT_PUBLIC_KEYCLOAK_ISSUER: issuer,
     NEXT_PUBLIC_CPEDGE_URL: edge,
     NEXT_PUBLIC_PAYMENT_SERVICE_URL: edge,
@@ -61,11 +62,28 @@ test("requires the supported TEST model checkout configuration before signup", (
   for (const flag of [
     { NEXT_PUBLIC_HYPERMESH_CHECKOUT_BUYER_USE: "true" }, { NEXT_PUBLIC_PORTAL_INSTALL_MODE: "internal" },
     { NEXT_PUBLIC_KEYCLOAK_ISSUER: "https://auth.hyperme.sh/realms/controlplane" },
-    { NEXT_PUBLIC_PAYMENT_SERVICE_URL: "https://api.hyperme.sh" }, { NEXT_PUBLIC_CPEDGE_URL: {} },
+    { NEXT_PUBLIC_PAYMENT_SERVICE_URL: "https://api.hyperme.sh" }, { NEXT_PUBLIC_CPEDGE_URL: {} }, { NEXT_PUBLIC_AUTH_SCOPES_REQUIRED: "false" },
   ]) {
     assert.equal(supportsTestModelCheckout({ ...config, ...flag }), false);
   }
   assert.equal(supportsTestModelCheckout({}), false);
+});
+
+test("renews the renter scope before expiry and refuses to use a stale bearer", async () => {
+  let now = 0;
+  const issued = [
+    { access_token: "initial", expires_in: 120 },
+    { access_token: "renewed", expires_in: 120 },
+    { expires_in: 120 },
+  ];
+  const headers = freshScopeHeaders(deviceId, async () => issued.shift(), () => now);
+  assert.deepEqual(await headers(), { Authorization: "Bearer initial", "X-Tenant-ID": deviceId });
+  now = 80_000;
+  assert.equal((await headers()).Authorization, "Bearer initial");
+  now = 90_000;
+  assert.equal((await headers()).Authorization, "Bearer renewed");
+  now = 180_000;
+  await assert.rejects(headers, /Invalid TEST renter scope renewal/);
 });
 
 test("rejects live quotes, unrelated intents, zero totals and wrong billing records", () => {

@@ -17,9 +17,9 @@ The scheduled caller provides these owner-controlled inputs.
 
 The runner uses the existing shared TEST Portal, Keycloak, API edge, chat Gateway and Stripe sandbox. It uses the [Stripe sandbox Visa](https://docs.stripe.com/testing#cards), with the TEST publishable key and PaymentIntent binding checked before card entry. Leave live Connect transfers and payouts disabled. Keep browser debugging, traces and screenshots disabled.
 
-Before signup, the executable verifies the deployed Portal uses shared TEST service URLs and the certified model card reservation path. Internal quota and the hosted buyer-use flag select other reservation paths. The setup check fails before an account is created if either is enabled.
+Before signup, the executable verifies the deployed Portal uses shared TEST service URLs, scoped sessions and the certified model card reservation path. Internal quota and the hosted buyer-use flag select other reservation paths. The setup check fails before an account is created if either is enabled.
 
-[Infra #4059](https://github.com/FyberLabs/infra/issues/4059) owns the TEST realm signup configuration. The runner uses ordinary registration with a randomly generated TEST renter and accepts the realm's 18+ action. It then joins as a renter and selects the existing lab host through the certified model's reservation page. The model request uses that renter's scoped authority and names the same active paid lease on the Ed25519-only Gateway. The scenario leaves physical host enrollment, activation and selling to the lab owner.
+[Infra #4059](https://github.com/FyberLabs/infra/issues/4059) owns the TEST realm signup configuration. The runner uses ordinary registration with a randomly generated TEST renter and accepts the realm's 18+ action. It then joins as a renter and selects the existing lab host through the certified model's reservation page. Lease verification, cleanup and inference renew the renter’s existing account and organization scope. The model request uses that renter's scoped authority and names the same active paid lease on the Ed25519-only Gateway. The scenario leaves physical host enrollment, activation and selling to the lab owner.
 
 ## Result and cleanup
 

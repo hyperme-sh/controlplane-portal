@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
-  acceptsTestQuote, edge, gateway, hasModelOutput, issuer, matchesLease, paidLease,
+  acceptsTestQuote, edge, freshScopeHeaders, gateway, hasModelOutput, issuer, matchesLease, paidLease,
   portal, readInputs, requireSchedule, requireValue, retryableAdmission, suite, supportsTestModelCheckout, uuid,
 } from "./fresh-renter-contract.mjs";
 
@@ -34,8 +34,9 @@ async function acceptAge(page) {
 }
 
 async function verifyPortalSetup(page) {
-  const response = await page.goto(portal + "/terms");
-  requireValue(response?.ok() && page.url() === portal + "/terms", "TEST Portal configuration unavailable");
+  const publicPage = portal + "/signed-out";
+  const response = await page.goto(publicPage);
+  requireValue(response?.ok() && page.url() === publicPage, "TEST Portal configuration unavailable");
   const json = await page.locator("script#portal-public-config[type='application/json']").textContent();
   requireValue(supportsTestModelCheckout(JSON.parse(json)), "TEST Portal does not offer certified model card checkout");
 }
@@ -61,7 +62,7 @@ async function register(page, identity, run) {
   await page.waitForURL(atAgeAction);
   await acceptAge(page);
   await page.waitForURL(url => url.origin === portal && url.pathname === "/dashboard/hypermesh/enroll");
-  await renterSession(page, identity.email);
+  run.accountSubject = (await renterSession(page, identity.email)).accountSubject;
 }
 
 async function renterSession(page, email) {
@@ -90,14 +91,31 @@ async function openLease(page, inputs, run) {
   requireValue(response.ok(), "TEST lease offer failed");
   const offer = await response.json();
   const request = response.request();
-  const { authorization, "x-tenant-id": tenant } = await request.allHeaders();
-  requireValue(/^Bearer [^\s]+$/.test(authorization ?? "") && uuid.test(tenant ?? ""), "Missing scoped renter authority");
-  if (uuid.test(offer?.id ?? "")) {
-    run.lease = { id: offer.id, headers: { Authorization: authorization, "X-Tenant-ID": tenant } };
+  const tenant = await request.headerValue("x-tenant-id");
+  requireValue(uuid.test(tenant ?? "") && offer.tenant_id === tenant && uuid.test(offer.renter_organization_id ?? ""),
+    "Missing scoped renter authority");
+  if (uuid.test(offer.id ?? "")) {
+    const scope = { tenant_id: tenant, organization_id: offer.renter_organization_id };
+    run.lease = {
+      id: offer.id,
+      headers: freshScopeHeaders(tenant, () => renewRenterScope(page, run, scope)),
+    };
   }
   requireValue(matchesLease(offer, run.lease?.id, inputs) && offer.status === "offered"
     && uuid.test(offer.billing_record_id ?? ""), "TEST lease offer did not bind the selected lab model");
   return offer.billing_record_id;
+}
+
+async function renewRenterScope(page, run, scope) {
+  const session = await renterSession(page, run.email);
+  requireValue(session.accountSubject === run.accountSubject, "TEST renter account changed");
+  const response = await page.request.post(edge + "/auth/scoped-session", {
+    ...apiOptions,
+    headers: { Authorization: "Bearer " + session.accessToken, "X-Tenant-ID": scope.tenant_id },
+    data: scope,
+  });
+  requireValue(response.ok(), "Could not renew the TEST renter scope");
+  return response.json();
 }
 
 async function pay(page, billingId, address) {
@@ -123,7 +141,7 @@ async function pay(page, billingId, address) {
 }
 
 async function leaseState(api, lease) {
-  const response = await api.get(edge + leasePath + "/" + lease.id, { ...apiOptions, headers: lease.headers });
+  const response = await api.get(edge + leasePath + "/" + lease.id, { ...apiOptions, headers: await lease.headers() });
   requireValue(response.ok(), "TEST lease status unavailable");
   return response.json();
 }
@@ -146,9 +164,10 @@ async function gatewayRevision(api, expected) {
 async function completeModel(api, lease, inputs) {
   await gatewayRevision(api, inputs.gatewayRevision);
   const deadline = Date.now() + 90_000;
-  const headers = { Authorization: lease.headers.Authorization, "X-Hypermesh-Lease-Id": lease.id };
   const data = { model: inputs.catalogId, messages: [{ role: "user", content: "Say hello in one short sentence." }], max_tokens: 32, stream: false };
   for (;;) {
+    const { Authorization } = await lease.headers();
+    const headers = { Authorization, "X-Hypermesh-Lease-Id": lease.id };
     const response = await api.post(gateway + "/v1/chat/completions", { ...apiOptions, headers, data, timeout: 90_000 });
     if (response.ok()) {
       requireValue(hasModelOutput(await response.json()), "Gateway did not return model output for the paid TEST lease");
@@ -168,7 +187,7 @@ async function cleanLease(api, lease) {
   if (terminal.has(row.status)) return;
   const action = row.status === "active" ? "complete" : "close";
   const response = await api.post(edge + leasePath + "/" + lease.id + "/" + action, {
-    ...apiOptions, headers: lease.headers, data: {},
+    ...apiOptions, headers: await lease.headers(), data: {},
   });
   requireValue(response.ok(), "TEST lease cleanup failed");
   await waitForLease(api, lease, value => terminal.has(value.status));
@@ -198,8 +217,9 @@ async function recoverRenterSession(page, identity) {
   }
 }
 
-async function cleanAccount(page, identity) {
+async function cleanAccount(page, identity, run) {
   const session = await recoverRenterSession(page, identity);
+  requireValue(!run.accountSubject || session.accountSubject === run.accountSubject, "TEST renter account changed");
   const response = await page.request.post(edge + "/api/v1/me/account-closure", {
     ...apiOptions, headers: { Authorization: "Bearer " + session.accessToken },
     data: { confirmation: "CLOSE MY ACCOUNT" },
@@ -225,6 +245,7 @@ export async function runFreshRenterCard(env) {
     const inputs = readInputs(env, address);
     const { chromium } = await import("playwright");
     identity = { email: "nightly-renter-" + randomUUID() + "@test.hyperme.sh", password: randomBytes(32).toString("base64url") + "Aa1-" };
+    state.email = identity.email;
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({ serviceWorkers: "block" });
     page = await context.newPage();
@@ -247,7 +268,7 @@ export async function runFreshRenterCard(env) {
     phase = "lease";
     await waitForLease(page.request, state.lease, row => matchesLease(row, state.lease.id, inputs) && row.status === "active");
     const payment = await page.request.get(edge + leasePath + "/" + state.lease.id + "/payment", {
-      ...apiOptions, headers: state.lease.headers,
+      ...apiOptions, headers: await state.lease.headers(),
     });
     requireValue(payment.ok() && paidLease(await payment.json(), state.lease.id, billing),
       "Plane did not confirm the Stripe TEST payment");
@@ -268,7 +289,7 @@ export async function runFreshRenterCard(env) {
     }
     if (state.registrationSubmitted) {
       cleanup.account = "failed";
-      try { await cleanAccount(page, identity); cleanup.account = "closure_accepted"; } catch {}
+      try { await cleanAccount(page, identity, state); cleanup.account = "closure_accepted"; } catch {}
     }
     try { await browser?.close(); } catch { if (phase === "complete") phase = "browser_cleanup"; }
   }
