@@ -26,7 +26,9 @@ updates:
           - patch
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/packages/sea-device-link-ui"
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
