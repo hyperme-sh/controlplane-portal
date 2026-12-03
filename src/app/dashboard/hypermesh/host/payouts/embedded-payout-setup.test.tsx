@@ -86,7 +86,7 @@ it("resumes Stripe-authenticated onboarding with the original grant", async () =
 it("shows verified identity and bank while payouts are disabled", async () => {
  fixtures.request.mockImplementation(async (_scope, path) => path === "native-readiness?summary=true"
   ? { mode: "live", identity: "verified", destination: "verified", schedules_confirmed: true,
-      access_state: "active", approval_current: true, location_verified: true, transfers_enabled: true, payouts_enabled: false }
+      access_state: "active", payout_controls_ready: true, location_verified: true, transfers_enabled: true, payouts_enabled: false }
   : { publishable_key: "pk_live_fixture", enabled: true, activation_available: true });
  render(<EmbeddedPayoutSetup livemode />);
  await userEvent.click(await screen.findByRole("button", { name: "Check payout readiness" }));
@@ -94,33 +94,49 @@ it("shows verified identity and bank while payouts are disabled", async () => {
  expect(screen.getAllByText("Verified")).toHaveLength(2);
 });
 
-it("requires explicit activation and reviewed-bank approval without minting another session", async () => {
+it("activates secure payout setup without bank approval or another Stripe session", async () => {
  let active = false;
  fixtures.request.mockImplementation(async (_scope, path) => {
-  if (path === "access-status") return {publishable_key:"pk_test_fixture",activation_available:true,enabled:active,bank_approval_required:true,maintenance_fenced:false,money_pending:false,requirements_known:true,requirements_count:0,requirements_past_due:false};
-  if (path === "access-policy/activate") { active=true; return {activated:true}; }
-  if (path === "access-bank") return {bank_id:"ba_reviewed",currency:"usd"};
-  if (path === "access-bank-approval") return {approval_id:"recorded"};
+  if (path === "access-status") return {
+   publishable_key: "pk_test_fixture", activation_available: true, enabled: active,
+   maintenance_fenced: false, money_pending: false, bank_approval_required: true,
+  };
+  if (path === "access-policy/activate") {
+   active = true;
+   return { activated: true };
+  }
   throw new Error("Unexpected native operation");
  });
- render(<EmbeddedPayoutSetup/>);
- await userEvent.click(await screen.findByRole("button",{name:"Activate secure payout setup"}));
- const approve = await screen.findByRole("button",{name:"Approve the bank details I reviewed"});
- await userEvent.click(approve);
- await waitFor(()=>expect(fixtures.request.mock.calls.some(call=>call[1]==="access-bank-approval")).toBe(true));
- const sent = fixtures.request.mock.calls.find(call=>call[1]==="access-bank-approval")![2];
- expect(sent.bank_id).toBe("ba_reviewed");
- expect(Object.keys(sent).sort()).toEqual(["approval_id","bank_id"]);
- expect(sent.approval_id).toMatch(/^[0-9a-f-]{36}$/);
+ render(<EmbeddedPayoutSetup />);
+ await userEvent.click(await screen.findByRole("button", { name: "Activate secure payout setup" }));
+ await waitFor(() => expect(screen.getByRole("button", { name: "Update payout details" })).toBeEnabled());
+ expect(fixtures.request).toHaveBeenCalledWith(expect.anything(), "access-policy/activate", {});
+ expect(fixtures.request.mock.calls.map(([, path]) => path)).toEqual([
+  "access-status", "access-policy/activate", "access-status",
+ ]);
+ expect(screen.queryByRole("button", { name: /Approve the bank details/ })).not.toBeInTheDocument();
  expect(fixtures.initialize).not.toHaveBeenCalled();
 });
 
+it.each([false, undefined])("refuses readiness when current payout controls are %s", async (controlsReady) => {
+ fixtures.request.mockImplementation(async (_scope, path) => path === "native-readiness?summary=true"
+  ? { mode: "live", identity: "verified", destination: "verified", schedules_confirmed: true,
+      access_state: "active", payout_controls_ready: controlsReady, approval_current: true,
+      location_verified: true, transfers_enabled: true, payouts_enabled: true }
+  : { publishable_key: "pk_live_fixture", enabled: true, activation_available: true });
+ render(<EmbeddedPayoutSetup livemode />);
+ await userEvent.click(await screen.findByRole("button", { name: "Check payout readiness" }));
+ expect(await screen.findByText(/Current owner and bank checks could not be confirmed/)).toBeInTheDocument();
+ expect(screen.queryByText("USD payout setup checks passed.")).not.toBeInTheDocument();
+ expect(fixtures.request.mock.calls.map(([, path]) => path)).toEqual(["access-status", "native-readiness?summary=true"]);
+});
+
 it("hides native bank actions when the recipient is not eligible", async () => {
- fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, activation_available: false, bank_approval_required: true, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
+ fixtures.request.mockResolvedValue({ policy: "embedded-api/v1", publishable_key: "pk_test_fixture", enabled: false, activation_available: false, maintenance_fenced: false, money_pending: false, requirements_known: true, requirements_count: 0, requirements_past_due: false });
  render(<EmbeddedPayoutSetup />);
- expect(await screen.findByRole("button", { name: "Refresh payout status" })).toBeInTheDocument();
+ expect(await screen.findByText(/No current verification requirements reported/)).toBeInTheDocument();
  expect(screen.queryByRole("button", { name: "Activate secure payout setup" })).not.toBeInTheDocument();
- expect(screen.queryByRole("button", { name: "Approve the bank details I reviewed" })).not.toBeInTheDocument();
+ expect(screen.getByRole("button", { name: "Update payout details" })).toBeDisabled();
 });
 
 it("offers explicit reactivation for a disabled native policy", async () => {
