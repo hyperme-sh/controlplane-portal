@@ -274,9 +274,11 @@ reads the module URL from deployment configuration. The serving owner validates
 the scoped credential and current membership on every action.
 
 Host payout setup is available at **Host → Payouts** when the Payment owner
-enables it for the active host. It uses the owner's Stripe onboarding, verified
-bank approval, and payout readiness. Buyer Checkout and hosted settlement
-continue through the advertised accounting module.
+enables it for the active host. Hosts complete bank setup in Stripe, then check
+payout readiness in Portal. The readiness summary uses the Payment owner's
+`payout_controls_ready` field for current owner and bank checks. Hosts can still
+accept the weekly payout terms and skip a payout. Buyer Checkout and hosted
+settlement continue through the advertised accounting module.
 
 Organization consumers require billing #35, payment #76, AI #33, marketplace
 #32 and Plane #114. Marketplace access-unit HTTP support additionally requires
