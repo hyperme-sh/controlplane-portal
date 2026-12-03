@@ -2,11 +2,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HypermeshAccountPage from "./page";
+import DevicesPage from "./devices/page";
 import { DashboardShell } from "@/app/dashboard/dashboard-shell";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 
 const state = vi.hoisted(() => ({ controls: undefined as undefined | { groups: string[], can_checkout: boolean }, error: false, loading: false, tokenKind: "tenant_session", switching: false, switchError: null as string | null, refetch: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/hypermesh/account" }));
+const redirect = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/hypermesh/account", redirect }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { email: "owner@example.com", name: "Owner" } } }), signOut: vi.fn() }));
 vi.mock("@/hooks/use-portal-controls", () => ({ usePortalControls: () => ({ data: state.controls, isError: state.error, isLoading: state.loading, refetch: state.refetch }) }));
 vi.mock("@/components/tenant-session-context", () => ({ useTenantSession: () => ({ tokenKind: state.tokenKind, switching: state.switching, switchError: state.switchError }) }));
@@ -16,6 +18,10 @@ afterEach(cleanup);
 beforeEach(() => { state.controls = undefined; state.error = false; state.loading = false; state.tokenKind = "tenant_session"; state.switching = false; state.switchError = null; state.refetch.mockClear(); });
 
 describe("Hypermesh account and product shell", () => {
+  it("redirects saved device-transfer links to the account page", () => {
+    DevicesPage();
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/dashboard/hypermesh/account");
+  });
   it("keeps navigation in a persistent sidebar separate from page content", () => {
     render(<DashboardShell><HypermeshAppShell><h1>Current page</h1></HypermeshAppShell></DashboardShell>);
     const sidebar = screen.getByRole("complementary", { name: "Console navigation" });
@@ -34,6 +40,7 @@ describe("Hypermesh account and product shell", () => {
     expect(screen.getByRole("link", { name: "Join as a renter" })).toBeInTheDocument();
     expect(screen.queryByText("Spanopticon")).not.toBeInTheDocument();
     expect(screen.queryByText("Marketplace")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Add another device/i })).not.toBeInTheDocument();
   });
   it("offers both dashboards when both memberships exist", () => {
     state.controls = { groups: ["host", "renter"], can_checkout: true };
