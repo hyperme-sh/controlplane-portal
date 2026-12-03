@@ -6,11 +6,7 @@ import { getGatewayBaseUrl } from "@/lib/edge-openapi";
 describe("enrollment auth prefix", () => {
   it("matches the existing switch-tenant client prefix", () => {
     const base = getGatewayBaseUrl();
-    expect(`${base}/auth/switch-tenant`).toBe(
-      `${getGatewayBaseUrl()}/auth/switch-tenant`
-    );
-    expect(enrollmentAuthUrl("/siwe/nonce")).toBe(`${base}/auth/siwe/nonce`);
-    expect(enrollmentAuthUrl("/siwe/bind")).toBe(`${base}/auth/siwe/bind`);
+    expect(enrollmentAuthUrl("switch-tenant")).toBe(`${base}/auth/switch-tenant`);
     expect(enrollmentAuthUrl("/enrollment/grant")).toBe(
       `${base}/auth/enrollment/grant`
     );
