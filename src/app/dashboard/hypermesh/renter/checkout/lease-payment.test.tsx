@@ -57,7 +57,9 @@ async function reviewPayment() {
   fireEvent.change(screen.getByLabelText("State (two letters)"), {target: {value: "wa"}});
   fireEvent.change(screen.getByLabelText("ZIP code"), {target: {value: address.postal_code}});
   fireEvent.click(screen.getByRole("button", {name: "Review payment"}));
-  return screen.findByRole("button", {name: "Pay USD 2.09"});
+  const submit = await screen.findByRole("button", {name: "Pay USD 2.09"});
+  await waitFor(() => expect(submit).toBeEnabled());
+  return submit;
 }
 
 it("reviews the quote and forwards the same billing address to Stripe before waiting on the owner", async () => {
