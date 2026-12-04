@@ -57,8 +57,8 @@ describe("Configured current scope",()=> {
     setup(<CurrentScopeSelector id="fleet-authority-scope" label="Fleet scope" />);
     expect(screen.getByText("Fleet scope", { selector: "label" })).toBeVisible();
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Current scope", exact: true })).toHaveValue(value);
-      expect(screen.getByRole("combobox", { name: "Fleet scope", exact: true })).toHaveValue(value);
+      expect(screen.getByRole("combobox", { name: "Current scope" })).toHaveValue(value);
+      expect(screen.getByRole("combobox", { name: "Fleet scope" })).toHaveValue(value);
     });
   });
 
