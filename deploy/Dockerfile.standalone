@@ -1,5 +1,5 @@
 # The distribution carries native Node modules built for Alpine/musl.
-FROM node:24-alpine
+FROM node:25-alpine
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
