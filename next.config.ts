@@ -15,6 +15,12 @@ function buildRevision() {
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_PORTAL_BUILD_REVISION: buildRevision() },
   output: "standalone",
+  turbopack: {
+    resolveAlias: {
+      // This package exposes its CSS through the style export condition.
+      "tw-animate-css": "./node_modules/tw-animate-css/dist/tw-animate.css",
+    },
+  },
   async headers() {
     return [
       { source: "/:path*", headers: [

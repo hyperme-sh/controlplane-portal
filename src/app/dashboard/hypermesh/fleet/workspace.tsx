@@ -56,7 +56,7 @@ function FleetScope({ authority, tenantId }: { authority: string; tenantId: stri
         <h1>Benchmarks and fleet</h1>
         {ready && role && <p className="hm-muted text-sm">{role === "admin" ? "Network administration" : "Your host organization"}</p>}
       </div>
-      <CurrentScopeSelector id="fleet-authority-scope" />
+      <CurrentScopeSelector id="fleet-authority-scope" label="Fleet scope" />
     </header>
     {!ready && <p role={switchError ? "alert" : "status"}>{switchError || (switching
       ? "Establishing your selected scope…" : "Sign in and select a scope to manage benchmarks or hosts.")}</p>}
