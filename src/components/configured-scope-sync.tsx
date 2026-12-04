@@ -93,13 +93,17 @@ export function NetworkAdministrationScopeAction() {
   </button>;
 }
 
-export function CurrentScopeSelector({ id = "current-authority-scope", name = "Current scope" }: { id?: string; name?: string } = {}) {
+export function CurrentScopeSelector({
+  id = "current-authority-scope",
+  label,
+  name = label === undefined ? "Current scope" : undefined,
+}: { id?: string; label?: string; name?: string } = {}) {
   const scope = useContext(ScopeContext);
   if (!scope) return null;
   const { options, choice, select, error } = scope;
   const value = choice?.value.kind === "network" ? "network" : choice?.value.organization_id ?? "";
   return <div className="flex items-center gap-2 text-sm">
-    <label htmlFor={id}>Scope</label>
+    <label htmlFor={id}>{label ?? "Scope"}</label>
     <select id={id} aria-label={name} value={value} disabled={!options}
       onChange={event => { if (event.target.value) select(event.target.value === "network" ? { kind: "network" } : { kind: "organization", organization_id: event.target.value }); }}>
       <option value="" disabled>{options ? "No available scope" : "Loading scopes…"}</option>

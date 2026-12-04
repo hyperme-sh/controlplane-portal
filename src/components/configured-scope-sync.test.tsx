@@ -46,6 +46,22 @@ beforeEach(()=>{
 afterEach(()=>{cleanup();vi.unstubAllEnvs();localStorage.clear();sessionStorage.clear();setGatewayAuthSnapshot({mode:"oidc",accessToken:null,tenantId:null,tokenKind:"none",apiKey:null});});
 
 describe("Configured current scope",()=> {
+  it.each([
+    { role: "network admin", network: true, value: "network" },
+    { role: "leaser", network: false, value: org },
+  ])("gives the fleet and dashboard controls distinct labels for a $role", async ({ network, value }) => {
+    ownOrganizations(network);
+    server.use(http.post(`${gateway}/auth/${network ? "network-session" : "scoped-session"}`, () =>
+      HttpResponse.json({ access_token: "selected-scope-session", expires_in: 300 })));
+
+    setup(<CurrentScopeSelector id="fleet-authority-scope" label="Fleet scope" />);
+    expect(screen.getByText("Fleet scope", { selector: "label" })).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Current scope", exact: true })).toHaveValue(value);
+      expect(screen.getByRole("combobox", { name: "Fleet scope", exact: true })).toHaveValue(value);
+    });
+  });
+
   it.each([true, false])("reads live organizations before exchanging scope when switching tenants (%s)", async allowed => {
     ownOrganizations();
     const legacy = vi.fn();
