@@ -1,9 +1,10 @@
 "use client";
 
 import {
+  columnVisibilityFeature,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
   type ColumnDef,
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
@@ -30,6 +31,8 @@ import type { components } from "@/lib/schema/legacy-monolith-api";
 
 type UsageRow = components["schemas"]["InferenceRecordResponse"];
 
+const features = tableFeatures({ columnVisibilityFeature });
+
 export function AiPage() {
   const infer = useAiInference();
   const [model, setModel] = useState("gpt-4o-mini");
@@ -51,7 +54,7 @@ export function AiPage() {
       ? (history.data as { items: UsageRow[] }).items
       : [];
 
-  const columns = useMemo<ColumnDef<UsageRow>[]>(
+  const columns = useMemo<ColumnDef<typeof features, UsageRow>[]>(
     () => [
       {
         accessorKey: "created_at",
@@ -81,10 +84,10 @@ export function AiPage() {
     []
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: usageItems,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const agentLabel = "User (OIDC)";
