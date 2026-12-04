@@ -4,11 +4,13 @@ from pathlib import Path
 import sys
 
 
-# Portal #276 retired these TEST admission handlers.
-RETIRED_NIGHTLY_ROUTES = {
+RETIRED_ROUTES = {
+    # Portal #276 retired these TEST admission handlers.
     "/api/internal/nightly-api/route",
     "/api/internal/nightly-run/route",
     "/api/internal/nightly-session/route",
+    # Portal #284 replaced the hosted Stripe Checkout return with inline card confirmation.
+    "/dashboard/hypermesh/renter/checkout/return/page",
 }
 
 
@@ -25,7 +27,7 @@ def routes(path):
 
 
 def main(previous, candidate):
-    missing = routes(previous) - routes(candidate) - RETIRED_NIGHTLY_ROUTES
+    missing = routes(previous) - routes(candidate) - RETIRED_ROUTES
     if missing:
         raise ValueError("Portal patch removes routes: " + ", ".join(sorted(missing)))
     print("Portal patch preserves the stable runtime routes")
