@@ -89,6 +89,10 @@ uses the Auth.js session to open the dashboard and discover the user's tenant
 access. Device transfer continues to check the signed-in person and tenant.
 The former run-only encrypted-history fixture is unavailable in Portal.
 
+Hypermesh enrollment uses the signed-in Keycloak account. Wallet binding and
+the former account device-transfer entry point are retired. Saved device page
+links return to the account page.
+
 ## Native host owner setup
 
 The request-specific browser handoff, explicit installation review and experimental

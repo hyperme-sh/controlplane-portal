@@ -6,28 +6,9 @@ export function enrollmentAuthUrl(path: string): string {
   return `${getGatewayBaseUrl()}/auth${suffix}`;
 }
 
-export type SiweNonceResponse = {
-  nonce: string;
-  issued_at: string;
-  domain: string;
-  uri: string;
-  statement: string;
-  version: string;
-  chain_id: number;
-  message: string;
-};
-
-export type WalletBindingResponse = {
-  keycloak_sub: string;
-  email: string | null;
-  wallet_address: string;
-  bound: boolean;
-};
-
 export type EnrollmentGrantResponse = {
   granted: string[];
   refused: string[];
-  wallet_address: string | null;
   device_enrolled: boolean;
   renter: Record<string, unknown> | null;
   host: Record<string, unknown> | null;
@@ -66,30 +47,6 @@ async function postAuthJson<T>(
     throw new Error(authRouteError(r.status, parsed, path));
   }
   return parsed as T;
-}
-
-/** POST /auth/siwe/nonce. Bearer is the Keycloak OIDC access token. */
-export function requestSiweNonce(
-  oidcAccessToken: string,
-  address: string,
-  chainId: number
-): Promise<SiweNonceResponse> {
-  return postAuthJson<SiweNonceResponse>("/siwe/nonce", oidcAccessToken, {
-    address,
-    chain_id: chainId,
-  });
-}
-
-/** POST /auth/siwe/bind. Same OIDC bearer. Does not invent bound:true. */
-export function bindSiweWallet(
-  oidcAccessToken: string,
-  message: string,
-  signature: string
-): Promise<WalletBindingResponse> {
-  return postAuthJson<WalletBindingResponse>("/siwe/bind", oidcAccessToken, {
-    message,
-    signature,
-  });
 }
 
 /**

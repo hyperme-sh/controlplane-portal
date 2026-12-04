@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -19,8 +19,6 @@ const USER_BASE =
 const GW_BASE = process.env.NEXT_PUBLIC_CPEDGE_URL ?? "http://127.0.0.1:8000";
 const KEYS_BASE =
   process.env.NEXT_PUBLIC_API_KEYS_SERVICE_URL ?? "http://127.0.0.1:8007";
-
-const WALLET = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 const nav = {
   pathname: "/dashboard/hypermesh/enroll",
@@ -63,23 +61,6 @@ function stubPortalControls(overrides: Record<string, unknown>) {
   );
 }
 
-function stubEthereum() {
-  const ethereum = {
-    request: vi.fn(async ({ method }: { method: string; params?: unknown[] }) => {
-      if (method === "eth_requestAccounts") return [WALLET];
-      if (method === "eth_chainId") return "0x1";
-      if (method === "personal_sign") return "0xsigned";
-      throw new Error(`unexpected ${method}`);
-    }),
-  };
-  Object.defineProperty(window, "ethereum", {
-    configurable: true,
-    writable: true,
-    value: ethereum,
-  });
-  return ethereum;
-}
-
 function renderEnroll() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -115,10 +96,9 @@ describe("Hypermesh get-started enrollment", () => {
     nav.pathname = "/dashboard/hypermesh/enroll";
     nav.search = "";
     nav.replace.mockClear();
-    Reflect.deleteProperty(window, "ethereum");
   });
 
-  it("keeps Keycloak as the only login and offers a real wallet bind", async () => {
+  it("offers ordinary Keycloak enrollment without wallet binding", async () => {
     stubPortalControls({ groups: ["renter"], can_checkout: true, can_see_leases: true });
     renderEnroll();
     await waitFor(() => {
@@ -127,18 +107,15 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.getByText(/does not move to production/i)).toBeInTheDocument();
     expect(screen.getByText(/Signed in as/i)).toBeInTheDocument();
     expect(screen.getAllByText("renter@test.hyperme.sh").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Bind wallet/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Bind wallet/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Join as a renter/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /Join as a host/i })).toBeEnabled();
     expect(screen.queryByRole("checkbox", { name: /org admin/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Email is not a signer/i)).toBeInTheDocument();
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Wallet" })).queryByText(/unavailable/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Install Hypermesh on your host" })).not.toBeInTheDocument();
     expect(screen.queryByText(/bind route/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/not in the repo/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/route is missing/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/wallet bound/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/0x[a-fA-F0-9]{40}/)).not.toBeInTheDocument();
     expect(screen.queryByText(/password grant/i)).not.toBeInTheDocument();
     expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
@@ -147,121 +124,6 @@ describe("Hypermesh get-started enrollment", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /enroll token/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/SociACL/i)).not.toBeInTheDocument();
-  });
-
-  it("binds the wallet through nonce then bind and does not fake bound:true", async () => {
-    const user = userEvent.setup();
-    const ethereum = stubEthereum();
-    let nonceAuth: string | null = null;
-    let bindAuth: string | null = null;
-    let nonceBody: Record<string, unknown> | undefined;
-    let bindBody: Record<string, unknown> | undefined;
-    server.use(
-      http.post(`${GW_BASE}/auth/siwe/nonce`, async ({ request }) => {
-        nonceAuth = request.headers.get("authorization");
-        nonceBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({
-          nonce: "siwe-nonce-1",
-          issued_at: "2026-01-01T00:00:00Z",
-          domain: "localhost",
-          uri: "http://localhost",
-          statement: "Bind this wallet to the identified Keycloak person.",
-          version: "1",
-          chain_id: 1,
-          message: `localhost wants you to sign in with your Ethereum account:\n${WALLET}`,
-        });
-      }),
-      http.post(`${GW_BASE}/auth/siwe/bind`, async ({ request }) => {
-        bindAuth = request.headers.get("authorization");
-        bindBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({
-          keycloak_sub: "kc-sub",
-          email: "renter@test.hyperme.sh",
-          wallet_address: WALLET,
-          bound: true,
-        });
-      })
-    );
-    stubPortalControls({ groups: ["renter"], can_checkout: true });
-    renderEnroll();
-    await user.click(screen.getByRole("button", { name: /Bind wallet/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Wallet bound to this account/i)).toBeInTheDocument();
-    });
-    expect(screen.getByText(WALLET)).toBeInTheDocument();
-    expect(nonceAuth).toBe("Bearer keycloak-jwt");
-    expect(bindAuth).toBe("Bearer keycloak-jwt");
-    expect(nonceBody).toEqual({ address: WALLET, chain_id: 1 });
-    expect(bindBody).toEqual({
-      message: `localhost wants you to sign in with your Ethereum account:\n${WALLET}`,
-      signature: "0xsigned",
-    });
-    expect(ethereum.request).toHaveBeenCalledWith({ method: "eth_requestAccounts" });
-    expect(ethereum.request).toHaveBeenCalledWith({
-      method: "personal_sign",
-      params: [
-        `localhost wants you to sign in with your Ethereum account:\n${WALLET}`,
-        WALLET,
-      ],
-    });
-  });
-
-  it("shows the bind server error and still lets checkout reach a tenant session", async () => {
-    const user = userEvent.setup();
-    stubEthereum();
-    let grantedAfterBindFailure = false;
-    let grantTenantHeader: string | null = "unset";
-    let grantBodyAfterBindFailure: Record<string, unknown> | undefined;
-    server.use(
-      http.post(`${GW_BASE}/auth/siwe/bind`, () =>
-        HttpResponse.json({ detail: "signature does not recover" }, { status: 400 })
-      ),
-      http.post(`${GW_BASE}/auth/enrollment/grant`, async ({ request }) => {
-        grantedAfterBindFailure = true;
-        grantTenantHeader = request.headers.get("x-tenant-id");
-        grantBodyAfterBindFailure = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({
-          granted: ["renter"],
-          refused: [],
-          wallet_address: null,
-          device_enrolled: false,
-          renter: {
-            tenant_membership: true,
-            group: "renter",
-            api_key_prefix: "enroll",
-            can_checkout: true,
-            can_see_leases: true,
-            can_mint_keys: true,
-          },
-          host: null,
-          org_admin: null,
-        });
-      })
-    );
-    stubPortalControls({
-      groups: ["renter"],
-      can_checkout: true,
-      can_see_leases: true,
-    });
-    renderEnroll();
-    await user.click(screen.getByRole("button", { name: /Bind wallet/i }));
-    await waitFor(() => {
-      expect(screen.getByText("signature does not recover")).toBeInTheDocument();
-    });
-    expect(screen.queryByText(/Wallet bound to this account/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/bound:true/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Join as a renter/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument();
-    });
-    expect(grantedAfterBindFailure).toBe(true);
-    expect(grantTenantHeader).toBeNull();
-    expect(grantBodyAfterBindFailure).toEqual({
-      tenant_id: HYPERMESH_MARKETPLACE_TENANT_ID,
-    });
-    expect(grantBodyAfterBindFailure).not.toHaveProperty("held_roles");
-    expect(screen.getByText("signature does not recover")).toBeInTheDocument();
-    expect(screen.queryByText(HYPERMESH_MARKETPLACE_TENANT_ID)).not.toBeInTheDocument();
   });
 
   it.each([HYPERMESH_MARKETPLACE_TENANT_ID, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"])("selects configured marketplace %s via grant then switch-tenant", async (marketplaceTenantId) => {
@@ -280,7 +142,6 @@ describe("Hypermesh get-started enrollment", () => {
         return HttpResponse.json({
           granted: ["renter"],
           refused: [],
-          wallet_address: null,
           device_enrolled: false,
           renter: {
             tenant_membership: true,
@@ -350,7 +211,6 @@ describe("Hypermesh get-started enrollment", () => {
         return HttpResponse.json({
           granted: ["host", "renter"],
           refused: [],
-          wallet_address: null,
           device_enrolled: false,
           renter: {
             tenant_membership: true,

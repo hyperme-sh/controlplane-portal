@@ -14,22 +14,12 @@ import {
   usePortalControls,
 } from "@/hooks/use-portal-controls";
 import { useAuthTransport } from "@/lib/auth-transport-context";
-import {
-  bindSiweWallet,
-  grantEnrollment,
-  requestSiweNonce,
-  type WalletBindingResponse,
-} from "@/lib/enrollment-auth";
+import { grantEnrollment } from "@/lib/enrollment-auth";
 import {
   hostOrgFromGrant,
   persistHostOrgId,
 } from "@/lib/hypermesh-host-org";
 import { getMarketplaceTenantId } from "@/lib/hypermesh-marketplace";
-import {
-  getInjectedEthereum,
-  personalSignMessage,
-  requestWalletAccount,
-} from "@/lib/siwe-wallet";
 import { useTenant } from "@/lib/tenant-context";
 
 function oidcAccessTokenFromSession(session: { accessToken?: string } | null): string | null {
@@ -58,11 +48,6 @@ export function HypermeshEnrollPage() {
     queryFn: getMarketplaceTenantId,
   });
   const [lastSecret, setLastSecret] = useState<string | null>(null);
-  const [walletBinding, setWalletBinding] = useState<WalletBindingResponse | null>(
-    null
-  );
-  const [walletError, setWalletError] = useState<string | null>(null);
-  const [binding, setBinding] = useState(false);
   const [grantError, setGrantError] = useState<string | null>(null);
   const [granting, setGranting] = useState(false);
   const [joinedHost, setJoinedHost] = useState(false);
@@ -79,40 +64,6 @@ export function HypermeshEnrollPage() {
   const holdsHostOrg =
     groups.includes("host") || Boolean(controls?.can_see_host_status);
   const holdsOrgAdmin = Boolean(controls?.org_admin);
-  const walletBound =
-    walletBinding?.bound === true && Boolean(walletBinding.wallet_address);
-
-  async function onBindWallet() {
-    setWalletError(null);
-    setWalletBinding(null);
-    if (!oidcToken) {
-      setWalletError("Sign in first. Email is not a signer.");
-      return;
-    }
-    const eth = getInjectedEthereum();
-    if (!eth) {
-      setWalletError("No injected wallet. Email is not a signer.");
-      return;
-    }
-    setBinding(true);
-    try {
-      const { address, chainId } = await requestWalletAccount(eth);
-      const nonce = await requestSiweNonce(oidcToken, address, chainId);
-      const signature = await personalSignMessage(eth, address, nonce.message);
-      const bound = await bindSiweWallet(oidcToken, nonce.message, signature);
-      if (bound.bound === true && bound.wallet_address) {
-        setWalletBinding(bound);
-      } else {
-        setWalletError("Bind did not confirm.");
-      }
-    } catch (err) {
-      setWalletBinding(null);
-      setWalletError(err instanceof Error ? err.message : "Wallet bind failed");
-    } finally {
-      setBinding(false);
-    }
-  }
-
   async function onJoin(role: "renter" | "host") {
     setGrantError(null);
     if (!oidcToken) {
@@ -258,30 +209,6 @@ export function HypermeshEnrollPage() {
             <Link href={boxHref}>Enroll a host</Link>
           </p>
         )}
-      </section>
-
-      <section className="hm-panel" aria-labelledby="hm-enroll-wallet">
-        <h2 id="hm-enroll-wallet">Wallet</h2>
-        <p className="hm-muted mb-2 text-sm">
-          Optional. Binds one wallet to this account. Email is not a signer.
-          A bind failure does not block checkout.
-        </p>
-        <button
-          type="button"
-          className="hm-btn"
-          disabled={!signedIn || binding || walletBound}
-          onClick={() => void onBindWallet()}
-        >
-          Bind wallet
-        </button>
-        {binding && <p className="hm-muted mt-2 text-sm">Binding wallet…</p>}
-        {walletBound && walletBinding && (
-          <p className="hm-pass mt-2 text-sm">
-            Wallet bound to this account{" "}
-            <span className="hm-mono">{walletBinding.wallet_address}</span>
-          </p>
-        )}
-        {walletError && <p className="hm-fail mt-2 text-sm">{walletError}</p>}
       </section>
 
       <section className="hm-panel" aria-labelledby="hm-enroll-grants">

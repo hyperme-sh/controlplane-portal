@@ -103,31 +103,6 @@ export const handlers = [
       token_type: "Bearer",
     });
   }),
-  http.post(`${GW_BASE}/auth/siwe/nonce`, async ({ request }) => {
-    const body = (await request.json()) as { address?: string; chain_id?: number };
-    const address = body.address ?? "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const chainId = body.chain_id ?? 1;
-    return HttpResponse.json({
-      nonce: "siwe-nonce-1",
-      issued_at: "2026-01-01T00:00:00Z",
-      domain: "localhost",
-      uri: "http://localhost",
-      statement: "Bind this wallet to the identified Keycloak person.",
-      version: "1",
-      chain_id: chainId,
-      message: `localhost wants you to sign in with your Ethereum account:\n${address}`,
-    });
-  }),
-  http.post(`${GW_BASE}/auth/siwe/bind`, async ({ request }) => {
-    const body = (await request.json()) as { message?: string };
-    const match = /0x[a-fA-F0-9]{40}/.exec(body.message ?? "");
-    return HttpResponse.json({
-      keycloak_sub: "kc-sub",
-      email: "renter@test.hyperme.sh",
-      wallet_address: match?.[0] ?? "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      bound: true,
-    });
-  }),
   http.post(`${GW_BASE}/auth/enrollment/grant`, async ({ request }) => {
     const body = (await request.json()) as { held_roles?: string[] };
     const granted = (body.held_roles ?? ["renter"]).filter(
@@ -136,7 +111,6 @@ export const handlers = [
     return HttpResponse.json({
       granted,
       refused: [],
-      wallet_address: null,
       device_enrolled: false,
       renter: granted.includes("renter")
         ? {
