@@ -22,9 +22,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     environment: portal-azure-release
-    runs-on:
-      group: shared-local
-      labels: [self-hosted, linux, x64, debrunner]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read

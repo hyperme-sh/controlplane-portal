@@ -85,6 +85,14 @@ else:
 
 
 class PublisherContract(unittest.TestCase):
+    def test_hosted_publisher_uses_protected_main_oidc_environment(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn("    runs-on: ubuntu-24.04\n", workflow)
+        self.assertIn("    if: github.ref == 'refs/heads/main'\n", workflow)
+        self.assertIn("    environment: portal-azure-release\n", workflow)
+        self.assertIn("      id-token: write\n", workflow)
+        self.assertIn("--federated-token", workflow)
+
     def test_publisher_requires_verified_registry_protection(self):
         workflow = WORKFLOW.read_text()
         self.assertIn("    environment: portal-azure-release", workflow)
