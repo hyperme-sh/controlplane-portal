@@ -1,7 +1,7 @@
 # Next.js standalone; the deployment supplies its runtime origin.
 # Existing /dashboard/hypermesh desk. Not a second dashboard.
 # Public URLs and AUTH_* are read at runtime; the same image serves test and production.
-FROM node:24-alpine AS base
+FROM node:25-alpine AS base
 
 FROM base AS deps
 WORKDIR /app
