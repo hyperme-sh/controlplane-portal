@@ -1,0 +1,47 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "pkg:npm/%40next/env@16.4.6",
+      "digest": {
+        "sha512": "4ae9c18c9eadfa806d79c4b77538dd56e32152880fe700ffbeb18be4456e418335892e0ee6294be751e4889dec3e33334478820a1bebe1d6da4896d1ec5de5c4"
+      }
+    }
+  ],
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+      "externalParameters": {
+        "workflow": {
+          "ref": "refs/tags/v16.4.6",
+          "repository": "https://github.com/vercel/next.js",
+          "path": ".github/workflows/build_and_deploy.yml"
+        }
+      },
+      "internalParameters": {
+        "github": {
+          "event_name": "push",
+          "repository_id": "70107786",
+          "repository_owner_id": "14985020"
+        }
+      },
+      "resolvedDependencies": [
+        {
+          "uri": "git+https://github.com/vercel/next.js@refs/tags/v16.4.6",
+          "digest": {
+            "gitCommit": "54b876b6b161b0ecda19562eb264bec637e60d6d"
+          }
+        }
+      ]
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://github.com/actions/runner/github-hosted"
+      },
+      "metadata": {
+        "invocationId": "https://github.com/vercel/next.js/actions/runs/42681942556/attempts/1"
+      }
+    }
+  }
+}
