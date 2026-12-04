@@ -50,7 +50,7 @@ class PortalPublisher(unittest.TestCase):
                         self.assertEqual(result.stdout, DIGEST)
 
 
-    def test_route_gate_ignores_only_the_retired_nightly_handlers(self):
+    def test_route_gate_allows_retirements_and_preserves_supported_routes(self):
         scripts = WORKFLOWS.parent.parent / "scripts"
         with TemporaryDirectory() as scratch:
             previous = Path(scratch) / "previous.json"
@@ -59,6 +59,7 @@ class PortalPublisher(unittest.TestCase):
                 "/api/health/route": "health.js",
                 "/api/auth/[...nextauth]/route": "auth.js",
                 "/dashboard/page": "dashboard.js",
+                "/dashboard/hypermesh/renter/checkout/[catalogId]/page": "checkout.js",
                 "/api/internal/another-supported-route/route": "another.js",
             }
             previous.write_text(json.dumps({
@@ -66,6 +67,7 @@ class PortalPublisher(unittest.TestCase):
                 "/api/internal/nightly-api/route": "api.js",
                 "/api/internal/nightly-run/route": "run.js",
                 "/api/internal/nightly-session/route": "session.js",
+                "/dashboard/hypermesh/renter/checkout/return/page": "checkout-return.js",
             }))
 
             def compare(routes):
@@ -76,7 +78,7 @@ class PortalPublisher(unittest.TestCase):
                 )
 
             self.assertEqual(compare(shared).returncode, 0)
-            for route in ("/dashboard/page", "/api/internal/another-supported-route/route"):
+            for route in shared.keys() - {"/api/health/route", "/api/auth/[...nextauth]/route"}:
                 with self.subTest(route=route):
                     result = compare({key: value for key, value in shared.items() if key != route})
                     self.assertNotEqual(result.returncode, 0)

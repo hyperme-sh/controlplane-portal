@@ -4,9 +4,10 @@ import Link from "next/link";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  columnVisibilityFeature,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
   type ColumnDef,
 } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
@@ -48,6 +49,8 @@ const listingFormSchema = z.object({
 });
 
 type ListingFormValues = z.infer<typeof listingFormSchema>;
+
+const features = tableFeatures({ columnVisibilityFeature });
 
 export function MarketplacePage() {
   const [section, setSection] = useState<"browse" | "mine">("browse");
@@ -121,7 +124,7 @@ export function MarketplacePage() {
 
   const priceType = form.watch("price_type");
 
-  const columns = useMemo<ColumnDef<ListingRow>[]>(
+  const columns = useMemo<ColumnDef<typeof features, ListingRow>[]>(
     () => [
       { accessorKey: "title", header: "Title" },
       { accessorKey: "listing_type", header: "Type" },
@@ -201,10 +204,10 @@ export function MarketplacePage() {
     [purchase, openUsdc, settleUsdc, payListingInUsdc]
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: items,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (

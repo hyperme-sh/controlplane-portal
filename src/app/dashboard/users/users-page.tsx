@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  columnVisibilityFeature,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  rowPaginationFeature,
+  tableFeatures,
+  useTable,
   type ColumnDef,
   type PaginationState,
 } from "@tanstack/react-table";
@@ -27,6 +29,8 @@ import { useUsersList } from "@/hooks/use-users";
 import type { components } from "@/lib/schema/spanopticon-api";
 
 type UserRow = components["schemas"]["user__UserResponse"];
+
+const features = tableFeatures({ columnVisibilityFeature, rowPaginationFeature });
 
 export function UsersPage() {
   const [q, setQ] = useState("");
@@ -56,7 +60,7 @@ export function UsersPage() {
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / limit));
 
-  const columns = useMemo<ColumnDef<UserRow>[]>(
+  const columns = useMemo<ColumnDef<typeof features, UserRow>[]>(
     () => [
       { accessorKey: "email", header: "Email" },
       {
@@ -74,14 +78,14 @@ export function UsersPage() {
     []
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: items,
     columns,
     pageCount,
     state: { pagination },
     onPaginationChange: setPagination,
     manualPagination: true,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const onSearch = useCallback(() => {
