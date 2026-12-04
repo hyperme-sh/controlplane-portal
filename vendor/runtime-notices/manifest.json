@@ -3,22 +3,22 @@
   "packages": [
     {
       "name": "@next/env",
-      "version": "15.5.29",
-      "resolved": "https://registry.npmjs.org/@next/env/-/env-15.5.29.tgz",
-      "integrity": "sha512-9SrTiTsgORa+KfhlXXAGC1eSs847E+d2MQTPUX+n7R5XA8g/B6ZitfL6GoYHNMLwG3Hzs1wjDH0/ME5WrGMqBQ==",
+      "version": "16.4.6",
+      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.4.6.tgz",
+      "integrity": "sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA==",
       "anchors": [
         {
           "path": "package.json",
-          "sha256": "f8a5bf6ace88417029795a0a897066aa95288fc1155b2b74fc26ab7f2362a5d3"
+          "sha256": "21b69ed9b6c706fe13652d69e366d17d1a78708678dfb8d319650513fd737c54"
         },
         {
           "path": "dist/index.js",
-          "sha256": "44e84a28e712bca30781e892e3e64d3aecdc46bef9d23b5b7f39bfa1fcef6baa"
+          "sha256": "c3100f65b6072118fb1bc458c8cdcb9c5dc9d7c6f07128a91e7baa61423ec2c4"
         }
       ],
       "notices": [
         {
-          "file": "next-env-15.5.29/dotenv-16.3.1-LICENSE",
+          "file": "next-env-16.4.6/dotenv-16.3.1-LICENSE",
           "sha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced",
           "source_url": "https://registry.npmjs.org/dotenv/-/dotenv-16.3.1.tgz",
           "archive_integrity": "sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==",
@@ -26,7 +26,7 @@
           "kind": "notice"
         },
         {
-          "file": "next-env-15.5.29/dotenv-expand-10.0.0-LICENSE",
+          "file": "next-env-16.4.6/dotenv-expand-10.0.0-LICENSE",
           "sha256": "3726b9470c3a6b54e1ebcc1d802d37089b5a5fc97273b52b2cee578a4421ec45",
           "source_url": "https://registry.npmjs.org/dotenv-expand/-/dotenv-expand-10.0.0.tgz",
           "archive_integrity": "sha512-GopVGCpVS1UKH75VKHGuQFqS1Gusej0z4FyQkPdwjil2gNIv+LNsqBlboOzpJFZKVT95GkCyWJbBSdFEFUWI2A==",
@@ -36,15 +36,15 @@
       ],
       "records": [
         {
-          "file": "next-env-15.5.29/package-source.json",
-          "sha256": "3613a1a09a96b012d8e722d219ed8a09343257bd1502a9c30ec888bb3cfd9598",
-          "source_url": "https://raw.githubusercontent.com/vercel/next.js/17014e9cf7891cc353ebfd8fb4a407f9e4cbbf47/packages/next-env/package.json",
+          "file": "next-env-16.4.6/package-source.json",
+          "sha256": "8b8323fa2707c55e4feecea93d9c6ed3db84a606c6476a2e7abcd33ad34979f2",
+          "source_url": "https://raw.githubusercontent.com/vercel/next.js/54b876b6b161b0ecda19562eb264bec637e60d6d/packages/next-env/package.json",
           "kind": "source-metadata"
         },
         {
-          "file": "next-env-15.5.29/npm-provenance.json",
-          "sha256": "daf04dff40515bf856348c431c546d49d5f733d8a58e63aa71a0938051cd4c5c",
-          "source_url": "https://registry.npmjs.org/-/npm/v1/attestations/@next%2fenv@15.5.29",
+          "file": "next-env-16.4.6/npm-provenance.json",
+          "sha256": "02c1824f159b668c2959eae3b55276d5928806cd95e27d84b52cafe51653d213",
+          "source_url": "https://registry.npmjs.org/-/npm/v1/attestations/@next%2fenv@16.4.6",
           "kind": "decoded-provenance-statement"
         }
       ],
