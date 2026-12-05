@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "repository": "hyperme-sh/controlplane-portal",
+  "image": "ghcr.io/hyperme-sh/controlplane-portal/runtime",
+  "channel": "test",
+  "tag": "test-1a6a383105faafd660f163bd43b239a38c8a79f2",
+  "version": "v0.1.3",
+  "revision": "1a6a383105faafd660f163bd43b239a38c8a79f2",
+  "source_sha": "1a6a383105faafd660f163bd43b239a38c8a79f2",
+  "digest": "sha256:9403c185f0805dca39f772b50394e3b4f7b8ef1387062fe8c7d9f4592dd91767",
+  "test_run_id": "47394933971",
+  "test_run_attempt": 1,
+  "qualified_tag": "ci-portal-1a6a383105faafd660f163bd43b239a38c8a79f2-47394933971-1",
+  "test_channel_job_id": "145262560799"
+}
