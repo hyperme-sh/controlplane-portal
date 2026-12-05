@@ -1,3 +1,4 @@
+import { constants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -23,10 +24,31 @@ export async function collect(source, standalone) {
   const packages = [];
   let visited = 0, totalBytes = 0;
   async function checked(file, limit = 2 * 1024 * 1024) {
-    if (!inside(source, await fs.realpath(file))) throw new Error("Dependency path escapes source");
-    const stat = await fs.lstat(file);
-    if (!stat.isFile() || stat.size > limit) throw new Error("Invalid dependency notice file");
-    return fs.readFile(file);
+    const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
+      .catch(error => {
+        if (error.code === "ELOOP") throw new Error("Invalid dependency notice file link", { cause: error });
+        throw error;
+      });
+    try {
+      const opened = process.platform === "linux" ? `/proc/self/fd/${handle.fd}` : file;
+      if (!inside(source, await fs.realpath(opened))) throw new Error("Dependency path escapes source");
+      const stat = await handle.stat({ bigint: true });
+      const entry = await fs.lstat(file, { bigint: true });
+      if (!stat.isFile() || !entry.isFile() || entry.dev !== stat.dev || entry.ino !== stat.ino ||
+          stat.size > BigInt(limit)) throw new Error("Invalid dependency notice file");
+
+      const bytes = Buffer.alloc(Number(stat.size) + 1);
+      let length = 0;
+      while (length < bytes.length) {
+        const { bytesRead } = await handle.read(bytes, length, bytes.length - length, null);
+        if (!bytesRead) break;
+        length += bytesRead;
+      }
+      if (BigInt(length) !== stat.size) throw new Error("Dependency notice changed during read");
+      return bytes.subarray(0, length);
+    } finally {
+      await handle.close();
+    }
   }
   function safeRelative(value) {
     if (typeof value !== "string" || !value || value.includes("\\") ||

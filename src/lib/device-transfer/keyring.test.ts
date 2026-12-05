@@ -2,15 +2,15 @@
 import {it,expect} from 'vitest';
 import {createHash} from 'node:crypto';
 import {decryptHistory} from './media';
-import {readFileSync} from 'node:fs';
+import {loadPairingVectors} from '../../../scripts/fetch-pairing-vectors.mjs';
 import {IDBFactory} from 'fake-indexeddb';
 import {formatPrincipalKey,historyState,parsePrincipalId,wrapItemDekToReaders} from 'sociacl-ids';
 import {admitKeyring,exportKeyring,importKeyring,closeKeyring,validateKeyring,openKeyringContent,type KeyringState} from 'sociacl-ids/keyring';
 import {Sender,Receiver,reconcile,type Binding,type Identity,type Envelope,type Completion} from 'sea-device-link';
 import {createStorage,readStored,openStored} from './storage';
-const fixture=(name:string)=>JSON.parse(readFileSync(new URL('../.pairing-test-vectors/'+name+'.json',import.meta.url),'utf8'));
 it('transfers a complete rotated SociACL keyring through SDK and portal storage, retaining historical reads',async()=>{
- const vectors=fixture('browser-keyring'),records=fixture('records'),v=vectors.accept[1],{principal,pub,epub,rotationSeq}=v.fields,identity={principal,pub,epub,rotationSeq};let revoked=false;
+ const {browserKeyring,accountKeyring,records}=await loadPairingVectors();
+ const v=browserKeyring.accept[1],{principal,pub,epub,rotationSeq}=v.fields,identity={principal,pub,epub,rotationSeq};let revoked=false;
  // Owner-produced public synthetic vectors, downloaded in CI only.
  const state:KeyringState=()=>{if(revoked)throw Error('revoked');return {rotations:v.rotationNames.map((name:string)=>records.accept.find((r:{name:string;input:unknown})=>r.name===name).input),context:{jwks:records.context.jwks,links:new Map(records.context.links),revocations:[],now:records.context.now,policy:records.context.policy,pinnedIss:new Set(records.context.pinnedIss),genesisEpubBindings:v.genesisBindings,history:(p,at,until)=>records.context.authenticatedAccounts.includes(p)?{ok:true,value:historyState(p,[],at,until)}:{ok:false,reason:'missing-history'}}};};
  const authority={async validateKeyring(bytes:Uint8Array,id:Identity){validateKeyring(bytes,id,state);},async current(binding:Binding){state();return {revision:'synthetic-owner',validUntil:binding.expiresAt};}};
@@ -38,7 +38,7 @@ it('transfers a complete rotated SociACL keyring through SDK and portal storage,
  const row=await readStored(context,factory);expect(row!.binding.identity.principal).toBe(principal);expect(await reconcile(sender.binding,storage,transport)).toBe(true);await sender.finish(transport);
  const restored=await openStored(row!,new AbortController().signal,async()=>protection),handle=importKeyring(restored.keyring,identity,state);restored.keyring.fill(0);
  expect(Buffer.from(exportKeyring(handle,state))).toEqual(Buffer.from(v.encodedHex,'hex'));
- const old=fixture('account-keyring').witnessed,content={epoch:0,object:old.objectId,revisionId:old.revisionId},dek=new Uint8Array(32).fill(7);
+ const old=accountKeyring.witnessed,content={epoch:0,object:old.objectId,revisionId:old.revisionId},dek=new Uint8Array(32).fill(7);
  const wrapped=await wrapItemDekToReaders(dek,content,[{account:principal,pub,identityPub:pub,epub:v.fields.genesisEpub}],[principal]);if(!wrapped.ok)throw Error('wrap failed');
  expect(await openKeyringContent(handle,wrapped.value[0],content)).toEqual(dek);await expect(openKeyringContent(handle,wrapped.value[0],{...content,epoch:9})).rejects.toThrow();
  const unwrapped=await openKeyringContent(handle,historyWrap.value[0],mediaContext);
@@ -48,4 +48,4 @@ it('transfers a complete rotated SociACL keyring through SDK and portal storage,
   await expect(decryptHistory(ciphertext,'0'.repeat(64),unwrapped,scope.tenant,object)).rejects.toThrow();
  }finally{unwrapped.fill(0);}
  revoked=true;expect(()=>exportKeyring(handle,state)).toThrow();expect(await readStored(context,factory)).toEqual(row);closeKeyring(handle);
-});
+}, 40_000);

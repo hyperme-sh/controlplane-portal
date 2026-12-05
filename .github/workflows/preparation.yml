@@ -33,7 +33,6 @@ jobs:
       - run: node --test scripts/dependency-notices.test.mjs
       - run: npm ci
       - run: npm run typecheck
-      - run: node scripts/fetch-pairing-vectors.mjs
       - run: npm test
       - run: node --test scripts/device-transfer-context.test.mjs && node --check scripts/test-device-transfer.mjs && node --check scripts/device-transfer-scenario.mjs && node --test scripts/device-transfer-scenario.test.mjs
       - run: npm run test:nightly-context

@@ -54,7 +54,8 @@ export async function loadExperimentBrowserFixture(path) {
 /** Follow only the canonical native TEST consent page, without preaccepted state.
  * The caller still verifies the returned Portal session and account subject. */
 export async function completeExperimentLogin(page, fixture) {
-  const returned = url => url.origin === fixture.site_origin && url.pathname.startsWith("/dashboard");
+  const returned = url => url.origin === fixture.site_origin &&
+    (url.pathname === "/dashboard" || url.pathname.startsWith("/dashboard/"));
   const consent = url => fixture.login.origins.includes("https://auth.test.hyperme.sh") &&
     url.origin === "https://auth.test.hyperme.sh" &&
     url.pathname === "/realms/controlplane/login-actions/required-action";
