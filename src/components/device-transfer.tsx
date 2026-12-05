@@ -27,7 +27,10 @@ function TransferAccount({person}:{person:PersonContext}){
  useEffect(()=>{
   const abort=new AbortController();let value:ReturnType<typeof createTransferClient>|undefined;
   const refresh=()=>{void value?.saved().then(row=>{if(!abort.signal.aborted)setSaved(row);}).catch(()=>{if(!abort.signal.aborted)setStatus('Local identity storage is unavailable.');});};
-  void loadTransferSession(first.current,abort.signal).then(session=>{if(abort.signal.aborted)return;value=createTransferClient(first.current,session,refresh);setClient(value);refresh();}).catch(()=>{if(!abort.signal.aborted)setStatus('Device transfer is unavailable for this account or scope. Check your sign-in and configured services.');});
+  const attempt = new URLSearchParams(location.search).get('fixtureAttempt');
+  const transferPerson = attempt && /^[a-f0-9]{32}$/.test(attempt)
+   ? {...first.current,fixtureAttempt:attempt} : first.current;
+  void loadTransferSession(transferPerson,abort.signal).then(session=>{if(abort.signal.aborted)return;value=createTransferClient(transferPerson,session,refresh);setClient(value);refresh();}).catch(()=>{if(!abort.signal.aborted)setStatus('Device transfer is unavailable for this account or scope. Check your sign-in and configured services.');});
   return ()=>{abort.abort();value?.dispose();};
  },[]);
  async function work(fn:()=>Promise<string>){setBusy(true);setStatus('');setHistory('');try{setStatus(await fn());}catch{setStatus('Unable to finish. Any identity already saved remains saved. Reconnect your session or retry unlocking.');}finally{setBusy(false);}}

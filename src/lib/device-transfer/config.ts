@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import type {Scope} from 'sea-device-link';
+import {parsePrincipalId} from 'sociacl-ids';
 import {exact,publicScope} from './public';
-type MediaConfig={subject:string;storageKey:string;storageWriteKey?:string};
+type MediaConfig={subject:string;storageKey:string;storageWriteKey?:string;fixturePrincipal?:string};
 export type TransferConfig={origin:string;scope:Scope;auth:string;acl:string;me:string;digest:string;media?:MediaConfig};
 export function transferConfig(tenant:string,env:Record<string,string|undefined>):TransferConfig{
  const raw=env.PORTAL_DEVICE_TRANSFER_CONFIG;if(!raw||raw.length>32768)throw Error('Device transfer unavailable');
@@ -10,7 +11,9 @@ export function transferConfig(tenant:string,env:Record<string,string|undefined>
  const seen=new Set<string>();
  for(const b of value.bindings){
   if(!(exact(b,'scope auth acl')||exact(b,'scope auth acl media'))||!publicScope(b.scope)||b.scope.application!=='hyperme.sh'||b.scope.sourceOrigin!==value.origin||b.scope.destinationOrigin!==value.origin||! /^(?!00000000-0000-0000-0000-000000000000)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.scope.tenant)||seen.has(b.scope.tenant))throw Error('Device transfer unavailable');
-  if(b.media!==undefined&&(value.origin!=='https://portal.test.hyperme.sh'||!(exact(b.media,'subject storageKey')||exact(b.media,'subject storageKey storageWriteKey'))||
+  if(b.media!==undefined&&(value.origin!=='https://portal.test.hyperme.sh'||!(exact(b.media,'subject storageKey')||exact(b.media,'subject storageKey storageWriteKey')||exact(b.media,'subject storageKey storageWriteKey fixturePrincipal'))||
+    (b.media.fixturePrincipal!==undefined&&(b.scope.tenant!=='8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d'||
+      typeof b.media.fixturePrincipal!=='string'||!parsePrincipalId(b.media.fixturePrincipal).ok))||
     typeof b.media.subject!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.media.subject)||
     typeof b.media.storageKey!=='string'||!/^[\x21-\x7e]{16,4096}$/.test(b.media.storageKey)||
     (b.media.storageWriteKey!==undefined&&(typeof b.media.storageWriteKey!=='string'||
