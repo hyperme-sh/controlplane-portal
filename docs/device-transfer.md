@@ -88,7 +88,8 @@ reviewed downloadable library bytes, not runtime service pins.
 PR CI runs unit and contract tests, including real SDK/SociACL complete-history
 transfer, historical decryption, lost acknowledgement, protected storage and
 person/scope refusals. Public synthetic owner vectors are fetched only in CI
-from the fixed SociACL revision in `scripts/fetch-pairing-vectors.mjs`.
+from the fixed SociACL revision in `scripts/fetch-pairing-vectors.mjs`. The
+test verifies their digests and parses them in memory.
 
 Infra #1559 owns registration and the executable fixture setup, readiness and
 teardown for `scripts/test-device-transfer.mjs`. Its absolute-path driver must
