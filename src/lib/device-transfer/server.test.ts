@@ -1,4 +1,5 @@
 // @vitest-environment node
+import {createHash} from 'node:crypto';
 import {describe,it,expect,vi} from 'vitest';
 import {deviceTransferServer} from './server';
 import {transferConfig} from './config';
@@ -42,4 +43,66 @@ it.each(['history', 'history-owner'])('keeps run-only media unavailable for %s',
  fetcher.mockClear();
  expect((await deviceTransferServer(request(operation, {}, {'X-Device-Context': context}), session, env, fetcher)).status).toBe(403);
  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+describe('ordinary Portal TEST fixture history',()=>{
+ const testOrigin='https://portal.test.hyperme.sh',testTenant='8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d';
+ const fixtureSubject='c92fc0dd-c922-5c71-88da-bd91b38d14a4';
+ const fixturePrincipal='axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU';
+ const native={...session,accountSubject:fixtureSubject};
+ const scoped={sub:fixtureSubject,tenant_id:testTenant,scopes:[...person.scopes,'acl:media:read','acl:media:write']};
+ const configured={PORTAL_DEVICE_TRANSFER_CONFIG:JSON.stringify({v:1,origin:testOrigin,bindings:[{
+  ...binding,scope:{...scope,sourceOrigin:testOrigin,destinationOrigin:testOrigin,tenant:testTenant},
+  media:{subject:fixtureSubject,fixturePrincipal,storageKey:'read-fixture-only',storageWriteKey:'write-fixture-only'},
+ }]})};
+ const attempt='1'.repeat(32);
+ function call(operation='config',body:unknown={},headers:Record<string,string>={}){
+  return request(operation,body,{Origin:testOrigin,'X-Tenant-ID':testTenant,'X-Device-Fixture-Attempt':attempt,...headers},testOrigin);
+ }
+ it('exposes only attempt-scoped objects to the declared fixture with native scopes',async()=>{
+  const fetcher=owner(scoped);
+  const first=await (await deviceTransferServer(call(),native,configured,fetcher)).json();
+  const next=await (await deviceTransferServer(call('config',{}, {'X-Device-Fixture-Attempt':'2'.repeat(32)}),native,configured,fetcher)).json();
+  expect(first.history).toBe(true);
+  expect(first.fixture.owner).toBe(fixturePrincipal);
+  expect(first.fixture.objects.file).not.toBe(next.fixture.objects.file);
+  expect(first.context).toBe(next.context);
+  fetcher.mockClear();
+  expect((await deviceTransferServer(call('history',{object:next.fixture.objects.file},{'X-Device-Context':first.context}),native,configured,fetcher)).status).toBe(403);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls[0][1]?.headers).not.toHaveProperty('X-Nightly-Run-Grant');
+ });
+ it('reads the exact ACL-authorized ciphertext for the fresh receiver session',async()=>{
+  const fetcher=owner(scoped);
+  const {context,fixture}=await (await deviceTransferServer(call(),native,configured,fetcher)).json();
+  const object=fixture.objects.file;
+  const bytes=Buffer.alloc(33,7),sha256=createHash('sha256').update(bytes).digest('hex');
+  const wrapContext={object,epoch:1,revisionId:'1'.repeat(64)};
+  const grant={context:wrapContext,readerEpub:fixturePrincipal,expiresAt:Math.floor(Date.now()/1000)+60,
+   wrapBase64:Buffer.from(JSON.stringify({
+    wrap:{...wrapContext,scope:'item-dek',target:'reader-epub',targetId:fixturePrincipal,wrappedKey:'opaque'},
+    reference:{sha256,length:bytes.length},
+   })).toString('base64')};
+  fetcher.mockClear();
+  fetcher.mockResolvedValueOnce(Response.json(scoped)).mockResolvedValueOnce(Response.json(grant))
+   .mockResolvedValueOnce(new Response(new Uint8Array(bytes),{headers:{
+    'Content-Type':'application/octet-stream','Content-Length':String(bytes.length),ETag:'"'+sha256+'"',
+   }}));
+  const result=await deviceTransferServer(call('history',{object},{'X-Device-Context':context}),native,configured,fetcher);
+  expect(result.status).toBe(200);
+  expect(await result.json()).toEqual({grant,ciphertext:bytes.toString('base64')});
+  expect(fetcher.mock.calls[1][1]?.headers).toMatchObject({Authorization:'Bearer tenant.token','X-Tenant-ID':testTenant});
+  expect(fetcher.mock.calls[2][1]?.headers).toMatchObject({'X-Api-Key':'read-fixture-only'});
+ });
+ it('does not enable history for another authorized subject, missing scopes, or a missing attempt',async()=>{
+  for(const [personSession,claims,run] of [
+   [{...native,accountSubject:'other'}, {...scoped,sub:'other'}, attempt],
+   [native,{...scoped,scopes:person.scopes},attempt],
+   [native,scoped,''],
+  ] as const){
+   const result=await deviceTransferServer(call('config',{}, {'X-Device-Fixture-Attempt':run}),personSession,configured,owner(claims));
+   expect(result.status).toBe(200);
+   expect(await result.json()).toMatchObject({history:false});
+  }
+ });
 });

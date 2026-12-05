@@ -10,11 +10,11 @@ import {publishFixtureMedia,retireFixtureMedia} from './media-publish';
 import {decryptHistory,isMediaObject,readMediaGrant} from './media';
 import {exact} from './public';
 import {readBoundedIdentityJson} from './bounded-json';
-export type PersonContext={tenant:string;subject:string;token:string;current:()=>boolean};
+export type PersonContext={tenant:string;subject:string;token:string;current:()=>boolean;fixtureAttempt?:string};
 export type TransferSession={context:string;subject:string;scope:Scope;history?:boolean;fixture?:{owner:string;objects:{qr:string;file:string}}};
 export async function transferRequest(person:PersonContext,operation:string,body:unknown,signal:AbortSignal,context?:string,fetcher:typeof fetch=fetch){
  if(!person.current())throw Error('Account changed');
- const r=await fetcher('/api/identity/device-transfer',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+person.token,'X-Tenant-ID':person.tenant,...(context?{'X-Device-Context':context}:{})},body:JSON.stringify({operation,body})});
+ const r=await fetcher('/api/identity/device-transfer',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+person.token,'X-Tenant-ID':person.tenant,...(context?{'X-Device-Context':context}:{}),...(person.fixtureAttempt?{'X-Device-Fixture-Attempt':person.fixtureAttempt}:{})},body:JSON.stringify({operation,body})});
  if(!person.current()||!r.ok||r.redirected)throw Error('Device transfer unavailable');
  const value=await readBoundedIdentityJson(r,operation==='config'?8192:operation==='relay'?710000:4*1024*1024,signal);if(!person.current())throw Error('Account changed');return value;
 }
