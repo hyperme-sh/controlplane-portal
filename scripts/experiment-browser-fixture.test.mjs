@@ -61,10 +61,14 @@ test("native TEST consent is accepted only when required, then Portal return is 
   const returning = nativeLoginPage("https://portal.test.hyperme.sh/dashboard");
   await completeExperimentLogin(returning, nativeFixture);
   assert.deepEqual(returning.clicks, []);
+  const subpage = nativeLoginPage("https://portal.test.hyperme.sh/dashboard/experiments");
+  await completeExperimentLogin(subpage, nativeFixture);
+  assert.deepEqual(subpage.clicks, []);
 });
 test("foreign provider, wrong realm, denied consent and failed login cannot pass", async () => {
   for (const url of ["https://auth.hyperme.sh/realms/controlplane/login-actions/required-action",
     "https://auth.test.hyperme.sh/realms/other/login-actions/required-action",
+    "https://portal.test.hyperme.sh/dashboard-preview", "https://other.test/dashboard",
     "https://portal.test.hyperme.sh/api/auth/error", "https://auth.test.hyperme.sh/realms/controlplane/login-actions/authenticate"]) {
     const page = nativeLoginPage(url);
     await assert.rejects(() => completeExperimentLogin(page, nativeFixture));

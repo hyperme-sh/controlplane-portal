@@ -55,7 +55,7 @@ export async function loadExperimentBrowserFixture(path) {
  * The caller still verifies the returned Portal session and account subject. */
 export async function completeExperimentLogin(page, fixture) {
   const returned = url => url.origin === fixture.site_origin &&
-    (url.pathname === "/dashboard" || url.pathname.startsWith("/dashboard/"));
+    url.pathname.split("/", 2)[1] === "dashboard";
   const consent = url => fixture.login.origins.includes("https://auth.test.hyperme.sh") &&
     url.origin === "https://auth.test.hyperme.sh" &&
     url.pathname === "/realms/controlplane/login-actions/required-action";
