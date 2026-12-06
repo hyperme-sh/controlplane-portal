@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "generate:api-types": "npm run verify:owner-inputs && openapi-typescript contracts/openapi-v1.json -o src/lib/schema/spanopticon-api.d.ts && openapi-typescript contracts/legacy-monolith-openapi.json -o src/lib/schema/legacy-monolith-api.d.ts",
-    "test:nightly-context": "node --test nightly/accounting-context.test.mjs nightly/browser-crash-context.test.mjs nightly/fresh-renter-contract.test.mjs nightly/fresh-renter-cleanup.test.mjs",
+    "test:nightly-context": "node --test nightly/accounting-context.test.mjs nightly/browser-crash-context.test.mjs nightly/fresh-renter-contract.test.mjs nightly/fresh-renter-cleanup.test.mjs nightly/connect-payout-contract.test.mjs",
     "test:dev-tools": "node --test scripts/dev-tool-compatibility.test.mjs scripts/dependency-audit.test.mjs",
     "test:owner-contracts": "node --test scripts/reconcile-owner-contracts.test.mjs",
     "verify:owner-inputs": "node scripts/verify-owner-inputs.mjs",
