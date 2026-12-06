@@ -5,24 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTenant } from "@/lib/tenant-context";
 import { useTenantSession } from "@/components/tenant-session-context";
 import { connectAccessRequest, connectScope, requireConnectScope } from "@/lib/connect-access";
+import { payoutReadinessMessage, readPayoutReadiness, type PayoutReadiness as Readiness } from "@/lib/connect-payout-readiness";
 import type { StripeConnectInstance } from "@stripe/connect-js";
 
 type Status = { policy?: string; activation_available?: boolean; notice?: { kind: string; deadline: string | null; created_at: string }; publishable_key: string | null; enabled: boolean; maintenance_fenced: boolean; money_pending: boolean;
   requirements_known: boolean; requirements_count: number | null; requirements_past_due: boolean | null;
   stripe_details_reuse_available?: boolean;
   pending_grant?: { grant_id: string; purpose: string; reuse_stripe_details?: boolean } | null };
-
-type Readiness = {
-  mode: "live" | "test";
-  identity: "verified" | "action_required";
-  destination: "verified" | "action_required" | "pending_identity";
-  schedules_confirmed: boolean | null;
-  access_state: "inactive" | "active" | "paused";
-  payout_controls_ready: boolean;
-  location_verified: boolean;
-  transfers_enabled: boolean;
-  payouts_enabled: boolean;
-};
 
 export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }) {
   const { data: session } = useSession();
@@ -65,9 +54,8 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
     setError(undefined);
     try {
       const scope = connectScope(tenantId, original);
-      const value = await connectAccessRequest(scope, "native-readiness?summary=true") as Readiness;
+      const value = await readPayoutReadiness(path => connectAccessRequest(scope, path), livemode);
       requireConnectScope(scope);
-      if (value.mode !== (livemode ? "live" : "test")) throw new Error();
       if (currentContext.current === opened) setReadiness({ context: opened, value });
     } catch {
       if (currentContext.current === opened) setError("Payout readiness could not be checked. Try again.");
@@ -187,20 +175,9 @@ export function EmbeddedPayoutSetup({ livemode = false }: { livemode?: boolean }
 }
 
 function PayoutReadiness({ value }: { value: Readiness }) {
-  let payout = "Payout readiness could not be confirmed.";
-  if (value.access_state === "paused") payout = "Wait for account changes or payment reconciliation to finish.";
-  else if (value.access_state === "inactive") payout = "Activate secure payout setup.";
-  else if (value.identity !== "verified" || value.destination !== "verified") payout = "Complete Stripe identity and bank details.";
-  else if (value.location_verified !== true) payout = "Verify your payout address.";
-  else if (value.schedules_confirmed !== true) payout = "Payout scheduling needs support from Hypermesh.";
-  else if (value.transfers_enabled !== true) payout = "Hypermesh has paused transfers for this environment.";
-  else if (value.payout_controls_ready !== true) payout = "Current owner and bank checks could not be confirmed. Check payout readiness again.";
-  else if (value.payouts_enabled !== true) payout = "Hypermesh bank payouts are unavailable in this environment.";
-  else payout = value.mode === "live" ? "USD payout setup checks passed." : "USD payout setup checks passed in TEST.";
-
   return <dl aria-label="Payout readiness">
     <dt>Stripe identity</dt><dd>{value.identity === "verified" ? "Verified" : "Review your identity details with Stripe."}</dd>
     <dt>Bank destination</dt><dd>{value.destination === "verified" ? "Verified" : value.destination === "pending_identity" ? "Waiting for identity verification." : "Review your default USD bank details."}</dd>
-    <dt>Payouts</dt><dd>{payout}</dd>
+    <dt>Payouts</dt><dd>{payoutReadinessMessage(value)}</dd>
   </dl>;
 }
