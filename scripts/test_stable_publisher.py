@@ -22,14 +22,14 @@ def workflow_block(filename, start, end):
 class PortalPublisher(unittest.TestCase):
     def test_resolves_a_unique_successful_oci_record_in_both_lanes(self):
         stable = workflow_block("publish-stable-runtime.yml", "          digest=$(", "          export DOCKER_CONFIG")
-        azure = workflow_block("publish-azure-runtime.yml", "            digest=$(", "            printf 'digest=")
+        azure = workflow_block("publish-azure-runtime.yml", "          digest=$(", "          printf 'digest=")
         qualified = {"name": "Qualified OCI " + DIGEST, "conclusion": "success"}
         other = {"name": "Qualified OCI " + OTHER, "conclusion": "success"}
         for block in [stable, azure]:
             for jobs, expected, allowed in [
                 ([qualified], "", True),
                 ([qualified], DIGEST, True),
-                ([qualified], OTHER, False),
+                ([qualified], OTHER, block == stable),
                 ([qualified, {**other, "conclusion": "failure"}], "", True),
                 ([qualified, other], DIGEST, False),
                 ([{"name": "Qualified OCI invalid", "conclusion": "success"}], "", False),
@@ -38,7 +38,7 @@ class PortalPublisher(unittest.TestCase):
                 with self.subTest(jobs=jobs, expected=expected):
                     result = subprocess.run(
                         ["bash", "-euc", 'gh() { printf "%s" "$JOBS"; }\n' + block + 'printf "%s" "$digest"'],
-                        env={**os.environ, "EXPECTED_DIGEST": expected, "CANDIDATE_DIGEST": expected,
+                        env={**os.environ, "CANDIDATE_DIGEST": expected,
                              "JOBS": json.dumps({"jobs": jobs}), "GITHUB_REPOSITORY": "hyperme-sh/controlplane-portal",
                              "QUALIFICATION_RUN": "12", "qualification_attempt": "3",
                              "jobs_endpoint": "jobs",

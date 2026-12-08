@@ -44,34 +44,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "$CANDIDATE_RUN" || -n "$CANDIDATE_DIGEST" ]]; then
-            [[ -z "$VERSION_TAG" && "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ ]]
-            endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN"
-            run=$(gh api "$endpoint")
-            jq -e --arg repo "$GITHUB_REPOSITORY" '
-              .head_repository.full_name == $repo and .event == "push" and .head_branch == "main" and
-              .path == ".github/workflows/portal.yml" and .conclusion == "success"
-            ' <<<"$run" >/dev/null
-            revision=$(jq -er '.head_sha | select(test("^[a-f0-9]{40}$"))' <<<"$run")
-            attempt=$(jq -er '.run_attempt | select(type == "number" and . >= 1)' <<<"$run")
-            digest=$(gh api --paginate "$endpoint/attempts/$attempt/jobs?per_page=100" |
-              jq -ers '
-                [.[].jobs[] | select(.conclusion == "success")
-                  | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
-                | select(length == 1) | .[0]
-              ')
-            if [[ -n "$CANDIDATE_DIGEST" && "$CANDIDATE_DIGEST" != "$digest" ]]; then
-              echo 'Supplied digest differs from the qualified Portal manifest' >&2
-              exit 1
-            fi
-            printf 'digest=%s\ntag=ci-portal-%s-%s-%s\n' "$digest" "$revision" "$CANDIDATE_RUN" "$attempt" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [[ -n "$VERSION_TAG" ]]; then
+            [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            [[ -z "$CANDIDATE_RUN" && -z "$CANDIDATE_DIGEST" ]]
+            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)
+            [[ "$tag_sha" =~ ^[a-f0-9]{40}$ ]]
+            CANDIDATE_RUN=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/portal.yml/runs" \
+              -f event=push -f branch=main -f head_sha="$tag_sha" -f status=success --jq '.workflow_runs[0].id')
           fi
-          [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          revision=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)
-          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
+          [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN"
+          run=$(gh api "$endpoint")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_repository.full_name == $repo and .event == "push" and .head_branch == "main" and
+            .path == ".github/workflows/portal.yml" and .conclusion == "success"
+          ' <<<"$run" >/dev/null
+          revision=$(jq -er '.head_sha | select(test("^[a-f0-9]{40}$"))' <<<"$run")
+          attempt=$(jq -er '.run_attempt | select(type == "number" and . >= 1)' <<<"$run")
+          if [[ -n "$VERSION_TAG" ]]; then
+            test "$tag_sha" = "$revision"
+          else
+            VERSION_TAG="ci-portal-$revision-$CANDIDATE_RUN-$attempt"
+          fi
+          digest=$(gh api --paginate "$endpoint/attempts/$attempt/jobs?per_page=100" |
+            jq -ers '
+              [.[].jobs[] | select(.conclusion == "success")
+                | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
+              | select(length == 1) | .[0]
+            ')
+          if [[ -n "$CANDIDATE_DIGEST" && "$CANDIDATE_DIGEST" != "$digest" ]]; then
+            echo 'Supplied digest differs from the qualified Portal manifest' >&2
+            exit 1
+          fi
+          printf 'digest=%s\ntag=%s\n' "$digest" "$VERSION_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Sign in to Azure with the environment's federated identity
         env:
@@ -92,7 +97,6 @@ jobs:
       - name: Copy the qualified image without rebuilding and verify the tag
         env:
           QUALIFIED_DIGEST: ${{ steps.release.outputs.digest }}
-          RELEASE_REVISION: ${{ steps.release.outputs.revision }}
           VERSION_TAG: ${{ steps.release.outputs.tag }}
           ACR_TENANT: ${{ vars.AZURE_TENANT_ID }}
         shell: bash
@@ -127,12 +131,7 @@ jobs:
           }
           DIGEST=$(manifest_digest "$source:$VERSION_TAG")
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          if [[ -n "$RELEASE_REVISION" ]]; then
-            docker buildx imagetools inspect "$source@$DIGEST" --format '{{json .Image}}' |
-              jq -e --arg revision "$RELEASE_REVISION" '.config.Labels["org.opencontainers.image.revision"] == $revision' >/dev/null
-          else
-            test "$DIGEST" = "$QUALIFIED_DIGEST"
-          fi
+          test "$DIGEST" = "$QUALIFIED_DIGEST"
           if docker manifest inspect "$target" >/dev/null 2>"$DOCKER_CONFIG/lookup.err"; then
             test "$(manifest_digest "$target")" = "$DIGEST"
           elif [[ "$(cat "$DOCKER_CONFIG/lookup.err")" == "no such manifest: $target" ||

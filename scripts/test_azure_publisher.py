@@ -20,7 +20,7 @@ args = sys.argv[1:]
 server = "acrfybercg47.azurecr.io"
 endpoint = f"https://{server}"
 repository = "controlplane-portal"
-digest = os.environ["DIGEST"]
+digest = os.environ["QUALIFIED_DIGEST"]
 
 if command == "az":
     assert args == ["account", "get-access-token", "--resource", "https://containerregistry.azure.net",
@@ -108,7 +108,7 @@ def run_case(tmp_path, mismatch):
         "RUNNER_TEMP": str(tmp_path),
         "REQUESTS": str(requests),
         "GITHUB_STEP_SUMMARY": str(summary),
-        "DIGEST": "sha256:" + "a" * 64,
+        "QUALIFIED_DIGEST": "sha256:" + "a" * 64,
         "VERSION_TAG": "v1.2.3",
         "ACR_TENANT": "test-tenant",
         "GH_TOKEN": "test-gh-token",
