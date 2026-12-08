@@ -76,7 +76,7 @@ export async function currentRecoveryAdmin(principal: string, subject: string, t
   const response = await serviceFetch("user", getUserServiceBaseUrl() + "/api/v1/authority/check", {
     method: "POST", cache: "no-store", credentials: "omit", redirect: "error", signal,
     headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"},
-    body: JSON.stringify({action: "network.recovery.cancel", network: principal, cancel_subject: subject}),
+    body: JSON.stringify({version: 1, request_id: crypto.randomUUID(), action: "network.recovery.cancel", network: principal, cancel_subject: subject}),
   });
   if (!response.ok) return false;
   const decision = await response.json();
