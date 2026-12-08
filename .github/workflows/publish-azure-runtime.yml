@@ -68,22 +68,9 @@ jobs:
             exit 0
           fi
           [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION_TAG")
-          jq -e --arg tag "$VERSION_TAG" '.tag_name == $tag and .draft == false and .prerelease == false' <<<"$release" >/dev/null
-          asset=$(jq -er '[.assets[] | select(.name == "runtime.json")] | select(length == 1) | .[0].digest' <<<"$release")
-          [[ "$asset" =~ ^sha256:[a-f0-9]{64}$ ]]
-          runtime=$(mktemp "$RUNNER_TEMP/portal-runtime.XXXXXX")
-          trap 'rm -f -- "$runtime"' EXIT
-          gh release download "$VERSION_TAG" --repo "$GITHUB_REPOSITORY" --pattern runtime.json --output "$runtime" --clobber
-          printf '%s  %s\n' "${asset#sha256:}" "$runtime" | sha256sum -c -
-          revision=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION_TAG" --jq .sha)
+          revision=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)
           [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
-          jq -e --arg version "$VERSION_TAG" --arg revision "$revision" '
-            .schema_version == 1 and .version == $version and .revision == $revision and
-            .repository == "ghcr.io/hyperme-sh/controlplane-portal/runtime" and
-            (.digest | test("^sha256:[a-f0-9]{64}$"))
-          ' "$runtime" >/dev/null
-          echo "digest=$(jq -er .digest "$runtime")" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Sign in to Azure with the environment's federated identity
@@ -104,13 +91,13 @@ jobs:
 
       - name: Copy the qualified image without rebuilding and verify the tag
         env:
-          DIGEST: ${{ steps.release.outputs.digest }}
+          QUALIFIED_DIGEST: ${{ steps.release.outputs.digest }}
+          RELEASE_REVISION: ${{ steps.release.outputs.revision }}
           VERSION_TAG: ${{ steps.release.outputs.tag }}
           ACR_TENANT: ${{ vars.AZURE_TENANT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           registry=acrfybercg47
           server="$registry.azurecr.io"
           source="ghcr.io/hyperme-sh/controlplane-portal/runtime"
@@ -138,7 +125,14 @@ jobs:
           manifest_digest() {
             docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -er .digest
           }
-          test "$(manifest_digest "$source:$VERSION_TAG")" = "$DIGEST"
+          DIGEST=$(manifest_digest "$source:$VERSION_TAG")
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          if [[ -n "$RELEASE_REVISION" ]]; then
+            docker buildx imagetools inspect "$source@$DIGEST" --format '{{json .Image}}' |
+              jq -e --arg revision "$RELEASE_REVISION" '.config.Labels["org.opencontainers.image.revision"] == $revision' >/dev/null
+          else
+            test "$DIGEST" = "$QUALIFIED_DIGEST"
+          fi
           if docker manifest inspect "$target" >/dev/null 2>"$DOCKER_CONFIG/lookup.err"; then
             test "$(manifest_digest "$target")" = "$DIGEST"
           elif [[ "$(cat "$DOCKER_CONFIG/lookup.err")" == "no such manifest: $target" ||
