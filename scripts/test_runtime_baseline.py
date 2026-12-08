@@ -47,7 +47,8 @@ class StableBaselineTest(unittest.TestCase):
         self.assertIn('-f head_sha="$tag_sha" -f status=success', publish)
         self.assertIn('commits/refs/tags/$VERSION_TAG"', azure)
         self.assertIn('DIGEST=$(manifest_digest "$source:$VERSION_TAG")', azure)
-        self.assertIn('.config.Labels["org.opencontainers.image.revision"] == $revision', azure)
+        self.assertIn('test "$tag_sha" = "$revision"', azure)
+        self.assertIn('Qualified OCI (?<digest>sha256:[a-f0-9]{64})', azure)
         self.assertIn('test "$DIGEST" = "$QUALIFIED_DIGEST"', azure)
 
 if __name__ == "__main__":
