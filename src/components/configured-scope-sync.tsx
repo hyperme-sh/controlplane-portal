@@ -60,8 +60,9 @@ export function useConfiguredScopeSelection() {
   return useContext(ScopeContext) !== null;
 }
 
-export function useNetworkAdministrationAvailable() {
-  return useContext(ScopeContext)?.options?.networkAdmin === true;
+export function useNetworkAdministrationAvailable(network?: string) {
+  const options = useContext(ScopeContext)?.options;
+  return options?.networkAdmin === true && (network === undefined || options.networkId === network);
 }
 
 export function useSelectedNetworkAdministration() {
