@@ -1,5 +1,5 @@
 import { lengthPrefixed } from "sociacl-ids";
-import { getAclServiceBaseUrl } from "./service-urls";
+import { getAclServiceBaseUrl, getUserServiceBaseUrl } from "./service-urls";
 import { serviceFetch } from "./service-connectivity";
 
 export type NetworkNotice = {
@@ -70,4 +70,15 @@ export async function cancelRecovery(notice: NetworkNotice, subject: string, tok
   });
   if (!response.ok) throw Error(response.status === 403 ? "Current network-admin access is required." :
     "The cancellation was refused. Refresh the recovery history before retrying.");
+}
+
+export async function currentRecoveryAdmin(principal: string, subject: string, token: string, signal: AbortSignal) {
+  const response = await serviceFetch("user", getUserServiceBaseUrl() + "/api/v1/authority/check", {
+    method: "POST", cache: "no-store", credentials: "omit", redirect: "error", signal,
+    headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"},
+    body: JSON.stringify({action: "network.recovery.cancel", network: principal, cancel_subject: subject}),
+  });
+  if (!response.ok) return false;
+  const decision = await response.json();
+  return decision.allowed === true && decision.network === principal && decision.subject === subject;
 }

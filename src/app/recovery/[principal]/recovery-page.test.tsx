@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { NetworkRecoveryPage } from "./recovery-page";
 
-const mocks = vi.hoisted(() => ({admin:false, signedIn:false, read:vi.fn(), cancel:vi.fn()}));
+const mocks = vi.hoisted(() => ({admin:false, signedIn:false, read:vi.fn(), cancel:vi.fn(), authority:vi.fn()}));
 vi.mock("next-auth/react", () => ({useSession: () => mocks.signedIn
   ? {data:{accountSubject:"admin",accessToken:"access"},status:"authenticated"}
   : {data:null,status:"unauthenticated"}}));
 vi.mock("@/components/configured-scope-sync", () => ({useNetworkAdministrationAvailable:
   (principal:string) => mocks.admin && principal === "example.network"}));
-vi.mock("@/lib/network-recovery", () => ({readNetworkNotice:mocks.read,cancelRecovery:mocks.cancel}));
+vi.mock("@/lib/network-recovery", () => ({readNetworkNotice:mocks.read,cancelRecovery:mocks.cancel,currentRecoveryAdmin:mocks.authority}));
 const pending = {principal:"example.network",genesis:{sig:"public-signature"},entries:[],founderKey:"public-founder",
   recovery:{status:"pending",recordedAt:100,endsAt:259300}};
 function show() {
@@ -39,4 +39,13 @@ it.each(["effective","frozen"])("reports the authoritative %s state", async stat
   show();
   expect(await screen.findByText(new RegExp(status))).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"Cancel recovery"})).toBeNull();
+});
+
+it("discovers a current admin of this network with another tenant selected", async () => {
+  mocks.signedIn = true;
+  mocks.read.mockResolvedValue(pending);
+  mocks.authority.mockResolvedValue(true);
+  show();
+  expect(await screen.findByRole("button", {name:"Cancel recovery"})).toBeInTheDocument();
+  expect(mocks.authority).toHaveBeenCalledWith("example.network", "admin", "access", expect.any(AbortSignal));
 });

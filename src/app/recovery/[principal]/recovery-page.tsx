@@ -3,7 +3,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useNetworkAdministrationAvailable } from "@/components/configured-scope-sync";
-import { cancelRecovery, readNetworkNotice } from "@/lib/network-recovery";
+import { cancelRecovery, currentRecoveryAdmin, readNetworkNotice } from "@/lib/network-recovery";
 
 function utc(seconds: number) {
   const iso = new Date(seconds * 1000).toISOString();
@@ -12,7 +12,7 @@ function utc(seconds: number) {
 
 export function NetworkRecoveryPage({principal}: {principal: string}) {
   const {data: session, status} = useSession();
-  const admin = useNetworkAdministrationAvailable(principal);
+  const selectedAdmin = useNetworkAdministrationAvailable(principal);
   const query = useQuery({
     queryKey: ["public-network-recovery", principal],
     queryFn: ({signal}) => readNetworkNotice(principal, signal),
@@ -25,6 +25,16 @@ export function NetworkRecoveryPage({principal}: {principal: string}) {
   });
   const notice = query.data;
   const recovery = notice?.recovery;
+  const token = session?.accessToken;
+  const subject = session?.accountSubject;
+  const authority = useQuery({
+    queryKey: ["network-recovery-admin", principal, subject],
+    enabled: recovery?.status === "pending" && !selectedAdmin && !!token && !!subject,
+    queryFn: ({signal}) => token && subject ? currentRecoveryAdmin(principal, subject, token, signal) : false,
+    staleTime: 0,
+    retry: false,
+  });
+  const admin = selectedAdmin || (!!token && !!subject && authority.data === true);
   const cancel = useMutation({
     mutationFn: async () => {
       if (!notice || !admin || !session?.accountSubject || !session.accessToken) throw Error("Sign in as a current network admin.");
