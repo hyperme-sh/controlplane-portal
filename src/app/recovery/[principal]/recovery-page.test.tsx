@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { NetworkRecoveryPage } from "./recovery-page";
 
-const mocks = vi.hoisted(() => ({admin:false, signedIn:false, read:vi.fn(), cancel:vi.fn(), authority:vi.fn()}));
-vi.mock("next-auth/react", () => ({useSession: () => mocks.signedIn
+const mocks = vi.hoisted(() => ({admin:false, signedIn:false, expired:false, login:vi.fn(), read:vi.fn(), cancel:vi.fn(), authority:vi.fn()}));
+vi.mock("next-auth/react", () => ({signIn: mocks.login, useSession: () => mocks.expired
+  ? {data:{authError:"SignInRequired", accountSubject:"admin"},status:"authenticated"} : mocks.signedIn
   ? {data:{accountSubject:"admin",accessToken:"access"},status:"authenticated"}
   : {data:null,status:"unauthenticated"}}));
 vi.mock("@/components/configured-scope-sync", () => ({useNetworkAdministrationAvailable:
@@ -15,7 +16,7 @@ const pending = {principal:"example.network",genesis:{sig:"public-signature"},en
 function show() {
   render(<QueryClientProvider client={new QueryClient()}><NetworkRecoveryPage principal="example.network" /></QueryClientProvider>);
 }
-afterEach(() => {cleanup(); mocks.admin=false; mocks.signedIn=false; vi.resetAllMocks();});
+afterEach(() => {cleanup(); mocks.admin=false; mocks.signedIn=false; mocks.expired=false; vi.resetAllMocks();});
 
 it("publishes the wait and signed records to a visitor", async () => {
   mocks.read.mockResolvedValue(pending);
@@ -48,4 +49,14 @@ it("discovers a current admin of this network with another tenant selected", asy
   show();
   expect(await screen.findByRole("button", {name:"Cancel recovery"})).toBeInTheDocument();
   expect(mocks.authority).toHaveBeenCalledWith("example.network", "admin", "access", expect.any(AbortSignal));
+});
+
+it.each([false, true])("returns to the same notice after sign-in (expired=%s)", async expired => {
+  mocks.expired = expired;
+  mocks.read.mockResolvedValue(pending);
+  show();
+  fireEvent.click(await screen.findByRole("button", {name:"Sign in as a network admin"}));
+  await waitFor(() => expect(mocks.login).toHaveBeenCalledWith("keycloak",
+    {redirectTo:"/recovery/example.network"}, {prompt:"login"}));
+  expect(mocks.authority).not.toHaveBeenCalled();
 });

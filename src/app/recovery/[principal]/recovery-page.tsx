@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useNetworkAdministrationAvailable } from "@/components/configured-scope-sync";
 import { cancelRecovery, currentRecoveryAdmin, readNetworkNotice } from "@/lib/network-recovery";
 
@@ -25,7 +25,11 @@ export function NetworkRecoveryPage({principal}: {principal: string}) {
   });
   const notice = query.data;
   const recovery = notice?.recovery;
-  const token = session?.accessToken;
+  const needsSignIn = status === "unauthenticated" || session?.authError === "SignInRequired";
+  const token = needsSignIn ? undefined : session?.accessToken;
+  const login = useMutation({
+    mutationFn: () => signIn("keycloak", { redirectTo: "/recovery/" + encodeURIComponent(principal) }, { prompt: "login" }),
+  });
   const subject = session?.accountSubject;
   const authority = useQuery({
     queryKey: ["network-recovery-admin", principal, subject],
@@ -37,8 +41,8 @@ export function NetworkRecoveryPage({principal}: {principal: string}) {
   const admin = selectedAdmin || (!!token && !!subject && authority.data === true);
   const cancel = useMutation({
     mutationFn: async () => {
-      if (!notice || !admin || !session?.accountSubject || !session.accessToken) throw Error("Sign in as a current network admin.");
-      await cancelRecovery(notice, session.accountSubject, session.accessToken);
+      if (!notice || !admin || !subject || !token) throw Error("Sign in as a current network admin.");
+      await cancelRecovery(notice, subject, token);
     },
     onSettled: () => query.refetch(),
   });
@@ -53,11 +57,14 @@ export function NetworkRecoveryPage({principal}: {principal: string}) {
         <p role="status">{ {pending: "Recovery pending", cancelled: "Recovery cancelled", effective: "Recovery effective"}[recovery.status] }</p>
         <p>Public notice recorded {utc(recovery.recordedAt)}</p>
         <p>72-hour wait ends {utc(recovery.endsAt)}</p>
-        {recovery.status === "pending" && admin && session?.accessToken && session.accountSubject &&
+        {recovery.status === "pending" && admin && token && subject &&
           <button type="button" className="rounded border px-3 py-2" disabled={cancel.isPending}
             onClick={() => cancel.mutate()}>Cancel recovery</button>}
-        {recovery.status === "pending" && status === "unauthenticated" &&
-          <a className="underline" href={"/login?callbackUrl=" + encodeURIComponent("/recovery/" + encodeURIComponent(principal))}>Sign in as a network admin</a>}
+        {recovery.status === "pending" && needsSignIn &&
+          <button type="button" className="underline" disabled={login.isPending} onClick={() => login.mutate()}>
+            Sign in as a network admin
+          </button>}
+        {login.isError && <p role="alert">Sign-in could not start. Please try again.</p>}
         {cancel.isError && <p role="alert">{cancel.error.message}</p>}
       </>}
     </section>}
