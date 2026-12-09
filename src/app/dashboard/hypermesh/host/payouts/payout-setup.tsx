@@ -22,7 +22,8 @@ function HostedPayoutSetup({ callback }: { callback?: "return" | "refresh" }) {
   const live = status.data?.live_transfers_enabled === true;
   const sandboxNative = status.data?.sandbox_native_enrollment === true;
   const native = live || sandboxNative;
-  const open = useOpenConnectOnboarding(session?.accessToken, live || (sandboxNative && "test"));
+  const contact = status.data?.native_contact_email_required ? { email: session?.user?.email } : undefined;
+  const open = useOpenConnectOnboarding(session?.accessToken, live || (sandboxNative && "test"), contact);
   const provider = useConnectProviderAction();
   const refreshed = useRef(false);
   const [legalType, setLegalType] = useState<ConnectProfile["legal_type"]>("individual");

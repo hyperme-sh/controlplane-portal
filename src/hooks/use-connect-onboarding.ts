@@ -10,7 +10,7 @@ import { useTenant } from "@/lib/tenant-context";
 import { useEdgeQueryEnabled } from "./use-query-enabled";
 
 export type ConnectProfile = { legal_type: "individual" | "sole_proprietor" | "company"; country: string; state: string | null };
-export type ConnectOnboarding = { live_transfers_enabled?: boolean; sandbox_native_enrollment?: boolean; payout_location_enabled?: boolean; payout_terms_available?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
+export type ConnectOnboarding = { live_transfers_enabled?: boolean; sandbox_native_enrollment?: boolean; native_contact_email_required?: boolean; payout_location_enabled?: boolean; payout_terms_available?: boolean; recovery_reference?: string; access_policy?: "express-probe/v1" | "embedded-api/v1" | "unknown" | null; enabled: boolean; payout_method: "fiat_bank" | "usdc"; eligibility_rule_version: string; admission: { legal_types: ConnectProfile["legal_type"][]; countries: string[]; us_states: string[] }; profile: ConnectProfile | null; creation_status: "pending_creation" | "bound" | "reconciliation_required" | null };
 
 function headers(tenantId: string | null) {
   const auth = getEdgeAuthSnapshot();
@@ -90,14 +90,20 @@ export function validateConnectLink(body: { url?: unknown; expires_at?: unknown 
   return url.href;
 }
 
-export function useOpenConnectOnboarding(original?: string, native: boolean | "test" = false) {
+export function useOpenConnectOnboarding(
+  original?: string, native: boolean | "test" = false, contact?: { email?: string | null },
+) {
   const { tenantId } = useTenant();
   return useMutation({ mutationFn: async (profile: ConnectProfile | null) => {
     const scope = getEdgeAuthSnapshot();
     if (native && !profile) throw new Error("A saved profile is required for enrollment.");
+    if (native && contact && !contact.email) throw new Error("Your account needs a contact email for Stripe setup.");
+    const requestProfile = native && profile && contact?.email
+      ? { ...profile, contact_email: contact.email }
+      : profile;
     const route = native ? "enrollment" : `onboarding-link${profile ? "" : "/refresh"}`;
     const response = await serviceFetch("payment", `${getPaymentServiceBaseUrl()}/api/v1/payments/connect/${route}`, {
-      method: "POST", headers: { ...headers(tenantId), ...(original ? { "X-Auth-Session-Token": original } : {}) }, cache: "no-store", ...(profile ? { body: JSON.stringify(profile) } : {}),
+      method: "POST", headers: { ...headers(tenantId), ...(original ? { "X-Auth-Session-Token": original } : {}) }, cache: "no-store", ...(requestProfile ? { body: JSON.stringify(requestProfile) } : {}),
     });
     if (!response.ok) {
       const message = response.status === 403 ? "Host management permission required." : response.status === 409 ? "This account needs reconciliation or its saved profile cannot be changed. Contact support." : response.status === 422 ? "This host profile is not eligible for its payout method." : "Payout setup is unavailable. Please try again.";
