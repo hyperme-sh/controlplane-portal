@@ -115,7 +115,7 @@ it("enrolls live accounts explicitly and enters embedded setup only after bindin
  fixture.profile = null;
  const view = render(<PayoutSetup callback="refresh" />);
  expect(fixture.mutate).not.toHaveBeenCalled();
- expect(fixture.open).toHaveBeenLastCalledWith("original-browser-token", true);
+ expect(fixture.open).toHaveBeenLastCalledWith("original-browser-token", true, undefined);
  expect(screen.queryByText("Embedded payout form")).not.toBeInTheDocument();
  await userEvent.selectOptions(screen.getByLabelText("US state code"), "CA");
  await userEvent.click(screen.getByRole("button", { name: "Set up Stripe account" }));
