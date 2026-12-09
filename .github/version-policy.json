@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "versions": {
-    "package.json": "0.1.3"
+    "package.json": "0.1.4"
   },
   "restorations": [],
   "owned_dependency_versions": {
@@ -17,7 +17,7 @@
     "verification-service": "0.1.0",
     "controlplane-edge": "0.2.0",
     "controlplane-db": "0.1.0",
-    "controlplane-portal": "0.1.3",
+    "controlplane-portal": "0.1.4",
     "auth-service": "0.2.0",
     "hypermesh-vscode": "0.1.0",
     "turn-service": "0.1.0",

@@ -28,13 +28,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: .node-version
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Build dependency packages and UI
         shell: bash
         run: |
           set -euo pipefail
           out=$(mktemp -d "$RUNNER_TEMP/pairing-deps.XXXXXX")
-          npm ci --prefix sdk-ui-source/packages/sea-device-link
+          npm ci --ignore-scripts --prefix sdk-ui-source/packages/sea-device-link
           npm run --prefix sdk-ui-source/packages/sea-device-link build
           (cd sdk-ui-source/packages/sea-device-link && npm pack --ignore-scripts --pack-destination "$out")
           (cd auth-ui-source/browser/sea-relay && npm pack --ignore-scripts --pack-destination "$out")
