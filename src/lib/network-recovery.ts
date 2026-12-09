@@ -52,9 +52,9 @@ export async function signedCancel(notice: NetworkNotice, subject: string) {
   if (notice.recovery?.status !== "pending" || !subject) throw Error("No pending recovery to cancel.");
   const pair = await crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, false, ["sign", "verify"]);
   const pub = await crypto.subtle.exportKey("jwk", pair.publicKey);
-  const row = {v: 1, kind: "network-cancel", principal: notice.principal, seq: notice.headSeq + 1,
+  const row = {v: 1, kind: "network-cancel", principal: notice.principal, alg: "ES256", seq: notice.headSeq + 1,
     prevId: notice.headId, pendingId: notice.recovery.pendingId, signer: pub.x + "." + pub.y, subject};
-  const encoded = lengthPrefixed(["sociacl-network-chain-v1", row.kind, row.principal, String(row.seq),
+  const encoded = lengthPrefixed(["sociacl-network-chain-v1", row.kind, row.principal, row.alg, String(row.seq),
     row.prevId, row.pendingId, row.signer, row.subject]);
   if (!encoded.ok) throw Error("Could not encode the cancellation.");
   const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, pair.privateKey, new Uint8Array(encoded.value));
