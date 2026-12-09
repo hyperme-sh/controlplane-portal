@@ -22,8 +22,7 @@ const readBuildId = () => image
   : readFile(buildIdPath, 'utf8');
 const buildId = await readBuildId();
 const secret = 'runtime-qualification-only-never-a-deployment-secret';
-const browser = await chromium.launch();
-try {
+async function checkRuntimeChannels() {
   for (const channel of ['test', 'prod', 'missing-router', 'closure']) {
     const socket = net.createServer();
     socket.listen(0, '127.0.0.1');
@@ -54,6 +53,7 @@ try {
       env: image ? process.env : { ...env, ...runtime },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    let browser;
     let output = '';
     child.stdout.on('data', (chunk) => { output += chunk; });
     child.stderr.on('data', (chunk) => { output += chunk; });
@@ -70,6 +70,9 @@ try {
       const license = await fetch(`${origin}/third-party/shadcn/LICENSE.txt`);
       assert.equal(license.status, 200, 'Distributed CSS must retain its license notice');
       assert((await license.text()).includes('Copyright (c) 2023 shadcn'));
+      // Docker creates and removes network interfaces for each channel. Start
+      // Chromium only once this channel is ready, and close it before teardown.
+      browser = await chromium.launch();
       const context = await browser.newContext();
       try {
         const cookie = 'authjs.session-token';
@@ -151,19 +154,19 @@ try {
         function defaultScopeExchange() {
           return page.waitForRequest(request => new URL(request.url()).pathname === '/auth/scoped-session');
         }
-        const initialScope = channel === 'test' ? defaultScopeExchange() : null;
-        const hydratedSession = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/session');
-        const response = await page.goto(`${origin}/dashboard/hypermesh/renter/access`);
+        const [,, response] = await Promise.all([
+          channel === 'test' ? defaultScopeExchange() : null,
+          page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/session'),
+          page.goto(`${origin}/dashboard/hypermesh/renter/access`),
+        ]);
         assert.equal(response.status(), 200);
-        await hydratedSession;
         const html = await response.text();
         assert(!html.includes(secret));
         assert(!html.includes('must-not-reach-browser'));
         const config = JSON.parse(await page.locator('#portal-public-config').textContent());
         assert.equal(config.NEXT_PUBLIC_CPEDGE_URL, edge);
         assert.equal(config.NEXT_PUBLIC_AUTH_SCOPES_REQUIRED, channel === 'test' ? 'true' : 'false');
-        if (initialScope) {
-          await initialScope;
+        if (channel === 'test') {
           assert.equal(await page.getByRole('combobox', { name: 'Current scope' }).inputValue(), organization);
         }
         assert.equal(config.NEXT_PUBLIC_HYPERMESH_CHAT_URL, chat);
@@ -173,26 +176,29 @@ try {
         await page.locator(`a[href="${chat}"]`).waitFor();
         assert((await page.locator('body').innerText()).includes(`${chat}/v1/chat/completions`));
         if (channel === 'test') {
-          const settingsScope = defaultScopeExchange();
-          await page.goto(`${origin}/dashboard/settings`);
-          await settingsScope;
+          await Promise.all([
+            defaultScopeExchange(),
+            page.goto(`${origin}/dashboard/settings`),
+          ]);
           await page.getByText(profile, { exact: true }).waitFor();
           assert(profileReads > 0, 'Settings must use the persisted owner profile');
           await page.goto(`${origin}/dashboard/acl`);
           await page.getByRole('heading', { name: 'Feature unavailable' }).waitFor();
           assert.equal(legacyRequests, 0, 'Scoped pages must not send legacy owner requests');
         }
-        const receiptsScope = channel === 'test' ? defaultScopeExchange() : null;
-        await page.goto(`${origin}/dashboard/aiuditor/receipts`);
-        if (receiptsScope) await receiptsScope;
+        await Promise.all([
+          channel === 'test' ? defaultScopeExchange() : null,
+          page.goto(`${origin}/dashboard/aiuditor/receipts`),
+        ]);
         if (channel === 'missing-router') {
           await page.getByRole('alert').filter({ hasText: 'IR records could not be loaded' }).waitFor();
           assert.equal(await page.getByRole('button', { name: 'Export JSON' }).count(), 0);
         } else {
           await page.getByText('Isolated exporter', { exact: true }).waitFor();
-          const downloadEvent = page.waitForEvent('download');
-          await page.getByRole('button', { name: 'Export JSON' }).click();
-          const download = await downloadEvent;
+          const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'Export JSON' }).click(),
+          ]);
           const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
           assert.equal(exported[0].receipt_id, 'isolated-receipt');
         }
@@ -209,11 +215,15 @@ try {
         console.log(`${channel}: unchanged build ${buildId.trim()}, runtime URLs rendered, secrets excluded`);
       } finally { await context.close(); }
     } finally {
-      if (image) {
-        try { execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' }); } catch {}
+      try { await browser?.close(); }
+      finally {
+        if (image) {
+          try { execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' }); } catch {}
+        }
+        if (child.exitCode === null) child.kill('SIGTERM');
+        await stopped;
       }
-      if (child.exitCode === null) child.kill('SIGTERM');
-      await stopped;
     }
   }
-} finally { await browser.close(); }
+}
+await checkRuntimeChannels();
