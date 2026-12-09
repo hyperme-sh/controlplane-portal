@@ -334,3 +334,7 @@ address. Credentials and provider error bodies stay on the server.
 Container builds and CI select images by version or channel tag. CI checks
 Dockerfiles, Compose files, and workflow image declarations for digest selectors.
 A resolved digest may be recorded as provenance.
+
+Public recovery notices live at `/recovery/{network}`. For example, open
+`/recovery/hyperme.sh` to see its signed records and the 72-hour deadline.
+A current admin can sign in on the notice page to cancel during the wait.
