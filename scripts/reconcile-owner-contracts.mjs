@@ -134,7 +134,7 @@ export function publicContract(envelope) {
       value.operationRef = `#/paths/${escape(path)}/${parts[3]}`;
     }
   }
-  for (const owner of [...new Set(pathOwners.values())].sort()) {
+  for (const owner of [...new Set(pathOwners.values())].sort((a, b) => a < b ? -1 : Number(a > b))) {
     const paths = Object.fromEntries(Object.entries(spec.paths).filter(([p]) => p.startsWith(`/_upstream/${owner}/`)));
     output['x-owner-contracts'][owner] = { complete_aggregated_paths_sha256: digest(paths) };
   }

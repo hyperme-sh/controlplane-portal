@@ -397,7 +397,7 @@ export function MarketplacePage() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label>Type</Label>
+                <Label htmlFor="marketplace-type">Type</Label>
                 <Select
                   value={form.watch("listing_type")}
                   onValueChange={(v) =>
@@ -407,7 +407,7 @@ export function MarketplacePage() {
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="marketplace-type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -419,7 +419,7 @@ export function MarketplacePage() {
                 </Select>
               </div>
               <div>
-                <Label>Price type</Label>
+                <Label htmlFor="marketplace-price-type">Price type</Label>
                 <Select
                   value={form.watch("price_type")}
                   onValueChange={(v) =>
@@ -429,7 +429,7 @@ export function MarketplacePage() {
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="marketplace-price-type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

@@ -72,7 +72,7 @@ export async function conductorRead(request: Request, session: Session, fetcher:
     const context = await readBoundedIdentityJson(authority, 8192, signal) as Record<string, unknown>;
     if (!context || context.version !== 1 || context.request_id !== requestId || context.tenant_id !== scope.tenant_id ||
         context.organization_id !== scope.organization_id || context.subject !== session.accountSubject) return refuse(403);
-    const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : NaN);
+    const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : Number.NaN);
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refuse(403);
     signal.throwIfAborted();
     const response = await fetcher(new URL(view === "preview" ? "/v1/config/preview" : view === "validate" ? "/v1/config/validate" : view === "models" ? "/v1/config/models" : "/v1/config/policy", endpoint), {

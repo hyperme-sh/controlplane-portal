@@ -364,14 +364,14 @@ function GroupModal({
           />
         </div>
         <div>
-          <Label>Role</Label>
+          <Label htmlFor="users-role">Role</Label>
           <Select
             value={roleId}
             onValueChange={(v) => {
               if (v) setRoleId(v);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger id="users-role">
               <SelectValue placeholder="Pick a role" />
             </SelectTrigger>
             <SelectContent>

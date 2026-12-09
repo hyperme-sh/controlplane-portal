@@ -8,7 +8,7 @@ import { recoveryRun } from "./fresh-renter-recovery.mjs";
 export const cleanupSuite = "portal-disposable-renter-cleanup";
 const keys = createRemoteJWKSet(new URL(issuer + "/protocol/openid-connect/certs"), { timeoutDuration: 5_000 });
 const signupWindow = 300_000;
-const date = value => typeof value === "string" ? Date.parse(value) : NaN;
+const date = value => typeof value === "string" ? Date.parse(value) : Number.NaN;
 
 export async function verifiedSignup(session, started, keySet = keys) {
   const { payload } = await jwtVerify(session.accessToken, keySet, {

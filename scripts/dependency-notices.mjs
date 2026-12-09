@@ -11,9 +11,9 @@ const inside = (root, target) => target === root || target.startsWith(root + pat
 export async function collect(source, standalone) {
   source = await fs.realpath(source);
   standalone = await fs.realpath(standalone);
-  const lock = JSON.parse(await fs.readFile(path.join(source, "package-lock.json"), "utf8"));
+  const lock = JSON.parse(await checked(path.join(source, "package-lock.json")));
   if (lock.lockfileVersion !== 3 || !lock.packages) throw new Error("Complete npm lock required");
-  const manifest = await fs.readFile(path.join(source, "licenses/dependency-supplements.json"), "utf8")
+  const manifest = await checked(path.join(source, "licenses/dependency-supplements.json"))
     .catch(e => { if (e.code !== "ENOENT") throw e; });
   const supplements = manifest ? JSON.parse(manifest) : { schema_version: 1, supplements: [] };
   if (supplements.schema_version !== 1 || !Array.isArray(supplements.supplements)) throw new Error("Invalid notice supplements");
@@ -24,6 +24,7 @@ export async function collect(source, standalone) {
   const packages = [];
   let visited = 0, totalBytes = 0;
   async function checked(file, limit = 2 * 1024 * 1024) {
+    if (!inside(source, await fs.realpath(path.dirname(file)))) throw new Error("Dependency path escapes source");
     const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
       .catch(error => {
         if (error.code === "ELOOP") throw new Error("Invalid dependency notice file link", { cause: error });

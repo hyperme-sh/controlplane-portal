@@ -1,3 +1,4 @@
+import { hasExactKeys } from "./exact-keys";
 import { randomUUID } from "node:crypto";
 import { parseExperimentPayload } from "./experiment-contract";
 import type { ExperimentEvent, ExperimentSink } from "./experiment-runtime";
@@ -10,7 +11,7 @@ export type ExperimentRecordStore = {
 type Row = { event: ExperimentEvent; expires: number; delivered: string[] };
 type Ledger = { version: 1; expires: number; revoked: boolean; rows: Row[] };
 function validEvent(event: ExperimentEvent): boolean {
-  return !!event && Object.keys(event).sort().join() === "event_id,event_type,payload" &&
+  return !!event && hasExactKeys(event, ["event_id", "event_type", "payload"]) &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(event.event_id) &&
     ["experiment.exposure.v1", "experiment.conversion.v2"].includes(event.event_type) &&
     parseExperimentPayload(event.payload, event.event_type) !== null;
@@ -34,9 +35,9 @@ export function createExperimentOutbox(input: {
       if (!record) { input.measurementValidity?.(true); return { ledger: { version: 1, expires: input.retentionUntil, revoked: false, rows: [] } as Ledger, revision: null }; }
       if (record.value.length > 65536) throw Error("Invalid experiment outbox");
       const ledger = JSON.parse(record.value) as Ledger;
-      if (!ledger || Object.keys(ledger).sort().join() !== "expires,revoked,rows,version" || ledger.version !== 1 || ledger.expires !== input.retentionUntil || typeof ledger.revoked !== "boolean" || !Array.isArray(ledger.rows) || ledger.rows.length > 64 ||
+      if (!ledger || !hasExactKeys(ledger, ["expires", "revoked", "rows", "version"]) || ledger.version !== 1 || ledger.expires !== input.retentionUntil || typeof ledger.revoked !== "boolean" || !Array.isArray(ledger.rows) || ledger.rows.length > 64 ||
           ledger.rows.some(r => !r || !Number.isSafeInteger(r.expires) || !Array.isArray(r.delivered) ||
-            r.delivered.some(k => typeof k !== "string") || Object.keys(r).sort().join() !== "delivered,event,expires" || !validEvent(r.event))) throw Error("Invalid experiment outbox");
+            r.delivered.some(k => typeof k !== "string") || !hasExactKeys(r, ["delivered", "event", "expires"]) || !validEvent(r.event))) throw Error("Invalid experiment outbox");
       input.measurementValidity?.(!ledger.revoked);
       return { ledger, revision: record.revision };
     } catch (error) { input.measurementValidity?.(false); throw error; }

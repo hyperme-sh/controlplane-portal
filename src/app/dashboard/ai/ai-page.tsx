@@ -182,14 +182,14 @@ export function AiPage() {
             />
           </div>
           <div>
-            <Label>Billing mode</Label>
+            <Label htmlFor="ai-billing-mode">Billing mode</Label>
             <Select
               value={billingMode}
               onValueChange={(v) =>
                 setBillingMode(v as "none" | "crypto" | "stripe")
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="ai-billing-mode">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

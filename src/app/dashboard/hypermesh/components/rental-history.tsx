@@ -44,7 +44,7 @@ export function RentalHistory({ rows, payment = false }: { rows: HypermeshLease[
       <label>Find rental <input type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Model, machine or rental ID" /></label>
       <label>Status <select value={status} onChange={event => { setStatus(event.target.value); setPage(0); }}>
         <option value="">All statuses</option>
-        {[...new Set(rows.map(row => row.status))].sort().map(value => <option key={value} value={value}>{value}</option>)}
+        {[...new Set(rows.map(row => row.status))].sort((a, b) => a.localeCompare(b)).map(value => <option key={value} value={value}>{value}</option>)}
       </select></label>
     </div>
     {!filtered.length ? <p>No matching rentals.</p> : <ul className="space-y-3">

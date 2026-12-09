@@ -47,7 +47,7 @@ export async function conductorUsage(request: Request, session: Session, fetcher
     const context = await readBoundedIdentityJson(authority, 8192, signal) as Record<string, unknown>;
     if (!context || context.version !== 1 || context.request_id !== requestId || context.tenant_id !== tenant_id ||
         context.organization_id !== organization_id || context.subject !== session.accountSubject || !taskUuid.safeParse(context.user_id).success) return refuse(403);
-    const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : NaN);
+    const age = Date.now() - (typeof context.observed_at === "string" ? Date.parse(context.observed_at) : Number.NaN);
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refuse(403);
     const binding = bindings.find(row => row.tenant_id === tenant_id && row.organization_id === organization_id && row.owner_id === context.user_id);
     if (!binding) return refuse(403);
