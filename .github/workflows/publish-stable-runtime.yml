@@ -7,14 +7,6 @@ on:
         description: Exact approved stable version tag
         required: true
         type: string
-      qualification_run:
-        description: Successful main runtime publication run
-        required: true
-        type: string
-      digest:
-        description: Optional expected OCI manifest digest (verification only)
-        required: false
-        type: string
 
 permissions: {}
 concurrency:
@@ -39,14 +31,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-          QUALIFICATION_RUN: ${{ inputs.qualification_run }}
-          EXPECTED_DIGEST: ${{ inputs.digest }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          [[ "$QUALIFICATION_RUN" =~ ^[1-9][0-9]*$ ]]
-          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq .sha)
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION" --jq .sha)
           [[ "$tag_sha" =~ ^[a-f0-9]{40}$ ]]
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$tag_sha" |
@@ -60,6 +49,9 @@ jobs:
                 .conclusion == "success")
               '
           }
+          QUALIFICATION_RUN=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/portal.yml/runs" \
+            -f event=push -f branch=main -f head_sha="$tag_sha" -f status=success --jq '.workflow_runs[0].id')
+          [[ "$QUALIFICATION_RUN" =~ ^[1-9][0-9]*$ ]]
           verify_run "$QUALIFICATION_RUN" push main .github/workflows/portal.yml >/dev/null
           jobs_endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN/jobs?filter=all&per_page=100"
           qualification_attempt=$(gh api --paginate "$jobs_endpoint" | jq -ers '
@@ -75,11 +67,6 @@ jobs:
                 | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
               | select(length == 1) | .[0]
             ')
-          if [[ -n "$EXPECTED_DIGEST" && "$EXPECTED_DIGEST" != "$digest" ]]; then
-            echo 'Supplied digest differs from the qualified Portal manifest' >&2
-            exit 1
-          fi
-
           export DOCKER_CONFIG
           DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/owner-stable-registry.XXXXXX")
           candidate_local="owner-qualification:current-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -150,6 +137,4 @@ jobs:
             exit 1
           fi
           test "$(digest_of "$target")" = "$digest"
-          jq -cn --arg version "$VERSION" --arg revision "$tag_sha" --arg repository "$repository" \
-            --arg digest "$digest" '{schema_version:1,version:$version,revision:$revision,repository:$repository,digest:$digest}' |
-            tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'Verified %s at %s from %s\n' "$target" "$digest" "$tag_sha" >> "$GITHUB_STEP_SUMMARY"

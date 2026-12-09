@@ -139,8 +139,7 @@ contact prerequisite; Stripe's existing verification remains separate.
 ## Test qualification and stable acceptance
 
 GitHub `test-<commit>` prereleases are development snapshots. Their embedded
-package version does not reserve a stable version. Artifact and consumer evidence
-belongs under `releases/qualification`. Owning-package and artifact validation
+package version does not reserve a stable version. Portal CI records the tested image and its digest on the qualification run. Owning-package and artifact validation
 remain separate from stable release admission. Future test receipts must carry
 an explicit non-stable classification.
 

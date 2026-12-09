@@ -39,5 +39,18 @@ class StableBaselineTest(unittest.TestCase):
         assert 'sha256sum --check --status' in workflow
         assert '$repository@$' not in workflow
 
+    def test_stable_version_selects_its_qualified_source_and_azure_image(self):
+        workflows = Path(__file__).resolve().parents[1] / ".github/workflows"
+        publish = (workflows / "publish-stable-runtime.yml").read_text()
+        azure = (workflows / "publish-azure-runtime.yml").read_text()
+        self.assertIn('commits/refs/tags/$VERSION"', publish)
+        self.assertIn('-f head_sha="$tag_sha" -f status=success', publish)
+        self.assertIn('commits/refs/tags/$VERSION_TAG"', azure)
+        self.assertIn('source="ghcr.io/hyperme-sh/controlplane-portal/runtime:$VERSION_TAG"', azure)
+        self.assertIn('select(.head_sha == $sha', azure)
+        self.assertIn('("Qualified OCI " + $digest)', azure)
+        self.assertIn('"docker://$source" "dir:$snapshot"', azure)
+        self.assertIn('"dir:$PORTAL_IMAGE_SNAPSHOT" "docker://$target"', azure)
+
 if __name__ == "__main__":
     unittest.main()
