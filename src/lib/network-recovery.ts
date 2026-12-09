@@ -38,26 +38,26 @@ export async function readNetworkNotice(principal: string, signal?: AbortSignal)
 // WebCrypto emits fixed-width ECDSA r||s. SociACL requires the low-S representation.
 function compactSignature(raw: ArrayBuffer) {
   const sig = new Uint8Array(raw);
-  if (sig.length !== 64) throw Error("Invalid cancel signature.");
-  const order = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
-  const s = BigInt("0x" + Array.from(sig.subarray(32), b => b.toString(16).padStart(2, "0")).join(""));
+  if (sig.length !== 96) throw Error("Invalid cancel signature.");
+  const order = BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973");
+  const s = BigInt("0x" + Array.from(sig.subarray(48), b => b.toString(16).padStart(2, "0")).join(""));
   if (s > order / BigInt(2)) {
-    const low = (order - s).toString(16).padStart(64, "0");
-    for (let i = 0; i < 32; i++) sig[32 + i] = Number.parseInt(low.slice(i * 2, i * 2 + 2), 16);
+    const low = (order - s).toString(16).padStart(96, "0");
+    for (let i = 0; i < 48; i++) sig[48 + i] = Number.parseInt(low.slice(i * 2, i * 2 + 2), 16);
   }
   return btoa(String.fromCharCode(...sig)).replaceAll("+", "-").replaceAll("/", "_").replaceAll('=', '');
 }
 
 export async function signedCancel(notice: NetworkNotice, subject: string) {
   if (notice.recovery?.status !== "pending" || !subject) throw Error("No pending recovery to cancel.");
-  const pair = await crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, false, ["sign", "verify"]);
+  const pair = await crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-384"}, false, ["sign", "verify"]);
   const pub = await crypto.subtle.exportKey("jwk", pair.publicKey);
-  const row = {v: 1, kind: "network-cancel", principal: notice.principal, seq: notice.headSeq + 1,
+  const row = {v: 1, kind: "network-cancel", principal: notice.principal, alg: "ES384", seq: notice.headSeq + 1,
     prevId: notice.headId, pendingId: notice.recovery.pendingId, signer: pub.x + "." + pub.y, subject};
-  const encoded = lengthPrefixed(["sociacl-network-chain-v1", row.kind, row.principal, String(row.seq),
+  const encoded = lengthPrefixed(["sociacl-network-chain-v1", row.kind, row.principal, row.alg, String(row.seq),
     row.prevId, row.pendingId, row.signer, row.subject]);
   if (!encoded.ok) throw Error("Could not encode the cancellation.");
-  const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, pair.privateKey, new Uint8Array(encoded.value));
+  const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-384"}, pair.privateKey, new Uint8Array(encoded.value));
   return {...row, sig: compactSignature(sig)};
 }
 
