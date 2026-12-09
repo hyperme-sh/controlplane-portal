@@ -20,35 +20,26 @@ def workflow_block(filename, start, end):
 
 
 class PortalPublisher(unittest.TestCase):
-    def test_resolves_a_unique_successful_oci_record_in_both_lanes(self):
-        stable = workflow_block("publish-stable-runtime.yml", "          digest=$(", "          export DOCKER_CONFIG")
-        azure = workflow_block("publish-azure-runtime.yml", "          digest=$(", "          printf 'digest=")
+    def test_resolves_a_unique_successful_stable_oci_record(self):
+        block = workflow_block("publish-stable-runtime.yml", "          digest=$(", "          export DOCKER_CONFIG")
         qualified = {"name": "Qualified OCI " + DIGEST, "conclusion": "success"}
         other = {"name": "Qualified OCI " + OTHER, "conclusion": "success"}
-        for block in [stable, azure]:
-            for jobs, expected, allowed in [
-                ([qualified], "", True),
-                ([qualified], DIGEST, True),
-                ([qualified], OTHER, block == stable),
-                ([qualified, {**other, "conclusion": "failure"}], "", True),
-                ([qualified, other], DIGEST, False),
-                ([{"name": "Qualified OCI invalid", "conclusion": "success"}], "", False),
-                ([], "", False),
-            ]:
-                with self.subTest(jobs=jobs, expected=expected):
-                    result = subprocess.run(
-                        ["bash", "-euc", 'gh() { printf "%s" "$JOBS"; }\n' + block + 'printf "%s" "$digest"'],
-                        env={**os.environ, "CANDIDATE_DIGEST": expected,
-                             "JOBS": json.dumps({"jobs": jobs}), "GITHUB_REPOSITORY": "hyperme-sh/controlplane-portal",
-                             "QUALIFICATION_RUN": "12", "qualification_attempt": "3",
-                             "jobs_endpoint": "jobs",
-                             "endpoint": "repos/hyperme-sh/controlplane-portal/actions/runs/12", "attempt": "3"},
-                        capture_output=True, text=True, check=False,
-                    )
-                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
-                    if allowed:
-                        self.assertEqual(result.stdout, DIGEST)
-
+        for jobs, allowed in [
+            ([qualified], True),
+            ([qualified, {**other, "conclusion": "failure"}], True),
+            ([qualified, other], False),
+            ([{"name": "Qualified OCI invalid", "conclusion": "success"}], False),
+            ([], False),
+        ]:
+            with self.subTest(jobs=jobs):
+                result = subprocess.run(
+                    ["bash", "-euc", 'gh() { printf "%s" "$JOBS"; }\n' + block + 'printf "%s" "$digest"'],
+                    env={**os.environ, "JOBS": json.dumps({"jobs": jobs}), "jobs_endpoint": "jobs"},
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode == 0, allowed, result.stderr)
+                if allowed:
+                    self.assertEqual(result.stdout, DIGEST)
 
     def test_route_gate_allows_retirements_and_preserves_supported_routes(self):
         scripts = WORKFLOWS.parent.parent / "scripts"

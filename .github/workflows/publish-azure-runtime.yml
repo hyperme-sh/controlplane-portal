@@ -5,12 +5,7 @@ on:
     inputs:
       version:
         description: Exact authorized stable release tag
-        type: string
-      candidate_run:
-        description: Successful main Portal validation run that published the candidate
-        type: string
-      candidate_digest:
-        description: Optional expected candidate OCI manifest digest (verification only)
+        required: true
         type: string
 
 permissions: {}
@@ -32,51 +27,59 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION_TAG: ${{ inputs.version }}
-      CANDIDATE_RUN: ${{ inputs.candidate_run }}
-      CANDIDATE_DIGEST: ${{ inputs.candidate_digest }}
     steps:
       - name: Scope the Azure CLI configuration to this job
         shell: bash
         run: printf 'AZURE_CONFIG_DIR=%s/portal-release-azure\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - name: Bind the stable release or candidate to its original image and source
+      - name: Verify the stable version and its original qualification
         id: release
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "$VERSION_TAG" ]]; then
-            [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-            [[ -z "$CANDIDATE_RUN" && -z "$CANDIDATE_DIGEST" ]]
-            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)
-            [[ "$tag_sha" =~ ^[a-f0-9]{40}$ ]]
-            CANDIDATE_RUN=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/portal.yml/runs" \
-              -f event=push -f branch=main -f head_sha="$tag_sha" -f status=success --jq '.workflow_runs[0].id')
-          fi
-          [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ ]]
-          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN"
-          run=$(gh api "$endpoint")
-          jq -e --arg repo "$GITHUB_REPOSITORY" '
-            .head_repository.full_name == $repo and .event == "push" and .head_branch == "main" and
-            .path == ".github/workflows/portal.yml" and .conclusion == "success"
-          ' <<<"$run" >/dev/null
-          revision=$(jq -er '.head_sha | select(test("^[a-f0-9]{40}$"))' <<<"$run")
-          attempt=$(jq -er '.run_attempt | select(type == "number" and . >= 1)' <<<"$run")
-          if [[ -n "$VERSION_TAG" ]]; then
-            test "$tag_sha" = "$revision"
-          else
-            VERSION_TAG="ci-portal-$revision-$CANDIDATE_RUN-$attempt"
-          fi
-          digest=$(gh api --paginate "$endpoint/attempts/$attempt/jobs?per_page=100" |
-            jq -ers '
-              [.[].jobs[] | select(.conclusion == "success")
-                | .name | capture("^Qualified OCI (?<digest>sha256:[a-f0-9]{64})$").digest]
-              | select(length == 1) | .[0]
-            ')
-          if [[ -n "$CANDIDATE_DIGEST" && "$CANDIDATE_DIGEST" != "$digest" ]]; then
-            echo 'Supplied digest differs from the qualified Portal manifest' >&2
-            exit 1
-          fi
-          printf 'digest=%s\ntag=%s\n' "$digest" "$VERSION_TAG" >> "$GITHUB_OUTPUT"
+          [[ "$VERSION_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$VERSION_TAG" --jq .sha)
+          [[ "$tag_sha" =~ ^[a-f0-9]{40}$ ]]
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$tag_sha" |
+            jq -e --arg version "${VERSION_TAG#v}" '.version == $version' >/dev/null
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/portal-source.XXXXXX")
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$DOCKER_CONFIG/config.json" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          source="ghcr.io/hyperme-sh/controlplane-portal/runtime:$VERSION_TAG"
+          digest=$(docker buildx imagetools inspect "$source" --format '{{ .Manifest.Digest }}')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          snapshot=$(mktemp -d "$RUNNER_TEMP/portal-release-image.XXXXXX")
+          printf 'PORTAL_IMAGE_SNAPSHOT=%s\n' "$snapshot" >> "$GITHUB_ENV"
+          skopeo copy --authfile "$DOCKER_CONFIG/config.json" --all --preserve-digests "docker://$source" "dir:$snapshot"
+          printf '%s  %s\n' "${digest#sha256:}" "$snapshot/manifest.json" | sha256sum --check --status
+          skopeo --override-os linux --override-arch amd64 inspect --config "dir:$snapshot" |
+            jq -e --arg sha "$tag_sha" '.config.Labels["org.opencontainers.image.revision"] == $sha' >/dev/null
+
+          # A rerun at the same Git revision can qualify different bytes.
+          runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/portal.yml/runs" \
+            -f event=push -f branch=main -f head_sha="$tag_sha" --paginate --slurp |
+            jq -r --arg repo "$GITHUB_REPOSITORY" --arg sha "$tag_sha" '
+              .[].workflow_runs[] | select(.head_sha == $sha and .path == ".github/workflows/portal.yml"
+                and .head_repository.full_name == $repo and .repository.full_name == $repo
+                and .event == "push" and .head_branch == "main") | .id')
+          for run in $runs; do
+            endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$run"
+            attempts=$(gh api --paginate "$endpoint/jobs?filter=all&per_page=100" |
+              jq -rs --arg digest "$digest" '
+                [.[].jobs[] | select(.name | startswith("Qualified OCI "))] | group_by(.run_attempt)[]
+                | map(select(.conclusion == "success")) | select(length == 1 and .[0].name == ("Qualified OCI " + $digest))
+                | .[0].run_attempt | select(type == "number" and . >= 1)')
+            for attempt in $attempts; do
+              status=$(gh api "$endpoint/attempts/$attempt" --jq .conclusion)
+              if [[ "$status" == success ]]; then
+                printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          done
+          echo "The stable version tag does not match an image qualified for its Git revision" >&2
+          exit 1
 
       - name: Sign in to Azure with the environment's federated identity
         env:
@@ -97,20 +100,17 @@ jobs:
       - name: Copy the qualified image without rebuilding and verify the tag
         env:
           QUALIFIED_DIGEST: ${{ steps.release.outputs.digest }}
-          VERSION_TAG: ${{ steps.release.outputs.tag }}
           ACR_TENANT: ${{ vars.AZURE_TENANT_ID }}
         shell: bash
         run: |
           set -euo pipefail
           registry=acrfybercg47
           server="$registry.azurecr.io"
-          source="ghcr.io/hyperme-sh/controlplane-portal/runtime"
           repository=controlplane-portal
           target="$server/$repository:$VERSION_TAG"
           export DOCKER_CONFIG
           DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/portal-release-docker.XXXXXX")
           trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           refresh=$(az account get-access-token --resource https://containerregistry.azure.net --query accessToken -o tsv |
             tr -d '\r\n' | curl --disable -fsS --max-time 30 "https://$server/oauth2/exchange" \
               --data 'grant_type=access_token' --data-urlencode "tenant=$ACR_TENANT" \
@@ -129,14 +129,14 @@ jobs:
           manifest_digest() {
             docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -er .digest
           }
-          DIGEST=$(manifest_digest "$source:$VERSION_TAG")
+          DIGEST=$QUALIFIED_DIGEST
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          test "$DIGEST" = "$QUALIFIED_DIGEST"
+          printf '%s  %s\n' "${DIGEST#sha256:}" "$PORTAL_IMAGE_SNAPSHOT/manifest.json" | sha256sum --check --status
           if docker manifest inspect "$target" >/dev/null 2>"$DOCKER_CONFIG/lookup.err"; then
             test "$(manifest_digest "$target")" = "$DIGEST"
           elif [[ "$(cat "$DOCKER_CONFIG/lookup.err")" == "no such manifest: $target" ||
                     "$(cat "$DOCKER_CONFIG/lookup.err")" == "manifest unknown" ]]; then
-            docker buildx imagetools create --prefer-index=false --tag "$target" "$source@$DIGEST"
+            skopeo copy --authfile "$DOCKER_CONFIG/config.json" --all --preserve-digests "dir:$PORTAL_IMAGE_SNAPSHOT" "docker://$target"
           else
             cat "$DOCKER_CONFIG/lookup.err" >&2
             exit 1
@@ -148,3 +148,8 @@ jobs:
           metadata "$manifest_url" | jq -e --arg digest "$DIGEST" '.manifest | .digest == $digest' >/dev/null
           unset metadata_token
           printf 'Verified %s at %s\n' "$target" "$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the job-local image snapshot
+        if: always() && env.PORTAL_IMAGE_SNAPSHOT != ''
+        shell: bash
+        run: rm -rf -- "$PORTAL_IMAGE_SNAPSHOT"
