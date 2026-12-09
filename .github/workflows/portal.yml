@@ -36,7 +36,7 @@ jobs:
           python3 -m unittest discover -s scripts -p test_public_audit.py -v
           python3 scripts/audit-public.py source --report "$RELEASE_ARTIFACT_DIR/public-source-inventory.json"
       - run: node --test scripts/dependency-notices.test.mjs
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm test
       - run: node --test scripts/device-transfer-context.test.mjs && node --check scripts/test-device-transfer.mjs && node --check scripts/device-transfer-scenario.mjs && node --test scripts/device-transfer-scenario.test.mjs
@@ -46,7 +46,7 @@ jobs:
       - run: npm run test:experiment-fixture
       - run: node --check scripts/support-browser-journey.mjs
       # System browser libraries belong to runner provisioning, not concurrent jobs.
-      - run: npx playwright install chromium
+      - run: ./node_modules/.bin/playwright install chromium
       - name: Package Portal on the Alpine runtime base
         run: bash scripts/package-standalone.sh
 
