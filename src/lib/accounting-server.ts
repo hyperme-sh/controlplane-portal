@@ -49,7 +49,7 @@ export async function accountingRead(request: Request, session: Session, fetcher
     const context = await authority.json();
     if (context.version !== 1 || context.request_id !== requestId || context.tenant_id !== body.tenant_id ||
         context.organization_id !== body.organization_id || context.subject !== session.accountSubject) return refused(403);
-    const observed = typeof context.observed_at === "string" ? Date.parse(context.observed_at) : NaN;
+    const observed = typeof context.observed_at === "string" ? Date.parse(context.observed_at) : Number.NaN;
     const age = Date.now() - observed;
     if (!Number.isFinite(age) || age < -5000 || age > 30000) return refused(403);
     const scope = { tenant_id: body.tenant_id, subject_id: "org:" + body.organization_id };

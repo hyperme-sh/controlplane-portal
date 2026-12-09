@@ -197,14 +197,14 @@ function AssignForm({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="min-w-48 space-y-1">
-        <Label>User</Label>
+        <Label htmlFor="roles-user">User</Label>
         <Select
           value={userId}
           onValueChange={(v) => {
             if (v) setUserId(v);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger id="roles-user">
             <SelectValue placeholder="Pick a user" />
           </SelectTrigger>
           <SelectContent>
@@ -217,14 +217,14 @@ function AssignForm({
         </Select>
       </div>
       <div className="min-w-48 space-y-1">
-        <Label>Role</Label>
+        <Label htmlFor="roles-role">Role</Label>
         <Select
           value={roleId}
           onValueChange={(v) => {
             if (v) setRoleId(v);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger id="roles-role">
             <SelectValue placeholder="Pick a role" />
           </SelectTrigger>
           <SelectContent>

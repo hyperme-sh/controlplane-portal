@@ -30,7 +30,8 @@ function parse(text: string): {document: Invitation; request: LinkRequest} {
   let o: Invitation;
   try {
     o = JSON.parse(text);
-    if (!o || Object.keys(o).sort().join() !== 'joinCapability,receiverHash,request,v' || o.v !== 1 || typeof o.request !== 'string') throw Error();
+    if (!o || Object.keys(o).length !== 4 ||
+        !['joinCapability', 'receiverHash', 'request', 'v'].every(key => Object.hasOwn(o, key)) || o.v !== 1 || typeof o.request !== 'string') throw Error();
     for (const value of [o.receiverHash, o.joinCapability]) {
       if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value)) throw Error();
     }

@@ -89,6 +89,16 @@ test("refuses linked notices and oversized texts without replacing a valid inven
   assert.equal((await fs.readdir(f.runtime)).filter(n => n.startsWith(".notices-")).length, 0);
 });
 
+test("requires regular source files for dependency manifests", async t => {
+  const f = await fixture(t);
+  await f.add("node_modules/pkg");
+  const lock = path.join(f.source, "package-lock.json");
+  const moved = path.join(f.root, "outside.json");
+  await fs.rename(lock, moved);
+  await fs.symlink(moved, lock);
+  await assert.rejects(collect(f.source, f.runtime), /link/);
+});
+
 test("refuses output links", async t => {
   const f = await fixture(t); await f.add("node_modules/pkg");
   await fs.symlink(f.source, path.join(f.runtime, "THIRD_PARTY_NOTICES"));

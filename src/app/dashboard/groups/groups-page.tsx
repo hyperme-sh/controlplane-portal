@@ -191,14 +191,14 @@ function OrganizationIdpCard({
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-48 space-y-1">
-              <Label>Enterprise</Label>
+              <Label htmlFor="groups-enterprise">Enterprise</Label>
               <Select
                 value={orgId}
                 onValueChange={(value) => {
                   if (value) setOrgId(value);
                 }}
               >
-                <SelectTrigger aria-label="Enterprise">
+                <SelectTrigger id="groups-enterprise" aria-label="Enterprise">
                   <SelectValue placeholder="Pick an organization" />
                 </SelectTrigger>
                 <SelectContent>
@@ -211,14 +211,14 @@ function OrganizationIdpCard({
               </Select>
             </div>
             <div className="min-w-40 space-y-1">
-              <Label>Provider</Label>
+              <Label htmlFor="groups-provider">Provider</Label>
               <Select
                 value={provider}
                 onValueChange={(value) => {
                   if (value) setProvider(value);
                 }}
               >
-                <SelectTrigger aria-label="Provider">
+                <SelectTrigger id="groups-provider" aria-label="Provider">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -352,14 +352,14 @@ function AddMemberForm({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="min-w-48 space-y-1">
-        <Label>User</Label>
+        <Label htmlFor="groups-user">User</Label>
         <Select
           value={userId}
           onValueChange={(v) => {
             if (v) setUserId(v);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger id="groups-user">
             <SelectValue placeholder="Pick a user" />
           </SelectTrigger>
           <SelectContent>
@@ -372,14 +372,14 @@ function AddMemberForm({
         </Select>
       </div>
       <div className="min-w-48 space-y-1">
-        <Label>Group</Label>
+        <Label htmlFor="groups-group">Group</Label>
         <Select
           value={groupId}
           onValueChange={(v) => {
             if (v) setGroupId(v);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger id="groups-group">
             <SelectValue placeholder="Pick a group" />
           </SelectTrigger>
           <SelectContent>
@@ -444,14 +444,14 @@ function GroupModal({
           />
         </div>
         <div>
-          <Label>Role</Label>
+          <Label htmlFor="groups-role">Role</Label>
           <Select
             value={roleId}
             onValueChange={(v) => {
               if (v) setRoleId(v);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger id="groups-role">
               <SelectValue placeholder="Pick a role" />
             </SelectTrigger>
             <SelectContent>

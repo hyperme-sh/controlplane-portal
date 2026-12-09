@@ -1,3 +1,4 @@
+import { hasExactKeys } from "./exact-keys";
 import { createExperimentSessionObserver } from "./experiment-session-observer";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createExperimentDependencyObserver } from "./experiment-dependency-observer";
@@ -49,7 +50,7 @@ export async function createPortalMeasurements(env: Record<string,string|undefin
   const tenants=new Set(), ids=new Set(), rules=new Set(), secrets=new Set(excluded);
   const loaded=[];
   for(const b of bindings) {
-    if(!b || Object.keys(b).sort().join()!=="clientId,directory,endpoint,relayOrigin,relaySecretFile,rule,sampleEvery,secretFile,tenant" ||
+    if(!b || !hasExactKeys(b, ["clientId", "directory", "endpoint", "relayOrigin", "relaySecretFile", "rule", "sampleEvery", "secretFile", "tenant"]) ||
        typeof b.tenant!=="string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(b.tenant) || tenants.has(b.tenant) || ids.has(b.clientId) || rules.has(b.rule)) throw Error("Separate tenant measurement bindings required");
     tenants.add(b.tenant);ids.add(b.clientId);rules.add(b.rule);
     const secret=await privateMeasurementSecret(b.secretFile), relaySecret=await privateMeasurementSecret(b.relaySecretFile);

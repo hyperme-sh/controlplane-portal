@@ -1,9 +1,10 @@
+import { hasExactKeys } from "../exact-keys";
 import type { Binding, Identity, Request, Scope } from 'sea-device-link';
 /** BFF allowlist: public protocol metadata and ciphertext only. Owner packages
  * remain responsible for cryptography, history and authorization validation. */
 export const exact = (value: unknown, keys: string): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value) &&
-  Object.keys(value).sort().join() === keys.split(' ').filter(Boolean).sort().join();
+  hasExactKeys(value, keys.split(' ').filter(Boolean));
 const text = (value: unknown, max = 512): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= max;
 const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);

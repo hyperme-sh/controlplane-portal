@@ -1,3 +1,4 @@
+import { hasExactKeys } from "./exact-keys";
 import { experimentKeyVersionsCookie, experimentKeyVersion, readExperimentKeyVersions, signExperimentKeyVersions } from "./experiment-key-versions";
 
 import { randomUUID } from "node:crypto";
@@ -27,10 +28,10 @@ function readCookie(header: string, name: string) {
 function validState(value: unknown): value is State {
   if (!value || typeof value !== "object") return false;
   const row = value as State;
-  return Object.keys(row).sort().join() === "anonymous,assignments,subject" && uuid.test(row.anonymous) &&
+  return hasExactKeys(row, ["anonymous", "assignments", "subject"]) && uuid.test(row.anonymous) &&
     (row.subject === null || typeof row.subject === "string" && digest.test(row.subject)) &&
     Array.isArray(row.assignments) && row.assignments.length <= maximum && row.assignments.every(item =>
-      item && Object.keys(item).sort().join() === "hash,key,variant" && typeof item.key === "string" && slug.test(item.key) &&
+      item && hasExactKeys(item, ["hash", "key", "variant"]) && typeof item.key === "string" && slug.test(item.key) &&
       typeof item.variant === "string" && slug.test(item.variant) && typeof item.hash === "string" && digest.test(item.hash)) &&
     new Set(row.assignments.map(item => item.key)).size === row.assignments.length;
 }

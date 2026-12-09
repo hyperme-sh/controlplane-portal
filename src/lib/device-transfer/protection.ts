@@ -1,6 +1,6 @@
 export type Protection={rpId:string;credentialId:string;salt:string};
 export type PreparedProtection={key:CryptoKey;metadata:Protection};
-export const encode=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');};
+export const encode=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replaceAll('+','-').replaceAll('/','_').replaceAll('=', '');};
 export function decode(value:string){if(typeof value!=='string'||value.length>1000000||!value||!/^[A-Za-z0-9_-]+$/.test(value))throw Error('Protection unavailable');const bytes=Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));if(encode(bytes)!==value)throw Error('Protection unavailable');return bytes;}
 const buffer=(value:Uint8Array)=>new Uint8Array(value).buffer;
 function result(credential:PublicKeyCredential){

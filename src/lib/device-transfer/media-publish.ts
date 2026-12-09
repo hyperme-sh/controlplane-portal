@@ -32,7 +32,7 @@ async function signOwnership(object: string, owner: string, issuedAt: number, pa
   const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y, d: pair.priv },
     { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, input));
-  return { object, owner, issuedAt, sig: base64(signature).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+  return { object, owner, issuedAt, sig: base64(signature).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '') };
 }
 
 function assertOwnerObject(object: string, owner: string) {

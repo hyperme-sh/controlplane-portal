@@ -43,9 +43,9 @@ function compactSignature(raw: ArrayBuffer) {
   const s = BigInt("0x" + Array.from(sig.subarray(32), b => b.toString(16).padStart(2, "0")).join(""));
   if (s > order / BigInt(2)) {
     const low = (order - s).toString(16).padStart(64, "0");
-    for (let i = 0; i < 32; i++) sig[32 + i] = parseInt(low.slice(i * 2, i * 2 + 2), 16);
+    for (let i = 0; i < 32; i++) sig[32 + i] = Number.parseInt(low.slice(i * 2, i * 2 + 2), 16);
   }
-  return btoa(String.fromCharCode(...sig)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return btoa(String.fromCharCode(...sig)).replaceAll("+", "-").replaceAll("/", "_").replaceAll('=', '');
 }
 
 export async function signedCancel(notice: NetworkNotice, subject: string) {

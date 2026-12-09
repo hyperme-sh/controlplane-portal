@@ -1,7 +1,8 @@
+import { hasExactKeys } from "../exact-keys";
 import type {Binding,Checkpoint,Completion,CommitInput,StorageAdapter} from 'sea-device-link';
 import {encode,decode,unlockProtection,type PreparedProtection,type Protection} from './protection';
 export const DB='hypermesh-portal-identity',STORE='keyrings';
-export const canonical=(value:unknown):string=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+export const canonical=(value:unknown):string=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort((a, b) => a < b ? -1 : Number(a > b)).map(k=>[k,v[k]])):v);
 export const same=(a:unknown,b:unknown)=>canonical(a)===canonical(b);
 export type StoredIdentity={version:1;context:string;binding:Binding;checkpoint:Checkpoint;completion:Completion;hash:string;protection:Protection;sealed:string};
 export function openDatabase(factory:IDBFactory){return new Promise<IDBDatabase>((resolve,reject)=>{const r=factory.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'context'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error('Local storage unavailable'));});}
@@ -11,7 +12,7 @@ export async function readStored(context:string,factory=globalThis.indexedDB):Pr
 export async function openStored(row:StoredIdentity,signal:AbortSignal,unlock=unlockProtection){
  const held=await unlock(row.protection,signal),cipher=decode(row.sealed);signal.throwIfAborted();
  const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(cipher.slice(0,12)),additionalData:new TextEncoder().encode(canonical([row.context,row.binding]))},held.key,new Uint8Array(cipher.slice(12))));
- try{const v=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes));if(!v||Object.keys(v).sort().join()!=='capability,keyring'||typeof v.capability!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(v.capability))throw Error('Stored identity unavailable');signal.throwIfAborted();return {keyring:decode(v.keyring),capability:v.capability};}finally{bytes.fill(0);}
+ try{const v=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes));if(!v||!hasExactKeys(v, ["capability", "keyring"])||typeof v.capability!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(v.capability))throw Error('Stored identity unavailable');signal.throwIfAborted();return {keyring:decode(v.keyring),capability:v.capability};}finally{bytes.fill(0);}
 }
 export function createStorage(input:{context:string;current:()=>boolean;protection:()=>PreparedProtection|undefined;capability:()=>string|undefined;factory?:IDBFactory;now?:()=>number;lock?:(signal:AbortSignal,work:()=>Promise<void>)=>Promise<void>}):StorageAdapter{
  const factory=()=>input.factory??globalThis.indexedDB,now=input.now??Date.now;
