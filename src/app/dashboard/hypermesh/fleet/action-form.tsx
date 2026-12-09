@@ -73,7 +73,7 @@ export function ActionForm({ api, role, models, hosts, preset, applied, named }:
   const active = models.find(row => row.request_id === revision)?.terms;
   const classes = Array.from(new Set(role === "admin"
     ? [...(active?.classes ?? BENCHMARK_CLASSES)]
-    : hosts.map(host => host.class_id))).sort();
+    : hosts.map(host => host.class_id))).sort((a, b) => a.localeCompare(b));
 
   function resetPreview() {
     setConfirmed(false);

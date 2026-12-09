@@ -1,3 +1,4 @@
+import { hasExactKeys } from "./exact-keys";
 import { matchesBrowserOrigin } from './experiment-origin';
 import { boundedExperimentJson, ExperimentTenantDenied } from './experiment-authority';
 import type { ExperimentNativeSession } from './experiment-identity';
@@ -29,7 +30,7 @@ export function createPortalSessionExchange(env:Record<string,string|undefined>,
       if(!current())return refused(401);
       if(request.headers.get('authorization')!==`Bearer ${session!.accessToken}`)return refused(401);
       const body=await boundedExperimentJson(new Response(request.body)) as Record<string,unknown>;
-      if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).sort().join()!==(kind==='scoped'?'organization_id,tenant_id':'tenant_id')||
+      if(!body||typeof body!=='object'||Array.isArray(body)||!hasExactKeys(body, kind==='scoped' ? ["organization_id", "tenant_id"] : ["tenant_id"])||
         !nonzero(body.tenant_id)||(kind==='scoped'&&!nonzero(body.organization_id))||request.headers.get('x-tenant-id')!==body.tenant_id)return refused(400);
       const tenant=body.tenant_id,serialized=JSON.stringify(body);
       const direct=async()=>{

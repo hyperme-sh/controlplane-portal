@@ -1,6 +1,7 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { hasExactKeys } from "./exact-keys";
 import { createExperimentEmitter, hashExperimentAssignment, parseExperimentPayload, type ExperimentEventType, type ExperimentEmissionPolicy } from "./experiment-contract";
 const allowed = { privacy: () => ({ consent: true, retentionUntil: Date.now() + 60_000, deletionRequested: false }) };
 const secret = new Uint8Array(32).fill(97);
@@ -13,6 +14,12 @@ test("assignment hashing matches the shared Python contract and is deterministic
   for (const id of ["", "x".repeat(4097), null]) assert.throws(() => hashExperimentAssignment(id as string, secret));
   assert.throws(() => hashExperimentAssignment("id", new Uint8Array(31)));
   assert.throws(() => hashExperimentAssignment("id", "a".repeat(32) as unknown as Uint8Array));
+});
+
+test("exact keys distinguish comma-delimited property names and enumerable fields", () => {
+  assert.equal(hasExactKeys({ "a,b": 1 }, ["a", "b"]), false);
+  assert.equal(hasExactKeys(Object.create({ a: 1 }), ["a"]), false);
+  assert.equal(hasExactKeys({ b: 1, a: 2 }, ["a", "b"]), true);
 });
 
 test("events contain only shared configuration fields and a keyed assignment hash", () => {

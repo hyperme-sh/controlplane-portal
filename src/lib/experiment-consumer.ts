@@ -1,3 +1,4 @@
+import { hasExactKeys as fields } from "./exact-keys";
 import { createExperimentState } from "./experiment-state";
 import { createPortalMeasurements } from "./experiment-measurements";
 import { matchesBrowserOrigin } from "./experiment-origin";
@@ -16,7 +17,6 @@ type Binding = { tenant: string; secret: string; previousSecrets: string[]; publ
   primaryConnection: string; secondaryConnection: string | null; primaryV2: boolean; secondaryV2: boolean };
 const definitions = [{ key: "workspace-welcome", control: "control", variants: ["control", "welcome"], metrics: ["workspace_opened"] }];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const fields = (value: object, names: string[]) => Object.keys(value).sort().join() === names.sort().join();
 function origin(value: string | undefined) { const url = new URL(value ?? ""); if (url.protocol !== "https:" || url.origin !== value) throw Error("HTTPS origin required"); return url.origin; }
 function reply(body: unknown, status = 200, cookies: readonly string[] = []) {
   const response = Response.json(body, { status, headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });

@@ -354,7 +354,7 @@ export function useHypermeshRenterHosts(
 ) {
   const { tenantId } = useTenant();
   const edgeOn = useEdgeQueryEnabled();
-  const requirements = [...new Set(protectionRequirements)].sort();
+  const requirements = [...new Set(protectionRequirements)].sort((a, b) => a < b ? -1 : Number(a > b));
   const params = new URLSearchParams();
   if (catalogId) params.set("catalog_id", catalogId);
   requirements.forEach((mode) => params.append("protection_requirements", mode));

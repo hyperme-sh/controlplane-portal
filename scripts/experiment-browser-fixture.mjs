@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
-const fields = (value, names) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).sort().join() === [...names].sort().join();
+const fields = (value, names) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
 const text = value => typeof value === "string" && value.length > 0 && value.length <= 2048;
 const origin = value => { const url = new URL(value); return url.protocol === "https:" && url.origin === value; };
 export function scheduledExperiments(env) {

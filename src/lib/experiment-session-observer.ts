@@ -1,3 +1,4 @@
+import { hasExactKeys } from "./exact-keys";
 /** Private, unmounted transport. Native assignment/consent verification is mandatory. */
 import { randomUUID } from "node:crypto";
 export type SessionMeasurementRow = Readonly<{
@@ -52,7 +53,7 @@ export function createExperimentSessionObserver(options:SessionObserverOptions =
          !["portal-scoped-session","portal-network-session"].includes(input.operation) ||
          !/^[A-Za-z0-9._~+/=-]{1,8192}$/.test(input.bearer) || input.body.length > 4096) throw unavailable();
       const body = JSON.parse(input.body), scoped = input.operation === "portal-scoped-session";
-      if(!body || Object.keys(body).sort().join() !== (scoped ? "organization_id,tenant_id" : "tenant_id") ||
+      if(!body || !hasExactKeys(body, scoped ? ["organization_id", "tenant_id"] : ["tenant_id"]) ||
          body.tenant_id !== binding.tenant || scoped && (typeof body.organization_id !== "string" ||
          !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(body.organization_id) ||
          body.organization_id === "00000000-0000-0000-0000-000000000000")) throw unavailable();

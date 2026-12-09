@@ -29,7 +29,7 @@ export function ScopedFeedback({tenant}:{tenant:string}){
       <label className="block">Report type<select className="block rounded border p-2" value={draft.category} disabled={view.busy || view.uncertain} onChange={e=>change({...draft,category:e.target.value as Draft["category"]})}><option value="bug">Bug report</option><option value="feature">Feature request</option></select></label>
       <label className="block">Title<input className="block w-full rounded border p-2" value={draft.title} minLength={4} maxLength={160} required disabled={view.busy || view.uncertain} onChange={e=>change({...draft,title:e.target.value})}/></label>
       <label className="block">Description<textarea className="block min-h-40 w-full rounded border p-2" value={draft.body} minLength={10} maxLength={4000} required disabled={view.busy || view.uncertain} onChange={e=>change({...draft,body:e.target.value})}/></label>
-      <button className="rounded border px-4 py-2" disabled={view.busy || view.uncertain}>Prepare local preview</button>
+      <button type="submit" className="rounded border px-4 py-2" disabled={view.busy || view.uncertain}>Prepare local preview</button>
     </form>}
     {view.enabled && preview && <section className="space-y-3 rounded border p-4" aria-label="Local preview">
       <h2 className="text-lg font-semibold">Review before sending</h2>

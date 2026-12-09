@@ -52,7 +52,7 @@ function TransferAccount({person}:{person:PersonContext}){
     </select></label>{' '}
     <label>Fixture text <input value={fixtureText} required maxLength={1024} disabled={busy}
       autoComplete="off" onChange={event=>setFixtureText(event.target.value)}/></label>{' '}
-    <button className="hm-btn" disabled={busy}>Publish encrypted fixture item</button>{' '}
+    <button type="submit" className="hm-btn" disabled={busy}>Publish encrypted fixture item</button>{' '}
     <button className="hm-btn" type="button" disabled={busy} onClick={()=>void work(async()=>{
      await client.retireHistory(fixtureMethod);return 'Encrypted fixture item retired.';
     })}>Retire encrypted fixture item</button>
@@ -63,7 +63,7 @@ function TransferAccount({person}:{person:PersonContext}){
     void work(async()=>{const text=await client.readHistory(object);if(!person.current())throw Error();setHistory(text);return 'Encrypted item opened.';});
    }}>
     <label>Encrypted item ID <input required value={object} disabled={busy} maxLength={169} onChange={event=>{setObject(event.target.value);setHistory('');}}/></label>{' '}
-    <button className="hm-btn" disabled={busy}>Open encrypted item</button>
+    <button type="submit" className="hm-btn" disabled={busy}>Open encrypted item</button>
     {history&&person.current()&&<output data-testid="device-transfer-history">{history}</output>}
    </form>}
   </>:!status&&<p role="status">Checking device transfer availability…</p>}

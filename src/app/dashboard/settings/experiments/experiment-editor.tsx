@@ -100,7 +100,7 @@ function Weights({ value, label, onChange }: { value: number[]; label: string; o
   const [draft, setDraft] = useState(value.join(","));
   return <input aria-label={label} value={draft} maxLength={160} onChange={e => {
     setDraft(e.target.value);
-    onChange(e.target.value.split(",").map(v => v.trim() ? Number(v) : NaN));
+    onChange(e.target.value.split(",").map(v => v.trim() ? Number(v) : Number.NaN));
   }} />;
 
 }

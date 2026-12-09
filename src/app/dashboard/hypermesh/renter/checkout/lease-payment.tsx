@@ -27,11 +27,11 @@ function usableQuote(payment: CardPayment): payment is CardQuote {
 }
 
 const addressFields = [
-  ["line1", "Address", "address-line1"],
-  ["line2", "Apartment or suite", "address-line2"],
-  ["city", "City", "address-level2"],
-  ["state", "State (two letters)", "address-level1"],
-  ["postal_code", "ZIP code", "postal-code"],
+  ["line1", "Address", "billing address-line1"],
+  ["line2", "Apartment or suite", "billing address-line2"],
+  ["city", "City", "billing address-level2"],
+  ["state", "State (two letters)", "billing address-level1"],
+  ["postal_code", "ZIP code", "billing postal-code"],
 ] as const;
 
 function dollars(cents: number) {
@@ -164,7 +164,7 @@ function CardPaymentForm({ payment }: { payment: PaymentAccess }) {
         <legend>US billing address</legend>
         {addressFields.map(([name, label, autoComplete]) => <label className="block" key={name}>
           {label}
-          <input name={name} autoComplete={`billing ${autoComplete}`} required={name !== "line2"}
+          <input name={name} autoComplete={autoComplete} required={name !== "line2"}
             maxLength={name === "state" ? 2 : 200} pattern={name === "state" ? "[A-Za-z]{2}" : undefined} />
         </label>)}
       </fieldset>

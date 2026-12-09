@@ -25,7 +25,7 @@ export function minimizeFeedback(text:string):string {
     .replace(/\bBearer\s+\S+/gi,"[removed credential]")
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,"[removed credential]")
     .replace(/https?:\/\/[^\s<>]+/gi,"[removed link]")
-    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,"[removed email]")
+    .replace(/(?<![\w.+-])[\w.+-]+@(?:[\w-]*\.)+[a-z]{2,}/gi,"[removed email]")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,"[removed address]")
     .replace(/\b[\da-f]*:[\da-f:]+\b/gi,"[removed address]")
     .replace(/(?:[a-z]:\\|\/(?:home|Users|var|tmp|etc|mnt)\/|~\/)[^\s]+/gi,"[removed path]")
