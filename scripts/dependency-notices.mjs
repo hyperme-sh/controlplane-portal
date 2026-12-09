@@ -24,6 +24,7 @@ export async function collect(source, standalone) {
   const packages = [];
   let visited = 0, totalBytes = 0;
   async function checked(file, limit = 2 * 1024 * 1024) {
+    if (!inside(source, await fs.realpath(path.dirname(file)))) throw new Error("Dependency path escapes source");
     const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
       .catch(error => {
         if (error.code === "ELOOP") throw new Error("Invalid dependency notice file link", { cause: error });
