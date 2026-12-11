@@ -48,7 +48,8 @@ it.each(['history', 'history-owner'])('keeps run-only media unavailable for %s',
 describe('ordinary Portal TEST fixture history',()=>{
  const testOrigin='https://portal.test.hyperme.sh',testTenant='8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d';
  const fixtureSubject='c92fc0dd-c922-5c71-88da-bd91b38d14a4';
- const fixturePrincipal='axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU';
+ const fixturePrincipal='B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp';
+ const fixtureEpub='EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c';
  const native={...session,accountSubject:fixtureSubject};
  const scoped={sub:fixtureSubject,tenant_id:testTenant,scopes:[...person.scopes,'acl:media:read','acl:media:write']};
  const configured={PORTAL_DEVICE_TRANSFER_CONFIG:JSON.stringify({v:1,origin:testOrigin,bindings:[{
@@ -78,9 +79,9 @@ describe('ordinary Portal TEST fixture history',()=>{
   const object=fixture.objects.file;
   const bytes=Buffer.alloc(33,7),sha256=createHash('sha256').update(bytes).digest('hex');
   const wrapContext={object,epoch:1,revisionId:'1'.repeat(64)};
-  const grant={context:wrapContext,readerEpub:fixturePrincipal,expiresAt:Math.floor(Date.now()/1000)+60,
+  const grant={context:wrapContext,readerEpub:fixtureEpub,expiresAt:Math.floor(Date.now()/1000)+60,
    wrapBase64:Buffer.from(JSON.stringify({
-    wrap:{...wrapContext,scope:'item-dek',target:'reader-epub',targetId:fixturePrincipal,wrappedKey:'opaque'},
+    wrap:{...wrapContext,scope:'item-dek',target:'reader-epub',targetId:fixtureEpub,wrappedKey:'opaque'},
     reference:{sha256,length:bytes.length},
    })).toString('base64')};
   fetcher.mockClear();

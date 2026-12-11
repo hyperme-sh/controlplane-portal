@@ -3,15 +3,16 @@ import {createHash} from 'node:crypto';
 import {describe,it,expect,vi} from 'vitest';
 import {fixtureOwnerRequest,historyFixture} from './media-owner-server';
 
-const owner='axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU';
+const owner='B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp';
+const readerEpub='EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c';
 const tenant='00000000-0000-0000-0000-000000000001';
 const fixture=historyFixture('unit-device-transfer',[owner]);
 const object=fixture.objects.file;
 const bytes=Buffer.alloc(33,7),sha256=createHash('sha256').update(bytes).digest('hex');
 const context={object,epoch:1,revisionId:'1'.repeat(64)};
-const grant={context,readerEpub:owner,expiresAt:Math.floor(Date.now()/1000)+60,
+const grant={context,readerEpub,expiresAt:Math.floor(Date.now()/1000)+60,
  wrapBase64:Buffer.from(JSON.stringify({
-  wrap:{...context,scope:'item-dek',target:'reader-epub',targetId:owner,wrappedKey:'opaque'},
+  wrap:{...context,scope:'item-dek',target:'reader-epub',targetId:readerEpub,wrappedKey:'opaque'},
   reference:{sha256,length:bytes.length},
  })).toString('base64')};
 
