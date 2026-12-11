@@ -1,11 +1,12 @@
-import {newCapability} from 'auth-sea-relay';
 import type {Adapters} from '../dist/controller.js';
 import type {Binding, Completion, Envelope, Offer} from 'sea-device-link';
 export function fixture(start=1700000000000) {
   let clock=start;
   const scope={sourceOrigin:'https://source.example',destinationOrigin:'https://destination.example',application:'unit',tenant:'tenant',audience:'test'};
-  const point=newCapability()+'.'+newCapability();
-  const identity={principal:point,pub:point,epub:point,rotationSeq:0};
+  // Public test keys from the SociACL ids-v0.12.0 browser keyring vectors.
+  const signingKey='B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp';
+  const encryptionKey='EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c';
+  const identity={principal:signingKey,pub:signingKey,epub:encryptionKey,rotationSeq:0};
   const keyring=new Uint8Array([11,22,33,44]);
   let saved: {binding:Binding; completion:Completion; bytes:Uint8Array}|undefined;
   let admitted=false,activated=false,offer:Offer|undefined,envelope:Envelope|undefined,completion:Completion|undefined;

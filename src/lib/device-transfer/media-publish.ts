@@ -1,4 +1,4 @@
-import { formatPrincipalKey, parsePrincipalId, wrapItemDekToReaders } from 'sociacl-ids';
+import { formatPrincipalKey, objectRecordBytes, parseObjectId, parsePrincipalId, signWithKeyring, wrapItemDekToReaders } from 'sociacl-ids';
 import {
   signPrivateMediaDeletion, signPrivateMediaEpoch, signPrivateMediaFinalization, signPrivateMediaGrant,
 } from 'sociacl-ids/private-media';
@@ -14,32 +14,17 @@ const sha256 = async (value: Uint8Array<ArrayBuffer>) => hex(await crypto.subtle
 const base64 = (value: Uint8Array) => btoa(String.fromCharCode(...value));
 
 function scalar(pair: Pair) {
-  if (!/^[A-Za-z0-9_-]{43}$/.test(pair.priv)) throw Error('Invalid media signing key');
-  return Uint8Array.from(atob(pair.priv.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
+  if (!/^[A-Za-z0-9_-]{64}$/.test(pair.priv)) throw Error('Invalid media signing key');
+  return Uint8Array.from(atob(pair.priv.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 }
 
-async function signOwnership(object: string, owner: string, issuedAt: number, pair: Pair) {
-  const fields = ['sociacl-object-v2', object, owner, String(issuedAt)].map(text => utf8.encode(text));
-  const input = new Uint8Array(fields.reduce((size, field) => size + 4 + field.length, 0));
-  const length = new DataView(input.buffer);
-  let offset = 0;
-  for (const field of fields) {
-    length.setUint32(offset, field.length, true);
-    input.set(field, offset + 4);
-    offset += 4 + field.length;
-  }
-  const [x, y] = pair.pub.split('.');
-  const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y, d: pair.priv },
-    { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, input));
-  return { object, owner, issuedAt, sig: base64(signature).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '') };
-}
-
-function assertOwnerObject(object: string, owner: string) {
-  const parsed = parsePrincipalId(owner);
-  if (!parsed.ok || !isMediaObject(object) || !object.startsWith('media_' + formatPrincipalKey(parsed.value) + '_')) {
+function ownerObject(object: string, owner: string) {
+  const principal = parsePrincipalId(owner), id = parseObjectId(object);
+  if (!principal.ok || !id.ok || !isMediaObject(object) ||
+      !object.startsWith('media_' + formatPrincipalKey(principal.value) + '_')) {
     throw Error('Media object differs from the approved owner');
   }
+  return { object: id.value, owner: principal.value };
 }
 
 function accepted(value: unknown, fields = 'accepted') {
@@ -62,7 +47,7 @@ async function seal(plaintext: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuf
 export async function publishFixtureMedia({ object, owner, tenant, plaintext, pair, request }: {
   object: string; owner: string; tenant: string; plaintext: string; pair: Pair; request: OwnerRequest;
 }) {
-  assertOwnerObject(object, owner);
+  const scope = ownerObject(object, owner);
   const dek = crypto.getRandomValues(new Uint8Array(32)), signing = scalar(pair), clear = utf8.encode(plaintext);
   async function view() {
     const held = await request('view', { object });
@@ -80,7 +65,12 @@ export async function publishFixtureMedia({ object, owner, tenant, plaintext, pa
     if (!exact(catalog, 'at objects nextPage principal') || catalog.principal !== owner ||
         typeof catalog.at !== 'number' || !Number.isSafeInteger(catalog.at) || catalog.at <= 0 ||
         !Array.isArray(catalog.objects) || catalog.objects.includes(object)) throw Error('Existing fixture allocation needs cleanup');
-    const record = await signOwnership(object, owner, catalog.at, pair);
+    const signingKey = parsePrincipalId(pair.pub);
+    if (!signingKey.ok) throw Error('Invalid media signing key');
+    const unsigned = { ...scope, issuedAt: catalog.at };
+    const signature = signWithKeyring(signing, objectRecordBytes(unsigned), signingKey.value);
+    if (!signature.ok) throw Error('Invalid media signing key');
+    const record = { ...unsigned, sig: signature.value };
     const { bytes, reference } = await seal(clear, dek, tenant, object);
     const allocation = accepted(await request('allocate', record), 'object accepted');
     if (allocation.object !== object) throw Error('Media allocation changed');
@@ -117,7 +107,7 @@ export async function publishFixtureMedia({ object, owner, tenant, plaintext, pa
 export async function retireFixtureMedia({ object, owner, tenant, pair, request }: {
   object: string; owner: string; tenant: string; pair: Pair; request: OwnerRequest;
 }) {
-  assertOwnerObject(object, owner);
+  ownerObject(object, owner);
   const existing = await request('cleanup-state', { object });
   if (exact(existing, 'accepted command cleanup') && existing.accepted === true && existing.cleanup === 'complete') return;
   const draft = await request('delete-view', { object });

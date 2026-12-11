@@ -47,7 +47,7 @@
     "zod": "^4.3.6",
     "sea-device-link": "file:vendor/pairing/sea-device-link-0.0.0.tgz",
     "auth-sea-relay": "file:vendor/pairing/auth-sea-relay-0.0.0.tgz",
-    "sociacl-ids": "file:vendor/pairing/sociacl-ids-0.11.1.tgz",
+    "sociacl-ids": "file:vendor/pairing/sociacl-ids-0.12.0.tgz",
     "acl-sea-device-authority": "file:vendor/pairing/acl-sea-device-authority-0.0.0.tgz",
     "sea-device-link-ui": "file:vendor/pairing/sea-device-link-ui-0.0.0.tgz"
   },

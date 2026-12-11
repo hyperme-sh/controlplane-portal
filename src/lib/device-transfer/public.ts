@@ -1,4 +1,5 @@
 import { hasExactKeys } from "../exact-keys";
+import { parseEncryptionPublicKey, parsePrincipalId } from 'sociacl-ids';
 import type { Binding, Identity, Request, Scope } from 'sea-device-link';
 /** BFF allowlist: public protocol metadata and ciphertext only. Owner packages
  * remain responsible for cryptography, history and authorization validation. */
@@ -14,7 +15,8 @@ export const sameScope = (a: unknown, b: unknown) => publicScope(a) && publicSco
   a.sourceOrigin === b.sourceOrigin && a.destinationOrigin === b.destinationOrigin &&
   a.application === b.application && a.tenant === b.tenant && a.audience === b.audience;
 export const publicIdentity = (value: unknown): value is Identity =>
-  exact(value, 'principal pub epub rotationSeq') && ['principal', 'pub', 'epub'].every(k => text(value[k], 87)) &&
+  exact(value, 'principal pub epub rotationSeq') && parsePrincipalId(value.principal).ok &&
+  parsePrincipalId(value.pub).ok && parseEncryptionPublicKey(value.epub).ok &&
   integer(value.rotationSeq) && value.rotationSeq >= 0;
 export const publicBinding = (value: unknown, scope: unknown): value is Binding =>
   exact(value, 'session transcript expiresAt scope identity') && text(value.session, 43) && text(value.transcript, 43) &&
