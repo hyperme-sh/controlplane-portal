@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest';
-import { openItemDekReaderWrap } from 'sociacl-ids';
+import { openItemDekReaderWrap, parseObjectRecord, parsePrincipalId, verifyKeySignature } from 'sociacl-ids';
 import { decryptHistory } from './media';
 import { historyFixture } from './media-owner-server';
 import { publishFixtureMedia } from './media-publish';
 
-async function testPair() {
-  const sign = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+async function testPair(signingCurve = 'P-384') {
+  const sign = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:signingCurve},true,['sign','verify']);
   const encryption = await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
   const signingKey = await crypto.subtle.exportKey('jwk',sign.privateKey);
   const encryptionKey = await crypto.subtle.exportKey('jwk',encryption.privateKey);
@@ -22,7 +22,14 @@ it('publishes an ACL grant for the exact encrypted fixture, and opens its native
     calls.push(action);
     if(action==='catalog')return {at,objects:[],nextPage:1,principal:owner};
     expect(payload.object).toBe(object);
-    if(action==='allocate')return {object,accepted:true};
+    if (action === 'allocate') {
+      const record = parseObjectRecord(payload), key = parsePrincipalId(pair.pub);
+      if (!record.ok || !key.ok || !record.value.record.sig) throw Error('Invalid ACL object ownership record');
+      expect(record.value.record).toMatchObject({ object, owner, issuedAt: at });
+      expect(Buffer.from(record.value.record.sig, 'base64url')).toHaveLength(96);
+      expect(verifyKeySignature(key.value, record.value.record.sig, record.value.bytes)).toEqual({ ok: true, value: true });
+      return { object, accepted: true };
+    }
     if(action==='view')return {at,fence:'a'.repeat(64),owner,objectVersion:1,bindings:{[owner]:{pub:pair.pub,epub:pair.epub}},
       snapshot:{entries:[{accessor:owner,grantRevision:1,stated:1,from:at*1000,until:Number.MAX_SAFE_INTEGER,scope:'direct',setId:'',hamState:0}]}};
     if(action==='mutate'&&payload.operation==='grant') {
@@ -45,4 +52,13 @@ it('publishes an ACL grant for the exact encrypted fixture, and opens its native
     const bytes=await decryptHistory(Buffer.from(cipherBytes,'base64'),itemDigest,key.value,tenant,object);
     expect(new TextDecoder().decode(bytes)).toBe(plaintext);
   }finally{key.value.fill(0);}
+});
+
+it('rejects a legacy signing key before any publication request', async () => {
+  const pair = await testPair('P-256'), valid = await testPair();
+  const { owner, objects: { file: object } } = historyFixture('unit-legacy-signing-key', [valid.pub]);
+  const request = vi.fn();
+  await expect(publishFixtureMedia({ object, owner, tenant: 'test', plaintext: 'test', pair, request }))
+    .rejects.toThrow('Invalid media signing key');
+  expect(request).not.toHaveBeenCalled();
 });

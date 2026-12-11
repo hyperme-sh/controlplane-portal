@@ -66,7 +66,16 @@ def pairing_dependencies(root):
     if manifest.get('version')!=1 or len(manifest.get('packages',[]))!=len(expected): raise AuditFinding('Invalid pairing manifest')
     allowed={}
     for row in manifest['packages']:
-        if row.get('name') not in expected or row.get('repository')!=expected.pop(row['name']) or not re.fullmatch('[a-f0-9]{40}',row.get('revision','')) or not re.fullmatch(r'[a-z0-9.-]+\.tgz',row.get('file','')): raise AuditFinding('Invalid owner package')
+        name=row.get('name')
+        filename=row.get('file','')
+        if name not in expected or row.get('repository')!=expected.pop(name) or not re.fullmatch(r'[a-z0-9.-]+\.tgz',filename):
+            raise AuditFinding('Invalid owner package')
+        if name=='sociacl-ids':
+            version=re.fullmatch(r'sociacl-ids-([0-9]+\.[0-9]+\.[0-9]+)\.tgz',filename)
+            if not version or row.get('tag')!='ids-v'+version[1] or 'revision' in row:
+                raise AuditFinding('Invalid SociACL release tag')
+        elif not re.fullmatch('[a-f0-9]{40}',row.get('revision','')):
+            raise AuditFinding('Invalid owner package revision')
         path='vendor/pairing/'+row['file'];data=(root/path).read_bytes()
         if hashlib.sha256(data).hexdigest()!=row.get('sha256'): raise AuditFinding('Owner package digest mismatch')
         allowed[row['name']]={'resolved':'file:'+path,'integrity':'sha512-'+base64.b64encode(hashlib.sha512(data).digest()).decode()}

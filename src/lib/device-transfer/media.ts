@@ -1,13 +1,12 @@
-import type { ItemWrapContext } from 'sociacl-ids';
+import { parseObjectId, type ItemWrapContext } from 'sociacl-ids';
 import { exact } from './public';
 
-const mediaObject = /^media_p_[0-9a-f]{128}_[0-9a-f]{32}$/;
 const digest = /^[0-9a-f]{64}$/;
 const epub = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
 const header = [0x73, 0x33, 0x6d, 1];
 export const historyCiphertextLimit = 8192;
 export const isMediaObject = (value: unknown): value is string =>
-  typeof value === 'string' && mediaObject.test(value);
+  typeof value === 'string' && value.startsWith('media_p_') && parseObjectId(value).ok;
 
 function isReaderContext(value: unknown, object: string): value is ItemWrapContext {
   return exact(value, 'object epoch revisionId') && value.object === object &&

@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 
-const base = 'https://raw.githubusercontent.com/FyberLabs/SociACL/16ee447e4ca21b98d1c2042eb33133b3a3785b03/vectors/';
+const base = 'https://raw.githubusercontent.com/FyberLabs/SociACL/ids-v0.12.0/vectors/';
 const vectors = [
-  ['encrypted-discovery/browser-keyring.json', '85fbb689c2e65519d30f7c3f7ac2ba23de38563f71dec99dce98b7d341cec117'],
-  ['encrypted-discovery/account-keyring.json', '4b28eb12cf94765868700d0636c413d41ff3649e5df5552608b93d79ba5e0396'],
-  ['ids/records.json', '59587a62aaec7e80d77f4cfcb79129ce9def841ad7f5bb87c8befc38e81b714e'],
+  ['encrypted-discovery/browser-keyring.json', 'af15c25fc08186236e6108c4569bab2baf46da07dd93f9704308c5be393100ef'],
+  ['encrypted-discovery/account-keyring.json', 'a598da46f8fbb6edc626c61121b83451d70bb64e6428794e36191d87b0052df6'],
+  ['ids/records.json', '0f62393adfaa76ffe36353903dd75d3ab6e3840fe09628dcd90d62c79bcbda4e'],
 ];
 
 async function fetchVector(source, expected) {
