@@ -4,10 +4,10 @@
     {
       "name": "sea-device-link",
       "repository": "hyperme-sh/controlplane-sdk",
-      "revision": "65ba8fb20ff6f80ad397092bfb63a106d52cf987",
       "path": "packages/sea-device-link",
       "file": "sea-device-link-0.0.0.tgz",
-      "sha256": "429f81ce230da772dfc55189d476651224bdd620f42f22764a4af0005c1a43a0"
+      "sha256": "429f81ce230da772dfc55189d476651224bdd620f42f22764a4af0005c1a43a0",
+      "tag": "v0.2.1"
     },
     {
       "name": "auth-sea-relay",
@@ -28,10 +28,10 @@
     {
       "name": "acl-sea-device-authority",
       "repository": "hyperme-sh/acl-service",
-      "revision": "c9d7f033c49edaeaf274d9354afe97d4ea5b2887",
       "path": "browser/device-transfer",
       "file": "acl-sea-device-authority-0.0.0.tgz",
-      "sha256": "b64d0a569fef7855d720f9d49344d47be0ba284299698ba3bd1c2e3ea1a756a0"
+      "sha256": "b64d0a569fef7855d720f9d49344d47be0ba284299698ba3bd1c2e3ea1a756a0",
+      "tag": "v0.2.0"
     },
     {
       "name": "sea-device-link-ui",

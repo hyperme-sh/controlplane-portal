@@ -74,6 +74,9 @@ def pairing_dependencies(root):
             version=re.fullmatch(r'sociacl-ids-([0-9]+\.[0-9]+\.[0-9]+)\.tgz',filename)
             if not version or row.get('tag')!='ids-v'+version[1] or 'revision' in row:
                 raise AuditFinding('Invalid SociACL release tag')
+        elif name in {'sea-device-link','acl-sea-device-authority'}:
+            if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',row.get('tag','')) or 'revision' in row:
+                raise AuditFinding('Invalid device transfer release tag')
         elif not re.fullmatch('[a-f0-9]{40}',row.get('revision','')):
             raise AuditFinding('Invalid owner package revision')
         path='vendor/pairing/'+row['file'];data=(root/path).read_bytes()
