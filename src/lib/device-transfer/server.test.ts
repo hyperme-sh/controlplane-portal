@@ -8,6 +8,8 @@ const scope={sourceOrigin:origin,destinationOrigin:origin,application:'hyperme.s
 const binding={scope,auth:'https://edge.example/auth/sea-device-link/v1/',acl:'https://edge.example/api/v1/acl/sociacl/device-transfer/'};
 const env={PORTAL_DEVICE_TRANSFER_CONFIG:JSON.stringify({v:1,origin,bindings:[binding]})};
 const session={accountSubject:'person',expires:new Date(Date.now()+60000).toISOString()};
+const fixturePrincipal='B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp';
+const fixtureEpub='EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c';
 const person={sub:'person',tenant_id:tenant,scopes:['auth:device:transfer','acl:identity:transfer']};
 function request(operation='config',body:unknown={},headers:Record<string,string>={},requestOrigin=origin){return new Request(requestOrigin+'/api/identity/device-transfer',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer tenant.token','X-Tenant-ID':tenant,...headers},body:JSON.stringify({operation,body})});}
 function owner(value:unknown=person){return vi.fn<typeof fetch>().mockImplementation(async()=>Response.json(value));}
@@ -16,9 +18,17 @@ describe('portal person and scope boundary',()=>{
   const fetcher=owner();const configured=await deviceTransferServer(request(),session,env,fetcher);expect(configured.status).toBe(200);const config=await configured.json();
   expect(fetcher.mock.calls[0][0]).toBe('https://edge.example/auth/me');
   fetcher.mockClear();fetcher.mockResolvedValueOnce(Response.json(person)).mockResolvedValueOnce(Response.json({v:1}));
-  const identity={principal:'public-principal',pub:'public-signing',epub:'public-encryption',rotationSeq:0};
+  const identity={principal:fixturePrincipal,pub:fixturePrincipal,epub:fixtureEpub,rotationSeq:0};
   expect((await deviceTransferServer(request('state',{scope,identity},{'X-Device-Context':config.context}),session,env,fetcher)).status).toBe(200);
   expect(fetcher.mock.calls[1][0]).toBe(binding.acl+'state');expect(fetcher.mock.calls[1][1]?.headers).toMatchObject({Authorization:'Bearer tenant.token','X-Tenant-ID':tenant});
+  for (const wrongCurve of [{pub:fixtureEpub}, {principal:fixtureEpub}, {epub:fixturePrincipal}]) {
+   fetcher.mockClear();
+   fetcher.mockResolvedValueOnce(Response.json(person));
+   const invalid=await deviceTransferServer(request('state',{scope,identity:{...identity,...wrongCurve}},
+    {'X-Device-Context':config.context}),session,env,fetcher);
+   expect(invalid.ok).toBe(false);
+   expect(fetcher).toHaveBeenCalledTimes(1);
+  }
  });
  it.each([null,{...session,authError:'expired'},{...session,accountSubject:'apikey:test'},{...session,expires:'invalid'}])('refuses missing or invalid native session',async native=>{const f=owner();expect((await deviceTransferServer(request(),native,env,f)).status).toBe(401);expect(f).not.toHaveBeenCalled();});
  it.each([{...person,sub:'another-person'},{...person,tenant_id:'other'},{...person,scopes:[]},{...person,scopes:['acl:identity:transfer']}])('refuses a different person, tenant or missing scope',async p=>{expect((await deviceTransferServer(request(),session,env,owner(p))).status).toBe(403);});
@@ -48,8 +58,6 @@ it.each(['history', 'history-owner'])('keeps run-only media unavailable for %s',
 describe('ordinary Portal TEST fixture history',()=>{
  const testOrigin='https://portal.test.hyperme.sh',testTenant='8f8e8d8c-7b6a-4a59-8c3d-2e1f0a9b8c7d';
  const fixtureSubject='c92fc0dd-c922-5c71-88da-bd91b38d14a4';
- const fixturePrincipal='B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp';
- const fixtureEpub='EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c';
  const native={...session,accountSubject:fixtureSubject};
  const scoped={sub:fixtureSubject,tenant_id:testTenant,scopes:[...person.scopes,'acl:media:read','acl:media:write']};
  const configured={PORTAL_DEVICE_TRANSFER_CONFIG:JSON.stringify({v:1,origin:testOrigin,bindings:[{
