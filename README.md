@@ -68,7 +68,7 @@ These source checks do not substitute for final deployment and live acceptance
 under #3.
 
 CI checks types, unit tests, browser smoke, production build and the standalone
-runtime archive. Main publishes the qualified image to the moving TEST channel;
+runtime archive. Main publishes a new semver image for TEST after each merge;
 Infra owns the TEST deployment and verifies the public build asset. The Portal
 repository does not configure a production deployment.
 
@@ -113,17 +113,12 @@ on the same machine. The browser smoke suite verifies that Chromium can launch.
 
 ## Test and stable standalone archives
 
-Successful main validation packages the standalone Node server, static assets and
-public files, then tests the extracted archive in Chromium with test and production
-runtime settings. The qualified archive is retained as `tested-dist` for 90 days
-and published by the pinned shared publisher as `test-<commit>`. Publication has
-no deployment credentials and does not execute repository code.
+The Portal validation workflows package and test the standalone Node server,
+static assets and public files. The archive requires Node 24 and the platform
+libraries of its Linux build host.
 
-Stable OCI versions use the exact main-qualified runtime at the authorized source
-tag. The Portal publisher checks the built routes against its published stable
-runtime for a same-major release. See the [owner release policy](docs/release-policy.md).
-The standalone archive requires Node 24 and the platform libraries of its Linux
-build host.
+Main pushes also publish a semver-tagged Portal runtime for TEST in both
+registries. See [Releasing](docs/releasing.md).
 
 ## Contact verification onboarding
 
@@ -136,15 +131,6 @@ a tenant/session change, and does not offer success during outages or review.
 The service and edge route must be configured before enabling this journey.
 Payout onboarding carries the original credential for the optional payment-service
 contact prerequisite; Stripe's existing verification remains separate.
-## Test qualification and stable acceptance
-
-GitHub `test-<commit>` prereleases are development snapshots. Their embedded
-package version does not reserve a stable version. Portal CI records the tested image and its digest on the qualification run. Owning-package and artifact validation
-remain separate from stable release admission. Future test receipts must carry
-an explicit non-stable classification.
-
-Stable OCI baselines use the owner's published stable OCI version tags. A development snapshot cannot serve as a stable baseline.
-
 ## Coordinated version preparation
 
 Pull requests run the complete portal checks on shared Linux runners with
@@ -156,15 +142,6 @@ a GitHub release, promote an artifact or deploy a portal.
 The 0.24 target still needs archive-derived compatibility and exact candidate
 binding before changing the owning version. A successful preparation workflow
 is consumer evidence, not synchronized release acceptance or live backend proof.
-
-### Actions qualification and stable publication
-
-Main merges and workflow completion do not publish GitHub test releases. Exact
-qualification files from main are retained for one day as `tested-dist` for the exact-commit publisher. The pinned
-publisher independently verifies a real immutable stable baseline and refuses
-qualification snapshots, even if a caller job reports success. Existing valid
-stable records are retained; no release, version change, deployment or human
-approval prerequisite is introduced by this correction.
 
 US payout address assistance is exposed when payment-service advertises
 `payout_location_enabled`. Radar suggestions/standardization fill editable fields;

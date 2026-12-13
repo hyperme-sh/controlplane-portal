@@ -36,16 +36,12 @@ test("TypeScript ESLint project service matches a permitted default-project file
 });
 
 // Product validation may complete while the enforced security gate stays failed.
-test("dependency audit remains mandatory before runtime publication", () => {
+test("dependency audit remains mandatory in Portal validation", () => {
   for (const name of ["portal.yml", "preparation.yml"]) {
     const source = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
     const audit = "      - run: node scripts/dependency-audit.mjs\n";
     assert.equal(source.split(audit).length, 2);
     assert.ok(source.indexOf(audit) > source.indexOf("bash scripts/qualify-ci-image.sh"));
     assert.ok(!source.includes("continue-on-error"));
-    if (name === "portal.yml") {
-      assert.ok(source.indexOf(audit) < source.indexOf("- name: Publish exact tested distribution to GHCR"));
-      assert.ok(source.includes("needs: portal"));
-    }
   }
 });

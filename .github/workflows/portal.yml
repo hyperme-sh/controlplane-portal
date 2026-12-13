@@ -7,14 +7,8 @@ permissions:
   contents: read
 jobs:
   portal:
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      digest: ${{ steps.registry.outputs.digest }}
-      qualified-tag: ${{ steps.registry.outputs.qualified-tag }}
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux", "x64", "debrunner"]') || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -56,32 +50,8 @@ jobs:
           image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           echo "PORTAL_CANDIDATE=$image" >> "$GITHUB_ENV"
           bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
-          echo "PORTAL_QUALIFIED_ID=$(docker image inspect "$image" --format '{{.Id}}')" >> "$GITHUB_ENV"
 
       - run: node scripts/dependency-audit.mjs
-
-      - name: Publish exact tested distribution to GHCR
-        id: registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          REGISTRY_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          repo="ghcr.io/${GITHUB_REPOSITORY,,}/runtime"
-          target="$repo:ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          export DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ghcr.XXXXXX")
-          trap 'docker image rm "$target" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
-          test "$(docker image inspect "$PORTAL_CANDIDATE" --format '{{.Id}}')" = "$PORTAL_QUALIFIED_ID"
-          docker tag "$PORTAL_QUALIFIED_ID" "$target"
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$target"
-          digest=$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          docker pull "$target"
-          test "$(docker image inspect "$target" --format '{{.Id}}')" = "$PORTAL_QUALIFIED_ID"
-          test "$(docker buildx imagetools inspect "$target" --format '{{.Manifest.Digest}}')" = "$digest"
-          printf 'digest=%s\nqualified-tag=%s\n' "$digest" "${target##*:}" >> "$GITHUB_OUTPUT"
 
       - name: Remove the job-local runtime image
         if: always()
@@ -89,52 +59,3 @@ jobs:
           if [[ -n "${PORTAL_CANDIDATE:-}" ]]; then
             docker image rm "$PORTAL_CANDIDATE" >/dev/null 2>&1 || true
           fi
-
-  evidence:
-    name: Qualified OCI ${{ needs.portal.outputs.digest }}
-    needs: portal
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    concurrency:
-      group: qualified-test-channel
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      packages: write
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Verify qualified manifest identity
-        env:
-          DIGEST: ${{ needs.portal.outputs.digest }}
-        run: '[[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]'
-
-      - name: Publish the qualified manifest on the moving TEST channel
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ needs.portal.outputs.digest }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          QUALIFIED_TAG: ${{ needs.portal.outputs.qualified-tag }}
-        run: |
-          set -euo pipefail
-          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEFAULT_BRANCH" --jq .sha)
-          if [[ "$GITHUB_SHA" != "$current" ]]; then
-            echo "Superseded by $current" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          repo="ghcr.io/${GITHUB_REPOSITORY,,}/runtime"
-          export DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/test-channel.XXXXXX")
-          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
-          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          authfile="$DOCKER_CONFIG/config.json"
-          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
-          [[ "$QUALIFIED_TAG" =~ ^ci-portal-$GITHUB_SHA-$GITHUB_RUN_ID-[1-9][0-9]*$ ]]
-          qualified="$repo:$QUALIFIED_TAG"
-          snapshot="$DOCKER_CONFIG/qualified"
-          mkdir "$snapshot"
-          skopeo copy --authfile "$authfile" --all --preserve-digests "docker://$qualified" "dir:$snapshot"
-          printf '%s  %s\n' "${DIGEST#sha256:}" "$snapshot/manifest.json" | sha256sum --check --status
-          skopeo copy --authfile "$authfile" --all --preserve-digests "dir:$snapshot" "docker://$repo:test"
-          actual=$(docker buildx imagetools inspect "$repo:test" --format '{{.Manifest.Digest}}')
-          test "$actual" = "$DIGEST"
-          echo "$repo:test -> $actual ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"

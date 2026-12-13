@@ -16,10 +16,15 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG GIT_SHA
+ARG PORTAL_IMAGE_VERSION
 # Auth.js reads AUTH_SECRET during `next build`. Runtime secret is App Service KV.
 ENV AUTH_SECRET=build-placeholder-not-used-at-runtime
 ENV AUTH_TRUST_HOST=true
-RUN npm run build && node scripts/dependency-notices.mjs . .next/standalone
+RUN if [ -n "$PORTAL_IMAGE_VERSION" ]; then \
+      npm version "$PORTAL_IMAGE_VERSION" --no-git-tag-version --ignore-scripts --allow-same-version; \
+    fi \
+    && npm run build \
+    && node scripts/dependency-notices.mjs . .next/standalone
 
 FROM base AS runner
 WORKDIR /app

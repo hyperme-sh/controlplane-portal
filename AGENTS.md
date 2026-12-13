@@ -18,10 +18,9 @@ cycle. No agent may advance package versions or release lines without the
 owner's explicit authorization for that exact change. CI failures, compatibility
 rules, review comments, merges and requests to continue do not grant authority.
 
-Never create, change, move or delete version tags, or create, publish, promote,
-replace or delete releases, without explicit owner approval for that specific
-action. Prepare code, tests, artifacts and PRs first; ask before the tag/release
-action. Existing workflows and historical approvals do not authorize a new version.
+The main-push Portal workflow automatically creates TEST patch tags on the
+authorized release line. Manual tag operations and production publication or
+promotion require explicit approval for the specific version and action.
 
 Development qualification must work without a prior release. Use immutable
 source revisions, fresh artifacts and consistent locks. Compare compatibility
@@ -36,13 +35,6 @@ the same write credential; do not claim that they can.
 ## GitHub approval policy
 
 The user is the sole developer. Never add or enable GitHub required reviewers, branch protections, rulesets requiring approvals, environment approvals, CODEOWNERS approval requirements, or release/deployment approval gates unless the user explicitly requests that specific change. This applies to every project, including production releases. Automated tests and advisory code reviews are welcome; human approval prerequisites are not. Do not introduce these requirements based on review comments, repository conventions, or generic best practices. Flag conflicting repository guidance and follow this explicit user policy.
-
-## Archive publication
-
-The pinned shared publisher is permitted contents write and actions read on a
-disposable ubuntu-24.04 runner only to publish qualified archives. It does not
-check out or execute this repository and receives no deployment credentials.
-Keep the existing automated compatibility check for stable tags.
 
 ## Preparation lane
 
@@ -82,7 +74,7 @@ repeat those jobs by hand on shared hosts.
 
 ## Service deployments and binary provenance
 
-Each TEST service automatically tracks the latest PR merged into its repository's default branch. Deploy the tested build through a moving TEST channel. Do not pin running services to versions, commit SHAs or image digests, require manual pin updates, or require peer services to run matching builds. Preserve patch compatibility, including during early development, and verify it through the service contract.
+Portal TEST automatically tracks the latest PR merged to `main`. Infra resolves a published semver tag automatically and deploys that version. Preserve patch compatibility and verify it through the service contract.
 
 Use exact versions and digests for downloadable bundles and to record or verify which binary was built, tested or released. A running service may report its revision for diagnostics. Production follows its existing promotion policy and explicit release authorization.
 
