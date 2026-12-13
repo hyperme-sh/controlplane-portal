@@ -18,12 +18,25 @@ trap cleanup EXIT
 # This check reads the public Portal image without publishing credentials.
 export DOCKER_CONFIG="$scratch"
 line=$(cat VERSION)
-baseline=$(skopeo list-tags "docker://$repository" |
+tags=$(skopeo list-tags "docker://$repository" |
   jq -r --arg major "${line%%.*}" '
     .Tags[] | select(test("^v" + $major + "\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
-  ' | sort -V | tail -n 1)
+  ' | sort -Vr)
+baseline=
+while IFS= read -r tag; do
+  [[ -n "$tag" ]] || continue
+  revision=$(skopeo --override-os linux --override-arch amd64 inspect --config \
+    "docker://$repository:$tag" | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty')
+  if [[ "$revision" =~ ^[a-f0-9]{40}$ && "$revision" != "$GITHUB_SHA" ]] &&
+      git cat-file -e "${revision}^{commit}" 2>/dev/null &&
+      git merge-base --is-ancestor "$revision" "$GITHUB_SHA"; then
+    baseline=$tag
+    break
+  fi
+done <<<"$tags"
+
 if [[ -z "$baseline" ]]; then
-  echo "No published route baseline for Portal major ${line%%.*}."
+  echo "No published route baseline from a preceding Portal major ${line%%.*} revision."
   exit 0
 fi
 
