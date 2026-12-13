@@ -37,10 +37,10 @@ def allocate(line, revision, refs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--line-file", type=Path, default=Path("VERSION"))
     parser.add_argument("revision")
     args = parser.parse_args()
-    print(allocate(args.line_file.read_text().strip(), args.revision, sys.stdin.read()))
+    line = Path(__file__).resolve().parents[1].joinpath("VERSION").read_text().strip()
+    print(allocate(line, args.revision, sys.stdin.read()))
 
 
 if __name__ == "__main__":
