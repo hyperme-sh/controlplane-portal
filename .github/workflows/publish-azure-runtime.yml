@@ -14,7 +14,8 @@ jobs:
   publish:
     if: github.repository == 'hyperme-sh/controlplane-portal' && github.ref == 'refs/heads/main' && !github.event.deleted
     environment: portal-azure-release
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux", "x64", "debrunner"]') || 'ubuntu-24.04' }}
+    # The publisher carries registry and Infra credentials on a disposable worker.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write

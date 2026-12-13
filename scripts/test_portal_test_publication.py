@@ -53,6 +53,7 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("  push:\n    branches: [main]", source)
         self.assertIn("  cancel-in-progress: false\n  queue: max", source)
         self.assertIn("environment: portal-azure-release", source)
+        self.assertIn("runs-on: ubuntu-24.04", source)
         self.assertNotIn("workflow_dispatch", source)
         self.assertNotIn("workflow_run", source)
         self.assertNotIn("gh release", source)
