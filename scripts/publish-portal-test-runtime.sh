@@ -10,7 +10,9 @@ if [[ ${GITHUB_EVENT_NAME:-} != push ||
 fi
 
 : "${GH_TOKEN:?}" "${AZURE_CLIENT_ID:?}" "${AZURE_TENANT_ID:?}"
-refs=$(git ls-remote --tags origin)
+# The checkout leaves credentials unset. Apply the GitHub helper only to this read.
+refs=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper \
+  GIT_CONFIG_VALUE_0='!gh auth git-credential' git ls-remote --tags origin)
 tag=$(python3 scripts/portal-test-version.py "$GITHUB_SHA" <<<"$refs")
 
 ghcr=ghcr.io/hyperme-sh/controlplane-portal/runtime

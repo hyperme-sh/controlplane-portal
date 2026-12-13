@@ -72,14 +72,12 @@ root = Path(os.environ["RUNNER_TEMP"])
 revision = os.environ["GITHUB_SHA"]
 args = sys.argv[1:]
 command = Path(sys.argv[0]).name
-with (root / "calls").open("a") as calls:
-    print(command, *args, file=calls)
-
 if command == "git":
     if args == ["rev-parse", "HEAD"]:
         print(revision)
     else:
         assert args == ["ls-remote", "--tags", "origin"]
+        assert os.environ["GIT_CONFIG_VALUE_0"] == "!gh auth git-credential"
         print("b" * 40 + "\trefs/tags/v0.1.4")
 elif command == "gh":
     if args[-2:] == ["--jq", ".sha"]:
