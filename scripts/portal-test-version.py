@@ -3,9 +3,16 @@ import argparse
 from pathlib import Path
 import re
 import sys
+from typing import NamedTuple
 
 LINE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 REVISION = re.compile(r"[0-9a-f]{40}")
+
+
+class Publication(NamedTuple):
+    tag: str
+    create_ref: bool
+    previous_revision: str | None = None
 
 
 def allocate(line, revision, refs):
@@ -30,9 +37,11 @@ def allocate(line, revision, refs):
     if len(on_revision) > 1:
         raise ValueError("Multiple Portal version tags point at this commit")
     if on_revision:
-        return on_revision[0]
-    patch = max((int(tag.rsplit(".", 1)[1]) for tag in tags), default=-1)
-    return f"v{line}.{patch + 1}"
+        return Publication(on_revision[0], create_ref=False)
+
+    patches = {int(tag.rsplit(".", 1)[1]): sha for tag, sha in tags.items()}
+    patch = max(patches, default=-1)
+    return Publication(f"v{line}.{patch + 1}", create_ref=True, previous_revision=patches.get(patch))
 
 
 def main():
@@ -40,7 +49,8 @@ def main():
     parser.add_argument("revision")
     args = parser.parse_args()
     line = Path(__file__).resolve().parents[1].joinpath("VERSION").read_text().strip()
-    print(allocate(line, args.revision, sys.stdin.read()))
+    plan = allocate(line, args.revision, sys.stdin.read())
+    print(plan.tag, "create" if plan.create_ref else "reuse", plan.previous_revision or "-")
 
 
 if __name__ == "__main__":

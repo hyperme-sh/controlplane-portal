@@ -23,10 +23,12 @@ class VersionAllocationTest(unittest.TestCase):
             f"{OLDER}\trefs/tags/v0.2.90",
             f"{REVISION}\trefs/tags/v0.1.99-test",
         ))
-        self.assertEqual(VERSION.allocate("0.1", REVISION, refs), "v0.1.11")
+        self.assertEqual(VERSION.allocate("0.1", REVISION, refs),
+                         VERSION.Publication("v0.1.11", True, OLDER))
 
     def test_first_patch_on_a_new_line(self):
-        self.assertEqual(VERSION.allocate("1.0", REVISION, "\n"), "v1.0.0")
+        self.assertEqual(VERSION.allocate("1.0", REVISION, "\n"),
+                         VERSION.Publication("v1.0.0", True))
 
     def test_retry_reuses_the_annotated_tag_even_when_a_newer_tag_exists(self):
         refs = "\n".join((
@@ -34,7 +36,8 @@ class VersionAllocationTest(unittest.TestCase):
             f"{TAG_OBJECT}\trefs/tags/v0.1.2",
             f"{OLDER}\trefs/tags/v0.1.3",
         ))
-        self.assertEqual(VERSION.allocate("0.1", REVISION, refs), "v0.1.2")
+        self.assertEqual(VERSION.allocate("0.1", REVISION, refs),
+                         VERSION.Publication("v0.1.2", False))
 
     def test_ambiguous_existing_version_and_invalid_release_line_are_rejected(self):
         refs = f"{REVISION}\trefs/tags/v0.1.2\n{REVISION}\trefs/tags/v0.1.3"
@@ -82,6 +85,9 @@ if command == "git":
 elif command == "gh":
     if args[-2:] == ["--jq", ".sha"]:
         print(os.environ.get("MAIN_REVISION", revision))
+    elif args[-2:] == ["--jq", ".status"]:
+        assert f"repos/hyperme-sh/controlplane-portal/compare/{'b' * 40}...{revision}" in args
+        print(os.environ.get("COMPARE_STATUS", "ahead"))
     else:
         assert ["-f", "ref=refs/tags/v0.1.5", "-f", "sha=" + revision] == args[-4:]
 elif command == "curl":
@@ -189,3 +195,10 @@ class RegistryPublicationTest(unittest.TestCase):
         self.assertIn("expected 'sha256:", result.stderr)
         self.assertEqual(output, "")
         self.assertEqual(list(images), ["acrfybercg47.azurecr.io_controlplane-portal:v0.1.5"])
+
+    def test_out_of_order_run_does_not_allocate_a_newer_version(self):
+        result, output, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("version line already advanced", result.stdout)
+        self.assertEqual(output, "")
+        self.assertEqual(images, {})

@@ -13,7 +13,21 @@ fi
 # The checkout leaves credentials unset. Apply the GitHub helper only to this read.
 refs=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper \
   GIT_CONFIG_VALUE_0='!gh auth git-credential' git ls-remote --tags origin)
-tag=$(python3 scripts/portal-test-version.py "$GITHUB_SHA" <<<"$refs")
+plan=$(python3 scripts/portal-test-version.py "$GITHUB_SHA" <<<"$refs")
+read -r tag ref_action previous_revision <<<"$plan"
+
+if [[ "$ref_action" == create && "$previous_revision" != - ]]; then
+  main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+  if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+    ordering=$(gh api --method GET \
+      "repos/$GITHUB_REPOSITORY/compare/$previous_revision...$GITHUB_SHA" \
+      -f per_page=1 --jq .status)
+    if [[ "$ordering" != ahead ]]; then
+      echo "Skipping $GITHUB_SHA because the version line already advanced to $previous_revision."
+      exit 0
+    fi
+  fi
+fi
 
 ghcr=ghcr.io/hyperme-sh/controlplane-portal/runtime
 acr_server=acrfybercg47.azurecr.io
@@ -95,7 +109,7 @@ skopeo --override-os linux --override-arch amd64 inspect --config "dir:$snapshot
 digest=$(sha256sum "$snapshot/manifest.json" | awk '{print "sha256:" $1}')
 
 # Create only, so a competing writer cannot replace a Git tag.
-if ! awk -F '\t' -v ref="refs/tags/$tag" '$2 == ref { found=1 } END { exit !found }' <<<"$refs"; then
+if [[ "$ref_action" == create ]]; then
   gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
     -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null
 fi

@@ -32,6 +32,7 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
         run: bash scripts/publish-portal-test-runtime.sh
       - name: Notify Infra that the Portal version is available
+        if: steps.release.outputs.version != ''
         env:
           GH_TOKEN: ${{ secrets.PORTAL_INFRA_DISPATCH_TOKEN }}
           VERSION_TAG: ${{ steps.release.outputs.version }}
