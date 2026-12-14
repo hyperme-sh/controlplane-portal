@@ -111,7 +111,8 @@ elif command == "skopeo":
         ref = args[-1].removeprefix("docker://")
         image = root / ref.replace("/", "_")
         if not image.exists():
-            print("reading manifest: manifest unknown", file=sys.stderr)
+            print(f'time="2026-12-14T14:10:27Z" level=fatal msg="Error parsing image name '
+                  f'\\"docker://{ref}\\": reading manifest in {ref}: manifest unknown"', file=sys.stderr)
             sys.exit(1)
         sys.stdout.buffer.write(image.read_bytes())
     elif "--config" in args:

@@ -69,7 +69,7 @@ manifest_digest() {
   if skopeo inspect --authfile "$authfile" --raw "docker://$ref" \
       >"$scratch/manifest" 2>"$scratch/lookup.err"; then
     sha256sum "$scratch/manifest" | awk '{print "sha256:" $1}'
-  elif ! grep -Eiq ': (manifest unknown|name unknown)(:|$)' "$scratch/lookup.err"; then
+  elif ! grep -Eiq ': (manifest unknown|name unknown)(:|"[[:space:]]*$|$)' "$scratch/lookup.err"; then
     cat "$scratch/lookup.err" >&2
     return 1
   fi
