@@ -13,6 +13,8 @@ def check(root):
         if actual!=expected: raise ValueError(f'{file}: version {actual} differs from frozen {expected}; explicit owner authorization required')
         m=re.fullmatch(r'0\.(\d+)\.(\d+)',actual)
         if not m or int(m[1])>=24: raise ValueError(f'{file}: version is outside pre-0.24.0 policy')
+    if not re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', (root / 'VERSION').read_text().strip()):
+        raise ValueError('VERSION must contain only the Portal major.minor release line')
     tracked=subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0')
     for file in tracked:
         if not file or file.startswith(('evidence/', 'releases/')): continue

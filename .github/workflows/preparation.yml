@@ -18,10 +18,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check stable publication digest contract without credentials
-        run: python3 -m unittest discover -s scripts -p test_stable_publisher.py -v
-      - name: Check Azure publisher contract without credentials
-        run: python3 -m unittest discover -s scripts -p test_azure_publisher.py -v
+          fetch-depth: 0
+      - name: Check Portal TEST publication contracts
+        run: |
+          bash -n scripts/publish-portal-test-runtime.sh
+          python3 -m unittest discover -s scripts -p test_portal_test_publication.py -v
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version-file: .node-version
@@ -48,4 +49,5 @@ jobs:
           image="portal-candidate:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
           bash scripts/qualify-ci-image.sh "$RELEASE_ARTIFACT_DIR" "$image"
+          bash scripts/check-portal-patch-routes-ci.sh "$image"
       - run: node scripts/dependency-audit.mjs

@@ -1,14 +1,22 @@
 # Releasing controlplane-portal
 
-Releases for this service are container images, tagged with channel or version tags only. There is no Python package, wheel, or prepared-snapshot distribution.
+Each push to `main` uses the checked-in `VERSION` release line and allocates
+its next patch tag. The same runtime is published to
+`ghcr.io/hyperme-sh/controlplane-portal/runtime` and
+`acrfybercg47.azurecr.io/controlplane-portal`. Each registry gets the immutable
+`vX.Y.Z` tag, and the current main revision also updates `:latest`. GHCR
+publishes `:test` for the Infra Portal crash fixture.
 
-- TEST uses the `:test` channel tag.
-- Production uses a version tag, and the `:prod` channel tag as the moving alias. The publisher verifies the version tag against the qualified digest.
+After checking both mirrors, the publisher sends `service-tag-published` with
+the Portal repository and version tag to `FyberLabs/infra`. The notification
+uses the `PORTAL_INFRA_DISPATCH_TOKEN` secret in the existing
+`portal-azure-release` environment. Use a credential scoped to the Infra
+repository with the Contents write permission that GitHub requires for dispatch.
+Infra's scheduled TEST reconciliation discovers new semver images if the
+notification is unavailable. TEST deploys a resolved semver tag.
 
-Public container publication and the remaining Apache repositories are tracked in [FyberLabs/infra#993](https://github.com/FyberLabs/infra/issues/993).
+The publisher creates Git and OCI tags for TEST. Production follows the existing
+promotion workflow in Infra. Pull request validation builds and checks the runtime
+without publishing.
 
-Pull-request and `main` checks still build and test the source, including any clean-source or secret scan already in those jobs, and then discard temporary distribution files. They do not retain or publish package artifacts.
-
-The owner stable runtime workflow verifies the requested version tag, a successful
-qualification run for that source, and [release compatibility](release-policy.md)
-before publishing the OCI version.
+See [Release compatibility](release-policy.md) for version and retry behavior.

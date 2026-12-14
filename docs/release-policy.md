@@ -1,16 +1,15 @@
 # Release compatibility
 
-The owner stable runtime workflow binds an existing authorized version tag to its
-source revision and a successful main-image qualification at that revision.
-Before publication it checks the built Portal routes against the most recent published stable
-OCI version on the same major line. The baseline manifest is verified against
-the OCI package inventory and the revision of its matching source tag. An existing stable version can only be retried
-with the same qualified image.
+Portal maintainers change the major or minor in `VERSION` when they authorize
+a new release line. The publishing workflow allocates patches from existing
+Git tags on that line and builds the Portal footer with the allocated version.
+The Portal package versions and dependency locks remain governed by the
+repository version policy. PR and main validation compare the built Portal routes
+with the latest published ancestor on the same major line when one exists.
 
-The first release of a major line uses the owner-qualified candidate. Consumers
-admit published version tags in their own release workflows.
+The publisher serializes main pushes. A retry for a commit reuses its Git tag
+and any existing matching registry image. Both registries must return identical
+manifest bytes. A superseded run can publish its immutable version while the
+current main revision controls the moving aliases.
 
-The publisher selects the retained image by the qualification run's tag,
-verifies its recorded manifest digest, and promotes the verified snapshot.
-
-See [Releasing](releasing.md) for deployment channels and publication authority.
+See [Releasing](releasing.md) for deployment and notification behavior.
