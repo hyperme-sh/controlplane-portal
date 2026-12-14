@@ -69,7 +69,7 @@ manifest_digest() {
   if skopeo inspect --authfile "$authfile" --raw "docker://$ref" \
       >"$scratch/manifest" 2>"$scratch/lookup.err"; then
     sha256sum "$scratch/manifest" | awk '{print "sha256:" $1}'
-  elif ! grep -Eiq ': (manifest unknown|name unknown)(:|$)' "$scratch/lookup.err"; then
+  elif ! grep -Eiq ': (manifest unknown|name unknown)(:|"[[:space:]]*$|$)' "$scratch/lookup.err"; then
     cat "$scratch/lookup.err" >&2
     return 1
   fi
@@ -142,4 +142,3 @@ if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
 fi
 
 printf 'Published Portal TEST %s at %s from %s\n' "$tag" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-printf 'version=%s\n' "$tag" >> "$GITHUB_OUTPUT"
