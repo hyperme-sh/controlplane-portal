@@ -142,4 +142,3 @@ if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
 fi
 
 printf 'Published Portal TEST %s at %s from %s\n' "$tag" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-printf 'version=%s\n' "$tag" >> "$GITHUB_OUTPUT"

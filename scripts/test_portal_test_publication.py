@@ -59,12 +59,10 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertNotIn("gh release", source)
         self.assertFalse((ROOT / ".github/workflows/publish-stable-runtime.yml").exists())
 
-    def test_dispatch_follows_publication_and_targets_infra(self):
+    def test_publisher_leaves_test_discovery_to_infra(self):
         source = (ROOT / ".github/workflows/publish-azure-runtime.yml").read_text()
-        self.assertLess(source.index("bash scripts/publish-portal-test-runtime.sh"), source.index("gh api"))
-        self.assertIn("VERSION_TAG: ${{ steps.release.outputs.version }}", source)
-        self.assertIn('event_type:"service-tag-published",client_payload:{repo:$repo,tag:$tag}', source)
-        self.assertIn("repos/FyberLabs/infra/dispatches", source)
+        self.assertNotIn("secrets.", source)
+        self.assertNotIn("service-tag-published", source)
 
 PUBLISHER_FIXTURE = r'''
 import json
@@ -148,7 +146,6 @@ class RegistryPublicationTest(unittest.TestCase):
             fixture.chmod(0o700)
             for name in ("git", "gh", "curl", "az", "docker", "skopeo"):
                 (scratch / name).symlink_to(fixture)
-            output = scratch / "output"
             env = {
                 **os.environ,
                 "PATH": f"{scratch}:{os.environ['PATH']}",
@@ -160,7 +157,6 @@ class RegistryPublicationTest(unittest.TestCase):
                 "GITHUB_ACTOR": "portal-ci",
                 "GITHUB_RUN_ID": "1",
                 "GITHUB_RUN_ATTEMPT": "1",
-                "GITHUB_OUTPUT": str(output),
                 "GITHUB_STEP_SUMMARY": str(scratch / "summary"),
                 "GH_TOKEN": "fake-github-token",
                 "AZURE_CLIENT_ID": "fixture",
@@ -175,32 +171,28 @@ class RegistryPublicationTest(unittest.TestCase):
             )
             files = {path.name: path.read_bytes() for path in scratch.glob("*azurecr.io*")}
             files.update({path.name: path.read_bytes() for path in scratch.glob("ghcr.io*")})
-            return result, output.read_text() if output.exists() else "", files
+            return result, files
 
     def test_mirrors_version_and_current_main_aliases(self):
-        result, output, images = self.publish()
+        result, images = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output, "version=v0.1.5\n")
         self.assertEqual(set(images.values()), {b"portal-runtime"})
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images),
                          ["latest", "latest", "test", "v0.1.5", "v0.1.5"])
 
     def test_superseded_run_publishes_only_its_immutable_version(self):
-        result, output, images = self.publish(MAIN_REVISION=OLDER)
+        result, images = self.publish(MAIN_REVISION=OLDER)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output, "version=v0.1.5\n")
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images), ["v0.1.5", "v0.1.5"])
 
-    def test_failed_mirror_cannot_publish_to_ghcr_or_notify_infra(self):
-        result, output, images = self.publish(BREAK_MIRROR="1")
+    def test_failed_acr_mirror_cannot_publish_to_ghcr(self):
+        result, images = self.publish(BREAK_MIRROR="1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("expected 'sha256:", result.stderr)
-        self.assertEqual(output, "")
         self.assertEqual(list(images), ["acrfybercg47.azurecr.io_controlplane-portal:v0.1.5"])
 
     def test_out_of_order_run_does_not_allocate_a_newer_version(self):
-        result, output, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")
+        result, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("version line already advanced", result.stdout)
-        self.assertEqual(output, "")
         self.assertEqual(images, {})
