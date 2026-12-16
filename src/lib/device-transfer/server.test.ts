@@ -1,7 +1,7 @@
 // @vitest-environment node
-vi.mock("../portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.PORTAL_DEVICE_TRANSFER_CONFIG }));
 import {createHash} from 'node:crypto';
 import {describe,it,expect,vi} from 'vitest';
+vi.mock("../portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.PORTAL_DEVICE_TRANSFER_CONFIG }));
 import {deviceTransferServer} from './server';
 import {transferConfig} from './config';
 const origin='https://portal.example',tenant='00000000-0000-0000-0000-000000000001';

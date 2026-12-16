@@ -1,5 +1,5 @@
-vi.mock("./portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.AUTH_SECRET }));
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+vi.mock("./portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.AUTH_SECRET }));
 import { consumeKeycloakLogoutHint, rememberKeycloakLogoutHint } from "./keycloak-logout-hint";
 
 const { get, set } = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));

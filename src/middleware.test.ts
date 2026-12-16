@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import type { NextAuthRequest } from "next-auth";
-import middleware from "./middleware";
+import middleware from "./proxy";
 
 const authenticate = vi.hoisted(() => vi.fn());
 vi.mock("next-auth", () => ({
