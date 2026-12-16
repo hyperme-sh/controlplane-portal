@@ -11,6 +11,12 @@ Use Node 24.15.0 (see .node-version) and npm:
     npm test
     npm run dev
 
+Mount the Auth.js signing secret at `/run/secrets/portal_auth`. An absent or
+empty signing secret prevents startup. The optional files `portal_keycloak`,
+`portal_support` and `portal_device_transfer` configure the confidential OIDC
+client, support and device transfer. Use read-only mounts. For development,
+`PORTAL_SECRETS_DIR` can point to a private directory with the same filenames.
+
 Copy .env.example to .env.local and configure the service endpoints and Auth.js
 settings for your environment. Keep secrets server-side. The allowlisted browser-visible
 NEXT_PUBLIC_* settings are read by the server at runtime and embedded as escaped
@@ -26,7 +32,7 @@ Chromium. Install Chromium with `npx playwright install chromium` first.
 Browser smoke checks use a local identity-provider stub, not live Keycloak:
 
     npx playwright install chromium
-    CI=true AUTH_SECRET=local-test-only-secret-at-least-32-chars AUTH_KEYCLOAK_ID=controlplane-frontend AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:8081/realms/controlplane npm run test:e2e
+    CI=true PORTAL_SECRETS_DIR="$PWD/.local-secrets" AUTH_KEYCLOAK_ID=controlplane-frontend AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:8081/realms/controlplane npm run test:e2e
 
 Production build: set the required auth configuration and run npm run build.
 Dockerfile builds a standalone Node 24 image; image publication, deployment,
