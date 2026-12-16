@@ -15,7 +15,7 @@ const handle = auth(request => {
 export const POST = withSessionCookiePolicy(async (request: NextRequest) => {
   const origin = process.env.PORTAL_EXPERIMENT_ORIGIN;
   if (!origin || !matchesBrowserOrigin(request, new URL(origin))) return new Response(null, { status: 403 });
-  const response = await handle(request, { params: Promise.resolve({}) });
+  const response = await (await handle)(request, { params: Promise.resolve({}) });
   if (!(response instanceof Response)) throw Error("Missing experiment response");
   return response;
 });

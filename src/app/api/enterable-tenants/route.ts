@@ -48,7 +48,7 @@ const discover = auth(async request => {
 export const GET = withSessionCookiePolicy(async (request: NextRequest) => {
   if (publicSetting("NEXT_PUBLIC_TENANT_PICKER") !== "true" || publicSetting("NEXT_PUBLIC_AUTH_SCOPES_REQUIRED") !== "true")
     return reply([], 404);
-  const response = await discover(request, {params: Promise.resolve({})});
+  const response = await (await discover)(request, {params: Promise.resolve({})});
   if (!(response instanceof Response)) throw new Error("Missing authenticated discovery response");
   return response;
 }, { allowTestTenantSwitch: true });

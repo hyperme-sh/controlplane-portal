@@ -1,3 +1,4 @@
+import { portalSecret } from "@/lib/portal-secret";
 import type { NextRequest, NextFetchEvent } from "next/server";
 import { withoutSessionCookies } from "@/lib/session-cookie-response";
 import { hypermeshPortalDestination } from "@/lib/hypermesh-navigation";
@@ -8,7 +9,7 @@ import { NextResponse } from "next/server";
 
 // Middleware only verifies the Auth.js session cookie. Refresh happens in the
 // Node session endpoint, so Edge and Node do not race to rotate the same token.
-const { auth } = NextAuth({ trustHost: true, providers: [] });
+const { auth } = NextAuth(() => ({ trustHost: true, secret: portalSecret("portal_auth"), providers: [] }));
 
 const guard: (request: NextAuthRequest, event: NextFetchEvent) => NextResponse = (req) => {
   const loggedIn = !!req.auth;
@@ -26,8 +27,8 @@ const guard: (request: NextAuthRequest, event: NextFetchEvent) => NextResponse =
 const verifySession = auth(guard);
 
 // Verification must not rotate/reissue an older cookie over a Node refresh.
-export default async function middleware(request: NextRequest, event: NextFetchEvent) {
-  const response = await verifySession(request, event);
+export default async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const response = await (await verifySession)(request, event);
   return response ? withoutSessionCookies(response) : response;
 }
 

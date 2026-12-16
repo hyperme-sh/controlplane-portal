@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("./portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.SUPPORT_API_TOKEN }));
 import { supportRequestHandler } from "./support-server";
 
 const portal = "https://portal.support.test";

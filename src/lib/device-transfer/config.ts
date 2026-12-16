@@ -1,3 +1,4 @@
+import { portalSecret } from "../portal-secret";
 import {createHash} from 'node:crypto';
 import type {Scope} from 'sea-device-link';
 import {parsePrincipalId} from 'sociacl-ids';
@@ -5,7 +6,7 @@ import {exact,publicScope} from './public';
 type MediaConfig={subject:string;storageKey:string;storageWriteKey?:string;fixturePrincipal?:string};
 export type TransferConfig={origin:string;scope:Scope;auth:string;acl:string;me:string;digest:string;media?:MediaConfig};
 export function transferConfig(tenant:string,env:Record<string,string|undefined>):TransferConfig{
- const raw=env.PORTAL_DEVICE_TRANSFER_CONFIG;if(!raw||raw.length>32768)throw Error('Device transfer unavailable');
+ const raw=portalSecret("portal_device_transfer", env);if(!raw||raw.length>32768)throw Error('Device transfer unavailable');
  const value=JSON.parse(raw);
  if(!exact(value,'v origin bindings')||value.v!==1||typeof value.origin!=='string'||new URL(value.origin).origin!==value.origin||!value.origin.startsWith('https://')||!Array.isArray(value.bindings)||!value.bindings.length||value.bindings.length>16)throw Error('Device transfer unavailable');
  const seen=new Set<string>();

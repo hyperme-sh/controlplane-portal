@@ -1,3 +1,4 @@
+import { portalSecret } from "./portal-secret";
 import { z } from "zod";
 import { getUserServiceBaseUrl } from "./service-urls";
 import { supportDetail, supportList, supportRequest, type SupportCaseSummary, type SupportRequest } from "./support-contract";
@@ -137,7 +138,7 @@ export async function supportRequestHandler(request: Request, session: Session, 
 
   try {
     const origin = httpsOrigin(process.env.SUPPORT_API_URL);
-    const token = process.env.SUPPORT_API_TOKEN;
+    const token = portalSecret("portal_support");
     if (!token || !/^[\x21-\x7e]{1,4096}$/.test(token)) return refused();
     const user = httpsOrigin(getUserServiceBaseUrl());
     const policy = { cache: "no-store", redirect: "error", credentials: "omit" } as const;

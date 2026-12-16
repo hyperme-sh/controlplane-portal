@@ -1,3 +1,4 @@
+import { portalSecret } from "./portal-secret";
 import { cookies } from "next/headers";
 import { decode, encode } from "next-auth/jwt";
 
@@ -16,7 +17,7 @@ function cookieOptions(age: number) {
 }
 
 export async function rememberKeycloakLogoutHint(idToken: unknown) {
-  const secret = process.env.AUTH_SECRET;
+  const secret = portalSecret("portal_auth");
   if (!secret || typeof idToken !== "string" || !idToken) return;
   const value = await encode({ token: { hint: idToken }, secret, salt: cookieName, maxAge });
   if (value.length > 3800) return;
@@ -28,7 +29,7 @@ export async function consumeKeycloakLogoutHint(): Promise<string | undefined> {
   const saved = jar.get(cookieName);
   if (!saved) return;
   jar.set(cookieName, "", cookieOptions(0));
-  const secret = process.env.AUTH_SECRET;
+  const secret = portalSecret("portal_auth");
   if (!secret) return;
   const token = await decode({ token: saved.value, secret, salt: cookieName }).catch(() => null);
   return typeof token?.hint === "string" ? token.hint : undefined;

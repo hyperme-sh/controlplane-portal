@@ -80,7 +80,7 @@ if command == "git":
     else:
         assert args == ["ls-remote", "--tags", "origin"]
         assert os.environ["GIT_CONFIG_VALUE_0"] == "!gh auth git-credential"
-        print("b" * 40 + "\trefs/tags/v0.1.4")
+        print("b" * 40 + "\trefs/tags/v0.2.4")
 elif command == "gh":
     if args[-2:] == ["--jq", ".sha"]:
         print(os.environ.get("MAIN_REVISION", revision))
@@ -88,7 +88,7 @@ elif command == "gh":
         assert f"repos/hyperme-sh/controlplane-portal/compare/{'b' * 40}...{revision}" in args
         print(os.environ.get("COMPARE_STATUS", "ahead"))
     else:
-        assert ["-f", "ref=refs/tags/v0.1.5", "-f", "sha=" + revision] == args[-4:]
+        assert ["-f", "ref=refs/tags/v0.2.5", "-f", "sha=" + revision] == args[-4:]
 elif command == "curl":
     if "/oauth2/exchange" in " ".join(args):
         assert sys.stdin.read() == "fake-azure-token"
@@ -116,7 +116,7 @@ elif command == "skopeo":
     elif "--config" in args:
         print(json.dumps({"config": {"Labels": {
             "org.opencontainers.image.revision": revision,
-            "org.opencontainers.image.version": "0.1.5",
+            "org.opencontainers.image.version": "0.2.5",
         }}}))
     else:
         assert args[0] == "copy"
@@ -178,18 +178,18 @@ class RegistryPublicationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(set(images.values()), {b"portal-runtime"})
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images),
-                         ["latest", "latest", "test", "v0.1.5", "v0.1.5"])
+                         ["latest", "latest", "test", "v0.2.5", "v0.2.5"])
 
     def test_superseded_run_publishes_only_its_immutable_version(self):
         result, images = self.publish(MAIN_REVISION=OLDER)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images), ["v0.1.5", "v0.1.5"])
+        self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images), ["v0.2.5", "v0.2.5"])
 
     def test_failed_acr_mirror_cannot_publish_to_ghcr(self):
         result, images = self.publish(BREAK_MIRROR="1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("expected 'sha256:", result.stderr)
-        self.assertEqual(list(images), ["acrfybercg47.azurecr.io_controlplane-portal:v0.1.5"])
+        self.assertEqual(list(images), ["acrfybercg47.azurecr.io_controlplane-portal:v0.2.5"])
 
     def test_out_of_order_run_does_not_allocate_a_newer_version(self):
         result, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")
