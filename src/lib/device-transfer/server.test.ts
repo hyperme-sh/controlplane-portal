@@ -1,4 +1,5 @@
 // @vitest-environment node
+vi.mock("../portal-secret", () => ({ portalSecret: (_: string, env = process.env) => env.PORTAL_DEVICE_TRANSFER_CONFIG }));
 import {createHash} from 'node:crypto';
 import {describe,it,expect,vi} from 'vitest';
 import {deviceTransferServer} from './server';

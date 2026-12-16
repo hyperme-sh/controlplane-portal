@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cp, readFile } from 'node:fs/promises';
+import { cp, readFile, mkdtemp, writeFile, rm, chmod } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
 import { once } from 'node:events';
@@ -22,6 +23,9 @@ const readBuildId = () => image
   : readFile(buildIdPath, 'utf8');
 const buildId = await readBuildId();
 const secret = 'runtime-qualification-only-never-a-deployment-secret';
+const secretDir = await mkdtemp(path.join(tmpdir(), 'portal-runtime-secrets-'));
+await chmod(secretDir, 0o755);
+await writeFile(path.join(secretDir, 'portal_auth'), secret, { mode: 0o444 });
 const browser = await chromium.launch();
 try {
   for (const channel of ['test', 'prod', 'missing-router', 'closure']) {
@@ -36,8 +40,8 @@ try {
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('NEXT_PUBLIC_')));
     const tenant = '00000000-0000-0000-0000-000000000001';
     const container = `portal-runtime-check-${randomUUID()}`;
-    const runtime = { HOSTNAME: image ? '0.0.0.0' : '127.0.0.1', PORT: image ? '8080' : String(port), AUTH_SECRET: secret,
-        AUTH_URL: origin, AUTH_KEYCLOAK_ID: 'isolated-portal', AUTH_KEYCLOAK_SECRET: 'isolated-not-a-provider-credential',
+    const runtime = { HOSTNAME: image ? '0.0.0.0' : '127.0.0.1', PORT: image ? '8080' : String(port), PORTAL_SECRETS_DIR: image ? '/run/secrets' : secretDir,
+        AUTH_URL: origin, AUTH_KEYCLOAK_ID: 'isolated-portal',
         AUTH_KEYCLOAK_ISSUER: `https://auth.${channel}.invalid/realms/controlplane`,
         AUTH_TRUST_HOST: 'true', NEXT_PUBLIC_CPEDGE_URL: edge,
         NEXT_PUBLIC_HYPERMESH_CHAT_URL: chat,
@@ -49,6 +53,7 @@ try {
         NEXT_PUBLIC_UNAPPROVED_SECRET: 'must-not-reach-browser' };
     const child = spawn(image ? 'docker' : process.execPath, image
       ? ['run', '--rm', '--name', container, '-p', `127.0.0.1:${port}:8080`,
+        '--mount', `type=bind,src=${secretDir},dst=/run/secrets,readonly`,
         ...Object.entries(runtime).flatMap(([key, value]) => ['-e', `${key}=${value}`]), image]
       : [path.join(standalone, 'server.js')], {
       env: image ? process.env : { ...env, ...runtime },
@@ -216,4 +221,4 @@ try {
       await stopped;
     }
   }
-} finally { await browser.close(); }
+} finally { await browser.close(); await rm(secretDir, { recursive: true }); }

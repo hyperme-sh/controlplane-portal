@@ -1,0 +1,23 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+type SecretName = "portal_auth" | "portal_keycloak" | "portal_support" | "portal_device_transfer";
+const warned = new Set<SecretName>();
+
+export function portalSecret(name: SecretName, env: Record<string, string | undefined> = process.env): string | undefined {
+  const file = join(env.PORTAL_SECRETS_DIR || "/run/secrets", name);
+  try {
+    const value = readFileSync(file, "utf8").replace(/\r?\n$/, "");
+    if (value) return value;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw new Error(`Cannot read Portal secret file ${file}`);
+    }
+  }
+  if (name === "portal_auth") throw new Error(`Required Portal secret file is missing or empty: ${file}`);
+  if (!warned.has(name)) {
+    warned.add(name);
+    console.warn(`Optional Portal secret file is missing or empty: ${file}`);
+  }
+  return undefined;
+}

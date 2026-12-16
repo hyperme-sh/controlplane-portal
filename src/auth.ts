@@ -2,6 +2,7 @@ import { expectedTestTenantSwitchSubject } from "@/lib/test-tenant-switch";
 import { bindNativeAccountSubject, enforceNativeAccountSubject } from "@/lib/native-account-subject";
 import { accessTokenExpiresAtFromToken } from "@/lib/access-token-refresh";
 import { maintainOidcToken } from "@/lib/oidc-token-lifecycle";
+import { portalSecret } from "@/lib/portal-secret";
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
@@ -9,7 +10,7 @@ import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
 const keycloakIssuer =
   process.env.AUTH_KEYCLOAK_ISSUER ??
   "http://localhost:8081/realms/controlplane";
-const keycloakSecret = process.env.AUTH_KEYCLOAK_SECRET ?? "";
+
 
 /**
  * Server-mediated OIDC via Keycloak (public client: empty client secret + PKCE).
@@ -17,7 +18,10 @@ const keycloakSecret = process.env.AUTH_KEYCLOAK_SECRET ?? "";
  * The authorization URL is fixed so /login can redirect without a discovery fetch.
  * Token exchange still uses the issuer's well-known document.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut } = NextAuth(() => {
+  const keycloakSecret = portalSecret("portal_keycloak") ?? "";
+  return {
+  secret: portalSecret("portal_auth"),
   trustHost: true,
   providers: [
     Keycloak({
@@ -68,6 +72,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
+  };
 });
 
 declare module "next-auth" {
