@@ -13,7 +13,7 @@ export const POST=withSessionCookiePolicy(async(request:NextRequest)=>{
   if(process.env.PORTAL_SESSION_MEASUREMENTS_ENABLED!=='1')return new Response(null,{status:404});
   try{
     if(!matchesBrowserOrigin(request,new URL(process.env.PORTAL_EXPERIMENT_ORIGIN??'')))return new Response(null,{status:403});
-    const response=await handle(request,{params:Promise.resolve({})});
+    const response=await (await handle)(request,{params:Promise.resolve({})});
     if(!(response instanceof Response))throw Error('Session response unavailable');
     return response;
   }catch{return new Response(null,{status:503,headers:{'Cache-Control':'private, no-store'}});}

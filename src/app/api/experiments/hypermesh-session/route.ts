@@ -23,7 +23,7 @@ export const POST = withSessionCookiePolicy(async (request: NextRequest) => {
       // Preserve Auth.js refresh cookies, including its existing per-request
       // read-only cookie policy. auth() without the wrapper would lose renewal.
       const handle = auth(verified => issueExperimentIdentity(verified, verified.auth, settings));
-      const response = await handle(request, { params: Promise.resolve({}) });
+      const response = await (await handle)(request, { params: Promise.resolve({}) });
       if (!(response instanceof Response)) throw Error("Missing identity response");
       return response;
     } finally { active--; }

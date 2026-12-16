@@ -28,7 +28,7 @@ const verifySession = auth(guard);
 
 // Verification must not rotate/reissue an older cookie over a Node refresh.
 export default async function proxy(request: NextRequest, event: NextFetchEvent) {
-  const response = await verifySession(request, event);
+  const response = await (await verifySession)(request, event);
   return response ? withoutSessionCookies(response) : response;
 }
 

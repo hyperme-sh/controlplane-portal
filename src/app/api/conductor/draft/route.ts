@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 export const dynamic = "force-dynamic";
 const read = auth(request => conductorDraft(request, request.auth));
 export const POST = withSessionCookiePolicy(async (request: NextRequest) => {
-  const response = await read(request, { params: Promise.resolve({}) });
+  const response = await (await read)(request, { params: Promise.resolve({}) });
   if (!(response instanceof Response)) throw new Error("Missing Conductor response");
   return response;
 });
