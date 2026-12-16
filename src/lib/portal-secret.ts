@@ -7,7 +7,7 @@ const warned = new Set<SecretName>();
 export function portalSecret(name: SecretName, env: Record<string, string | undefined> = process.env): string | undefined {
   const file = join(env.PORTAL_SECRETS_DIR || "/run/secrets", name);
   try {
-    const value = readFileSync(file, "utf8").replace(/\r?\n$/, "");
+    const value = readFileSync(/* turbopackIgnore: true */ file, "utf8").replace(/\r?\n$/, "");
     if (value) return value;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
