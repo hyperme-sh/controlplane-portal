@@ -5,7 +5,7 @@ type SecretName = "portal_auth" | "portal_keycloak" | "portal_support" | "portal
 const warned = new Set<SecretName>();
 
 export function portalSecret(name: SecretName, env: Record<string, string | undefined> = process.env): string | undefined {
-  const file = join(env.PORTAL_SECRETS_DIR || "/run/secrets", name);
+  const file = join(/* turbopackIgnore: true */ env.PORTAL_SECRETS_DIR || "/run/secrets", name);
   try {
     const value = readFileSync(/* turbopackIgnore: true */ file, "utf8").replace(/\r?\n$/, "");
     if (value) return value;
