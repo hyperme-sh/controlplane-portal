@@ -21,7 +21,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@growthbook/growthbook": "^1.8.0",
-    "@hookform/resolvers": "^5.2.2",
+    "@hookform/resolvers": "^7.0.12",
     "@noble/hashes": "1.8.0",
     "@openfeature/growthbook-provider": "^0.1.2",
     "@openfeature/server-sdk": "^1.23.0",
@@ -62,7 +62,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9",
-    "eslint-config-next": "^15.4.8",
+    "eslint-config-next": "^16.5.1",
     "jsdom": "^29.0.1",
     "msw": "^2.12.14",
     "openapi-typescript": "^7.13.0",
