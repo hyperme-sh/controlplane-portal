@@ -178,7 +178,7 @@ class RegistryPublicationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(set(images.values()), {b"portal-runtime"})
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images),
-                         ["latest", "latest", "test", "v0.2.5", "v0.2.5"])
+                         ["latest", "latest", "v0.2.5", "v0.2.5"])
 
     def test_superseded_run_publishes_only_its_immutable_version(self):
         result, images = self.publish(MAIN_REVISION=OLDER)

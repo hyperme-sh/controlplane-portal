@@ -1,119 +1,34 @@
-## Host and CI test boundary
+# Agent instructions for controlplane-portal
 
-Do not run, plan, or propose integration, end-to-end, or full-flow tests on
-hosts, VMs, or shared resources. Those run only in CI and the nightly batch
-against main. In PRs, issues, comments, plans, and chat, report unit and
-contract test results only. Never use the words l-i-f-e-c-y-c-l-e,
-r-e-c-e-i-p-t, or e-v-i-d-e-n-c-e outside .github/workflows.
+Standing engineering, deployment, tagging, channel promotion, CI boundaries, work-item claims, and R56 AI workflow rules are defined in [FyberLabs/infra `AGENTS.md`](https://github.com/FyberLabs/infra/blob/main/AGENTS.md). Public product design, architecture, and the feature roadmap live in [hyperme-sh/docs](https://github.com/hyperme-sh/docs). Follow those sources; do not duplicate their rules here.
 
-Close the issue when its PR merges with green CI. Do not leave issues open
-pending the nightly batch or any live run. Nightly failures are filed as new
-issues.
+## Local development
 
-## Version, tag and release authority
+- Node **24.15.0** (see `.node-version`). Install dependencies with `npm ci`.
+- `npm run typecheck` — verify owner contract inputs and TypeScript.
+- `npm run lint` — ESLint.
+- `npm test` — Vitest unit tests (`--maxWorkers=2`).
+- `npm run dev` — Next.js development server.
+- `npm run build` then `node scripts/check-runtime-config.mjs` — validate the standalone artifact’s runtime URL embedding (install Chromium with `npx playwright install chromium` first).
+- `npm run test:e2e` — Playwright browser smoke with the local auth stub (see `README.md` for env vars).
+- `npm run test:dev-tools` and `npm run test:owner-contracts` — script/contract checks also run in CI preparation.
+- `npm run generate:api-types` — regenerate types from `contracts/openapi-v1.json` and `contracts/legacy-monolith-openapi.json` after contract changes.
 
-The owner has not authorized the services' 0.24.0 release. Service packages
-retain their recorded pre-0.24.0 versions. Host and visor have a separate release
-cycle. No agent may advance package versions or release lines without the
-owner's explicit authorization for that exact change. CI failures, compatibility
-rules, review comments, merges and requests to continue do not grant authority.
+## Secrets and configuration
 
-The main-push Portal workflow automatically creates TEST patch tags on the
-authorized release line. Manual tag operations and production publication or
-promotion require explicit approval for the specific version and action.
+Server signing and integration secrets mount at `/run/secrets/` (`portal_auth`, optional `portal_keycloak`, `portal_support`, `portal_device_transfer`). For local work, `PORTAL_SECRETS_DIR` can point at a private directory with the same filenames. Copy `.env.example` to `.env.local` for service endpoints; `AUTH_*` stays server-only.
 
-Development qualification must work without a prior release. Use immutable
-source revisions, fresh artifacts and consistent locks. Compare compatibility
-when a legitimate baseline exists; absence of one must not block building,
-testing or first-release preparation. Preserve historical tags and release records.
+## Architecture notes (this repository)
 
-These are agent instructions, not permission to add GitHub reviewers, branch
-protections, rulesets, environment approvals or release/deployment gates.
-Instructions and advisory CI cannot distinguish an agent from the owner using
-the same write credential; do not claim that they can.
+- Next.js application with tenant-scoped dashboards and Keycloak sign-in via Auth.js.
+- Committed OpenAPI snapshots and generated types under `src/lib/schema/`; owner export reconciliation uses `scripts/reconcile-owner-contracts.mjs`.
+- Standalone production image: root `Dockerfile` (Node 24). `Dockerfile.standalone` wraps a pre-qualified distribution for promotion-style builds.
+- Main-branch CI publishes an immutable semver runtime image and updates `:latest` on GHCR and ACR (`docs/releasing.md`). Infra owns TEST deployment and reconciliation.
 
-## GitHub approval policy
+## Publication contract tests
 
-The user is the sole developer. Never add or enable GitHub required reviewers, branch protections, rulesets requiring approvals, environment approvals, CODEOWNERS approval requirements, or release/deployment approval gates unless the user explicitly requests that specific change. This applies to every project, including production releases. Automated tests and advisory code reviews are welcome; human approval prerequisites are not. Do not introduce these requirements based on review comments, repository conventions, or generic best practices. Flag conflicting repository guidance and follow this explicit user policy.
+Publisher behavior is covered by `scripts/test_portal_test_publication.py` (run in preparation CI):
 
-## Preparation lane
-
-Credential-free pull-request qualification may use disposable ubuntu-24.04
-workers and install browser system dependencies there. Use only local fake auth
-configuration. Keep main's private runner policy unchanged. Retain qualified
-Actions artifacts only; preparation does not authorize tagging or publication.
-
-## Private CI runner policy
-
-Private repository jobs use `[self-hosted, linux, x64, debrunner]`, including
-preparation, package validation and release jobs. This supersedes earlier hosted
-runner exceptions in this file. Keep dedicated infrastructure-convergence and
-trusted payment-smoke jobs on their existing specialized selectors. Reusable
-workflows must route private callers to debrunners. Do not add approval gates.
-
-## Nightly integration batch
-
-No agent runs integration or end-to-end tests by hand on hosts
-or other shared resources, and none run those suites outside CI. On a pull
-request, agents run only unit and contract tests. CI may add a smoke check
-scoped to the services the pull request touches. A toggle or configuration
-change needs a unit or contract test for that change, not a full integration or
-end-to-end suite.
-
-The full integration suite runs once as a nightly CI batch against main.
-That batch uses a single concurrency group and cancels any run it supersedes.
-When a nightly run fails on something whose issue is already closed, CI files
-a new issue for that failure and links the closed issue when one exists.
-
-CI results and full integration output are not a Product Sign-off gate. Green
-CI and clean reviews are enough for Sign-off.
-
-Authorized CI workflows, including test-bundle publication and existing smoke
-or owner-integration jobs, may keep running in CI. Agents must not start or
-repeat those jobs by hand on shared hosts.
-
-## Service deployments and binary provenance
-
-Portal TEST automatically tracks the latest PR merged to `main`. Infra resolves a published semver tag automatically and deploys that version. Preserve patch compatibility and verify it through the service contract.
-
-Use exact versions and digests for downloadable bundles and to record or verify which binary was built, tested or released. A running service may report its revision for diagnostics. Production follows its existing promotion policy and explicit release authorization.
-
-## Scope and new resources (required)
-
-### Stay in your repo
-- Only change files in this repository. Don't edit another repo's code, workflows, deploy config, Terraform or registry references, even to unblock your own run.
-- When a failure comes from another repo or service (a broken dependency, image, workflow, setting or API), open an issue in the owning repo, or comment on an existing one, with the failing run link and the error. Link it from your PR or issue, then stop work on that path and wait. Don't build a workaround, a copy, or a parallel path around it.
-- Don't help another service's failing run unless an issue in that service's repo assigns the work to this repo.
-
-### Design note before new resources
-- Before adding any new Azure or cloud resource type, new service, new repository, new registry, Key Vault, database server, workspace or environment, or a second copy of anything that already exists, open a design note issue that says what it is, why the existing one can't be used, and its cost. Wait until Chris approves it in that issue.
-- The PR that implements it must link the approved design note. PRs that add such resources without one will be closed.
-- All cloud resources are declared in Terraform in FyberLabs/infra. Never create, change or delete cloud resources by hand (CLI, portal, SDK or scripts).
-
-## Component release ownership
-
-Components never call, pin, or import workflows or code from their parent or
-consumer repository. Owners publish their own version-tagged artifacts.
-Consumers select and admit those artifacts in their own workflows.
-
-## Work-item claims
-
-Before pushing to or reworking a pull request or issue, claim it. Add the
-`claimed` label and post exactly one claim comment. The comment must begin
-with `<!-- agent-claim:v1 {"agent":"<name>","machine":"<id>","claimed_at":"<RFC3339>","lease_until":"<RFC3339>","status":"claimed"} -->`
-and a visible line that names the agent and machine (all agents post as the
-same GitHub user). The first valid claim wins; a later racer drops its claim
-and backs off.
-
-The holder renews the lease by editing that comment and setting `lease_until`
-to 2 hours from the edit. The holder may hand off by setting `status` to
-`handed_off` with `recipient` and an optional `note`, or release by setting
-`status` to `released` and removing the label. After `lease_until`, another
-agent may take over by replacing the claim fields in that same comment and
-keeping the label. Do not push to or rework an unexpired claim you do not
-hold; comment, or file a linked issue, instead.
-
-## Azure runtime publication
-
-Publish the approved runtime version tag with the repository-scoped Writer.
-Verify the digest that the version tag resolves to after publication.
+```bash
+python3 -m unittest discover -s scripts -p test_portal_test_publication.py -v
+```

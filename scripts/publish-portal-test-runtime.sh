@@ -135,7 +135,7 @@ verify_copy "$ghcr:$tag"
 # A delayed run or retry must not move aliases back to an older commit.
 main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
 if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
-  for ref in "$acr:latest" "$ghcr:latest" "$ghcr:test"; do
+  for ref in "$acr:latest" "$ghcr:latest"; do
     copy_snapshot "$ref"
     verify_copy "$ref"
   done
