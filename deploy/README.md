@@ -5,8 +5,8 @@ bytes in the runtime container, and scans its application files before the
 existing main-only publication step. It records the source revision and digest
 for verification. It does not require an earlier release.
 
-TEST follows the independently updated `ghcr.io/hyperme-sh/controlplane-portal/runtime:test`
-channel. Production uses its authorized version tag and existing promotion
+TEST deployment resolves the published semver tag Infra selects from this
+repository's registry images (`:latest` tracks current main). Production uses its authorized version tag and existing promotion
 policy; preparation is not production release authority. Do not rebuild qualified
 bytes or select running services by diagnostic digests.
 

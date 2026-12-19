@@ -4,8 +4,7 @@ Each push to `main` uses the checked-in `VERSION` release line and allocates
 its next patch tag. The same runtime is published to
 `ghcr.io/hyperme-sh/controlplane-portal/runtime` and
 `acrfybercg47.azurecr.io/controlplane-portal`. Each registry gets the immutable
-`vX.Y.Z` tag, and the current main revision also updates `:latest`. GHCR
-publishes `:test` for the Infra Portal crash fixture.
+`vX.Y.Z` tag, and the current main revision also updates `:latest` in both registries.
 
 Infra's scheduled TEST reconciliation discovers new semver images and deploys
 the resolved version.
