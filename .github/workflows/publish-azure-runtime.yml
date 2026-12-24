@@ -28,6 +28,7 @@ jobs:
       - name: Publish the Portal TEST version to both registries
         env:
           GH_TOKEN: ${{ github.token }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
         run: bash scripts/publish-portal-test-runtime.sh
