@@ -14,3 +14,9 @@ promotion workflow in Infra. Pull request validation builds and checks the runti
 without publishing.
 
 See [Release compatibility](release-policy.md) for version and retry behavior.
+
+## Azure registry configuration
+
+Set `ACR_NAME` in the `portal-azure-release` GitHub environment
+before publishing. Use the registry name alone, without `.azurecr.io` or an image
+path. Publication stops if the name is missing or malformed.
