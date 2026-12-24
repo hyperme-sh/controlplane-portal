@@ -9,6 +9,8 @@ if [[ ${GITHUB_EVENT_NAME:-} != push ||
   exit 1
 fi
 
+: "${ACR_NAME:?}"
+[[ "$ACR_NAME" =~ ^[a-z0-9]{5,50}$ ]]
 : "${GH_TOKEN:?}" "${AZURE_CLIENT_ID:?}" "${AZURE_TENANT_ID:?}"
 # The checkout leaves credentials unset. Apply the GitHub helper only to this read.
 refs=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper \
@@ -30,7 +32,7 @@ if [[ "$ref_action" == create && "$previous_revision" != - ]]; then
 fi
 
 ghcr=ghcr.io/hyperme-sh/controlplane-portal/runtime
-acr_server=acrfybercg47.azurecr.io
+acr_server="${ACR_NAME}.azurecr.io"
 acr="$acr_server/controlplane-portal"
 local_image="portal-test:${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 scratch=$(mktemp -d "${RUNNER_TEMP:?}/portal-test-publish.XXXXXX")

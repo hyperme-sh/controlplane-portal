@@ -129,7 +129,7 @@ elif command == "skopeo":
             assert "--preserve-digests" in args
             data = (Path(source.removeprefix("dir:")) / "manifest.json").read_bytes()
             ref = target.removeprefix("docker://")
-            if os.environ.get("BREAK_MIRROR") and ref.startswith("acrfybercg47"):
+            if os.environ.get("BREAK_MIRROR") and ref.startswith("fixtureacr"):
                 data = b"changed-runtime"
             (root / ref.replace("/", "_")).write_bytes(data)
 else:
@@ -159,6 +159,7 @@ class RegistryPublicationTest(unittest.TestCase):
                 "GITHUB_RUN_ATTEMPT": "1",
                 "GITHUB_STEP_SUMMARY": str(scratch / "summary"),
                 "GH_TOKEN": "fake-github-token",
+                "ACR_NAME": "fixtureacr",
                 "AZURE_CLIENT_ID": "fixture",
                 "AZURE_TENANT_ID": "fixture",
                 "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "fake-request-token",
@@ -172,6 +173,12 @@ class RegistryPublicationTest(unittest.TestCase):
             files = {path.name: path.read_bytes() for path in scratch.glob("*azurecr.io*")}
             files.update({path.name: path.read_bytes() for path in scratch.glob("ghcr.io*")})
             return result, files
+
+    def test_missing_registry_stops_before_publication(self):
+        result, images = self.publish(ACR_NAME="")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ACR_NAME", result.stderr)
+        self.assertFalse(images)
 
     def test_mirrors_version_and_current_main_aliases(self):
         result, images = self.publish()
@@ -189,7 +196,7 @@ class RegistryPublicationTest(unittest.TestCase):
         result, images = self.publish(BREAK_MIRROR="1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("expected 'sha256:", result.stderr)
-        self.assertEqual(list(images), ["acrfybercg47.azurecr.io_controlplane-portal:v0.2.5"])
+        self.assertEqual(list(images), ["fixtureacr.azurecr.io_controlplane-portal:v0.2.5"])
 
     def test_out_of_order_run_does_not_allocate_a_newer_version(self):
         result, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")
