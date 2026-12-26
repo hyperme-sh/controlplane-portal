@@ -321,3 +321,5 @@ A resolved digest may be recorded as provenance.
 Public recovery notices live at `/recovery/{network}`. For example, open
 `/recovery/hyperme.sh` to see its signed records and the 72-hour deadline.
 A current admin can sign in on the notice page to cancel during the wait.
+
+Refresh UI dependencies while retaining Next 16.4.6 and sharp 0.35.5 for the documented native license set.
