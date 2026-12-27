@@ -321,3 +321,5 @@ A resolved digest may be recorded as provenance.
 Public recovery notices live at `/recovery/{network}`. For example, open
 `/recovery/hyperme.sh` to see its signed records and the 72-hour deadline.
 A current admin can sign in on the notice page to cancel during the wait.
+
+Keep jest-dom on 7.0.1 for compatibility with Vitest 4.
