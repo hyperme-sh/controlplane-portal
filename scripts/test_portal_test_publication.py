@@ -126,7 +126,7 @@ elif command == "skopeo":
             snapshot.mkdir()
             (snapshot / "manifest.json").write_bytes(b"portal-runtime")
         else:
-            assert "--preserve-digests" in args
+            assert "--preserve-digests" not in args
             data = (Path(source.removeprefix("dir:")) / "manifest.json").read_bytes()
             ref = target.removeprefix("docker://")
             if os.environ.get("BREAK_MIRROR") and ref.startswith("fixtureacr"):
