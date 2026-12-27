@@ -79,24 +79,12 @@ tag_present() {
 
 ghcr_present=$(tag_present "$ghcr:$tag")
 acr_present=$(tag_present "$acr:$tag")
-existing_image=
-if [[ -n "$ghcr_present" ]]; then
-  existing_image="$ghcr:$tag"
-elif [[ -n "$acr_present" ]]; then
-  existing_image="$acr:$tag"
-fi
-
-if [[ -n "$existing_image" ]]; then
-  skopeo copy --authfile "$authfile" --all \
-    "docker://$existing_image" "dir:$snapshot"
-else
-  docker build --platform linux/amd64 \
-    --build-arg "GIT_SHA=$GITHUB_SHA" --build-arg "PORTAL_IMAGE_VERSION=${tag#v}" \
-    --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-    --label "org.opencontainers.image.version=${tag#v}" \
-    -t "$local_image" .
-  skopeo copy "docker-daemon:$local_image" "dir:$snapshot"
-fi
+docker build --platform linux/amd64 \
+  --build-arg "GIT_SHA=$GITHUB_SHA" --build-arg "PORTAL_IMAGE_VERSION=${tag#v}" \
+  --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+  --label "org.opencontainers.image.version=${tag#v}" \
+  -t "$local_image" .
+skopeo copy "docker-daemon:$local_image" "dir:$snapshot"
 
 skopeo --override-os linux --override-arch amd64 inspect --config "dir:$snapshot" |
   jq -e --arg sha "$GITHUB_SHA" --arg version "${tag#v}" '

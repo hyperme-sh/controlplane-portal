@@ -81,6 +81,8 @@ if command == "git":
         assert args == ["ls-remote", "--tags", "origin"]
         assert os.environ["GIT_CONFIG_VALUE_0"] == "!gh auth git-credential"
         print("b" * 40 + "\trefs/tags/v0.2.4")
+        if os.environ.get("RETRY"):
+            print(revision + "\trefs/tags/v0.2.5")
 elif command == "gh":
     if args[-2:] == ["--jq", ".sha"]:
         print(os.environ.get("MAIN_REVISION", revision))
@@ -143,6 +145,8 @@ class RegistryPublicationTest(unittest.TestCase):
     def publish(self, **overrides):
         with TemporaryDirectory() as directory:
             scratch = Path(directory)
+            if overrides.get("RETRY"):
+                (scratch / "fixtureacr.azurecr.io_controlplane-portal:v0.2.5").write_bytes(b"prior")
             fixture = scratch / "fixture"
             fixture.write_text("#!/usr/bin/env python3\n" + PUBLISHER_FIXTURE)
             fixture.chmod(0o700)
@@ -188,6 +192,13 @@ class RegistryPublicationTest(unittest.TestCase):
         self.assertEqual(set(images.values()), {b"portal-runtime"})
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images),
                          ["latest", "latest", "v0.2.5", "v0.2.5"])
+
+    def test_retry_uses_local_build_for_missing_version_and_both_aliases(self):
+        result, images = self.publish(RETRY="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(images.pop("fixtureacr.azurecr.io_controlplane-portal:v0.2.5"), b"prior")
+        self.assertEqual(len(images), 3)
+        self.assertEqual(set(images.values()), {b"portal-runtime"})
 
     def test_superseded_run_publishes_only_its_immutable_version(self):
         result, images = self.publish(MAIN_REVISION=OLDER)
