@@ -323,3 +323,5 @@ Public recovery notices live at `/recovery/{network}`. For example, open
 A current admin can sign in on the notice page to cancel during the wait.
 
 Refresh UI dependencies while retaining Next 16.4.6 and sharp 0.35.5 for the documented native license set.
+
+Keep jest-dom on 7.0.1 for compatibility with Vitest 4.
