@@ -4,7 +4,7 @@ Next.js portal with tenant-scoped dashboards and Keycloak sign-in. This
 repository contains the frontend, committed API types, an OpenAPI snapshot and
 the SDK auth helper needed by its tests; no neighboring checkout is required.
 
-Use Node 24.15.0 (see .node-version) and npm:
+Use Node 26.15.1 (see .node-version) and npm:
 
     npm ci
     npm run typecheck
@@ -35,7 +35,7 @@ Browser smoke checks use a local identity-provider stub, not live Keycloak:
     CI=true PORTAL_SECRETS_DIR="$PWD/.local-secrets" AUTH_KEYCLOAK_ID=controlplane-frontend AUTH_KEYCLOAK_ISSUER=http://127.0.0.1:8081/realms/controlplane npm run test:e2e
 
 Production build: set the required auth configuration and run npm run build.
-Dockerfile builds a standalone Node 24 image; image publication, deployment,
+Dockerfile builds a standalone Node 26 image; image publication, deployment,
 live login, service integration and payment behavior require separate acceptance.
 No deployment workflow or production credential is configured here.
 
@@ -120,7 +120,7 @@ on the same machine. The browser smoke suite verifies that Chromium can launch.
 ## Test and stable standalone archives
 
 The Portal validation workflows package and test the standalone Node server,
-static assets and public files. The archive requires Node 24 and the platform
+static assets and public files. The archive requires Node 26 and the platform
 libraries of its Linux build host.
 
 Main pushes also publish a semver-tagged Portal runtime for TEST in both

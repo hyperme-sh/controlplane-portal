@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine
+FROM node:26.15.1-alpine
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ADD controlplane-portal-standalone.tar.gz /app/
