@@ -8,6 +8,8 @@ export default defineConfig({
     // Auth.js uses Next extensionless imports that need Vite resolution in Node contracts.
     server: { deps: { inline: ["next-auth"] } },
     environment: "jsdom",
+    // Node 26 exposes unavailable localStorage without a file. Let jsdom own storage.
+    execArgv: ["--no-experimental-webstorage"],
     env: {
       NEXT_PUBLIC_CPEDGE_URL: "http://127.0.0.1:8000",
       NEXT_PUBLIC_USER_SERVICE_URL: "http://127.0.0.1:8002",
