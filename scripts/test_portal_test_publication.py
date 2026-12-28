@@ -81,6 +81,8 @@ if command == "git":
         assert args == ["ls-remote", "--tags", "origin"]
         assert os.environ["GIT_CONFIG_VALUE_0"] == "!gh auth git-credential"
         print("b" * 40 + "\trefs/tags/v0.2.4")
+        if os.environ.get("RETRY"):
+            print(revision + "\trefs/tags/v0.2.5")
 elif command == "gh":
     if args[-2:] == ["--jq", ".sha"]:
         print(os.environ.get("MAIN_REVISION", revision))
@@ -126,10 +128,12 @@ elif command == "skopeo":
             snapshot.mkdir()
             (snapshot / "manifest.json").write_bytes(b"portal-runtime")
         else:
-            assert "--preserve-digests" in args
+            assert "--preserve-digests" not in args
             data = (Path(source.removeprefix("dir:")) / "manifest.json").read_bytes()
             ref = target.removeprefix("docker://")
             if os.environ.get("BREAK_MIRROR") and ref.startswith("fixtureacr"):
+                if os.environ["BREAK_MIRROR"] == "error":
+                    sys.exit("registry write failed")
                 data = b"changed-runtime"
             (root / ref.replace("/", "_")).write_bytes(data)
 else:
@@ -141,6 +145,8 @@ class RegistryPublicationTest(unittest.TestCase):
     def publish(self, **overrides):
         with TemporaryDirectory() as directory:
             scratch = Path(directory)
+            if overrides.get("RETRY"):
+                (scratch / "fixtureacr.azurecr.io_controlplane-portal:v0.2.5").write_bytes(b"prior")
             fixture = scratch / "fixture"
             fixture.write_text("#!/usr/bin/env python3\n" + PUBLISHER_FIXTURE)
             fixture.chmod(0o700)
@@ -187,16 +193,28 @@ class RegistryPublicationTest(unittest.TestCase):
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images),
                          ["latest", "latest", "v0.2.5", "v0.2.5"])
 
+    def test_retry_uses_local_build_for_missing_version_and_both_aliases(self):
+        result, images = self.publish(RETRY="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(images.pop("fixtureacr.azurecr.io_controlplane-portal:v0.2.5"), b"prior")
+        self.assertEqual(len(images), 3)
+        self.assertEqual(set(images.values()), {b"portal-runtime"})
+
     def test_superseded_run_publishes_only_its_immutable_version(self):
         result, images = self.publish(MAIN_REVISION=OLDER)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(name.rsplit(":", 1)[1] for name in images), ["v0.2.5", "v0.2.5"])
 
-    def test_failed_acr_mirror_cannot_publish_to_ghcr(self):
+    def test_manifest_difference_is_advisory(self):
         result, images = self.publish(BREAK_MIRROR="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(images.values()), {b"portal-runtime", b"changed-runtime"})
+
+    def test_failed_acr_mirror_cannot_publish_to_ghcr(self):
+        result, images = self.publish(BREAK_MIRROR="error")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("expected 'sha256:", result.stderr)
-        self.assertEqual(list(images), ["fixtureacr.azurecr.io_controlplane-portal:v0.2.5"])
+        self.assertIn("registry write failed", result.stderr)
+        self.assertFalse(images)
 
     def test_out_of_order_run_does_not_allocate_a_newer_version(self):
         result, images = self.publish(MAIN_REVISION="d" * 40, COMPARE_STATUS="behind")

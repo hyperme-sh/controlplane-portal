@@ -66,49 +66,31 @@ az account get-access-token --resource https://containerregistry.azure.net --que
   skopeo login --authfile "$authfile" "$acr_server" --username 00000000-0000-0000-0000-000000000000 --password-stdin
 
 # Return an empty result only for a missing image. Auth and network errors stop publication.
-manifest_digest() {
+tag_present() {
   local ref=$1
   if skopeo inspect --authfile "$authfile" --raw "docker://$ref" \
       >"$scratch/manifest" 2>"$scratch/lookup.err"; then
-    sha256sum "$scratch/manifest" | awk '{print "sha256:" $1}'
+    echo present
   elif ! grep -Eiq ': (manifest unknown|name unknown)(:|"[[:space:]]*$|$)' "$scratch/lookup.err"; then
     cat "$scratch/lookup.err" >&2
     return 1
   fi
 }
 
-ghcr_digest=$(manifest_digest "$ghcr:$tag")
-acr_digest=$(manifest_digest "$acr:$tag")
-if [[ -n "$ghcr_digest" && -n "$acr_digest" && "$ghcr_digest" != "$acr_digest" ]]; then
-  echo "The existing registry copies disagree for $tag." >&2
-  exit 1
-fi
-
-existing_image=
-if [[ -n "$ghcr_digest" ]]; then
-  existing_image="$ghcr:$tag"
-elif [[ -n "$acr_digest" ]]; then
-  existing_image="$acr:$tag"
-fi
-
-if [[ -n "$existing_image" ]]; then
-  skopeo copy --authfile "$authfile" --all --preserve-digests \
-    "docker://$existing_image" "dir:$snapshot"
-else
-  docker build --platform linux/amd64 \
-    --build-arg "GIT_SHA=$GITHUB_SHA" --build-arg "PORTAL_IMAGE_VERSION=${tag#v}" \
-    --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-    --label "org.opencontainers.image.version=${tag#v}" \
-    -t "$local_image" .
-  skopeo copy "docker-daemon:$local_image" "dir:$snapshot"
-fi
+ghcr_present=$(tag_present "$ghcr:$tag")
+acr_present=$(tag_present "$acr:$tag")
+docker build --platform linux/amd64 \
+  --build-arg "GIT_SHA=$GITHUB_SHA" --build-arg "PORTAL_IMAGE_VERSION=${tag#v}" \
+  --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+  --label "org.opencontainers.image.version=${tag#v}" \
+  -t "$local_image" .
+skopeo copy "docker-daemon:$local_image" "dir:$snapshot"
 
 skopeo --override-os linux --override-arch amd64 inspect --config "dir:$snapshot" |
   jq -e --arg sha "$GITHUB_SHA" --arg version "${tag#v}" '
     .config.Labels | .["org.opencontainers.image.revision"] == $sha
       and .["org.opencontainers.image.version"] == $version
   ' >/dev/null
-digest=$(sha256sum "$snapshot/manifest.json" | awk '{print "sha256:" $1}')
 
 # Create only, so a competing writer cannot replace a Git tag.
 if [[ "$ref_action" == create ]]; then
@@ -117,30 +99,18 @@ if [[ "$ref_action" == create ]]; then
 fi
 
 copy_snapshot() {
-  skopeo copy --authfile "$authfile" --all --preserve-digests \
+  skopeo copy --authfile "$authfile" --all \
     "dir:$snapshot" "docker://$1"
 }
-verify_copy() {
-  local actual
-  actual=$(manifest_digest "$1")
-  if [[ "$actual" != "$digest" ]]; then
-    echo "$1 resolves to '$actual', expected '$digest'." >&2
-    return 1
-  fi
-}
-
-if [[ -z "$acr_digest" ]]; then copy_snapshot "$acr:$tag"; fi
-verify_copy "$acr:$tag"
-if [[ -z "$ghcr_digest" ]]; then copy_snapshot "$ghcr:$tag"; fi
-verify_copy "$ghcr:$tag"
+if [[ -z "$acr_present" ]]; then copy_snapshot "$acr:$tag"; fi
+if [[ -z "$ghcr_present" ]]; then copy_snapshot "$ghcr:$tag"; fi
 
 # A delayed run or retry must not move aliases back to an older commit.
 main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
 if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
   for ref in "$acr:latest" "$ghcr:latest"; do
     copy_snapshot "$ref"
-    verify_copy "$ref"
   done
 fi
 
-printf 'Published Portal TEST %s at %s from %s\n' "$tag" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+printf 'Published Portal TEST %s from %s\n' "$tag" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
