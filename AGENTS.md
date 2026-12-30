@@ -4,7 +4,7 @@ Standing engineering, deployment, tagging, channel promotion, CI boundaries, wor
 
 ## Local development
 
-- Node **24.15.0** (see `.node-version`). Install dependencies with `npm ci`.
+- Node **26.15.1** (see `.node-version`). Install dependencies with `npm ci`.
 - `npm run typecheck` — verify owner contract inputs and TypeScript.
 - `npm run lint` — ESLint.
 - `npm test` — Vitest unit tests (`--maxWorkers=2`).
@@ -22,7 +22,7 @@ Server signing and integration secrets mount at `/run/secrets/` (`portal_auth`, 
 
 - Next.js application with tenant-scoped dashboards and Keycloak sign-in via Auth.js.
 - Committed OpenAPI snapshots and generated types under `src/lib/schema/`; owner export reconciliation uses `scripts/reconcile-owner-contracts.mjs`.
-- Standalone production image: root `Dockerfile` (Node 24). `Dockerfile.standalone` wraps a pre-qualified distribution for promotion-style builds.
+- Standalone production image: root `Dockerfile` (Node 26). `Dockerfile.standalone` wraps a pre-qualified distribution for promotion-style builds.
 - Main-branch CI publishes an immutable semver runtime image and updates `:latest` on GHCR and ACR (`docs/releasing.md`). Infra owns TEST deployment and reconciliation.
 
 ## Publication contract tests

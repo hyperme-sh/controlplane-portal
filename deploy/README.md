@@ -10,7 +10,7 @@ repository's registry images (`:latest` tracks current main). Production uses it
 policy; preparation is not production release authority. Do not rebuild qualified
 bytes or select running services by diagnostic digests.
 
-`Dockerfile.standalone` can wrap an already qualified Linux Node 24 distribution.
+`Dockerfile.standalone` can wrap an already qualified Linux Node 26 distribution.
 Its Alpine base matches the musl platform of the qualified distribution. The root Dockerfile builds
 from source and is not used to promote an existing qualified distribution.
 Runtime `AUTH_*` and public URL settings belong in the deployment configuration,
