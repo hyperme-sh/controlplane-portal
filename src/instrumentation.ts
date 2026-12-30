@@ -12,6 +12,7 @@ export async function register() {
       const { portalSecret } = await import("./lib/portal-secret");
       for (const name of ["portal_auth", "portal_support", "portal_device_transfer", "portal_keycloak"] as const) portalSecret(name);
     }
+    if (process.env.PORTAL_RUNTIME === "worker") return;
     const { installProcessCrashMonitor } = await import("./lib/crash-process");
     installProcessCrashMonitor();
   }

@@ -1,0 +1,28 @@
+# Portal Worker build
+
+The production target is the OpenNext Worker `hypermesh-portal`. TEST continues
+to use the Node standalone container. The Worker build workflow installs the
+locked tools, runs the configuration contract and builds with
+`npm run check:worker`. Wrangler reports upload and compressed sizes in its
+dry run. The workflow has no deployment environment or Cloudflare credentials.
+
+On main or manual CI dispatch, a disposable local Worker checks health, both
+sign-in redirects, the runtime public URL and the signed-out dashboard guard. It generates its own
+temporary signing value and never follows the redirect. Local preview startup
+time includes tooling overhead. Only a real upload can report platform startup
+CPU time and enforce the target account's plan limits.
+
+## Deployment inputs
+
+Keep `PORTAL_RUNTIME=worker` when merging the public runtime settings from
+[Infra](https://github.com/FyberLabs/infra/issues/5606) into Wrangler vars.
+Portal reads the public settings at request time. Never put signing credentials
+in those vars, build inputs or assets. Pass the required `portal_auth` secret
+binding through the deployment's private secrets file. Optional bindings use
+the same names as the container files, `portal_keycloak`, `portal_support`
+and `portal_device_transfer`. The public PKCE client needs no client secret.
+Keep experiment identity disabled without a file-based key provider.
+
+The [deployment workflow](https://github.com/hyperme-sh/controlplane-portal/issues/363)
+owns publishing. Infrastructure owns DNS and routing. See the
+[web delivery design](https://github.com/hyperme-sh/docs/blob/main/design/v0-plus-design-paper.md#d11-runtime-ownership-and-web-delivery).
