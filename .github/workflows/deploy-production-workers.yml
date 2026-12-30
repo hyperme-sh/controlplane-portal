@@ -1,0 +1,124 @@
+name: Deploy production Portal Worker
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Authorized version on main (vX.Y.Z)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: workers-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - &build
+        name: Build and validate the Worker
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          node --test scripts/worker-config.test.mjs
+          GITHUB_SHA="$(git rev-parse HEAD)" npm run build:worker
+          node_modules/.bin/wrangler deploy --dry-run --outdir bundle
+          test -s bundle/worker.js
+          cp -R .open-next/assets bundle/assets
+          stage=$(mktemp -d "$RUNNER_TEMP/worker.XXXXXXXX")
+          cp -R bundle "$stage/.open-next"
+          PORTAL_WORKER_VARS='{"AUTH_URL":"https://portal.example.invalid"}' \
+            bash scripts/publish-worker.sh "$stage" --dry-run
+  package:
+    outputs:
+      revision: ${{ steps.tag.outputs.revision }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Each deployment gets a fresh VM isolated from PR runner state.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select an authorized tag on main
+        id: tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          revision=$(git rev-parse "refs/tags/$VERSION^{commit}")
+          git merge-base --is-ancestor "$revision" "$GITHUB_SHA"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          git checkout --detach "$revision"
+      - *node
+      - *build
+      - id: upload
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: worker-${{ github.run_attempt }}
+          path: bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+  deploy:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: workers-production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - *node
+      - name: Install locked deployment tooling from main
+        run: |
+          npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/publish-worker/.open-next
+      - name: Publish the script without modifying DNS or routes
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          PORTAL_WORKER_VARS: ${{ vars.PORTAL_WORKER_VARS }}
+          PORTAL_AUTH: ${{ secrets.PORTAL_AUTH }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          bash scripts/publish-worker.sh "$RUNNER_TEMP/publish-worker"
+      - name: Verify the serving Portal revision
+        env:
+          APP_REVISION: ${{ needs.package.outputs.revision }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 https://portal.hyperme.sh/api/health |
+              jq -e '.status == "ok" and .revision == env.APP_REVISION' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Portal did not serve the selected revision. Check the Infra Worker route."
+          exit 1
