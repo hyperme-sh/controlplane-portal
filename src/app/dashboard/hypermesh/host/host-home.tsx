@@ -15,6 +15,8 @@ import {
   useCreateSellPause,
   useCreateSellResume,
   useOwnedHosts,
+  useHostPrivacy,
+  type HostStatus,
 } from "@/hooks/use-hypermesh";
 import { canUseHostSell } from "@/app/dashboard/hypermesh/role";
 import { usePortalControls } from "@/hooks/use-portal-controls";
@@ -27,6 +29,8 @@ export function HostHome() {
   const hosts = useOwnedHosts(canHost);
   const caller = useCallerHostOrg(canHost);
   const listed = hosts.data ?? [];
+  const owned = listed.filter((host) => !host.archived_at && caller.data?.host_org_id &&
+    host.host_org_id === caller.data.host_org_id);
   const pause = useCreateSellPause();
   const resume = useCreateSellResume();
 
@@ -83,8 +87,45 @@ export function HostHome() {
             onPause={(deviceId) => pause.mutate({ device_id: deviceId })}
             onResume={(deviceId) => resume.mutate({ device_id: deviceId })}
           />
+          {owned.length > 0 && (
+            <div className="mt-4 space-y-3">
+              <h3>Private hosting</h3>
+              <p id="private-help" className="hm-muted text-sm">
+                Keep a host for yourself and approved members. Current leases finish normally.
+                Turning this off allows new rentals when the host is eligible.
+              </p>
+              {owned.map((host) => <HostPrivacy key={host.id} host={host} />)}
+            </div>
+          )}
         </section>
       )}
+    </div>
+  );
+}
+
+function HostPrivacy({ host }: { host: HostStatus }) {
+  const { choice, change } = useHostPrivacy(host.id);
+  const name = host.host_name || host.serial;
+  if (choice.isError) {
+    return <p role="alert">Couldn’t load privacy for {name}.{" "}
+      <button type="button" onClick={() => void choice.refetch()}>Retry</button>
+    </p>;
+  }
+  if (choice.data === undefined) return <p role="status">Loading privacy for {name}…</p>;
+  return (
+    <div className="space-y-1">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-describedby="private-help"
+          checked={choice.data}
+          disabled={change.isPending || choice.isFetching}
+          onChange={(event) => change.mutate(event.currentTarget.checked)}
+        />
+        Keep {name} private
+      </label>
+      {change.isError && <p role="alert">Couldn’t update privacy for {name}. Please try again.</p>}
     </div>
   );
 }

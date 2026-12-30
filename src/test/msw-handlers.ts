@@ -819,6 +819,9 @@ export const handlers = [
       fleet_wide: false,
     })
   ),
+  http.get(`${GW_BASE}/api/v1/hypermesh/devices/:deviceId/private`, () =>
+    HttpResponse.json({ private: false })
+  ),
   http.get(`${GW_BASE}/api/v1/hypermesh/host-org/devices`, () => HttpResponse.json(portalHosts)),
   http.get(`${GW_BASE}/api/v1/hypermesh/host-org/workloads`, () => HttpResponse.json([
     { device_id: portalHosts[0].id, host_name: portalHosts[0].serial, running: 1, awaiting_start: 0 },

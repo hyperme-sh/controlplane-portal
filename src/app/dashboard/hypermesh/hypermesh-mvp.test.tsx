@@ -1098,6 +1098,26 @@ describe("Hypermesh MVP shell and renter/host", () => {
     expect(posted?.until).toBeUndefined();
   });
 
+  it("loads and updates only the selected host privacy choice", async () => {
+    const user = userEvent.setup();
+    stubPortalControls(HOST_SESSION);
+    const path = `${GW_BASE}/api/v1/hypermesh/devices/a6400000-0640-4000-8000-000000000001/private`;
+    server.use(
+      http.get(path, () => HttpResponse.json({ private: true })),
+      http.put(`${path}/false`, () => HttpResponse.json({ private: false })),
+      http.put(`${path}/true`, () => HttpResponse.json({ private: true })),
+    );
+    nav.pathname = "/dashboard/hypermesh/host";
+    renderInShell(<HostHome />);
+    const first = await screen.findByRole("switch", { name: /FYBER-AGX-01/ });
+    expect(first).toBeChecked();
+    await user.click(first);
+    await waitFor(() => expect(first).not.toBeChecked());
+    await user.click(first);
+    await waitFor(() => expect(first).toBeChecked());
+    expect(screen.getByRole("switch", { name: /FYBER-AGX-02/ })).not.toBeChecked();
+  });
+
   it("pauses the caller's own host when another org's host is listed first", async () => {
     const user = userEvent.setup();
     let posted: Record<string, unknown> | undefined;
@@ -1140,6 +1160,8 @@ describe("Hypermesh MVP shell and renter/host", () => {
       expect(screen.getByRole("button", { name: /Pause selling/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /Resume selling/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole("switch", { name: /ORG-B-BOX/ })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /ORG-A-BOX/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Pause selling/i }));
     await waitFor(() => {
       expect(posted?.device_id).toBe("a6400000-0640-4000-8000-00000000000b");

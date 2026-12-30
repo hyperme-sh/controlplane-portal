@@ -682,3 +682,33 @@ export function useReceiptProvenance(leaseId: string | null) {
     ),
   });
 }
+
+export function useHostPrivacy(deviceId: string) {
+  const { tenantId } = useTenant();
+  const { data: session } = useSession();
+  const enabled = useEdgeQueryEnabled();
+  const client = useQueryClient();
+  const key = ["hypermesh", "privacy", tenantId, session?.accountSubject, deviceId] as const;
+  const path = `/api/v1/hypermesh/devices/${encodeURIComponent(deviceId)}/private`;
+  async function readChoice(url: string, init?: RequestInit) {
+    const result = await hypermeshFetch<{ private: boolean }>(url, init);
+    if (typeof result?.private !== "boolean") throw new Error("Missing host privacy setting");
+    return result.private;
+  }
+  const choice = useQuery({
+    queryKey: key,
+    enabled,
+    retry: false,
+    queryFn: ({ signal }) => readChoice(path, { signal }),
+  });
+  const change = useMutation({
+    mutationFn: (value: boolean) => readChoice(`${path}/${value}`, { method: "PUT" }),
+    onSuccess: async (value) => {
+      await client.cancelQueries({ queryKey: key });
+      client.setQueryData(key, value);
+      void client.invalidateQueries({ queryKey: ["hypermesh", "renter-hosts", tenantId] });
+    },
+    onError: () => void choice.refetch(),
+  });
+  return { choice, change };
+}
