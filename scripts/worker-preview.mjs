@@ -9,24 +9,30 @@ const vars = {
   PORTAL_RUNTIME: "worker",
   AUTH_URL: origin,
   AUTH_TRUST_HOST: "true",
+  NEXT_PUBLIC_CPEDGE_URL: "https://edge.example.invalid",
   AUTH_KEYCLOAK_ID: "controlplane-frontend",
   AUTH_KEYCLOAK_ISSUER: issuer,
-  portal_auth: randomBytes(32).toString("hex"),
 };
 
 const start = performance.now();
 const worker = await unstable_startWorker({
   config: "wrangler.jsonc",
-  bindings: Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { type: "plain_text", value }])),
-  dev: { remote: false },
+  bindings: {
+    ...Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { type: "plain_text", value }])),
+    portal_auth: { type: "secret_text", value: randomBytes(32).toString("hex") },
+  },
+  dev: { remote: false, persist: false, watch: false },
 });
 try {
   await worker.ready;
   console.log("Local preview ready after %d ms", Math.round(performance.now() - start));
-  const request = path => worker.fetch(new Request(origin + path, { redirect: "manual" }));
+  const request = path => worker.fetch(origin + path, { redirect: "manual" });
   const health = await request("/api/health");
   assert.equal(health.status, 200);
   assert.equal((await health.json()).status, "ok");
+  const signedOut = await request("/signed-out");
+  assert.equal(signedOut.status, 200);
+  assert.ok((await signedOut.text()).includes(vars.NEXT_PUBLIC_CPEDGE_URL), "Missing runtime public URL");
   for (const path of ["/login", "/signup"]) {
     const response = await request(path);
     assert.ok([302, 303, 307].includes(response.status), path);

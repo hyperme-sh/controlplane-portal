@@ -7,7 +7,7 @@ locked tools, runs the configuration contract and builds with
 dry run. The workflow has no deployment environment or Cloudflare credentials.
 
 On main or manual CI dispatch, a disposable local Worker checks health, both
-sign-in redirects and the signed-out dashboard guard. It generates its own
+sign-in redirects, the runtime public URL and the signed-out dashboard guard. It generates its own
 temporary signing value and never follows the redirect. Local preview startup
 time includes tooling overhead. Only a real upload can report platform startup
 CPU time and enforce the target account's plan limits.
