@@ -14,3 +14,7 @@ blob-report
 !.env.example
 
 !vendor/runtime-notices/**
+
+.open-next/
+.wrangler/
+.dev.vars*

@@ -5,6 +5,12 @@ type SecretName = "portal_auth" | "portal_keycloak" | "portal_support" | "portal
 const warned = new Set<SecretName>();
 
 export function portalSecret(name: SecretName, env: Record<string, string | undefined> = process.env): string | undefined {
+  if (env.PORTAL_RUNTIME === "worker") {
+    const value = env[name]?.replace(/\r?\n$/, "");
+    if (value) return value;
+    if (name === "portal_auth") throw new Error("Required Portal secret binding is missing or empty: portal_auth");
+    return undefined;
+  }
   const file = join(/* turbopackIgnore: true */ env.PORTAL_SECRETS_DIR || "/run/secrets", name);
   try {
     const value = readFileSync(/* turbopackIgnore: true */ file, "utf8").replace(/\r?\n$/, "");

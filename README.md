@@ -1,5 +1,7 @@
 # Control plane portal
 
+See the [production Worker build and runtime bindings](docs/features/portal-worker.md).
+
 Next.js portal with tenant-scoped dashboards and Keycloak sign-in. This
 repository contains the frontend, committed API types, an OpenAPI snapshot and
 the SDK auth helper needed by its tests; no neighboring checkout is required.
