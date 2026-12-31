@@ -27,3 +27,17 @@ Keep experiment identity disabled without a file-based key provider.
 The [deployment workflow](../../.github/workflows/deploy-production-workers.yml)
 owns publishing. Infrastructure owns DNS and routing. See the
 [web delivery design](https://github.com/hyperme-sh/docs/blob/main/design/v0-plus-design-paper.md#d11-runtime-ownership-and-web-delivery).
+
+## Signed-out production checks
+
+After the selected revision serves health, a separate deployment CI job
+requests `/login`, `/signup` and `/dashboard` without credentials. Login and
+signup must redirect to the production controlplane realm with the Portal
+client and callback. The dashboard must return to the Portal login page
+with the dashboard as its destination. The job stops before Keycloak and
+reports failing paths without logging redirect URLs or cookies.
+
+A failed check marks the workflow failed after publication. It leaves the
+serving revision in place. See [production rollback](../releasing.md#production-worker).
+These checks do not establish authenticated session continuity or payment
+return behavior.
