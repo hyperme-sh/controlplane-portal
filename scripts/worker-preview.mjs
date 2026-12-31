@@ -29,7 +29,9 @@ try {
   const request = path => worker.fetch(origin + path, { redirect: "manual" });
   const health = await request("/api/health");
   assert.equal(health.status, 200);
-  assert.equal((await health.json()).status, "ok");
+  const body = await health.json();
+  assert.equal(body.status, "ok");
+  if (process.env.GITHUB_SHA) assert.equal(body.revision, process.env.GITHUB_SHA);
   const signedOut = await request("/signed-out");
   assert.equal(signedOut.status, 200);
   assert.ok((await signedOut.text()).includes(vars.NEXT_PUBLIC_CPEDGE_URL), "Missing runtime public URL");
