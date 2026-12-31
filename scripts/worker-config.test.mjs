@@ -17,7 +17,7 @@ test("Worker build uses runtime bindings and leaves routing to infrastructure", 
 });
 
 import { parse } from "yaml";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -77,6 +77,28 @@ echo "$7"
     assert.throws(() => readFileSync(output.trim()), { code: "ENOENT" });
     const config = JSON.parse(readFileSync(join(stage, "wrangler.jsonc"), "utf8"));
     assert.deepEqual(config.vars, { AUTH_URL: "https://portal.example.invalid", PORTAL_RUNTIME: "worker" });
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
+test("publish names missing or invalid PORTAL_WORKER_VARS without printing the input", () => {
+  const root = mkdtempSync(join(tmpdir(), "portal-vars-"));
+  try {
+    const stage = join(root, "stage");
+    mkdirSync(stage);
+    copyFileSync("wrangler.jsonc", join(root, "wrangler.jsonc"));
+    const invalid = [undefined, "", "fixture-only{", "null", "[]", '"fixture-only"',
+      "{}", '{"AUTH_URL":42}', '{"AUTH_URL":"  "}'];
+    for (const value of invalid) {
+      const env = { PATH: process.env.PATH, RUNNER_TEMP: root };
+      if (value !== undefined) env.PORTAL_WORKER_VARS = value;
+      const result = spawnSync("bash", [resolve("scripts/publish-worker.sh"), stage, "--dry-run"],
+        { cwd: root, encoding: "utf8", env });
+      assert.ok(result.status > 0);
+      assert.match(result.stderr, /PORTAL_WORKER_VARS/);
+      assert.doesNotMatch(result.stdout + result.stderr, /fixture-only/);
+    }
   } finally {
     rmSync(root, { force: true, recursive: true });
   }

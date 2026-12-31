@@ -29,6 +29,9 @@ runner uses main's locked Wrangler and configuration to deploy that artifact
 without rebundling. The `workers-production` environment supplies Cloudflare
 credentials, `PORTAL_WORKER_VARS` and `PORTAL_AUTH`. The last becomes the
 private `portal_auth` binding through a temporary secrets file.
+`PORTAL_WORKER_VARS` must be a JSON object containing a nonblank
+`AUTH_URL` string. If the setting is missing or invalid, publication stops
+before Wrangler runs and reports the setting name without printing its value.
 
 The public health check requires `status: ok` and the tagged commit in
 `revision`. The Worker has no workers.dev or preview URL. On first upload

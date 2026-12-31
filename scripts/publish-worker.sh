@@ -7,10 +7,15 @@ private=$(mktemp -d "$RUNNER_TEMP/portal-bindings.XXXXXXXX")
 trap 'rm -f "$private/secrets.json"; rmdir "$private"' EXIT
 
 # The public bindings come from Infra. Preserve the Worker runtime selector.
+: "${PORTAL_WORKER_VARS:?Missing Portal runtime settings}"
 jq -e '
-  (env.PORTAL_WORKER_VARS | fromjson) as $public |
-  if ($public | type) != "object" or ($public.AUTH_URL | type) != "string" then
-    error("Missing Portal runtime settings")
+  (try (env.PORTAL_WORKER_VARS | fromjson) catch null) as $public |
+  if ($public | type) != "object" then
+    error("PORTAL_WORKER_VARS must be a JSON object")
+  elif ($public.AUTH_URL | type) != "string" then
+    error("PORTAL_WORKER_VARS must contain a string AUTH_URL")
+  elif ($public.AUTH_URL | test("\\S") | not) then
+    error("PORTAL_WORKER_VARS must contain a nonblank AUTH_URL")
   else
     .vars = ($public + .vars)
   end
