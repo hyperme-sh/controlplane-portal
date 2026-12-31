@@ -31,10 +31,12 @@ owns publishing. Infrastructure owns DNS and routing. See the
 ## Signed-out production checks
 
 After the selected revision serves health, a separate deployment CI job
-requests `/login`, `/signup` and `/dashboard` without credentials. Login and
+checks login, signup and both dashboard paths without credentials. Login and
 signup must redirect to the production controlplane realm with the Portal
-client and callback. The dashboard must return to the Portal login page
-with the dashboard as its destination. The job stops before Keycloak and
+client and callback. The `/dashboard` alias must redirect to
+`/dashboard/hypermesh`. A separate request to that path must redirect to
+login with the renter enrollment callback and the original dashboard as
+the destination after enrollment. The job stops before Keycloak and
 reports failing paths without logging redirect URLs or cookies.
 
 A failed check marks the workflow failed after publication. It leaves the

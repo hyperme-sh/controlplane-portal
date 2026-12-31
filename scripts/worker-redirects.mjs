@@ -8,7 +8,11 @@ function matches(path, target) {
   const only = (name, value) => target.searchParams.getAll(name).length === 1
     && target.searchParams.get(name) === value;
   if (path === "/dashboard") {
-    return endpoint === origin + "/login" && only("callbackUrl", "/dashboard");
+    return target.href === origin + "/dashboard/hypermesh";
+  }
+  if (path === "/dashboard/hypermesh") {
+    return endpoint === origin + "/login"
+      && only("callbackUrl", "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh");
   }
   return endpoint === authorization && only("client_id", "controlplane-frontend")
     && only("redirect_uri", origin + "/api/auth/callback/keycloak");
@@ -16,7 +20,7 @@ function matches(path, target) {
 
 export async function checkRedirects(request) {
   const failed = [];
-  for (const path of ["/login", "/signup", "/dashboard"]) {
+  for (const path of ["/login", "/signup", "/dashboard", "/dashboard/hypermesh"]) {
     try {
       const response = await request(origin + path, {
         redirect: "manual", signal: AbortSignal.timeout(10000),

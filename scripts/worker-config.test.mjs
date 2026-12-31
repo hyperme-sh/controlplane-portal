@@ -117,7 +117,10 @@ test("live redirects run after the serving revision check without deployment bin
 const portal = "https://portal.hyperme.sh";
 const authorize = "https://auth.hyperme.sh/realms/controlplane/protocol/openid-connect/auth"
   + "?client_id=controlplane-frontend&redirect_uri=" + encodeURIComponent(portal + "/api/auth/callback/keycloak");
-const login = "/login?callbackUrl=%2Fdashboard";
+const dashboard = "/dashboard/hypermesh";
+const login = "/login?callbackUrl=" + encodeURIComponent(
+  "/dashboard/hypermesh/enroll?as=renter&next=" + encodeURIComponent(dashboard),
+);
 const redirect = location => new Response(null, { status: 307, headers: { location } });
 
 test("signed-out checks stop at the first redirect on each Portal route", async () => {
@@ -126,9 +129,10 @@ test("signed-out checks stop at the first redirect on each Portal route", async 
     urls.push(url);
     assert.equal(options.redirect, "manual");
     assert.ok(options.signal instanceof AbortSignal);
-    return redirect(url.endsWith("/dashboard") ? login : authorize);
+    if (url.endsWith("/dashboard")) return redirect(dashboard);
+    return redirect(url.endsWith(dashboard) ? login : authorize);
   });
-  assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard"]);
+  assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard", portal + dashboard]);
 });
 
 test("wrong destinations and request failures report only the affected path", async () => {
@@ -139,7 +143,8 @@ test("wrong destinations and request failures report only the affected path", as
     authorize + "&client_id=other", "https://[invalid",
   ]) {
     await assert.rejects(checkRedirects(async url => {
-      if (url.endsWith("/dashboard")) return redirect(login);
+      if (url.endsWith("/dashboard")) return redirect(dashboard);
+      if (url.endsWith(dashboard)) return redirect(login);
       return redirect(url.endsWith("/signup") ? bad + "&state=private" : authorize);
     }), { message: "Unexpected Portal redirect or request failure on /signup" });
   }
@@ -147,5 +152,13 @@ test("wrong destinations and request failures report only the affected path", as
     if (url.endsWith("/login")) throw new Error("private");
     if (url.endsWith("/signup")) return new Response("unexpected");
     return redirect("https://other.invalid" + login);
-  }), { message: "Unexpected Portal redirect or request failure on /login, /signup, /dashboard" });
+  }), { message: "Unexpected Portal redirect or request failure on /login, /signup, /dashboard, /dashboard/hypermesh" });
+});
+
+test("the production dashboard alias precedes the renter enrollment guard", async () => {
+  await assert.rejects(checkRedirects(async url => {
+    if (url.endsWith("/dashboard")) return redirect(login);
+    if (url.endsWith(dashboard)) return redirect("/login?callbackUrl=%2Fdashboard");
+    return redirect(authorize);
+  }), { message: "Unexpected Portal redirect or request failure on /dashboard, /dashboard/hypermesh" });
 });
