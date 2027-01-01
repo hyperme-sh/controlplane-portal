@@ -53,3 +53,12 @@ server requests the dedicated Keycloak alias `microsoft-hyperme`.
 Coordinate the production release with the issuer owner so the dedicated
 registration is active and existing account links are preserved.
 TEST retains `microsoft`. Google, GitHub and unhinted login are unchanged.
+
+## Returning sessions
+
+Keep the same private `portal_auth` binding across normal releases and
+rollbacks. Auth.js reads the issuer, client ID and credentials together
+for each request. Sign-in and access-token renewal use that same configuration.
+The synthetic callback test covers refresh for a returning account without
+contacting Keycloak. Browser continuity across deployed versions still needs
+scheduled coverage.

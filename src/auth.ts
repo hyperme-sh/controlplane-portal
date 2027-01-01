@@ -7,11 +7,6 @@ import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
 
-const keycloakIssuer =
-  process.env.AUTH_KEYCLOAK_ISSUER ??
-  "http://localhost:8081/realms/controlplane";
-
-
 /**
  * Server-mediated OIDC via Keycloak (public client: empty client secret + PKCE).
  * The deployment mounts the signing key and optional confidential-client credential.
@@ -19,13 +14,16 @@ const keycloakIssuer =
  * Token exchange still uses the issuer's well-known document.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
+  // Read Worker bindings together when Auth.js configures this request.
+  const keycloakIssuer = process.env.AUTH_KEYCLOAK_ISSUER ?? "http://localhost:8081/realms/controlplane";
+  const clientId = process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend";
   const keycloakSecret = portalSecret("portal_keycloak") ?? "";
   return {
     secret: portalSecret("portal_auth"),
     trustHost: true,
     providers: [
       Keycloak({
-        clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
+        clientId,
         clientSecret: keycloakSecret,
         client: { token_endpoint_auth_method: keycloakSecret ? "client_secret_basic" : "none" },
         issuer: keycloakIssuer,
@@ -55,7 +53,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         if (fixtureSubject && bound.accountSubject !== fixtureSubject) return null;
         const renewed = enforceNativeAccountSubject(await maintainOidcToken(bound, account, {
           issuer: keycloakIssuer,
-          clientId: process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend",
+          clientId,
           clientSecret: keycloakSecret,
         }));
         return renewed;
