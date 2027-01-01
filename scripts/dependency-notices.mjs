@@ -130,11 +130,13 @@ export async function collect(source, standalone) {
       throw new NoticeError("Invalid supplemental manifest");
     const supplemental = new Map();
     for (const entry of catalog.packages) {
-      if (!entry.name || supplemental.has(entry.name) || !Array.isArray(entry.anchors) ||
+      const versions = supplemental.get(entry.name) ?? new Map();
+      if (!entry.name || !entry.version || versions.has(entry.version) || !Array.isArray(entry.anchors) ||
           !entry.anchors.length || !Array.isArray(entry.notices) || !Array.isArray(entry.records) ||
           !Array.isArray(entry.unresolved) || entry.unresolved.some(v => typeof v !== "string"))
         throw new NoticeError("Invalid supplemental package");
-      supplemental.set(entry.name, entry);
+      versions.set(entry.version, entry);
+      supplemental.set(entry.name, versions);
     }
     await runtimePackages(path.join(standalone, "node_modules"));
     for (const [relative, locked] of Object.entries(lock.packages).sort(([a],[b]) => a.localeCompare(b))) {
@@ -181,12 +183,14 @@ export async function collect(source, standalone) {
       }
       const license = typeof metadata.license === "string" ? metadata.license : "UNDECLARED";
       const unresolved = [], records = [];
-      const extra = supplemental.get(metadata.name);
+      const versions = supplemental.get(metadata.name);
+      const extra = versions?.get(locked.version);
+      if (versions && !extra) throw new NoticeError("Supplemental lock differs");
       if (metadata.name === "@img/sharp-libvips-linuxmusl-x64" && !extra) {
         throw new NoticeError("Missing supplemental notices for the Alpine libvips runtime");
       }
       if (extra) {
-        if (extra.version !== locked.version || extra.resolved !== locked.resolved ||
+        if (extra.resolved !== locked.resolved ||
             extra.integrity !== locked.integrity) throw new NoticeError("Supplemental lock differs");
         await supplement(root, id, extra, notices, records);
         unresolved.push(...extra.unresolved);

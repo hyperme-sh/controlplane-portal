@@ -200,16 +200,16 @@ for (const [platform, count] of [["linux-x64", 9], ["linuxmusl-x64", 8]]) {
 }
 
 
-test("retains component copyright texts with recipe versions and commit provenance", async t => {
+for (const version of ["1.3.4", "1.3.5"]) test(`retains libvips ${version} component copyright texts and provenance`, async t => {
   const vendor = new URL("../vendor/runtime-notices/", import.meta.url);
-  const prefix = "sharp-libvips-1.3.4/";
+  const prefix = `sharp-libvips-${version}/`;
   const provenance = JSON.parse(await fs.readFile(new URL(prefix + "components/provenance.json", vendor), "utf8"));
   const versions = await fs.readFile(new URL(prefix + "versions.properties", vendor), "utf8");
   const keys = { "zlib-ng": "ZLIB_NG", cgif: "CGIF", harfbuzz: "HARFBUZZ", highway: "HIGHWAY", libultrahdr: "UHDR", libffi: "FFI", libexif: "EXIF", libheif: "HEIF", libimagequant: "IMAGEQUANT", expat: "EXPAT", fribidi: "FRIBIDI", libarchive: "ARCHIVE", lcms: "LCMS", mozjpeg: "MOZJPEG", libpng: "PNG", freetype: "FREETYPE", "proxy-libintl": "PROXY_LIBINTL", glib: "GLIB", libxml2: "XML2", libwebp: "WEBP", pango: "PANGO", librsvg: "RSVG", aom: "AOM", cairo: "CAIRO", pixman: "PIXMAN", fontconfig: "FONTCONFIG", libtiff: "TIFF", libvips: "VIPS" };
   assert.equal(provenance.components.length, 28);
   assert.equal(Object.keys(keys).length, versions.trim().split("\n").length);
   const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
-  const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64");
+  const native = catalog.packages.find(p => p.name === "@img/sharp-libvips-linux-x64" && p.version === version);
   const f = await fixture(t); await f.add("node_modules/pkg", {});
   const dir = path.join(f.source, "vendor/runtime-notices");
   const notices = [];
@@ -270,4 +270,24 @@ test("notice failure output retains fixed checks without native error details", 
   await assert.rejects(collect(source, runtime), error => noticeFailure(error) === "Complete npm lock required");
   assert.equal(noticeFailure(new Error("private path")), "Inspect the locked source boundary");
   assert.equal(noticeFailure({ code: "ENOENT", message: "private path" }), "Required notice input missing");
+});
+
+test("the collector selects exact versions and refuses missing or duplicate versions", async t => {
+  const f = await fixture(t);
+  await f.add("node_modules/pkg", {});
+  const bytes = await fs.readFile(path.join(f.source, "node_modules/pkg/package.json"));
+  const entry = { name: "pkg", version: "1.0.0", resolved: "https://registry.npmjs.org/fixture.tgz",
+    integrity: "sha512-fixture", anchors: [{ path: "package.json",
+      sha256: crypto.createHash("sha256").update(bytes).digest("hex") }],
+    notices: [], records: [], unresolved: ["selected-version"] };
+  const other = { ...entry, version: "2.0.0", unresolved: ["other-version"] };
+  const save = packages => fs.writeFile(path.join(f.source, "vendor/runtime-notices/manifest.json"),
+    JSON.stringify({ schema_version: 1, packages }));
+  await save([other, entry]);
+  const result = await collect(f.source, f.runtime);
+  assert.deepEqual(result.packages[0].unresolved, ["selected-version", "notice-text-missing"]);
+  await save([other]);
+  await assert.rejects(collect(f.source, f.runtime), /Supplemental lock differs/);
+  await save([entry, entry]);
+  await assert.rejects(collect(f.source, f.runtime), /Invalid supplemental package/);
 });
