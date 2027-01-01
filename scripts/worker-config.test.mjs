@@ -126,7 +126,11 @@ const login = "/login?callbackUrl=" + encodeURIComponent(
 const redirect = location => new Response(null, { status: 307, headers: { location } });
 
 const signup = provider => portal + "/signup?provider=" + provider + "&callbackUrl=%2Fdashboard%2Fregister";
+const logout = "https://auth.hyperme.sh/realms/controlplane/protocol/openid-connect/logout"
+  + "?client_id=controlplane-frontend&post_logout_redirect_uri=" + encodeURIComponent(portal + "/signed-out");
 function expectedRedirect(url) {
+  if (url === portal + "/signout/keycloak") return redirect(logout);
+  if (url === portal + "/signed-out") return new Response('<a href="/login">Sign in</a>');
   if (url.endsWith("/dashboard")) return redirect(dashboard);
   if (url.endsWith(dashboard)) return redirect(login);
   if (url === portal + renter || url === portal + host) {
@@ -147,7 +151,7 @@ test("signed-out checks stop at the first redirect on each Portal route", async 
     return expectedRedirect(url);
   });
   assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard", portal + dashboard,
-    portal + renter, portal + host, signup("microsoft"), signup("github"), signup("google")]);
+    portal + "/signout/keycloak", portal + "/signed-out", portal + renter, portal + host, signup("microsoft"), signup("github"), signup("google")]);
 });
 
 test("wrong destinations and request failures report only the affected path", async () => {
@@ -164,7 +168,7 @@ test("wrong destinations and request failures report only the affected path", as
   await assert.rejects(checkRedirects(async url => {
     if (url.endsWith("/login")) throw new Error("private");
     if (url.endsWith("/signup")) return new Response("unexpected");
-    if (url.includes("?provider=") || url.includes("/enroll?")) return expectedRedirect(url);
+    if (!url.endsWith("/dashboard") && !url.endsWith(dashboard)) return expectedRedirect(url);
     return redirect("https://other.invalid" + login);
   }), { message: "Unexpected Portal redirect or request failure on /login, /signup, /dashboard, /dashboard/hypermesh" });
 });
@@ -203,5 +207,26 @@ test("direct enrollment keeps exactly one callback with the requested role", asy
         ? redirect("/login?" + query + "&state=private") : expectedRedirect(url)),
       { message: "Unexpected Portal redirect or request failure on " + path });
     }
+  }
+});
+
+test("signed-out logout uses only the production client and return URL", async () => {
+  for (const bad of [
+    logout.replace("auth.hyperme", "auth.test.hyperme"),
+    logout.replace("controlplane-frontend", "other"),
+    logout.replace("signed-out", "dashboard"),
+    logout + "&post_logout_redirect_uri=private",
+    logout + "&id_token_hint=private",
+  ]) {
+    await assert.rejects(checkRedirects(async url => url.endsWith("/signout/keycloak")
+      ? redirect(bad) : expectedRedirect(url)),
+    { message: "Unexpected Portal redirect or request failure on /signout/keycloak" });
+  }
+});
+
+test("logout return page offers sign-in without redirecting", async () => {
+  for (const bad of [redirect("/login"), new Response("private"), new Response("unavailable", { status: 503 })]) {
+    await assert.rejects(checkRedirects(async url => url.endsWith("/signed-out") ? bad : expectedRedirect(url)),
+      { message: "Unexpected Portal redirect or request failure on /signed-out" });
   }
 });

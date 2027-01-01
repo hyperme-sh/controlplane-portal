@@ -1,6 +1,7 @@
 // Disposable CI preview. Never follow a redirect to an identity provider.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { matchesLogout } from "./worker-redirects.mjs";
 import { unstable_startWorker } from "wrangler";
 
 const issuer = "https://issuer.example.invalid/realms/controlplane";
@@ -32,9 +33,14 @@ try {
   const body = await health.json();
   assert.equal(body.status, "ok");
   if (process.env.GITHUB_SHA) assert.equal(body.revision, process.env.GITHUB_SHA);
+  const logout = await request("/signout/keycloak");
+  assert.ok([302, 303, 307].includes(logout.status));
+  assert.ok(matchesLogout(new URL(logout.headers.get("location")), origin, issuer), "Unexpected logout redirect");
   const signedOut = await request("/signed-out");
   assert.equal(signedOut.status, 200);
-  assert.ok((await signedOut.text()).includes(vars.NEXT_PUBLIC_CPEDGE_URL), "Missing runtime public URL");
+  const page = await signedOut.text();
+  assert.ok(page.includes('href="/login"'), "Missing sign-in link");
+  assert.ok(page.includes(vars.NEXT_PUBLIC_CPEDGE_URL), "Missing runtime public URL");
   for (const path of ["/login", "/signup"]) {
     const response = await request(path);
     assert.ok([302, 303, 307].includes(response.status), path);
