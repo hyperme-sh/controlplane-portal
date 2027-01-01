@@ -18,7 +18,11 @@ export async function startProviderAuth(
     return NextResponse.redirect(new URL(handoff.url, request.url));
   }
   if (handoff.kind === "failed") {
-    return new Response(signInFailedHtml(handoff.url, retryPath), {
+    // Keep the public choice so /signup resolves the broker again on retry.
+    const provider = retryPath === "/signup" && authorizationParams?.kc_idp_hint
+      ? url.searchParams.get("provider")
+      : null;
+    return new Response(signInFailedHtml(handoff.url, retryPath, provider), {
       headers: { "content-type": "text/html; charset=utf-8" },
     });
   }
@@ -29,8 +33,9 @@ export async function startProviderAuth(
   await signIn("keycloak", { redirectTo: handoff.url });
 }
 
-function signInFailedHtml(callbackUrl: string, retryPath: "/login" | "/signup"): string {
-  const retry = `${retryPath}?callbackUrl=${encodeURIComponent(callbackUrl)}`;
+function signInFailedHtml(callbackUrl: string, retryPath: "/login" | "/signup", provider: string | null): string {
+  const choice = provider ? `&amp;provider=${encodeURIComponent(provider)}` : "";
+  const retry = `${retryPath}?callbackUrl=${encodeURIComponent(callbackUrl)}${choice}`;
   return `<!doctype html>
 <html lang="en">
   <body>

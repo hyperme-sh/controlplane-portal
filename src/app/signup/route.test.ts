@@ -69,6 +69,33 @@ describe("GET /signup", () => {
     );
   });
 
+  it.each([
+    ["microsoft", "microsoft-hyperme"],
+    ["github", "github"],
+    ["google", "google"],
+  ])("retries %s signup with the selected provider and enrollment destination", async (provider, alias) => {
+    vi.stubEnv("AUTH_URL", "https://portal.hyperme.sh");
+    vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://auth.hyperme.sh/realms/controlplane");
+    auth.mockResolvedValue(null);
+    const next = "/dashboard/hypermesh/enroll?as=host";
+    const response = await GET(signupRequest(
+      `?provider=${provider}&callbackUrl=${encodeURIComponent(next)}&error=OAuthSignin`,
+    ));
+    const html = await response!.text();
+    const href = html.match(/href="([^"]+)"/)?.[1];
+    expect(href).toBe(`/signup?callbackUrl=${encodeURIComponent(next)}&amp;provider=${provider}`);
+    expect(signIn).not.toHaveBeenCalled();
+
+    await GET(new Request(new URL(href!.replace("&amp;", "&"), process.env.AUTH_URL)));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: next }, { kc_idp_hint: alias });
+  });
+
+  it("omits unrecognized provider names from retry links", async () => {
+    auth.mockResolvedValue(null);
+    const response = await GET(signupRequest("?provider=unknown&error=OAuthSignin"));
+    expect(await response?.text()).not.toContain("provider=");
+  });
+
   it("retries on the signup path", async () => {
     auth.mockResolvedValue(null);
 
