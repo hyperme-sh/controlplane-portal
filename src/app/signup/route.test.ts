@@ -11,6 +11,7 @@ vi.mock("@/auth", () => ({
 import { GET } from "@/app/signup/route";
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   signIn.mockReset();
   auth.mockReset();
 });
@@ -48,6 +49,23 @@ describe("GET /signup", () => {
       "keycloak",
       { redirectTo: "/dashboard/register" },
       { kc_idp_hint: "google" },
+    );
+  });
+
+  it.each([
+    ["portal.hyperme.sh", "auth.hyperme.sh", "microsoft", "microsoft-hyperme"],
+    ["portal.test.hyperme.sh", "auth.hyperme.sh", "microsoft", "microsoft"],
+    ["portal.hyperme.sh", "auth.test.hyperme.sh", "microsoft", "microsoft"],
+    ["portal.hyperme.sh", "auth.hyperme.sh", "github", "github"],
+  ])("uses the configured broker for %s and %s with %s", async (portal, issuer, provider, alias) => {
+    vi.stubEnv("AUTH_URL", `https://${portal}`);
+    vi.stubEnv("AUTH_KEYCLOAK_ISSUER", `https://${issuer}/realms/controlplane`);
+    auth.mockResolvedValue(null);
+    await GET(signupRequest(`?provider=${provider}&callbackUrl=%2Fdashboard%2Fregister`));
+    expect(signIn).toHaveBeenCalledWith(
+      "keycloak",
+      { redirectTo: "/dashboard/register" },
+      { kc_idp_hint: alias },
     );
   });
 

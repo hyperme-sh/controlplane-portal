@@ -43,3 +43,13 @@ A failed check marks the workflow failed after publication. It leaves the
 serving revision in place. See [production rollback](../releasing.md#production-worker).
 These checks do not establish authenticated session continuity or payment
 return behavior.
+
+## Microsoft signup
+
+The registration page uses `/signup?provider=microsoft`. When the Worker
+has `AUTH_URL=https://portal.hyperme.sh` and
+`AUTH_KEYCLOAK_ISSUER=https://auth.hyperme.sh/realms/controlplane`, the
+server requests the dedicated Keycloak alias `microsoft-hyperme`.
+Coordinate the production release with the issuer owner so the dedicated
+registration is active and existing account links are preserved.
+TEST retains `microsoft`. Google, GitHub and unhinted login are unchanged.
