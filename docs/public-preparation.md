@@ -89,13 +89,16 @@ upstream texts. Collection is offline and fails on drift. Source metadata is
 retained separately from notices and cannot clear a missing-text finding.
 The image audit checks both categories against the final layers.
 
-For `@next/env@15.5.29`, the pinned Next.js source and decoded npm provenance
+For `@next/env@16.5.3`, the pinned Next.js source and decoded npm provenance
 statement identify the release commit; the retained MIT text covers Next.js.
 The bundled dotenv 16.3.1 and dotenv-expand 10.0.0 texts come from their
 integrity-checked npm archives. The decoded statement is source mapping, not
 an independent cryptographic verification of its signature.
 
-For `@img/sharp-libvips-linux-x64@1.3.4`, retain the packager's component
+The lock contains libvips packages at 1.3.4 and 1.3.5. The collector
+selects records by package name and version, then verifies the archive
+and installed file anchors. Both versions share identical retained files
+where the bytes match. For Linux and Alpine x64 retain the packager's component
 table, exact build recipe/version list, libvips license, LGPLv3 and GPLv3 texts.
 The packager's Apache license applies to its scripts, not to the native bundle.
 This is not a complete corresponding-source delivery or source offer.

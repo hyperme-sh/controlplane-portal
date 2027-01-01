@@ -1,0 +1,720 @@
+{
+  "schema_version": 1,
+  "packager_revision": "2f980c03e4bdb18da89c4761bfd9828d6b4dd158",
+  "scope": "Recipe-selected root/project/referenced legal texts; immutable commit or downloaded archive hashes recorded; no full clearance",
+  "components": [
+    {
+      "component": "zlib-ng",
+      "version": "2.3.3",
+      "repository": "zlib-ng/zlib-ng",
+      "tag": "2.3.3",
+      "revision": "12731092979c6d07f42da27da673a9f6c7b13586",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/zlib-ng/LICENSE.md",
+          "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+          "source_url": "https://raw.githubusercontent.com/zlib-ng/zlib-ng/12731092979c6d07f42da27da673a9f6c7b13586/LICENSE.md",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "cgif",
+      "version": "0.5.4",
+      "repository": "dloebl/cgif",
+      "tag": "v0.5.4",
+      "revision": "2dfb49c22fbe3894e46731f7e3b6ffa84311e44e",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/AUTHORS",
+          "sha256": "76ed8a61cb7e254cab424641ebbb4069d08bf820dfe00f6f7ab5485057ca003d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cgif/LICENSE",
+          "sha256": "7264dede477abab4ac3fe8236beb8153845c04ccd33b18f281085087e219fc6d",
+          "source_url": "https://raw.githubusercontent.com/dloebl/cgif/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "harfbuzz",
+      "version": "15.2.0",
+      "repository": "harfbuzz/harfbuzz",
+      "tag": "15.2.0",
+      "revision": "ed51d202cfd0c29372d3ee056eb0dc715688a410",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/AUTHORS",
+          "sha256": "19bfe8f5ed100636cd24ab0c90a3f71c21d8b02d9ba00719447a0faab364d49f",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/ed51d202cfd0c29372d3ee056eb0dc715688a410/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/harfbuzz/COPYING",
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "source_url": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/ed51d202cfd0c29372d3ee056eb0dc715688a410/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "highway",
+      "version": "1.4.0",
+      "repository": "google/highway",
+      "tag": "1.4.0",
+      "revision": "2607d3b5b0113992fe84d3848859eae13b3b52c1",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/highway/LICENSE",
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+          "source_url": "https://raw.githubusercontent.com/google/highway/2607d3b5b0113992fe84d3848859eae13b3b52c1/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libultrahdr",
+      "version": "2.0.2",
+      "repository": "google/libultrahdr",
+      "tag": "v2.0.2",
+      "revision": "e5f5a022fe96fc4dc2ee35c19f733a50df807abe",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE",
+          "sha256": "c9247b5cb07866938643cc238292434e6f2af8642e1fce10771c0e4cc7909316",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-APACHE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-APACHE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libultrahdr/LICENSE-MIT",
+          "sha256": "029624bf1488ed7b8c92727d267c95f588c9c12fa6932c207884c2641a7e9d37",
+          "source_url": "https://raw.githubusercontent.com/google/libultrahdr/e5f5a022fe96fc4dc2ee35c19f733a50df807abe/LICENSE-MIT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libffi",
+      "version": "3.8.2",
+      "repository": "libffi/libffi",
+      "tag": "v3.8.2",
+      "revision": "ddd2fe13ee32da9b41fbcc68e03bf2854b25d1c5",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE",
+          "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/ddd2fe13ee32da9b41fbcc68e03bf2854b25d1c5/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libffi/LICENSE-BUILDTOOLS",
+          "sha256": "e67978cd18816c0cb7d29aaaacde7b7447402c2fb321a051698890a8eaedda94",
+          "source_url": "https://raw.githubusercontent.com/libffi/libffi/ddd2fe13ee32da9b41fbcc68e03bf2854b25d1c5/LICENSE-BUILDTOOLS",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libexif",
+      "version": "0.6.26",
+      "repository": "libexif/libexif",
+      "tag": "v0.6.26",
+      "revision": "b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/AUTHORS",
+          "sha256": "a19ef6f43014fc57829658087d0c2bf59d97482e015cf553d7a68124603cbc44",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libexif/COPYING",
+          "sha256": "36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89",
+          "source_url": "https://raw.githubusercontent.com/libexif/libexif/b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libheif",
+      "version": "1.23.7",
+      "repository": "strukturag/libheif",
+      "tag": "v1.23.7",
+      "revision": "12a259a5882dd99d45ec5fc77e296a3b620d1e2e",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libheif/COPYING",
+          "sha256": "fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596",
+          "source_url": "https://raw.githubusercontent.com/strukturag/libheif/12a259a5882dd99d45ec5fc77e296a3b620d1e2e/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libimagequant",
+      "version": "2.4.1",
+      "repository": "lovell/libimagequant",
+      "tag": "v2.4.1",
+      "revision": "ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libimagequant/COPYRIGHT",
+          "sha256": "7391bfbcde4404cefb9849553362c3ab436f929f5cc1abb57071ec045590ee99",
+          "source_url": "https://raw.githubusercontent.com/lovell/libimagequant/ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb/COPYRIGHT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "expat",
+      "version": "2.11.0",
+      "repository": "libexpat/libexpat",
+      "tag": "R_2_11_0",
+      "revision": "bbdb35e85b68284cb20ad8876c56e9b80175babb",
+      "scope": "Project-root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/COPYING",
+          "sha256": "73cc92f80889ab23c7287b1a11dd50fdec190c3f26ebe5938c579043817d651e",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/bbdb35e85b68284cb20ad8876c56e9b80175babb/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/AUTHORS",
+          "sha256": "59f14371c6b75912cfebb46e6247ee5146766e803a0365b124e5d3011e7d0877",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/bbdb35e85b68284cb20ad8876c56e9b80175babb/expat/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/expat/expat/COPYING",
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+          "source_url": "https://raw.githubusercontent.com/libexpat/libexpat/bbdb35e85b68284cb20ad8876c56e9b80175babb/expat/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "fribidi",
+      "version": "1.0.18",
+      "repository": "fribidi/fribidi",
+      "tag": "v1.0.18",
+      "revision": "15393e4937aa95bcf865d92143735746aeb654fa",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/AUTHORS",
+          "sha256": "cb173f55c9514c8f38f4647ac3fedd5f8611358d331e65ab955da931e826861c",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/15393e4937aa95bcf865d92143735746aeb654fa/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fribidi/COPYING",
+          "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "source_url": "https://raw.githubusercontent.com/fribidi/fribidi/15393e4937aa95bcf865d92143735746aeb654fa/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libarchive",
+      "version": "3.8.11",
+      "repository": "libarchive/libarchive",
+      "tag": "v3.8.11",
+      "revision": "03036ffa409a2aa1c5bbad35be2202641a040fda",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libarchive/COPYING",
+          "sha256": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229",
+          "source_url": "https://raw.githubusercontent.com/libarchive/libarchive/03036ffa409a2aa1c5bbad35be2202641a040fda/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "lcms",
+      "version": "2.20",
+      "repository": "mm2/Little-CMS",
+      "tag": "lcms2.20",
+      "revision": "7717fce0d85447ef3b2df0cca2e99207c15eeecd",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/AUTHORS",
+          "sha256": "4847d97cd41e980794939b1d2694bd8f67b92856ec80e95c2fcfc34066f0df93",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/7717fce0d85447ef3b2df0cca2e99207c15eeecd/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/lcms/LICENSE",
+          "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+          "source_url": "https://raw.githubusercontent.com/mm2/Little-CMS/7717fce0d85447ef3b2df0cca2e99207c15eeecd/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "mozjpeg",
+      "version": "0826579",
+      "repository": "mozilla/mozjpeg",
+      "tag": "0826579",
+      "revision": "08265790774cd0714832c9e675522acbe5581437",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/mozjpeg/LICENSE.md",
+          "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+          "source_url": "https://raw.githubusercontent.com/mozilla/mozjpeg/08265790774cd0714832c9e675522acbe5581437/LICENSE.md",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libpng",
+      "version": "1.6.59",
+      "repository": "pnggroup/libpng",
+      "tag": "v1.6.59",
+      "revision": "cd952f49f95bb27154ae77dbb103032d95f6e580",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.5/components/libpng/AUTHORS",
+          "sha256": "b55efa9a0bb709187cfb609860e926535b462a28bbf61b4294bc2e724747cb8e",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/cd952f49f95bb27154ae77dbb103032d95f6e580/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libpng/LICENSE",
+          "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+          "source_url": "https://raw.githubusercontent.com/pnggroup/libpng/cd952f49f95bb27154ae77dbb103032d95f6e580/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "freetype",
+      "version": "2.15.0",
+      "repository": "freetype/freetype",
+      "tag": "VER-2-15-0",
+      "revision": "37515cf56ba3349656049edbed89ffc6f6466f2d",
+      "scope": "Root and documented license files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/LICENSE.TXT",
+          "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/37515cf56ba3349656049edbed89ffc6f6466f2d/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/FTL.TXT",
+          "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/37515cf56ba3349656049edbed89ffc6f6466f2d/docs/FTL.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/freetype/docs/GPLv2.TXT",
+          "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+          "source_url": "https://raw.githubusercontent.com/freetype/freetype/37515cf56ba3349656049edbed89ffc6f6466f2d/docs/GPLv2.TXT",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "proxy-libintl",
+      "version": "0.5",
+      "repository": "frida/proxy-libintl",
+      "tag": "0.5",
+      "revision": "33934de09af6a6627eb44e310a8079df009abdbb",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/proxy-libintl/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/frida/proxy-libintl/33934de09af6a6627eb44e310a8079df009abdbb/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "glib",
+      "version": "2.91.0",
+      "repository": "GNOME/glib",
+      "tag": "2.91.0",
+      "revision": "2641aecc10f9686b0711465b1198e79d56317b18",
+      "scope": "Root legal references and referenced text only; other nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/COPYING",
+          "sha256": "65986a89240f59896ce42a3779bbe5ed486a0bca7df636a8eef030fd2e1a0984",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/2641aecc10f9686b0711465b1198e79d56317b18/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/glib/LICENSES/LGPL-2.1-or-later.txt",
+          "sha256": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+          "source_url": "https://raw.githubusercontent.com/GNOME/glib/2641aecc10f9686b0711465b1198e79d56317b18/LICENSES/LGPL-2.1-or-later.txt",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libxml2",
+      "version": "2.15.4",
+      "repository": "GNOME/libxml2",
+      "tag": "v2.15.4",
+      "revision": "96498992efa48d52b0e8b83058bd88dbdaf153c1",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libxml2/Copyright",
+          "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626",
+          "source_url": "https://raw.githubusercontent.com/GNOME/libxml2/96498992efa48d52b0e8b83058bd88dbdaf153c1/Copyright",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libwebp",
+      "version": "1.6.0",
+      "repository": "webmproject/libwebp",
+      "tag": "v1.6.0",
+      "revision": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/AUTHORS",
+          "sha256": "f251be89fd442bd9d701360730aea163cc8e2076ff03528f59267dc2c4f8b60a",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libwebp/COPYING",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://raw.githubusercontent.com/webmproject/libwebp/4fa21912338357f89e4fd51cf2368325b59e9bd9/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "pango",
+      "version": "1.58.2",
+      "repository": "GNOME/pango",
+      "tag": "1.58.2",
+      "revision": "d360f14004e4a4824f2352f6e2722016f9a51dd6",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/pango/COPYING",
+          "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+          "source_url": "https://raw.githubusercontent.com/GNOME/pango/d360f14004e4a4824f2352f6e2722016f9a51dd6/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "librsvg",
+      "version": "2.63.4",
+      "repository": "GNOME/librsvg",
+      "tag": "2.63.4",
+      "revision": "0c074d0a25adefd65843067306f9bc1fb609f68f",
+      "scope": "Root legal files only; nested component and inline notices unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/AUTHORS",
+          "sha256": "14e765b9c1097d93f4b842a6ad23172b530cc00dfe7a5aae1b9afefdca54531b",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/0c074d0a25adefd65843067306f9bc1fb609f68f/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/librsvg/COPYING.LIB",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/GNOME/librsvg/0c074d0a25adefd65843067306f9bc1fb609f68f/COPYING.LIB",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "aom",
+      "version": "3.15.3",
+      "archive": {
+        "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+        "sha256": "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04",
+        "size": 6632070
+      },
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/AUTHORS",
+          "sha256": "c31b80ca48fde06ca03aef2f3dec15413fe0c2661fe6b56e86ccd69dbc6f9a1d",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/LICENSE",
+          "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/PATENTS",
+          "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/PATENTS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/fastfeat/LICENSE",
+          "sha256": "499041ddee5227b6f29ca06c17803e5fe24d60f243c69635cd76b7ba08d0ddd5",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/fastfeat/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/googletest/src/LICENSE",
+          "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/googletest/src/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/highway/LICENSE-BSD3",
+          "sha256": "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/highway/LICENSE-BSD3",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/LICENSE.TXT",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/libwebm/LICENSE.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libwebm/PATENTS.TXT",
+          "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/libwebm/PATENTS.TXT",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/libyuv/LICENSE",
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/libyuv/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/vector/LICENSE",
+          "sha256": "ff6c857ce2708e87701323078aef115c1872a1f80a9649f86dc899b48083bc60",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/vector/LICENSE",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/aom/nested/third_party/x86inc/LICENSE",
+          "sha256": "719d8fa235f2068e0ae6d6a7dceb0a7720d7840f0f0ebed29957989e6ded3cd8",
+          "source_url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "source_member": "libaom-3.15.3/third_party/x86inc/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "cairo",
+      "version": "1.18.6",
+      "archive": {
+        "url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+        "sha256": "1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4",
+        "size": 32725456
+      },
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/AUTHORS",
+          "sha256": "7118b55c2d911781622ecb281d9e11fd7eeb5f46c8925e6d740f96f89e79a8fe",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING",
+          "sha256": "67228a9f7c5f9b67c58f556f1be178f62da4d9e2e6285318d8c74d567255abdf",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-LGPL-2.1",
+          "sha256": "9e9e8608c4cdda51a78cc3a385f4ec9a2e4c96d5ecad74ac8bca5fca3e563b7d",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-LGPL-2.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/COPYING-MPL-1.1",
+          "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/COPYING-MPL-1.1",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/perf/COPYING",
+          "sha256": "6f93b45ea874706058ae35bc02df79c3f9daf00948672eea8394cc25d1327d49",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/perf/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/test/COPYING",
+          "sha256": "a37812e0e27a211272d4c27fa45028c3653e78bb708acccb77c94128dc72b98e",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/test/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/COPYING",
+          "sha256": "008e976b6e5e7155ee24322073f42cab7cd6daf90bc2322f1d5c3aacab94111c",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-script/COPYING",
+          "sha256": "25f4d4ce651b1ee6aff713ff986275d6c190a8537e36437886f8bf1497b0a174",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-script/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING",
+          "sha256": "421158645572270264a980b8b130dd988138e4dae20144e22455446e0ef90902",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/cairo/nested/util/cairo-trace/COPYING-GPL-3",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "source_url": "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+          "source_member": "cairo-1.18.6/util/cairo-trace/COPYING-GPL-3",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "pixman",
+      "version": "0.46.4",
+      "archive": {
+        "url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+        "sha256": "d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c",
+        "size": 827198
+      },
+      "scope": "Root legal files from current recipe-selected source archive; historical build identity and deeper obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/AUTHORS",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/pixman/COPYING",
+          "sha256": "fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793",
+          "source_url": "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+          "source_member": "pixman-0.46.4/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "fontconfig",
+      "version": "2.18.4",
+      "archive": {
+        "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz",
+        "sha256": "cecf4125622ed674d5630b6deaeff43e3695afe197bdcc560363a1820d858112",
+        "size": 676378
+      },
+      "scope": "Root legal files from current recipe-selected source archive; historical build identity and deeper obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/AUTHORS",
+          "sha256": "db6d73a160bb2de10268f88ef60aae91771fefdeee4992b791c76ce6592a4a4b",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz",
+          "source_member": "fontconfig-2.18.4/AUTHORS",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/fontconfig/COPYING",
+          "sha256": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
+          "source_url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz",
+          "source_member": "fontconfig-2.18.4/COPYING",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libtiff",
+      "version": "4.7.2",
+      "archive": {
+        "url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+        "sha256": "62b15f44c10106065211efa22a2dc77937bd97ee1f6e3afd2c9659010de112eb",
+        "size": 2616788
+      },
+      "scope": "Root and nested named legal files from current recipe-selected archive; inclusion in native binary and inline/source obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/LICENSE.md",
+          "sha256": "0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/LICENSE.md",
+          "kind": "notice"
+        },
+        {
+          "file": "sharp-libvips-1.3.4/components/libtiff/nested/doc/project/license.rst",
+          "sha256": "02e86af3b805e0f2075ebb5ac512831f6ab2a97ddeb186de076c418956418ba1",
+          "source_url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+          "source_member": "libtiff-v4.7.2/doc/project/license.rst",
+          "kind": "notice"
+        }
+      ]
+    },
+    {
+      "component": "libvips",
+      "version": "8.18.8",
+      "repository": "libvips/libvips",
+      "tag": "v8.18.8",
+      "revision": "e6a50357a4267357b948f8fd48bc6ec19a29ef0f",
+      "scope": "Previously retained root license; nested/inline and complete obligations unreviewed",
+      "texts": [
+        {
+          "file": "sharp-libvips-1.3.4/libvips-8.18.7-LICENSE",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "source_url": "https://raw.githubusercontent.com/libvips/libvips/e6a50357a4267357b948f8fd48bc6ec19a29ef0f/LICENSE",
+          "kind": "notice"
+        }
+      ]
+    }
+  ]
+}

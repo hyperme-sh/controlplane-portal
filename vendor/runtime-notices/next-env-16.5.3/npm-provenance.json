@@ -2,9 +2,9 @@
   "_type": "https://in-toto.io/Statement/v1",
   "subject": [
     {
-      "name": "pkg:npm/%40next/env@16.4.6",
+      "name": "pkg:npm/%40next/env@16.5.3",
       "digest": {
-        "sha512": "4ae9c18c9eadfa806d79c4b77538dd56e32152880fe700ffbeb18be4456e418335892e0ee6294be751e4889dec3e33334478820a1bebe1d6da4896d1ec5de5c4"
+        "sha512": "9db1ba2d6507ce668e99c9517473160e54945ea9c27181a59c38d25825ade587ae28db1179cdc641a06e1ba99d2b594360f9c64e6e9ebab97ba9b238af069dc0"
       }
     }
   ],
@@ -14,7 +14,7 @@
       "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
       "externalParameters": {
         "workflow": {
-          "ref": "refs/tags/v16.4.6",
+          "ref": "refs/tags/v16.5.3",
           "repository": "https://github.com/vercel/next.js",
           "path": ".github/workflows/build_and_deploy.yml"
         }
@@ -28,9 +28,9 @@
       },
       "resolvedDependencies": [
         {
-          "uri": "git+https://github.com/vercel/next.js@refs/tags/v16.4.6",
+          "uri": "git+https://github.com/vercel/next.js@refs/tags/v16.5.3",
           "digest": {
-            "gitCommit": "54b876b6b161b0ecda19562eb264bec637e60d6d"
+            "gitCommit": "975316f40fa35190800c810527eeeeba42f09310"
           }
         }
       ]
@@ -40,7 +40,7 @@
         "id": "https://github.com/actions/runner/github-hosted"
       },
       "metadata": {
-        "invocationId": "https://github.com/vercel/next.js/actions/runs/42681942556/attempts/1"
+        "invocationId": "https://github.com/vercel/next.js/actions/runs/49909621488/attempts/1"
       }
     }
   }

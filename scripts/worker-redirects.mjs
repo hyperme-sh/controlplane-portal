@@ -2,8 +2,10 @@
 const origin = "https://portal.hyperme.sh";
 const authorization = "https://auth.hyperme.sh/realms/controlplane/protocol/openid-connect/auth";
 
+const enrollment = ["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"];
 const routes = [
   ["/login"], ["/signup"], ["/dashboard"], ["/dashboard/hypermesh"],
+  ...enrollment.map(path => [path]),
   ["/signup?provider=microsoft&callbackUrl=%2Fdashboard%2Fregister", "microsoft-hyperme"],
   ["/signup?provider=github&callbackUrl=%2Fdashboard%2Fregister", "github"],
   ["/signup?provider=google&callbackUrl=%2Fdashboard%2Fregister", "google"],
@@ -16,6 +18,9 @@ function matches(path, target, hint) {
     && target.searchParams.get(name) === value;
   if (path === "/dashboard") {
     return target.href === origin + "/dashboard/hypermesh";
+  }
+  if (enrollment.includes(path)) {
+    return endpoint === origin + "/login" && only("callbackUrl", path);
   }
   if (path === "/dashboard/hypermesh") {
     return endpoint === origin + "/login"
@@ -49,7 +54,7 @@ export async function checkRedirects(request) {
 if (import.meta.main) {
   try {
     await checkRedirects(fetch);
-    console.log("Portal login, signup and dashboard redirects passed.");
+    console.log("Portal login, signup, enrollment and dashboard redirects passed.");
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -118,6 +118,8 @@ const portal = "https://portal.hyperme.sh";
 const authorize = "https://auth.hyperme.sh/realms/controlplane/protocol/openid-connect/auth"
   + "?client_id=controlplane-frontend&redirect_uri=" + encodeURIComponent(portal + "/api/auth/callback/keycloak");
 const dashboard = "/dashboard/hypermesh";
+const renter = dashboard + "/enroll?as=renter";
+const host = dashboard + "/enroll?as=host";
 const login = "/login?callbackUrl=" + encodeURIComponent(
   "/dashboard/hypermesh/enroll?as=renter&next=" + encodeURIComponent(dashboard),
 );
@@ -127,6 +129,9 @@ const signup = provider => portal + "/signup?provider=" + provider + "&callbackU
 function expectedRedirect(url) {
   if (url.endsWith("/dashboard")) return redirect(dashboard);
   if (url.endsWith(dashboard)) return redirect(login);
+  if (url === portal + renter || url === portal + host) {
+    return redirect("/login?callbackUrl=" + encodeURIComponent(url.slice(portal.length)));
+  }
   const provider = new URL(url).searchParams.get("provider");
   if (!provider) return redirect(authorize);
   const hint = provider === "microsoft" ? "microsoft-hyperme" : provider;
@@ -142,7 +147,7 @@ test("signed-out checks stop at the first redirect on each Portal route", async 
     return expectedRedirect(url);
   });
   assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard", portal + dashboard,
-    signup("microsoft"), signup("github"), signup("google")]);
+    portal + renter, portal + host, signup("microsoft"), signup("github"), signup("google")]);
 });
 
 test("wrong destinations and request failures report only the affected path", async () => {
@@ -159,7 +164,7 @@ test("wrong destinations and request failures report only the affected path", as
   await assert.rejects(checkRedirects(async url => {
     if (url.endsWith("/login")) throw new Error("private");
     if (url.endsWith("/signup")) return new Response("unexpected");
-    if (url.includes("?provider=")) return expectedRedirect(url);
+    if (url.includes("?provider=") || url.includes("/enroll?")) return expectedRedirect(url);
     return redirect("https://other.invalid" + login);
   }), { message: "Unexpected Portal redirect or request failure on /login, /signup, /dashboard, /dashboard/hypermesh" });
 });
@@ -184,5 +189,19 @@ test("provider redirects require one matching hint and generic entry points stay
     await assert.rejects(checkRedirects(async requested => requested === url
       ? redirect(authorize + query + "&state=private") : expectedRedirect(requested)),
     { message: "Unexpected Portal redirect or request failure on " + url.slice(portal.length) });
+  }
+});
+
+test("direct enrollment keeps exactly one callback with the requested role", async () => {
+  for (const [path, wrong] of [[host, renter], [renter, host]]) {
+    for (const query of [
+      "callbackUrl=" + encodeURIComponent(wrong),
+      "callbackUrl=" + encodeURIComponent(dashboard + "/enroll"),
+      "callbackUrl=" + encodeURIComponent(path) + "&callbackUrl=" + encodeURIComponent(wrong),
+    ]) {
+      await assert.rejects(checkRedirects(async url => url === portal + path
+        ? redirect("/login?" + query + "&state=private") : expectedRedirect(url)),
+      { message: "Unexpected Portal redirect or request failure on " + path });
+    }
   }
 });
