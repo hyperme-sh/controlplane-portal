@@ -1,4 +1,4 @@
-export const metadata = { title: "Host enrollment" };
+export const metadata = { title: "Hypermesh enrollment" };
 
 import { Suspense } from "react";
 

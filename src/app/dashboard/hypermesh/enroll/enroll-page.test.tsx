@@ -91,6 +91,7 @@ describe("Hypermesh get-started enrollment", () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllEnvs();
     localStorage.removeItem(TENANT_STORAGE_KEY);
     sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
     nav.pathname = "/dashboard/hypermesh/enroll";
@@ -98,7 +99,17 @@ describe("Hypermesh get-started enrollment", () => {
     nav.replace.mockClear();
   });
 
+  it.each(["renter", "host"])("omits the test account warning for production %s enrollment", async role => {
+    vi.stubEnv("NEXT_PUBLIC_KEYCLOAK_ISSUER", "https://auth.hyperme.sh/realms/controlplane");
+    nav.search = `as=${role}`;
+    stubPortalControls({});
+    renderEnroll();
+    expect(await screen.findByRole("heading", { name: role === "host" ? "Host a box" : "Rent" })).toBeInTheDocument();
+    expect(screen.queryByText(/does not move to production/i)).not.toBeInTheDocument();
+  });
+
   it("offers ordinary Keycloak enrollment without wallet binding", async () => {
+    vi.stubEnv("NEXT_PUBLIC_KEYCLOAK_ISSUER", "https://auth.test.hyperme.sh/realms/controlplane");
     stubPortalControls({ groups: ["renter"], can_checkout: true, can_see_leases: true });
     renderEnroll();
     await waitFor(() => {
