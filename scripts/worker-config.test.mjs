@@ -104,7 +104,7 @@ test("publish names missing or invalid PORTAL_WORKER_VARS without printing the i
   }
 });
 
-import { checkRedirects } from "./worker-redirects.mjs";
+import { checkRedirects, matchesEnrollment } from "./worker-redirects.mjs";
 
 test("live redirects run after the serving revision check without deployment bindings", () => {
   const job = workflow.jobs["sign-in"];
@@ -193,6 +193,15 @@ test("provider redirects require one matching hint and generic entry points stay
     await assert.rejects(checkRedirects(async requested => requested === url
       ? redirect(authorize + query + "&state=private") : expectedRedirect(requested)),
     { message: "Unexpected Portal redirect or request failure on " + url.slice(portal.length) });
+  }
+});
+
+test("preview enrollment callbacks stay on the disposable Worker", () => {
+  const preview = "https://portal.example.invalid";
+  for (const path of [host, renter]) {
+    const loginPath = "/login?callbackUrl=" + encodeURIComponent(path);
+    assert.ok(matchesEnrollment(path, new URL(loginPath, preview), preview));
+    assert.equal(matchesEnrollment(path, new URL(loginPath, portal), preview), false);
   }
 });
 

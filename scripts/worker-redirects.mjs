@@ -3,7 +3,7 @@ const origin = "https://portal.hyperme.sh";
 const issuer = "https://auth.hyperme.sh/realms/controlplane";
 const authorization = issuer + "/protocol/openid-connect/auth";
 
-const enrollment = ["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"];
+export const enrollment = ["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"];
 const routes = [
   ["/login"], ["/signup"], ["/dashboard"], ["/dashboard/hypermesh"],
   ["/signout/keycloak"], ["/signed-out"],
@@ -21,7 +21,15 @@ export function matchesLogout(target, portal, realm) {
     && target.searchParams.get("post_logout_redirect_uri") === portal + "/signed-out";
 }
 
+export function matchesEnrollment(path, target, portal) {
+  return enrollment.includes(path) && !target.username && !target.password && !target.hash
+    && target.origin + target.pathname === portal + "/login"
+    && target.searchParams.getAll("callbackUrl").length === 1
+    && target.searchParams.get("callbackUrl") === path;
+}
+
 function matches(path, target, hint) {
+  if (enrollment.includes(path)) return matchesEnrollment(path, target, origin);
   if (path === "/signout/keycloak") return matchesLogout(target, origin, issuer);
   if (target.username || target.password || target.hash) return false;
   const endpoint = target.origin + target.pathname;
@@ -29,9 +37,6 @@ function matches(path, target, hint) {
     && target.searchParams.get(name) === value;
   if (path === "/dashboard") {
     return target.href === origin + "/dashboard/hypermesh";
-  }
-  if (enrollment.includes(path)) {
-    return endpoint === origin + "/login" && only("callbackUrl", path);
   }
   if (path === "/dashboard/hypermesh") {
     return endpoint === origin + "/login"

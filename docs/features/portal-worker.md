@@ -8,7 +8,9 @@ dry run. Pull requests also stage the bundle outside the checkout for a
 second dry run without deployment credentials.
 
 On main or manual CI dispatch, a disposable local Worker checks health, both
-sign-in redirects, the runtime public URL and the signed-out dashboard guard. It generates its own
+sign-in redirects, the runtime public URL and the signed-out dashboard guard.
+Both direct enrollment links must return to login on the preview origin with
+the selected role preserved in a single callback. The preview generates its own
 temporary signing value and never follows the redirect. Local preview startup
 time includes tooling overhead. Only a real upload can report platform startup
 CPU time and enforce the target account's plan limits.
