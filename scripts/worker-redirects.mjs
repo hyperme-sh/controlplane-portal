@@ -1,17 +1,28 @@
 // No cookies or credentials. Never follow or print the OIDC response.
 const origin = "https://portal.hyperme.sh";
-const authorization = "https://auth.hyperme.sh/realms/controlplane/protocol/openid-connect/auth";
+const issuer = "https://auth.hyperme.sh/realms/controlplane";
+const authorization = issuer + "/protocol/openid-connect/auth";
 
 const enrollment = ["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"];
 const routes = [
   ["/login"], ["/signup"], ["/dashboard"], ["/dashboard/hypermesh"],
+  ["/signout/keycloak"], ["/signed-out"],
   ...enrollment.map(path => [path]),
   ["/signup?provider=microsoft&callbackUrl=%2Fdashboard%2Fregister", "microsoft-hyperme"],
   ["/signup?provider=github&callbackUrl=%2Fdashboard%2Fregister", "github"],
   ["/signup?provider=google&callbackUrl=%2Fdashboard%2Fregister", "google"],
 ];
 
+export function matchesLogout(target, portal, realm) {
+  return !target.username && !target.password && !target.hash
+    && target.origin + target.pathname === realm + "/protocol/openid-connect/logout"
+    && target.searchParams.size === 2
+    && target.searchParams.get("client_id") === "controlplane-frontend"
+    && target.searchParams.get("post_logout_redirect_uri") === portal + "/signed-out";
+}
+
 function matches(path, target, hint) {
+  if (path === "/signout/keycloak") return matchesLogout(target, origin, issuer);
   if (target.username || target.password || target.hash) return false;
   const endpoint = target.origin + target.pathname;
   const only = (name, value) => target.searchParams.getAll(name).length === 1
@@ -38,9 +49,15 @@ export async function checkRedirects(request) {
       const response = await request(origin + path, {
         redirect: "manual", signal: AbortSignal.timeout(10000),
       });
+      if (path === "/signed-out" && response.status === 200) {
+        if ((await response.text()).includes('href="/login"')) continue;
+        failed.push(path);
+        continue;
+      }
       await response.body?.cancel();
       const location = response.headers.get("location");
-      if ([302, 303, 307].includes(response.status) && location && matches(path, new URL(location, origin), hint)) {
+      if (path !== "/signed-out" && [302, 303, 307].includes(response.status)
+          && location && matches(path, new URL(location, origin), hint)) {
         continue;
       }
     } catch {
@@ -54,7 +71,7 @@ export async function checkRedirects(request) {
 if (import.meta.main) {
   try {
     await checkRedirects(fetch);
-    console.log("Portal login, signup, enrollment and dashboard redirects passed.");
+    console.log("Portal login, signup, enrollment, dashboard and logout checks passed.");
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

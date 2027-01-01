@@ -31,7 +31,7 @@ owns publishing. Infrastructure owns DNS and routing. See the
 ## Signed-out production checks
 
 After the selected revision serves health, a separate deployment CI job
-checks login, signup, dashboard and enrollment paths without credentials. Login and
+checks login, signup, dashboard, enrollment and logout paths without credentials. Login and
 signup must redirect to the production controlplane realm with the Portal
 client and callback. Generic login and signup must omit `kc_idp_hint`.
 The job also requests each registration link with its return path. It
@@ -48,6 +48,12 @@ the destination after enrollment. Direct requests to
 must each redirect to login with the original path and role as the sole
 `callbackUrl`. The job stops before Keycloak and
 reports failing paths without logging redirect URLs or cookies.
+
+The signed-out request to `/signout/keycloak` must point to the production
+realm logout endpoint with only the Portal client ID and the fixed
+`https://portal.hyperme.sh/signed-out` return URL. A separate request to
+`/signed-out` must return HTTP 200 with a link to `/login`. Neither request
+uses a session or verifies termination of a signed-in session.
 
 A failed check marks the workflow failed after publication. It leaves the
 serving revision in place. See [production rollback](../releasing.md#production-worker).
