@@ -13,7 +13,7 @@ import { rememberKeycloakLogoutHint } from "@/lib/keycloak-logout-hint";
  * The authorization URL is fixed so /login can redirect without a discovery fetch.
  * Token exchange still uses the issuer's well-known document.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth(() => {
+export const { handlers, auth, signIn, signOut } = NextAuth((request) => {
   // Read Worker bindings together when Auth.js configures this request.
   const keycloakIssuer = process.env.AUTH_KEYCLOAK_ISSUER ?? "http://localhost:8081/realms/controlplane";
   const clientId = process.env.AUTH_KEYCLOAK_ID ?? "controlplane-frontend";
@@ -21,6 +21,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   return {
     secret: portalSecret("portal_auth"),
     trustHost: true,
+    // Auth.js sends OAuthCallbackError to its signIn page, with only the error code.
+    ...(request?.nextUrl?.pathname === "/api/auth/callback/keycloak"
+      ? { pages: { signIn: "/login" } }
+      : {}),
     providers: [
       Keycloak({
         clientId,

@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const signIn = vi.fn();
@@ -103,5 +104,36 @@ describe("GET /login", () => {
     expect(html).not.toMatch(/Keycloak/i);
     expect(html).not.toMatch(/<form/i);
     expect(signIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("retry after a cancelled Keycloak callback", () => {
+  const origin = "https://portal.hyperme.sh";
+  function retry(saved: string, extra = "") {
+    const request = new NextRequest(origin + "/login?error=OAuthCallbackError" + extra, {
+      headers: { cookie: `__Secure-authjs.callback-url=${encodeURIComponent(saved)}` },
+    });
+    return GET(request);
+  }
+
+  it.each(["renter", "host"])("keeps the %s enrollment destination until the user retries", async role => {
+    auth.mockResolvedValue(null);
+    const path = `/dashboard/hypermesh/enroll?as=${role}`;
+    const html = await (await retry(origin + path))!.text();
+    const link = html.match(/href="([^"]+)"/)?.[1];
+    expect(link).toBe("/login?callbackUrl=" + encodeURIComponent(path));
+    expect(signIn).not.toHaveBeenCalled();
+    await GET(new Request(origin + link));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: path });
+  });
+
+  it("ignores unrelated saved URLs and respects an explicit callback", async () => {
+    auth.mockResolvedValue(null);
+    const path = "/dashboard/hypermesh/enroll?as=host";
+    for (const saved of ["https://other.example" + path, origin + "/operator", origin + path + "&extra=1"]) {
+      expect(await (await retry(saved))!.text()).toContain('href="/login?callbackUrl=%2Fdashboard"');
+    }
+    expect(await (await retry(origin + path, "&callbackUrl=%2Fdashboard%2Faccount"))!.text())
+      .toContain('href="/login?callbackUrl=%2Fdashboard%2Faccount"');
   });
 });
