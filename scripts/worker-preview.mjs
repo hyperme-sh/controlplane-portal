@@ -1,7 +1,7 @@
 // Disposable CI preview. Never follow a redirect to an identity provider.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { enrollment, matchesEnrollment, matchesLogout } from "./worker-redirects.mjs";
+import { enrollment, matchesEnrollment, matchesLogout, matchesSignIn, providerRoutes, signIn } from "./worker-redirects.mjs";
 import { unstable_startWorker } from "wrangler";
 
 const issuer = "https://issuer.example.invalid/realms/controlplane";
@@ -41,13 +41,12 @@ try {
   const page = await signedOut.text();
   assert.ok(page.includes('href="/login"'), "Missing sign-in link");
   assert.ok(page.includes(vars.NEXT_PUBLIC_CPEDGE_URL), "Missing runtime public URL");
-  for (const path of ["/login", "/signup"]) {
+  for (const [path, hint] of [...signIn, ...providerRoutes("microsoft")]) {
     const response = await request(path);
     assert.ok([302, 303, 307].includes(response.status), path);
-    const location = new URL(response.headers.get("location"));
-    assert.equal(location.origin + location.pathname, issuer + "/protocol/openid-connect/auth");
-    assert.equal(location.searchParams.get("client_id"), vars.AUTH_KEYCLOAK_ID);
-    assert.equal(location.searchParams.get("redirect_uri"), origin + "/api/auth/callback/keycloak");
+    const location = response.headers.get("location");
+    assert.ok(location && URL.canParse(location)
+      && matchesSignIn(new URL(location), origin, issuer, hint), path);
   }
   for (const path of enrollment) {
     const response = await request(path);
