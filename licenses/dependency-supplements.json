@@ -3,19 +3,20 @@
   "supplements": [
     {
       "package": "@next/env",
-      "version": "16.4.6",
-      "integrity": "sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA==",
-      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.4.6.tgz",
+      "version": "16.5.3",
+      "integrity": "sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==",
+      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.5.3.tgz",
       "source_repository": "vercel/next.js",
-      "source_revision": "54b876b6b161b0ecda19562eb264bec637e60d6d",
+      "source_revision": "975316f40fa35190800c810527eeeeba42f09310",
       "source_path": "license.md",
       "license_file": "licenses/supplements/next-env/LICENSE.txt",
       "license_sha256": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224",
       "package_files": {
         "README.md": "d9749351b98624c72b1183db9b577a39d7be192f7380e1220c486b30dacdf979",
-        "package.json": "21b69ed9b6c706fe13652d69e366d17d1a78708678dfb8d319650513fd737c54",
         "dist/index.d.ts": "dd80b1e600d00f5c6a6ba23f455b84a7db121219e68f89f10552c54ba46e4dc9",
-        "dist/index.js": "c3100f65b6072118fb1bc458c8cdcb9c5dc9d7c6f07128a91e7baa61423ec2c4"
+        "dist/index.js": "c3100f65b6072118fb1bc458c8cdcb9c5dc9d7c6f07128a91e7baa61423ec2c4",
+        "license.md": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224",
+        "package.json": "75422ece4bfc00bcfc294f01477ed7aabd89312c50dcfbadd16ee050e5e90806"
       }
     }
   ]

@@ -89,7 +89,7 @@ upstream texts. Collection is offline and fails on drift. Source metadata is
 retained separately from notices and cannot clear a missing-text finding.
 The image audit checks both categories against the final layers.
 
-For `@next/env@15.5.29`, the pinned Next.js source and decoded npm provenance
+For `@next/env@16.5.3`, the pinned Next.js source and decoded npm provenance
 statement identify the release commit; the retained MIT text covers Next.js.
 The bundled dotenv 16.3.1 and dotenv-expand 10.0.0 texts come from their
 integrity-checked npm archives. The decoded statement is source mapping, not
