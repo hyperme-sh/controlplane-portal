@@ -291,3 +291,25 @@ test("the collector selects exact versions and refuses missing or duplicate vers
   await save([entry, entry]);
   await assert.rejects(collect(f.source, f.runtime), /Invalid supplemental package/);
 });
+
+test("all locked copies of supplemented packages have matching retained records", async () => {
+  const vendor = new URL("../vendor/runtime-notices/", import.meta.url);
+  const { packages } = JSON.parse(await fs.readFile(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const catalog = JSON.parse(await fs.readFile(new URL("manifest.json", vendor), "utf8"));
+  for (const name of new Set(catalog.packages.map(entry => entry.name))) {
+    const copies = Object.entries(packages).filter(([key]) =>
+      key === "node_modules/" + name || key.endsWith("/node_modules/" + name));
+    assert.ok(copies.length, name);
+    for (const [key, locked] of copies) {
+      const matches = catalog.packages.filter(entry => entry.name === name && entry.version === locked.version);
+      assert.equal(matches.length, 1, key);
+      const [entry] = matches;
+      assert.equal(entry.integrity, locked.integrity, key);
+      assert.equal(entry.resolved, locked.resolved, key);
+      for (const item of [...entry.records, ...entry.notices]) {
+        const bytes = await fs.readFile(new URL(item.file, vendor));
+        assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), item.sha256, item.file);
+      }
+    }
+  }
+});
