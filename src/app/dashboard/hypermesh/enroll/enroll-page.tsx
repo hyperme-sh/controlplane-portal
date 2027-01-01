@@ -20,6 +20,7 @@ import {
   persistHostOrgId,
 } from "@/lib/hypermesh-host-org";
 import { getMarketplaceTenantId } from "@/lib/hypermesh-marketplace";
+import { publicSetting } from "@/lib/public-runtime-config";
 import { useTenant } from "@/lib/tenant-context";
 
 function oidcAccessTokenFromSession(session: { accessToken?: string } | null): string | null {
@@ -34,6 +35,7 @@ function joinRole(raw: string | null): "renter" | "host" {
 export function HypermeshEnrollPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const isTestPlane = publicSetting("NEXT_PUBLIC_KEYCLOAK_ISSUER") === "https://auth.test.hyperme.sh/realms/controlplane";
   const askedRole = joinRole(searchParams.get("as"));
   const nextHref = safeHypermeshNext(searchParams.get("next"));
   const { data: session, status } = useSession();
@@ -120,10 +122,12 @@ export function HypermeshEnrollPage() {
     <div className="space-y-6">
       <header>
         <h1>Get started</h1>
-        <p className="hm-muted mt-1 text-sm">
-          This is the test plane. An account created here does not move to
-          production, and it can be lost when this deployment is replaced.
-        </p>
+        {isTestPlane && (
+          <p className="hm-muted mt-1 text-sm">
+            This is the test plane. An account created here does not move to
+            production, and it can be lost when this deployment is replaced.
+          </p>
+        )}
       </header>
 
       {nextHref && (
