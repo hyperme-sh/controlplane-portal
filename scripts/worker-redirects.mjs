@@ -1,17 +1,34 @@
 // No cookies or credentials. Never follow or print the OIDC response.
 const origin = "https://portal.hyperme.sh";
 const issuer = "https://auth.hyperme.sh/realms/controlplane";
-const authorization = issuer + "/protocol/openid-connect/auth";
+export const signIn = [["/login"], ["/signup"]];
+
+export function providerRoutes(microsoftHint) {
+  return [
+    ["/signup?provider=microsoft&callbackUrl=%2Fdashboard%2Fregister", microsoftHint],
+    ["/signup?provider=github&callbackUrl=%2Fdashboard%2Fregister", "github"],
+    ["/signup?provider=google&callbackUrl=%2Fdashboard%2Fregister", "google"],
+  ];
+}
 
 export const enrollment = ["/dashboard/hypermesh/enroll?as=renter", "/dashboard/hypermesh/enroll?as=host"];
 const routes = [
-  ["/login"], ["/signup"], ["/dashboard"], ["/dashboard/hypermesh"],
+  ...signIn,
+  ["/dashboard"], ["/dashboard/hypermesh"],
   ["/signout/keycloak"], ["/signed-out"],
   ...enrollment.map(path => [path]),
-  ["/signup?provider=microsoft&callbackUrl=%2Fdashboard%2Fregister", "microsoft-hyperme"],
-  ["/signup?provider=github&callbackUrl=%2Fdashboard%2Fregister", "github"],
-  ["/signup?provider=google&callbackUrl=%2Fdashboard%2Fregister", "google"],
+  ...providerRoutes("microsoft-hyperme"),
 ];
+
+export function matchesSignIn(target, portal, realm, hint) {
+  const only = (name, value) => target.searchParams.getAll(name).length === 1
+    && target.searchParams.get(name) === value;
+  return !target.username && !target.password && !target.hash
+    && target.origin + target.pathname === realm + "/protocol/openid-connect/auth"
+    && only("client_id", "controlplane-frontend")
+    && only("redirect_uri", portal + "/api/auth/callback/keycloak")
+    && (hint ? only("kc_idp_hint", hint) : !target.searchParams.has("kc_idp_hint"));
+}
 
 export function matchesLogout(target, portal, realm) {
   return !target.username && !target.password && !target.hash
@@ -33,18 +50,15 @@ function matches(path, target, hint) {
   if (path === "/signout/keycloak") return matchesLogout(target, origin, issuer);
   if (target.username || target.password || target.hash) return false;
   const endpoint = target.origin + target.pathname;
-  const only = (name, value) => target.searchParams.getAll(name).length === 1
-    && target.searchParams.get(name) === value;
   if (path === "/dashboard") {
     return target.href === origin + "/dashboard/hypermesh";
   }
   if (path === "/dashboard/hypermesh") {
     return endpoint === origin + "/login"
-      && only("callbackUrl", "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh");
+      && target.searchParams.getAll("callbackUrl").length === 1
+      && target.searchParams.get("callbackUrl") === "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh";
   }
-  return endpoint === authorization && only("client_id", "controlplane-frontend")
-    && only("redirect_uri", origin + "/api/auth/callback/keycloak")
-    && (hint ? only("kc_idp_hint", hint) : !target.searchParams.has("kc_idp_hint"));
+  return matchesSignIn(target, origin, issuer, hint);
 }
 
 export async function checkRedirects(request) {

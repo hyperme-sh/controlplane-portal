@@ -8,7 +8,10 @@ dry run. Pull requests also stage the bundle outside the checkout for a
 second dry run without deployment credentials.
 
 On main or manual CI dispatch, a disposable local Worker checks health, both
-sign-in redirects, the runtime public URL and the signed-out dashboard guard.
+generic sign-in redirects, the runtime public URL and the signed-out dashboard guard.
+Generic login and signup must omit provider hints. Provider signup must select
+`microsoft`, `github` or `google` on the disposable issuer. Only the production
+check expects `microsoft-hyperme`.
 Both direct enrollment links must return to login on the preview origin with
 the selected role preserved in a single callback. The preview generates its own
 temporary signing value and never follows the redirect. Local preview startup

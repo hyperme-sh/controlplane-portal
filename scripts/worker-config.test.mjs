@@ -104,7 +104,7 @@ test("publish names missing or invalid PORTAL_WORKER_VARS without printing the i
   }
 });
 
-import { checkRedirects, matchesEnrollment } from "./worker-redirects.mjs";
+import { checkRedirects, matchesEnrollment, matchesSignIn, providerRoutes } from "./worker-redirects.mjs";
 
 test("live redirects run after the serving revision check without deployment bindings", () => {
   const job = workflow.jobs["sign-in"];
@@ -141,6 +141,21 @@ function expectedRedirect(url) {
   const hint = provider === "microsoft" ? "microsoft-hyperme" : provider;
   return redirect(authorize + "&kc_idp_hint=" + hint);
 }
+
+test("preview signup keeps the non-production Microsoft alias and rejects unexpected hints", () => {
+  const preview = "https://portal.example.invalid";
+  const realm = "https://issuer.example.invalid/realms/controlplane";
+  const target = new URL(realm + "/protocol/openid-connect/auth");
+  target.searchParams.set("client_id", "controlplane-frontend");
+  target.searchParams.set("redirect_uri", preview + "/api/auth/callback/keycloak");
+  assert.ok(matchesSignIn(target, preview, realm));
+  assert.deepEqual(providerRoutes("microsoft").map(([, hint]) => hint), ["microsoft", "github", "google"]);
+  target.searchParams.set("kc_idp_hint", "microsoft");
+  assert.ok(matchesSignIn(target, preview, realm, "microsoft"));
+  assert.equal(matchesSignIn(target, preview, realm), false);
+  target.searchParams.set("kc_idp_hint", "microsoft-hyperme");
+  assert.equal(matchesSignIn(target, preview, realm, "microsoft"), false);
+});
 
 test("signed-out checks stop at the first redirect on each Portal route", async () => {
   const urls = [];
