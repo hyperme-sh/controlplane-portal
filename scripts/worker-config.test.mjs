@@ -123,16 +123,26 @@ const login = "/login?callbackUrl=" + encodeURIComponent(
 );
 const redirect = location => new Response(null, { status: 307, headers: { location } });
 
+const signup = provider => portal + "/signup?provider=" + provider + "&callbackUrl=%2Fdashboard%2Fregister";
+function expectedRedirect(url) {
+  if (url.endsWith("/dashboard")) return redirect(dashboard);
+  if (url.endsWith(dashboard)) return redirect(login);
+  const provider = new URL(url).searchParams.get("provider");
+  if (!provider) return redirect(authorize);
+  const hint = provider === "microsoft" ? "microsoft-hyperme" : provider;
+  return redirect(authorize + "&kc_idp_hint=" + hint);
+}
+
 test("signed-out checks stop at the first redirect on each Portal route", async () => {
   const urls = [];
   await checkRedirects(async (url, options) => {
     urls.push(url);
     assert.equal(options.redirect, "manual");
     assert.ok(options.signal instanceof AbortSignal);
-    if (url.endsWith("/dashboard")) return redirect(dashboard);
-    return redirect(url.endsWith(dashboard) ? login : authorize);
+    return expectedRedirect(url);
   });
-  assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard", portal + dashboard]);
+  assert.deepEqual(urls, [portal + "/login", portal + "/signup", portal + "/dashboard", portal + dashboard,
+    signup("microsoft"), signup("github"), signup("google")]);
 });
 
 test("wrong destinations and request failures report only the affected path", async () => {
@@ -143,14 +153,13 @@ test("wrong destinations and request failures report only the affected path", as
     authorize + "&client_id=other", "https://[invalid",
   ]) {
     await assert.rejects(checkRedirects(async url => {
-      if (url.endsWith("/dashboard")) return redirect(dashboard);
-      if (url.endsWith(dashboard)) return redirect(login);
-      return redirect(url.endsWith("/signup") ? bad + "&state=private" : authorize);
+      return url.endsWith("/signup") ? redirect(bad + "&state=private") : expectedRedirect(url);
     }), { message: "Unexpected Portal redirect or request failure on /signup" });
   }
   await assert.rejects(checkRedirects(async url => {
     if (url.endsWith("/login")) throw new Error("private");
     if (url.endsWith("/signup")) return new Response("unexpected");
+    if (url.includes("?provider=")) return expectedRedirect(url);
     return redirect("https://other.invalid" + login);
   }), { message: "Unexpected Portal redirect or request failure on /login, /signup, /dashboard, /dashboard/hypermesh" });
 });
@@ -159,6 +168,21 @@ test("the production dashboard alias precedes the renter enrollment guard", asyn
   await assert.rejects(checkRedirects(async url => {
     if (url.endsWith("/dashboard")) return redirect(login);
     if (url.endsWith(dashboard)) return redirect("/login?callbackUrl=%2Fdashboard");
-    return redirect(authorize);
+    return expectedRedirect(url);
   }), { message: "Unexpected Portal redirect or request failure on /dashboard, /dashboard/hypermesh" });
+});
+
+test("provider redirects require one matching hint and generic entry points stay unhinted", async () => {
+  for (const [url, query] of [
+    [signup("microsoft"), "&kc_idp_hint=microsoft"],
+    [signup("github"), "&kc_idp_hint=google"],
+    [signup("google"), ""],
+    [signup("google"), "&kc_idp_hint=google&kc_idp_hint=github"],
+    [portal + "/login", "&kc_idp_hint=microsoft-hyperme"],
+    [portal + "/signup", "&kc_idp_hint="],
+  ]) {
+    await assert.rejects(checkRedirects(async requested => requested === url
+      ? redirect(authorize + query + "&state=private") : expectedRedirect(requested)),
+    { message: "Unexpected Portal redirect or request failure on " + url.slice(portal.length) });
+  }
 });

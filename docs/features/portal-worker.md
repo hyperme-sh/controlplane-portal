@@ -33,7 +33,14 @@ owns publishing. Infrastructure owns DNS and routing. See the
 After the selected revision serves health, a separate deployment CI job
 checks login, signup and both dashboard paths without credentials. Login and
 signup must redirect to the production controlplane realm with the Portal
-client and callback. The `/dashboard` alias must redirect to
+client and callback. Generic login and signup must omit `kc_idp_hint`.
+The job also requests each registration link with its return path. It
+expects exactly one hint matching `microsoft-hyperme`, `github` or `google`.
+This checks Portal routing only. It cannot confirm provider activation or
+account continuity. A rollback to a tag that uses the shared Microsoft
+alias will also report the mismatch after publication.
+
+The `/dashboard` alias must redirect to
 `/dashboard/hypermesh`. A separate request to that path must redirect to
 login with the renter enrollment callback and the original dashboard as
 the destination after enrollment. The job stops before Keycloak and
