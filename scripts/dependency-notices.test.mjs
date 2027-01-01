@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
-import { collect } from "./dependency-notices.mjs";
+import { collect, noticeFailure } from "./dependency-notices.mjs";
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "portal-notices-"));
@@ -262,4 +262,12 @@ test("refuses to drop the supplemental Alpine libvips notices", async t => {
   const f = await fixture(t);
   await f.add("node_modules/@img/sharp-libvips-linuxmusl-x64");
   await assert.rejects(collect(f.source, f.runtime), /Missing supplemental notices/);
+});
+
+test("notice failure output retains fixed checks without native error details", async t => {
+  const { source, runtime } = await fixture(t);
+  await fs.writeFile(path.join(source, "package-lock.json"), "{}");
+  await assert.rejects(collect(source, runtime), error => noticeFailure(error) === "Complete npm lock required");
+  assert.equal(noticeFailure(new Error("private path")), "Inspect the locked source boundary");
+  assert.equal(noticeFailure({ code: "ENOENT", message: "private path" }), "Required notice input missing");
 });
