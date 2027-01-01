@@ -20,6 +20,7 @@ describe("Keycloak token endpoint client authentication", () => {
   ])("selects the token authentication method for secret %s", async (secret, method) => {
     vi.stubEnv("TEST_PROVIDER_SECRET", secret);
     await import("./auth");
+    configured.mock.calls[0][0]();
     expect(provider).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       clientSecret: secret ?? "",
       client: { token_endpoint_auth_method: method },
