@@ -116,9 +116,16 @@ describe("retry after a cancelled Keycloak callback", () => {
     return GET(request);
   }
 
-  it.each(["renter", "host"])("keeps the %s enrollment destination until the user retries", async role => {
+  it.each([
+    "as=renter",
+    "as=host",
+    "as=host&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fenroll",
+    "as=renter&next=%2Fdashboard%2Fhypermesh%2Frenter%2Fcatalog",
+    "as=renter&next=%2Fdashboard%2Fhypermesh%2Frenter%2Fhardware",
+    "as=renter&next=%2Fdashboard%2Fhypermesh%2Frenter%2Fhosts",
+  ])("keeps the enrollment query %s until the user retries", async query => {
     auth.mockResolvedValue(null);
-    const path = `/dashboard/hypermesh/enroll?as=${role}`;
+    const path = `/dashboard/hypermesh/enroll?${query}`;
     const html = await (await retry(origin + path))!.text();
     const link = html.match(/href="([^"]+)"/)?.[1];
     expect(link).toBe("/login?callbackUrl=" + encodeURIComponent(path));
@@ -130,7 +137,10 @@ describe("retry after a cancelled Keycloak callback", () => {
   it("ignores unrelated saved URLs and respects an explicit callback", async () => {
     auth.mockResolvedValue(null);
     const path = "/dashboard/hypermesh/enroll?as=host";
-    for (const saved of ["https://other.example" + path, origin + "/operator", origin + path + "&extra=1"]) {
+    for (const saved of ["https://other.example" + path, origin + "/operator", origin + path + "&extra=1",
+      origin + path + "&next=%2Fdashboard%2Fhypermesh%2Frenter%2Fcatalog",
+      origin + path + "&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fenroll&extra=1",
+    ]) {
       expect(await (await retry(saved))!.text()).toContain('href="/login?callbackUrl=%2Fdashboard"');
     }
     expect(await (await retry(origin + path, "&callbackUrl=%2Fdashboard%2Faccount"))!.text())
