@@ -48,15 +48,37 @@ const fixture = await encode({
   },
 });
 
-async function checkReturningAccount(preview) {
-  const response = await preview.fetch(origin + "/api/auth/session", {
+function returningRequest(preview, path) {
+  return preview.fetch(origin + path, {
     redirect: "manual", headers: { cookie: `${salt}=${fixture}` },
   });
+}
+
+async function checkReturningAccount(preview) {
+  const response = await returningRequest(preview, "/api/auth/session");
   assert.equal(response.status, 200);
   const session = await response.json();
   assert.ok(session?.accountSubject === subject, "Missing preview account");
   assert.ok(session.accessToken === accessToken && !session.authError, "Expected a valid preview session");
   assert.ok(!("refreshToken" in session) && !("keycloakIdToken" in session), "Unexpected private session fields");
+}
+
+// Fixed signup destinations from hypermesh/lib/portal.ts. Request only known
+// preview paths, never a URL supplied by a redirect response.
+async function checkMarketingSignup(preview) {
+  for (const target of [
+    "/dashboard/hypermesh/enroll?as=renter",
+    "/dashboard/hypermesh/enroll?as=host&next=%2Fdashboard%2Fhypermesh%2Fhost%2Fenroll",
+    "/dashboard/hypermesh/enroll?as=renter&next=%2Fdashboard%2Fhypermesh%2Frenter%2Fcatalog",
+  ]) {
+    const signup = await returningRequest(preview, "/signup?callbackUrl=" + encodeURIComponent(target));
+    await signup.body?.cancel();
+    assert.ok([302, 303, 307].includes(signup.status), target);
+    assert.ok(signup.headers.get("location") === origin + target, "Wrong signup destination for " + target);
+    const page = await returningRequest(preview, target);
+    assert.equal(page.status, 200, target);
+    assert.ok((await page.text()).includes("Hypermesh enrollment"), "Missing enrollment page for " + target);
+  }
 }
 
 async function checkRevision(preview, revision) {
@@ -108,6 +130,7 @@ try {
   assert.ok([302, 303, 307].includes(dashboard.status));
   assert.equal(new URL(dashboard.headers.get("location"), origin).pathname, "/login");
   await checkReturningAccount(worker);
+  await checkMarketingSignup(worker);
   console.log("Returning account verified across parent and current Worker builds");
 } finally {
   await worker.dispose();

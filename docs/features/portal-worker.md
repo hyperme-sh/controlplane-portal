@@ -88,5 +88,9 @@ using a temporary binding shared by the two disposable Workers. CI checks
 each health revision before requesting the session, first on the parent
 and then on the current build. Both must return the same account and
 access token and omit refresh and ID tokens. No Keycloak request is needed.
+On the current build, the same returning account opens the marketing site's
+renter signup, host enrollment and renter catalog links. The preview checks
+the exact signup redirect, then requests the expected enrollment page on
+the disposable origin and checks its title. It never follows a returned URL.
 This checks consecutive source revisions. Browser continuity across
 deployed versions remains open.
