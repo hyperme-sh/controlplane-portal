@@ -116,6 +116,14 @@ describe("auth-guard", () => {
 });
 
 describe("safeHypermeshNext", () => {
+  it.each(["", "?view=overview&tab=hosts"])("keeps the dashboard return from login through enrollment %s", search => {
+    const origin = "https://portal.hyperme.sh";
+    const login = new URL(loginCallbackUrl("/dashboard/hypermesh", search), origin);
+    const enrollment = new URL(login.searchParams.get("callbackUrl")!, origin);
+    expect(enrollment.searchParams.get("as")).toBe("renter");
+    expect(safeHypermeshNext(enrollment.searchParams.get("next"))).toBe("/dashboard/hypermesh" + search);
+  });
+
   it("keeps Hypermesh continuations used by enroll handoff", () => {
     expect(safeHypermeshNext("/dashboard/hypermesh/host/approve/request-id")).toBe(
       "/dashboard/hypermesh/host/approve/request-id",
@@ -132,6 +140,7 @@ describe("safeHypermeshNext", () => {
     expect(safeHypermeshNext("/dashboard/hypermesh/enroll")).toBeNull();
     expect(safeHypermeshNext("/dashboard/hypermesh/enroll?as=host")).toBeNull();
     expect(safeHypermeshNext("/dashboard")).toBeNull();
+    expect(safeHypermeshNext("/dashboard/hypermesh-other")).toBeNull();
     expect(safeHypermeshNext("https://evil.example/dashboard/hypermesh/host")).toBeNull();
     expect(safeHypermeshNext("//evil.example")).toBeNull();
     expect(safeHypermeshNext("/dashboard/hypermesh/host/approve/x\\y")).toBeNull();

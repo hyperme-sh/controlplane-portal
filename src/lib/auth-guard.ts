@@ -96,7 +96,9 @@ export function loginHandoff(input: {
  * completed join cannot bounce back into the join form.
  */
 export function safeHypermeshNext(raw: string | null | undefined): string | null {
-  if (!raw || !raw.startsWith("/dashboard/hypermesh/") || raw.startsWith("//")) {
+  if (!raw) return null;
+  const pathname = raw.split(/[?#]/, 1)[0];
+  if (pathname !== "/dashboard/hypermesh" && !pathname.startsWith("/dashboard/hypermesh/")) {
     return null;
   }
   if (raw.includes("\\") || raw.startsWith("/dashboard/hypermesh/enroll")) {
