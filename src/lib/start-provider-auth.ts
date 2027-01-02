@@ -1,21 +1,18 @@
 import { auth, signIn } from "@/auth";
-import { loginHandoff } from "@/lib/auth-guard";
+import { hypermeshJoinTarget, loginHandoff } from "@/lib/auth-guard";
 import { NextRequest, NextResponse } from "next/server";
 
-// Mirror the fixed destinations in hypermesh/lib/portal.ts. Checkout has a
-// variable catalog ID and is not a fixed enrollment link.
+// Use the same enrollment targets as the dashboard guard and fixed marketing links.
 const enrollmentPaths = [
-  { as: "host" },
-  { as: "renter" },
-  { as: "host", next: "/dashboard/hypermesh/host/enroll" },
-  { as: "renter", next: "/dashboard/hypermesh/renter/catalog" },
-  { as: "renter", next: "/dashboard/hypermesh/renter/hardware" },
-  { as: "renter", next: "/dashboard/hypermesh/renter/hosts" },
-].map(({ as, next }) => {
-  const params = new URLSearchParams({ as });
-  if (next) params.set("next", next);
-  return `/dashboard/hypermesh/enroll?${params}`;
-});
+  "/dashboard/hypermesh/enroll?as=host",
+  "/dashboard/hypermesh/enroll?as=renter",
+  hypermeshJoinTarget("/dashboard/hypermesh"),
+  hypermeshJoinTarget("/dashboard/hypermesh/host"),
+  hypermeshJoinTarget("/dashboard/hypermesh/host/enroll"),
+  hypermeshJoinTarget("/dashboard/hypermesh/renter/catalog"),
+  hypermeshJoinTarget("/dashboard/hypermesh/renter/hardware"),
+  hypermeshJoinTarget("/dashboard/hypermesh/renter/hosts"),
+];
 
 // Return a known path rather than copying cookie data into the retry page.
 function enrollmentRetry(request: Request, url: URL): string | null {

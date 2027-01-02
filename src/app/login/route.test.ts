@@ -9,6 +9,7 @@ vi.mock("@/auth", () => ({
   signIn: (...args: unknown[]) => signIn(...args),
 }));
 
+import { loginCallbackUrl } from "@/lib/auth-guard";
 import { GET } from "@/app/login/route";
 
 afterEach(() => {
@@ -132,6 +133,21 @@ describe("retry after a cancelled Keycloak callback", () => {
     expect(signIn).not.toHaveBeenCalled();
     await GET(new Request(origin + link));
     expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: path });
+  });
+
+  it.each([
+    ["/dashboard/hypermesh/host", "host"],
+    ["/dashboard/hypermesh", "renter"],
+  ])("retries the original dashboard login for %s", async (destination, role) => {
+    auth.mockResolvedValue(null);
+    const login = loginCallbackUrl(destination);
+    const target = new URL(login, origin).searchParams.get("callbackUrl");
+    expect(target).toBe(`/dashboard/hypermesh/enroll?as=${role}&next=${encodeURIComponent(destination)}`);
+    const html = await (await retry(origin + target))!.text();
+    expect(html).toContain(`href="${login}"`);
+    expect(signIn).not.toHaveBeenCalled();
+    await GET(new Request(origin + login));
+    expect(signIn).toHaveBeenCalledWith("keycloak", { redirectTo: target });
   });
 
   it("ignores unrelated saved URLs and respects an explicit callback", async () => {
