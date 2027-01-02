@@ -51,8 +51,8 @@ async function postAuthJson<T>(
 
 /**
  * POST /auth/enrollment/grant. Same OIDC bearer.
- * tenant_id and held_roles are optional on the route. Omit held_roles to
- * grant renter. Send ["renter","host"] only when the person adds host.
+ * Without held_roles the service can return existing roles instead of renter.
+ * Request renter explicitly. Include host only when the person adds host.
  * Never send org_admin. Do not send X-Tenant-ID: a mismatch with tenant_id
  * 403s, and the route defaults the marketplace tenant.
  */

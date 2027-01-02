@@ -199,8 +199,8 @@ describe("Hypermesh get-started enrollment", () => {
     expect(grantTenantHeader).toBeNull();
     expect(grantBody).toEqual({
       tenant_id: marketplaceTenantId,
+      held_roles: ["renter"],
     });
-    expect(grantBody).not.toHaveProperty("held_roles");
     expect(postedUsers).toBe(false);
     expect(postedTenants).toBe(false);
     expect(screen.queryByText(marketplaceTenantId)).not.toBeInTheDocument();
@@ -285,6 +285,43 @@ describe("Hypermesh get-started enrollment", () => {
     expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBe(
       "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
     );
+  });
+
+  it.each([
+    ["host", ["renter"], "Host"],
+    ["renter", [], "Renter"],
+  ] as const)("stays on enrollment when the service refuses %s", async (role, granted, label) => {
+    nav.search = `as=${role}&next=/dashboard/hypermesh/${role}`;
+    const user = userEvent.setup();
+    server.use(http.post(`${GW_BASE}/auth/enrollment/grant`, () =>
+      HttpResponse.json({ granted, refused: [role], host: null })
+    ));
+    stubPortalControls({});
+    renderEnroll();
+    const join = screen.getByRole("button", { name: `Join as a ${role}` });
+    await waitFor(() => expect(join).toBeEnabled());
+    await user.click(join);
+    expect(await screen.findByText(`${label} access was not granted for this account.`)).toBeInTheDocument();
+    expect(join).toBeEnabled();
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
+  });
+
+  it("does not infer renter access from a host-only grant", async () => {
+    const user = userEvent.setup();
+    server.use(http.post(`${GW_BASE}/auth/enrollment/grant`, () =>
+      HttpResponse.json({ granted: ["host"], refused: ["renter"], host: { organization_id: "fixture-org" } })
+    ));
+    stubPortalControls({});
+    renderEnroll();
+    const join = screen.getByRole("button", { name: "Join as a host" });
+    await waitFor(() => expect(join).toBeEnabled());
+    await user.click(join);
+    await screen.findByText(/Tenant session ready/i);
+    expect(screen.getByRole("link", { name: "Enroll a host" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open the catalog" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join as a renter" })).toBeEnabled();
   });
 
   it("shows the grant server error without inventing a users or tenants POST", async () => {
