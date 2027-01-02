@@ -42,7 +42,7 @@ export function HypermeshEnrollPage() {
   const { mode } = useAuthTransport();
   const { tenantId, setTenantId } = useTenant();
   const { tokenKind, switching, switchError, refresh } = useTenantSession();
-  const { data: controls, isLoading: controlsLoading } = usePortalControls();
+  const { data: tenantControls, isLoading: controlsLoading } = usePortalControls();
   const createKey = useCreateApiKey();
   const queryClient = useQueryClient();
   const { data: marketplaceTenantId, error: marketplaceError } = useQuery({
@@ -60,7 +60,8 @@ export function HypermeshEnrollPage() {
   const sessionEmail = session?.user?.email ?? null;
   const onMarketplace =
     Boolean(marketplaceTenantId) && tenantId === marketplaceTenantId;
-  const tenantSessionReady = tokenKind === "tenant_session";
+  const marketplaceReady = onMarketplace && tokenKind === "tenant_session";
+  const controls = marketplaceReady ? tenantControls : undefined;
   const groups = (controls?.groups ?? []).map((g) => g.trim().toLowerCase());
   const holdsRenter = groups.includes("renter") || Boolean(controls?.can_checkout);
   const holdsHostOrg =
@@ -99,8 +100,8 @@ export function HypermeshEnrollPage() {
   }
 
   const renterDone =
-    (holdsRenter || joinedRenter) && onMarketplace && tenantSessionReady;
-  const hostDone = (holdsHostOrg || joinedHost) && onMarketplace && tenantSessionReady;
+    (holdsRenter || joinedRenter) && marketplaceReady;
+  const hostDone = (holdsHostOrg || joinedHost) && marketplaceReady;
   const hostDestination = nextHref !== null && isHypermeshHostDestination(nextHref);
   const boxHref = hostDestination ? nextHref : "/dashboard/hypermesh/host/enroll";
   const hostFirst = askedRole === "host";
@@ -194,7 +195,7 @@ export function HypermeshEnrollPage() {
         {onMarketplace && switching && (
           <p className="hm-muted mt-2 text-sm">Switching tenant…</p>
         )}
-        {onMarketplace && tenantSessionReady && (
+        {marketplaceReady && (
           <p className="hm-pass mt-2 text-sm">Tenant session ready.</p>
         )}
         {onMarketplace && !switching && switchError && (
@@ -205,7 +206,7 @@ export function HypermeshEnrollPage() {
             <Link href="/dashboard/hypermesh/renter/catalog">Open the catalog</Link>
           </p>
         )}
-        {(joinedHost || holdsHostOrg) && (
+        {hostDone && (
           <p className="mt-3 text-sm">
             <Link href={boxHref}>Enroll a host</Link>
           </p>
@@ -214,7 +215,9 @@ export function HypermeshEnrollPage() {
 
       <section className="hm-panel" aria-labelledby="hm-enroll-grants">
         <h2 id="hm-enroll-grants">What you hold</h2>
-        {controlsLoading ? (
+        {!marketplaceReady ? (
+          <p className="hm-muted text-sm">Marketplace permissions appear after you connect to the marketplace.</p>
+        ) : controlsLoading ? (
           <p className="hm-muted text-sm">Loading controls</p>
         ) : (
           <table>
@@ -264,7 +267,7 @@ export function HypermeshEnrollPage() {
             <button
               type="button"
               className="hm-btn"
-              disabled={createKey.isPending || !tenantSessionReady}
+              disabled={createKey.isPending}
               onClick={async () => {
                 const res = await createKey.mutateAsync({
                   name: "renter-cli",

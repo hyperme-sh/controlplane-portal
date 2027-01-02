@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HypermeshAppShell } from "@/app/dashboard/hypermesh/app-shell";
 import { HypermeshEnrollPage } from "@/app/dashboard/hypermesh/enroll/enroll-page";
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
+import { portalControlsQueryKey } from "@/hooks/use-portal-controls";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/test/marketplace-fixture";
@@ -61,10 +62,9 @@ function stubPortalControls(overrides: Record<string, unknown>) {
   );
 }
 
-function renderEnroll() {
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+function renderEnroll(qc = new QueryClient({
+  defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+})) {
   return render(
     <QueryClientProvider client={qc}>
       <AuthTransportProvider>
@@ -106,6 +106,37 @@ describe("Hypermesh get-started enrollment", () => {
     renderEnroll();
     expect(await screen.findByRole("heading", { name: role === "host" ? "Host a box" : "Rent" })).toBeInTheDocument();
     expect(screen.queryByText(/does not move to production/i)).not.toBeInTheDocument();
+  });
+
+  it("does not offer another tenant's permissions on marketplace enrollment", async () => {
+    const other = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    localStorage.setItem(TENANT_STORAGE_KEY, other);
+    const permissions = { groups: ["host", "renter"], can_mint_keys: true, org_admin: true };
+    stubPortalControls(permissions);
+    const qc = new QueryClient();
+    const key = portalControlsQueryKey(other);
+    renderEnroll(qc);
+    await waitFor(() => expect(qc.getQueryData(key)).toMatchObject(permissions));
+    expect(screen.getByText(/Marketplace permissions appear/i)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Enroll a host" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mint renter key" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join as a renter" })).toBeEnabled();
+  });
+
+  it("keeps host setup unavailable when switching to the marketplace fails", async () => {
+    const user = userEvent.setup();
+    stubPortalControls({});
+    server.use(http.post(`${GW_BASE}/auth/switch-tenant`, () =>
+      HttpResponse.json({ error: "Marketplace switch failed" }, { status: 403 })
+    ));
+    renderEnroll();
+    const join = screen.getByRole("button", { name: "Join as a host" });
+    await waitFor(() => expect(join).toBeEnabled());
+    await user.click(join);
+    await screen.findByText("Marketplace switch failed");
+    expect(screen.queryByRole("link", { name: "Enroll a host" })).not.toBeInTheDocument();
+    expect(nav.replace).not.toHaveBeenCalled();
   });
 
   it("offers ordinary Keycloak enrollment without wallet binding", async () => {
