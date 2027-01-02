@@ -319,7 +319,7 @@ describe("Hypermesh get-started enrollment", () => {
   });
 
   it.each([
-    ["host", ["renter"], "Host"],
+    ["host", [], "Host"],
     ["renter", [], "Renter"],
   ] as const)("stays on enrollment when the service refuses %s", async (role, granted, label) => {
     nav.search = `as=${role}&next=/dashboard/hypermesh/${role}`;
@@ -337,6 +337,35 @@ describe("Hypermesh get-started enrollment", () => {
     expect(nav.replace).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])("refreshes partial renter access without leaving enrollment (marketplace active: %s)", async active => {
+    const tenant = active ? HYPERMESH_MARKETPLACE_TENANT_ID : "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    localStorage.setItem(TENANT_STORAGE_KEY, tenant);
+    nav.search = "as=renter&next=/dashboard/hypermesh/renter/catalog";
+    const user = userEvent.setup();
+    stubPortalControls({});
+    server.use(http.post(`${GW_BASE}/auth/enrollment/grant`, () => {
+      stubPortalControls({ groups: ["renter"], can_checkout: true });
+      return HttpResponse.json({ granted: ["renter"], refused: ["host"], host: null });
+    }));
+    const qc = new QueryClient();
+    renderEnroll(qc);
+    await waitFor(() => expect(qc.getQueryData(portalControlsQueryKey(tenant))).toMatchObject({ groups: [] }));
+    const join = screen.getByRole("button", { name: "Join as a host" });
+    await waitFor(() => expect(join).toBeEnabled());
+    await user.click(join);
+    await screen.findByText("Host access was not granted for this account. Renter access was granted.");
+    if (active) {
+      await screen.findByRole("link", { name: "Open the catalog" });
+      expect(screen.getByText("Renter").closest("tr")).toHaveTextContent("yes");
+    } else {
+      expect(screen.queryByRole("link", { name: "Open the catalog" })).not.toBeInTheDocument();
+    }
+    expect(localStorage.getItem(TENANT_STORAGE_KEY)).toBe(tenant);
+    expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Enroll a host" })).not.toBeInTheDocument();
+    expect(nav.replace).not.toHaveBeenCalled();
   });
 
   it("does not infer renter access from a host-only grant", async () => {

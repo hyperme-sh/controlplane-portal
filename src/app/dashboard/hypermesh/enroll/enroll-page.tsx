@@ -50,8 +50,7 @@ export function HypermeshEnrollPage() {
     queryFn: getMarketplaceTenantId,
   });
   const [lastSecret, setLastSecret] = useState<string | null>(null);
-  const [grantError, setGrantError] = useState<string | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [grantError, setGrantError] = useState<{ message: string; retrySignIn: boolean } | null>(null);
   const [granting, setGranting] = useState(false);
   const [joinedHost, setJoinedHost] = useState(false);
   const [joinedRenter, setJoinedRenter] = useState(false);
@@ -70,13 +69,12 @@ export function HypermeshEnrollPage() {
   const holdsOrgAdmin = Boolean(controls?.org_admin);
   async function onJoin(role: "renter" | "host") {
     setGrantError(null);
-    setRefusal(null);
     if (!oidcToken) {
-      setGrantError("Sign in before joining.");
+      setGrantError({ message: "Sign in before joining.", retrySignIn: true });
       return;
     }
     if (!marketplaceTenantId) {
-      setGrantError("Marketplace enrollment is unavailable.");
+      setGrantError({ message: "Marketplace enrollment is unavailable.", retrySignIn: false });
       return;
     }
     setGranting(true);
@@ -90,9 +88,19 @@ export function HypermeshEnrollPage() {
         Array.isArray(grant?.granted) && Array.isArray(grant.refused) &&
         grant.granted.includes(name) && !grant.refused.includes(name);
       if (!granted(role)) {
-        setRefusal(role === "host"
+        const renterGranted = role === "host" && granted("renter");
+        const message = role === "host"
           ? "Host access was not granted for this account."
-          : "Renter access was not granted for this account.");
+          : "Renter access was not granted for this account.";
+        setGrantError({
+          message: renterGranted ? message + " Renter access was granted." : message,
+          retrySignIn: false,
+        });
+        if (renterGranted) {
+          // A partial grant changes permissions but must not switch the selected tenant.
+          void queryClient.invalidateQueries({ queryKey: portalControlsQueryKey(marketplaceTenantId) });
+          if (onMarketplace) refresh?.();
+        }
         return;
       }
       if (role === "host") {
@@ -106,7 +114,7 @@ export function HypermeshEnrollPage() {
       setTenantId(marketplaceTenantId);
       refresh?.();
     } catch (err) {
-      setGrantError(err instanceof Error ? err.message : "Enrollment grant failed");
+      setGrantError({ message: err instanceof Error ? err.message : "Enrollment grant failed", retrySignIn: true });
     } finally {
       setGranting(false);
     }
@@ -118,7 +126,7 @@ export function HypermeshEnrollPage() {
   const hostDestination = nextHref !== null && isHypermeshHostDestination(nextHref);
   const boxHref = hostDestination ? nextHref : "/dashboard/hypermesh/host/enroll";
   const hostFirst = askedRole === "host";
-  const continuationReady = hostDestination ? hostDone : renterDone;
+  const continuationReady = !granting && !grantError && (hostDestination ? hostDone : renterDone);
   useEffect(() => {
     if (nextHref && continuationReady) router.replace(nextHref);
   }, [nextHref, continuationReady, router]);
@@ -199,11 +207,10 @@ export function HypermeshEnrollPage() {
           )}
         </div>
         {granting && <p className="hm-muted mt-2 text-sm">Joining…</p>}
-        {refusal && <p role="alert" className="hm-fail mt-2 text-sm">{refusal}</p>}
         {(grantError || marketplaceError) && (
-          <p className="hm-fail mt-2 text-sm">
-            {grantError || marketplaceError?.message}
-            {grantError && <button className="hm-btn ml-2" onClick={() => void signIn("keycloak", { redirectTo: window.location.pathname + window.location.search })}>Sign in again</button>}
+          <p role="alert" className="hm-fail mt-2 text-sm">
+            {grantError?.message || marketplaceError?.message}
+            {grantError?.retrySignIn && <button className="hm-btn ml-2" onClick={() => void signIn("keycloak", { redirectTo: window.location.pathname + window.location.search })}>Sign in again</button>}
           </p>
         )}
         {onMarketplace && switching && (
