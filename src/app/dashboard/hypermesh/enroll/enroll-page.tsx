@@ -51,6 +51,7 @@ export function HypermeshEnrollPage() {
   });
   const [lastSecret, setLastSecret] = useState<string | null>(null);
   const [grantError, setGrantError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [granting, setGranting] = useState(false);
   const [joinedHost, setJoinedHost] = useState(false);
   const [joinedRenter, setJoinedRenter] = useState(false);
@@ -68,6 +69,7 @@ export function HypermeshEnrollPage() {
   const holdsOrgAdmin = Boolean(controls?.org_admin);
   async function onJoin(role: "renter" | "host") {
     setGrantError(null);
+    setRefusal(null);
     if (!oidcToken) {
       setGrantError("Sign in before joining.");
       return;
@@ -81,11 +83,22 @@ export function HypermeshEnrollPage() {
       const grant = await grantEnrollment(
         oidcToken,
         marketplaceTenantId,
-        role === "host" ? ["renter", "host"] : undefined
+        role === "host" ? ["renter", "host"] : ["renter"]
       );
-      persistHostOrgId(hostOrgFromGrant(grant.host));
-      if (role === "host") setJoinedHost(true);
-      setJoinedRenter(true);
+      const granted = (name: "host" | "renter") =>
+        Array.isArray(grant?.granted) && Array.isArray(grant.refused) &&
+        grant.granted.includes(name) && !grant.refused.includes(name);
+      if (!granted(role)) {
+        setRefusal(role === "host"
+          ? "Host access was not granted for this account."
+          : "Renter access was not granted for this account.");
+        return;
+      }
+      if (role === "host") {
+        persistHostOrgId(hostOrgFromGrant(grant.host));
+        setJoinedHost(true);
+      }
+      if (granted("renter")) setJoinedRenter(true);
       void queryClient.invalidateQueries({
         queryKey: portalControlsQueryKey(marketplaceTenantId),
       });
@@ -185,6 +198,7 @@ export function HypermeshEnrollPage() {
           )}
         </div>
         {granting && <p className="hm-muted mt-2 text-sm">Joining…</p>}
+        {refusal && <p role="alert" className="hm-fail mt-2 text-sm">{refusal}</p>}
         {(grantError || marketplaceError) && (
           <p className="hm-fail mt-2 text-sm">
             {grantError || marketplaceError?.message}
