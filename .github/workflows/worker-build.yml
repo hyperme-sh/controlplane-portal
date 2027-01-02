@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .node-version
@@ -24,4 +25,13 @@ jobs:
       - run: npm run check:worker
       - name: Check the disposable Worker preview
         if: github.event_name != 'pull_request'
-        run: node scripts/worker-preview.mjs
+        run: |
+          parent=$(git rev-parse HEAD^1)
+          previous=$(mktemp -d "$RUNNER_TEMP/portal-parent.XXXXXXXX")
+          git archive "$parent" | tar -x -C "$previous"
+          (
+            cd "$previous"
+            npm ci --ignore-scripts
+            GITHUB_SHA="$parent" npm run build:worker
+          )
+          node scripts/worker-preview.mjs "$previous" "$parent"

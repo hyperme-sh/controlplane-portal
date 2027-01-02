@@ -254,3 +254,16 @@ test("logout return page offers sign-in without redirecting", async () => {
       { message: "Unexpected Portal redirect or request failure on /signed-out" });
   }
 });
+
+test("Worker preview builds its first parent separately with the parent revision", () => {
+  const build = parse(readFileSync(".github/workflows/worker-build.yml", "utf8"));
+  const steps = build.jobs.worker.steps;
+  const checkout = steps.find(step => step.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with["fetch-depth"], 2);
+  assert.equal(checkout.with["persist-credentials"], false);
+  const preview = steps.find(step => step.run?.includes("node scripts/worker-preview.mjs"));
+  assert.ok(preview.run.includes("git rev-parse HEAD^1"));
+  assert.ok(preview.run.includes('git archive "$parent" | tar -x -C "$previous"'));
+  assert.ok(preview.run.includes('GITHUB_SHA="$parent" npm run build:worker'));
+  assert.ok(preview.run.includes('node scripts/worker-preview.mjs "$previous" "$parent"'));
+});
