@@ -39,6 +39,37 @@ it("shows network-wide totals and lists an online uncertified host as paused", a
   expect(fetcher).toHaveBeenCalledWith("/api/v1/hypermesh/host-qualification/hosts");
 });
 
+const runtimeImage = "ghcr.io/hyperme-sh/runtime:v1.2.3";
+const observedDigest = "sha256:" + "b".repeat(64);
+
+it.each([
+  { label: "tag only", image: runtimeImage, digest: undefined },
+  { label: "tag and digest", image: runtimeImage, digest: observedDigest },
+  { label: "legacy digest only", image: undefined, digest: observedDigest },
+  { label: "missing metadata", image: null, digest: null },
+])("shows the sustained benchmark runtime for $label", async ({ image, digest }) => {
+  fetcher.mockResolvedValue({ next_cursor: null, hosts: [{
+    device_id: "node-a", host_name: "J4012-1", class_id: "nx-volume",
+    certificate_current: true, certification_state: "green", heartbeat_fresh: true,
+    sell_state: "selling", certified_at: null, certificate_expires_at: null,
+    latest_job: { status: "passed", completed_at: null, series_calibration: {
+      protocol: "sustained-decode-v3", shape_signature: "shape",
+      catalog_id: "model", context_tokens: 4096, runtime_image: image, runtime_image_sha256: digest,
+      measurement_summary: { sample_count: 3, median_tok_s: 12, spread_tok_s: 0.04 },
+      class_reference: null,
+    } },
+  }] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><HostCertificationPage tenantId="network-a" enabled /></QueryClientProvider>);
+  const runtime = await screen.findByText("Runtime image");
+  expect(runtime.nextElementSibling).toHaveTextContent(image ?? "Tag not reported");
+  if (digest) {
+    expect(screen.getByText("Observed digest").nextElementSibling).toHaveTextContent(digest);
+  } else {
+    expect(screen.queryByText("Observed digest")).not.toBeInTheDocument();
+  }
+});
+
 it.each(["assigned", "current", "absent"])("shows certification limits from %s policy", async (mode) => {
   fetcher.mockResolvedValue({
     next_cursor: null,

@@ -12,6 +12,10 @@ A host card separates:
 - the latest submitted benchmark and its approval receipt;
 - the latest certification job, dispatch explanation and missing retained reasons.
 
+Expand the v3 benchmark on a host card to see the approved runtime image tag
+reported by Plane. An observed digest appears separately for diagnostics when
+available. Older results may show only a digest and “Tag not reported.”
+
 An approved reference is not a host certificate. A failed check timestamp is not
 shown as a certificate acceptance timestamp. A stale green row or mismatched
 inventory is not displayed as a current certificate. These distinctions matter
