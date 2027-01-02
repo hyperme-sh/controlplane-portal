@@ -10,7 +10,6 @@ import { HypermeshEnrollPage } from "@/app/dashboard/hypermesh/enroll/enroll-pag
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { portalControlsQueryKey } from "@/hooks/use-portal-controls";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
-import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
 import { HYPERMESH_MARKETPLACE_TENANT_ID } from "@/test/marketplace-fixture";
 import { TENANT_STORAGE_KEY, TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
@@ -93,7 +92,7 @@ describe("Hypermesh get-started enrollment", () => {
     cleanup();
     vi.unstubAllEnvs();
     localStorage.removeItem(TENANT_STORAGE_KEY);
-    sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
+    vi.unstubAllGlobals();
     nav.pathname = "/dashboard/hypermesh/enroll";
     nav.search = "";
     nav.replace.mockClear();
@@ -258,6 +257,8 @@ describe("Hypermesh get-started enrollment", () => {
     "/dashboard/hypermesh/host",
     "/dashboard/hypermesh/host/approve/1e93e48f-707b-4cdb-aea2-7606e98900d7",
   ])("waits for host joining before returning to %s", async (approval) => {
+    const write = vi.fn(() => { throw new DOMException("Storage full", "QuotaExceededError"); });
+    vi.stubGlobal("sessionStorage", { getItem: () => null, removeItem: vi.fn(), setItem: write });
     nav.search = `as=host&next=${encodeURIComponent(approval)}`;
     const user = userEvent.setup();
     let grantBody: Record<string, unknown> | undefined;
@@ -313,9 +314,7 @@ describe("Hypermesh get-started enrollment", () => {
       approval
     );
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith(approval));
-    expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBe(
-      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0008"
-    );
+    expect(write).not.toHaveBeenCalledWith("hypermesh.host_org_id", expect.anything());
   });
 
   it.each([
@@ -335,7 +334,6 @@ describe("Hypermesh get-started enrollment", () => {
     expect(await screen.findByText(`${label} access was not granted for this account.`)).toBeInTheDocument();
     expect(join).toBeEnabled();
     expect(nav.replace).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(HOST_ORG_STORAGE_KEY)).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
   });
 

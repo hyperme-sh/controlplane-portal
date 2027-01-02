@@ -15,10 +15,6 @@ import {
 } from "@/hooks/use-portal-controls";
 import { useAuthTransport } from "@/lib/auth-transport-context";
 import { grantEnrollment } from "@/lib/enrollment-auth";
-import {
-  hostOrgFromGrant,
-  persistHostOrgId,
-} from "@/lib/hypermesh-host-org";
 import { getMarketplaceTenantId } from "@/lib/hypermesh-marketplace";
 import { publicSetting } from "@/lib/public-runtime-config";
 import { useTenant } from "@/lib/tenant-context";
@@ -95,10 +91,7 @@ export function HypermeshEnrollPage() {
           : "Renter access was not granted for this account.");
         return;
       }
-      if (role === "host") {
-        persistHostOrgId(hostOrgFromGrant(grant.host));
-        setJoinedHost(true);
-      }
+      if (role === "host") setJoinedHost(true);
       if (granted("renter")) setJoinedRenter(true);
       void queryClient.invalidateQueries({
         queryKey: portalControlsQueryKey(marketplaceTenantId),
