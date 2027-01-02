@@ -1,5 +1,6 @@
 // Disposable CI preview. Never follow a redirect to an identity provider.
 import assert from "node:assert/strict";
+import { encode } from "next-auth/jwt";
 import { randomBytes } from "node:crypto";
 import { enrollment, matchesEnrollment, matchesLogout, matchesSignIn, providerRoutes, signIn } from "./worker-redirects.mjs";
 import { unstable_startWorker } from "wrangler";
@@ -15,15 +16,42 @@ const vars = {
   AUTH_KEYCLOAK_ISSUER: issuer,
 };
 
-const start = performance.now();
-const worker = await unstable_startWorker({
+// Both previews use the same disposable binding. No deployed credentials or browser data.
+const secret = randomBytes(32).toString("hex");
+const startPreview = () => unstable_startWorker({
   config: "wrangler.jsonc",
   bindings: {
     ...Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { type: "plain_text", value }])),
-    portal_auth: { type: "secret_text", value: randomBytes(32).toString("hex") },
+    portal_auth: { type: "secret_text", value: secret },
   },
   dev: { remote: false, persist: false, watch: false },
 });
+const subject = "preview-account";
+const claims = Buffer.from(JSON.stringify({ sub: subject })).toString("base64url");
+const accessToken = `fixture.${claims}.fixture`;
+const salt = "__Secure-authjs.session-token";
+const fixture = await encode({
+  secret, salt,
+  token: {
+    sub: subject, accountSubject: subject, accessToken,
+    accessTokenExpiresAt: Date.now() + 600_000,
+    keycloakIdToken: "fixture-id", refreshToken: "fixture-refresh",
+  },
+});
+
+async function checkReturningAccount(preview) {
+  const response = await preview.fetch(origin + "/api/auth/session", {
+    redirect: "manual", headers: { cookie: `${salt}=${fixture}` },
+  });
+  assert.equal(response.status, 200);
+  const session = await response.json();
+  assert.ok(session?.accountSubject === subject, "Missing preview account");
+  assert.ok(session.accessToken === accessToken && !session.authError, "Expected a valid preview session");
+  assert.ok(!("refreshToken" in session) && !("keycloakIdToken" in session), "Unexpected private session fields");
+}
+
+const start = performance.now();
+const worker = await startPreview();
 try {
   await worker.ready;
   console.log("Local preview ready after %d ms", Math.round(performance.now() - start));
@@ -58,6 +86,16 @@ try {
   const dashboard = await request("/dashboard");
   assert.ok([302, 303, 307].includes(dashboard.status));
   assert.equal(new URL(dashboard.headers.get("location"), origin).pathname, "/login");
+  await checkReturningAccount(worker);
 } finally {
   await worker.dispose();
+}
+
+const restarted = await startPreview();
+try {
+  await restarted.ready;
+  await checkReturningAccount(restarted);
+  console.log("Returning account verified across disposable Worker restart");
+} finally {
+  await restarted.dispose();
 }
