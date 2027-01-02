@@ -32,7 +32,8 @@ type BenchmarkSeries = {
   protocol: "sustained-decode-v3";
   shape_signature: string;
   catalog_id: string;
-  runtime_image_sha256: string;
+  runtime_image?: string | null;
+  runtime_image_sha256?: string | null;
   context_tokens: number;
   measurement_summary: { sample_count: number; median_tok_s: number; spread_tok_s: number };
   class_reference: { revision: string; decode_tok_s: number } | null;
@@ -179,7 +180,10 @@ function HostBenchmark({ job, tenantId }: { job: CertificationHost["latest_job"]
       <dt>Completed</dt><dd>{date(job.completed_at)}</dd>
       <dt>Workload</dt><dd>{series.catalog_id} · {series.context_tokens.toLocaleString()} context tokens</dd>
       <dt>Shape signature</dt><dd className="break-all font-mono">{series.shape_signature}</dd>
-      <dt>Runtime digest</dt><dd className="break-all font-mono">{series.runtime_image_sha256}</dd>
+      <dt>Runtime image</dt><dd className="break-all font-mono">{series.runtime_image?.trim() || "Tag not reported"}</dd>
+      {series.runtime_image_sha256?.trim() && <>
+        <dt>Observed digest</dt><dd className="break-all font-mono">{series.runtime_image_sha256}</dd>
+      </>}
       <dt>Samples</dt><dd>{measurement.sample_count}</dd>
       <dt>Spread</dt><dd>{rate.format(measurement.spread_tok_s)} tok/s</dd>
       <dt>Class reference</dt><dd>{reference ? <>{rate.format(reference.decode_tok_s)} tok/s <code className="break-all">{reference.revision}</code></> :
