@@ -101,16 +101,10 @@ export function HypermeshEnrollPage() {
   const renterDone =
     (holdsRenter || joinedRenter) && onMarketplace && tenantSessionReady;
   const hostDone = (holdsHostOrg || joinedHost) && onMarketplace && tenantSessionReady;
-  const boxHref =
-    nextHref && isHypermeshHostDestination(nextHref)
-      ? nextHref
-      : "/dashboard/hypermesh/host/enroll";
-  const catalogHref =
-    nextHref && !isHypermeshHostDestination(nextHref)
-      ? nextHref
-      : "/dashboard/hypermesh/renter/catalog";
+  const hostDestination = nextHref !== null && isHypermeshHostDestination(nextHref);
+  const boxHref = hostDestination ? nextHref : "/dashboard/hypermesh/host/enroll";
   const hostFirst = askedRole === "host";
-  const continuationReady = (nextHref && isHypermeshHostDestination(nextHref)) ? hostDone : renterDone;
+  const continuationReady = hostDestination ? hostDone : renterDone;
   useEffect(() => {
     if (nextHref && continuationReady) router.replace(nextHref);
   }, [nextHref, continuationReady, router]);
@@ -131,7 +125,10 @@ export function HypermeshEnrollPage() {
       </header>
 
       {nextHref && (
-        <p role="status">Finish joining to continue to your requested page. Your host installation still requires your explicit approval.</p>
+        <p role="status">
+          Finish joining to continue to your requested page.
+          {hostDestination && " Your host installation still requires your explicit approval."}
+        </p>
       )}
       <section className="hm-panel" aria-labelledby="hm-enroll-join">
         <h2 id="hm-enroll-join">{hostFirst ? "Host a box" : "Rent"}</h2>
@@ -205,7 +202,7 @@ export function HypermeshEnrollPage() {
         )}
         {renterDone && (
           <p className="mt-3 text-sm">
-            <Link href={catalogHref}>Open the catalog</Link>
+            <Link href="/dashboard/hypermesh/renter/catalog">Open the catalog</Link>
           </p>
         )}
         {(joinedHost || holdsHostOrg) && (
