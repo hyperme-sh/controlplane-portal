@@ -82,9 +82,11 @@ rollbacks. Auth.js reads the issuer, client ID and credentials together
 for each request. Sign-in and access-token renewal use that same configuration.
 Synthetic tests cover refresh and a fresh module loading a session from
 the sign-in callback through the Auth.js codec with the same binding.
-The disposable preview also checks the built Worker session endpoint before
-and after restarting with the same temporary binding and synthetic account.
-It checks the account and access token and excludes refresh and ID tokens
-from the session response. These checks use one build and do not contact
-Keycloak. Browser continuity across deployed versions still needs scheduled
-coverage.
+On main and manual Worker builds, CI builds the first parent separately
+with its own lockfile. The parent Auth.js codec creates a synthetic session
+using a temporary binding shared by the two disposable Workers. CI checks
+each health revision before requesting the session, first on the parent
+and then on the current build. Both must return the same account and
+access token and omit refresh and ID tokens. No Keycloak request is needed.
+This checks consecutive source revisions. Browser continuity across
+deployed versions remains open.

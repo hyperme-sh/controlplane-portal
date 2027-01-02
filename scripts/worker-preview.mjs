@@ -1,6 +1,8 @@
 // Disposable CI preview. Never follow a redirect to an identity provider.
 import assert from "node:assert/strict";
-import { encode } from "next-auth/jwt";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { enrollment, matchesEnrollment, matchesLogout, matchesSignIn, providerRoutes, signIn } from "./worker-redirects.mjs";
 import { unstable_startWorker } from "wrangler";
@@ -18,8 +20,8 @@ const vars = {
 
 // Both previews use the same disposable binding. No deployed credentials or browser data.
 const secret = randomBytes(32).toString("hex");
-const startPreview = () => unstable_startWorker({
-  config: "wrangler.jsonc",
+const startPreview = (config) => unstable_startWorker({
+  config,
   bindings: {
     ...Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { type: "plain_text", value }])),
     portal_auth: { type: "secret_text", value: secret },
@@ -30,6 +32,13 @@ const subject = "preview-account";
 const claims = Buffer.from(JSON.stringify({ sub: subject })).toString("base64url");
 const accessToken = `fixture.${claims}.fixture`;
 const salt = "__Secure-authjs.session-token";
+// Use the parent lockfile's Auth.js codec so a dependency change is exercised too.
+const [previous, parent] = process.argv.slice(2);
+assert.match(parent, /^[a-f0-9]{40}$/);
+assert.match(process.env.GITHUB_SHA, /^[a-f0-9]{40}$/);
+assert.notEqual(parent, process.env.GITHUB_SHA);
+const previousRequire = createRequire(join(previous, "package.json"));
+const { encode } = await import(pathToFileURL(previousRequire.resolve("next-auth/jwt")));
 const fixture = await encode({
   secret, salt,
   token: {
@@ -50,17 +59,29 @@ async function checkReturningAccount(preview) {
   assert.ok(!("refreshToken" in session) && !("keycloakIdToken" in session), "Unexpected private session fields");
 }
 
-const start = performance.now();
-const worker = await startPreview();
-try {
-  await worker.ready;
-  console.log("Local preview ready after %d ms", Math.round(performance.now() - start));
-  const request = path => worker.fetch(origin + path, { redirect: "manual" });
-  const health = await request("/api/health");
+async function checkRevision(preview, revision) {
+  await preview.ready;
+  const health = await preview.fetch(origin + "/api/health", { redirect: "manual" });
   assert.equal(health.status, 200);
   const body = await health.json();
   assert.equal(body.status, "ok");
-  if (process.env.GITHUB_SHA) assert.equal(body.revision, process.env.GITHUB_SHA);
+  assert.equal(body.revision, revision);
+}
+
+const prior = await startPreview(join(previous, "wrangler.jsonc"));
+try {
+  await checkRevision(prior, parent);
+  await checkReturningAccount(prior);
+} finally {
+  await prior.dispose();
+}
+
+const start = performance.now();
+const worker = await startPreview("wrangler.jsonc");
+try {
+  await checkRevision(worker, process.env.GITHUB_SHA);
+  console.log("Local preview ready after %d ms", Math.round(performance.now() - start));
+  const request = path => worker.fetch(origin + path, { redirect: "manual" });
   const logout = await request("/signout/keycloak");
   assert.ok([302, 303, 307].includes(logout.status));
   assert.ok(matchesLogout(new URL(logout.headers.get("location")), origin, issuer), "Unexpected logout redirect");
@@ -87,15 +108,7 @@ try {
   assert.ok([302, 303, 307].includes(dashboard.status));
   assert.equal(new URL(dashboard.headers.get("location"), origin).pathname, "/login");
   await checkReturningAccount(worker);
+  console.log("Returning account verified across parent and current Worker builds");
 } finally {
   await worker.dispose();
-}
-
-const restarted = await startPreview();
-try {
-  await restarted.ready;
-  await checkReturningAccount(restarted);
-  console.log("Returning account verified across disposable Worker restart");
-} finally {
-  await restarted.dispose();
 }
