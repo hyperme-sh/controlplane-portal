@@ -37,7 +37,6 @@ import { RenterHostsPage } from "@/app/dashboard/hypermesh/renter/hosts/hosts-pa
 import { EdgeAuthSync } from "@/components/edge-auth-sync";
 import { AuthTransportProvider } from "@/lib/auth-transport-context";
 import { setGatewayAuthSnapshot } from "@/lib/edge-openapi";
-import { HOST_ORG_STORAGE_KEY } from "@/lib/hypermesh-host-org";
 import { TenantProvider } from "@/lib/tenant-context";
 import { server } from "@/test/setup";
 
@@ -122,7 +121,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     localStorage.removeItem("hypermesh-ground");
     localStorage.removeItem("hypermesh-reader");
     localStorage.removeItem("hypermesh-last-role");
-    sessionStorage.removeItem(HOST_ORG_STORAGE_KEY);
+    sessionStorage.removeItem("hypermesh.host_org_id");
     nav.pathname = "/dashboard/hypermesh/renter";
     nav.search = new URLSearchParams();
     setGatewayAuthSnapshot({
@@ -1367,7 +1366,7 @@ describe("Hypermesh MVP shell and renter/host", () => {
     const orgA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const orgB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     stubPortalControls(HOST_SESSION);
-    window.sessionStorage.setItem(HOST_ORG_STORAGE_KEY, orgA);
+    window.sessionStorage.setItem("hypermesh.host_org_id", orgA);
     const host = (id: string, org: string, serial: string) => ({
       id,
       tenant_id: "00000000-0000-0000-0000-000000000001",

@@ -32,7 +32,13 @@ function clearOrphanPortalCredentials() {
   window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
   window.sessionStorage.removeItem(M2M_TOKEN_KEY);
   window.sessionStorage.removeItem(M2M_CLIENT_ID_KEY);
-  window.sessionStorage.setItem(AUTH_MODE_KEY, "oidc");
+  try {
+    window.sessionStorage.setItem(AUTH_MODE_KEY, "oidc");
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "QuotaExceededError")) throw error;
+    // OIDC is fixed in memory. Discard any stale mode if the marker cannot be written.
+    window.sessionStorage.removeItem(AUTH_MODE_KEY);
+  }
 }
 
 /** Portal humans are OIDC + PKCE only. Legacy names stay for type compat. */
