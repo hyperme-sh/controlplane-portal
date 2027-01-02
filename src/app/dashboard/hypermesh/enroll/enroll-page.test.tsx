@@ -320,6 +320,18 @@ describe("Hypermesh get-started enrollment", () => {
     expect(screen.queryByRole("button", { name: /POST \/api\/v1\/users/i })).not.toBeInTheDocument();
   });
 
+  it("returns to the Hypermesh overview once renter enrollment is ready", async () => {
+    const user = userEvent.setup();
+    nav.search = "as=renter&next=%2Fdashboard%2Fhypermesh";
+    stubPortalControls({});
+    renderEnroll();
+    const join = await screen.findByRole("button", { name: /Join as a renter/i });
+    await waitFor(() => expect(join).toBeEnabled());
+    expect(nav.replace).not.toHaveBeenCalled();
+    await user.click(join);
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/dashboard/hypermesh"));
+  });
+
   it("shows held renter grants and mints a renter key after tenant session", async () => {
     const user = userEvent.setup();
     stubPortalControls({
