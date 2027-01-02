@@ -209,6 +209,20 @@ describe("Hypermesh get-started enrollment", () => {
     );
   });
 
+  it("keeps the catalog link separate from the requested renter page", async () => {
+    const destination = "/dashboard/hypermesh/renter/hardware";
+    nav.search = `as=renter&next=${encodeURIComponent(destination)}`;
+    stubPortalControls({ groups: ["renter"], can_checkout: true });
+    localStorage.setItem(TENANT_STORAGE_KEY, HYPERMESH_MARKETPLACE_TENANT_ID);
+    renderEnroll();
+    expect(screen.getByText(/Finish joining to continue/i)).toBeInTheDocument();
+    expect(screen.queryByText(/host installation/i)).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Open the catalog" })).toHaveAttribute(
+      "href", "/dashboard/hypermesh/renter/catalog"
+    );
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith(destination));
+  });
+
   it.each([
     "/dashboard/hypermesh/host",
     "/dashboard/hypermesh/host/approve/1e93e48f-707b-4cdb-aea2-7606e98900d7",
@@ -248,6 +262,7 @@ describe("Hypermesh get-started enrollment", () => {
     localStorage.setItem(TENANT_STORAGE_KEY, HYPERMESH_MARKETPLACE_TENANT_ID);
     renderEnroll();
     expect(screen.queryByRole("heading", { name: "API key" })).not.toBeInTheDocument();
+    expect(screen.getByText(/host installation still requires your explicit approval/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/Tenant session ready/i)).toBeInTheDocument());
     expect(nav.replace).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /Join as a host/i }));
