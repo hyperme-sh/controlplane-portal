@@ -2,18 +2,28 @@ import { auth, signIn } from "@/auth";
 import { loginHandoff } from "@/lib/auth-guard";
 import { NextRequest, NextResponse } from "next/server";
 
-// Recover only the two public enrollment links. Never copy an arbitrary
-// callback cookie into the retry page or redirect a signed-in session with it.
+// Mirror the fixed destinations in hypermesh/lib/portal.ts. Checkout has a
+// variable catalog ID and is not a fixed enrollment link.
+const enrollmentPaths = [
+  { as: "host" },
+  { as: "renter" },
+  { as: "host", next: "/dashboard/hypermesh/host/enroll" },
+  { as: "renter", next: "/dashboard/hypermesh/renter/catalog" },
+  { as: "renter", next: "/dashboard/hypermesh/renter/hardware" },
+  { as: "renter", next: "/dashboard/hypermesh/renter/hosts" },
+].map(({ as, next }) => {
+  const params = new URLSearchParams({ as });
+  if (next) params.set("next", next);
+  return `/dashboard/hypermesh/enroll?${params}`;
+});
+
+// Return a known path rather than copying cookie data into the retry page.
 function enrollmentRetry(request: Request, url: URL): string | null {
   if (!(request instanceof NextRequest) || url.pathname !== "/login" ||
       url.searchParams.get("error") !== "OAuthCallbackError") return null;
   const prefix = url.protocol === "https:" ? "__Secure-" : "";
   const saved = request.cookies.get(`${prefix}authjs.callback-url`)?.value;
-  for (const role of ["host", "renter"]) {
-    const path = `/dashboard/hypermesh/enroll?as=${role}`;
-    if (saved === url.origin + path) return path;
-  }
-  return null;
+  return enrollmentPaths.find(path => saved === url.origin + path) ?? null;
 }
 
 export async function startProviderAuth(
